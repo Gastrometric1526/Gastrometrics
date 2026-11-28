@@ -1,3 +1,10 @@
+// Supabase local de las pruebas (docs/357): si la URL es de esta computadora, la CSP
+// también la deja conectar. En producción (https://*.supabase.co) no agrega nada.
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ""
+const localSupabase = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(supabaseUrl)
+  ? ` ${supabaseUrl} ${supabaseUrl.replace(/^http/, "ws")}`
+  : ""
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   eslint: {
@@ -93,7 +100,7 @@ const nextConfig = {
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob:",
               "font-src 'self' data:",
-              "connect-src 'self' https://*.supabase.co",
+              `connect-src 'self' https://*.supabase.co${localSupabase}`,
               "frame-src 'none'",
               "frame-ancestors 'self'",
               "base-uri 'self'",

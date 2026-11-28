@@ -1,0 +1,104 @@
+/**
+ * Ingredientes → Ficha Técnica → Mis Recetas → cascada de precios, guardando de verdad
+ * en el Supabase local (docs/357). En orden: cada paso usa lo que creó el anterior.
+ *
+ * Números a mano (los de lib/golden-math.test.ts y la matriz de docs/306):
+ * - Harina: 100 por 1000 g → 0.10 por gramo. Tomate: 50 por 1000 g → 0.05 por gramo.
+ * - Pizza: 200 g de harina + 100 g de tomate = 20 + 5 = costo 25 por porción.
+ * - Food Cost 30 % (de fábrica): 25 ÷ 0.30 = 83.33 → hacia arriba al escalón de 5 en HNL = 85.
+ * - Harina sube a 200: costo 20 × 2 + 5 = 45 → 45 ÷ 0.30 = 150 → el precio sube a 150 (docs/162).
+ */
+
+import { test, expect, chooseOption, closeOpenSelects } from "./fixtures"
+import type { Page } from "@playwright/test"
+
+test.describe.configure({ mode: "serial" })
+
+async function addIngredient(page: Page, name: string, price: string, content: string) {
+  await page.goto("/ingredientes")
+  await page.locator('[data-tour="ing-new"]').click()
+  const dialog = page.getByRole("dialog", { name: /Agregar nuevo ingrediente/ })
+  await expect(dialog).toBeVisible()
+  await dialog.locator("#name").fill(name)
+  await dialog.locator('[data-journey="ing-next"]').click()
+  await dialog.locator("#purchasePrice").fill(price)
+  await dialog.locator("#netContent").fill(content)
+  await dialog.locator('[data-journey="ing-next"]').click()
+  await expect(dialog.locator("#supplier")).toBeVisible()
+  await dialog.locator('[data-journey="ing-next"]').click()
+  await dialog.locator('[data-journey="ing-submit"]').click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByText(name).first()).toBeVisible()
+}
+
+test("Ingredientes: crear dos ingredientes con precio por gramo", async ({ page, errors }) => {
+  await addIngredient(page, "Harina de trigo", "100", "1000")
+  await addIngredient(page, "Tomate", "50", "1000")
+  await page.reload()
+  await expect(page.getByText("Harina de trigo").first()).toBeVisible()
+  await expect(page.getByText("Tomate").first()).toBeVisible()
+  // Valor total de la base: 100 + 50.
+  await expect(page.locator("main")).toContainText("150.00")
+  // Buscar filtra la lista.
+  await page.locator('[data-tour="ing-search"] input, input[placeholder^="Buscar ingredientes"]').first().fill("Tomate")
+  await expect(page.getByText("Harina de trigo")).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+/** Elige el ingrediente de la línea `index` de la Ficha con su buscador y pone la cantidad. */
+/** Filas de la tabla de ingredientes de la Ficha (la marca data-journey solo está en la primera). */
+const lineRows = (page: Page) => page.locator('[data-tour="ficha-ingredients-table"] tbody tr')
+
+async function setLine(page: Page, index: number, ingredient: string, qty: string) {
+  const row = lineRows(page).nth(index)
+  const trigger = row.locator("td").nth(2).locator("button")
+  const search = page.getByPlaceholder("Buscar ingrediente…")
+  await expect(async () => {
+    await closeOpenSelects(page)
+    // Al centro de la pantalla: pegado al borde de arriba, algo fijo recibe el clic.
+    await trigger.evaluate((el) => el.scrollIntoView({ block: "center" }))
+    await trigger.click({ timeout: 3_000 })
+    await expect(search).toBeVisible({ timeout: 2_000 })
+  }).toPass({ timeout: 20_000 })
+  await search.fill(ingredient)
+  await page.getByRole("option", { name: new RegExp(ingredient) }).first().click()
+  await expect(search).toBeHidden()
+  await expect(trigger).toContainText(ingredient)
+  await row.locator("td").nth(3).locator("input").first().fill(qty)
+}
+
+test("Ficha Técnica: crear una receta con costo y precio sugerido", async ({ page, errors }) => {
+  await page.goto("/ficha-tecnica", { waitUntil: "networkidle" })
+  await page.locator("#name").fill("Pizza de prueba")
+  await chooseOption(page, page.locator("#classification"), "Línea caliente")
+  await page.locator("#yieldAmount").fill("1")
+
+  await setLine(page, 0, "Harina de trigo", "200")
+  // La Ficha agrega sola una fila vacía al llenar la última; si no, se agrega con el botón.
+  if ((await lineRows(page).count()) < 2) await page.locator('[data-journey="ficha-add-line"]').click()
+  await expect(lineRows(page).nth(1)).toBeVisible()
+  await setLine(page, 1, "Tomate", "100")
+
+  const summary = page.locator('[data-tour="ficha-summary"]')
+  await expect(summary).toContainText("25.00")
+  await expect(summary).toContainText("85.00")
+
+  await page.locator('[data-journey="ficha-save-btn"]').click()
+  await expect(page.getByText(/guardad/i).first()).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test("Mis Recetas: la receta aparece con su costo y precio", async ({ page, errors }) => {
+  await page.goto("/mis-recetas")
+  await expect(page.getByText("Pizza de prueba").first()).toBeVisible()
+  const main = page.locator("main")
+  await expect(main).toContainText("1 recetas encontradas")
+  await expect(main).toContainText("25.00") // costo
+  await expect(main).toContainText("2Ingredientes")
+  // Abrirla: la Ficha guardada trae el mismo precio sugerido.
+  await page.locator("main").getByRole("button", { name: "Ver", exact: true }).first().click()
+  await expect(page).toHaveURL(/\/ficha-tecnica\/[^/]+/)
+  await expect(page.locator("main")).toContainText("85.00")
+  await expect(page.locator("main")).toContainText("Harina de trigo")
+  expect(errors).toEqual([])
+})

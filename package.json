@@ -9,7 +9,9 @@
     "start": "next start",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --project=computadora --project=celular",
+    "test:local": "node e2e/local/setup-local.mjs --reset && node e2e/local/with-env.mjs npm run build && node e2e/local/with-env.mjs npx playwright test --project=local",
+    "test:local:rapido": "node e2e/local/setup-local.mjs --reset && node e2e/local/with-env.mjs npx playwright test --project=local",
     "postinstall": "node scripts/copy-ocr-assets.mjs",
     "prebuild": "node scripts/copy-ocr-assets.mjs"
   },
@@ -99,6 +101,7 @@
     "@vitejs/plugin-react": "^6.0.5",
     "jsdom": "^29.1.1",
     "postcss": "^8.5",
+    "supabase": "^2.122.1",
     "tailwindcss": "^3.4.17",
     "typescript": "^5",
     "vitest": "^4.1.11"

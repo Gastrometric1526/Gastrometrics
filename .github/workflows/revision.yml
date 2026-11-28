@@ -74,3 +74,49 @@ jobs:
           name: informe-playwright
           path: playwright-report
           retention-days: 7
+
+  # Toda la app (docs/357): un Supabase de prueba dentro de GitHub (Docker), con las
+  # migraciones de supabase/migrations, y las pruebas de e2e/local que crean, cambian y
+  # borran datos de verdad con una cuenta de prueba. Nunca toca producción ni usa llaves:
+  # todo vive y muere dentro de esta corrida.
+  app-completa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Supabase de prueba y cuentas de prueba
+        run: node e2e/local/setup-local.mjs
+
+      - name: Build contra el Supabase de prueba
+        run: node e2e/local/with-env.mjs npm run build
+
+      - name: Navegador para las pruebas
+        run: npx playwright install --with-deps chromium
+
+      - name: Pruebas de toda la app
+        run: node e2e/local/with-env.mjs npx playwright test --project=local
+
+      - name: Informe de las pruebas de toda la app
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-app-completa
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
+      - name: Apagar Supabase
+        if: always()
+        run: npx supabase stop --no-backup

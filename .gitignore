@@ -13,6 +13,11 @@
 /playwright-report
 /test-results
 /blob-report
+# Sesión guardada de la cuenta de prueba local (docs/357); las llaves locales van en
+# .env.e2e.local, que ya cubre «.env*».
+/e2e/.auth
+# Archivos de trabajo del CLI de Supabase local
+/supabase/.branches
 
 # next.js
 /.next/

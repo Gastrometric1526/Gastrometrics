@@ -1,23 +1,29 @@
 /**
- * Pruebas de punta a punta en un navegador real (docs/355). Corren contra la app ya
- * construida (`npm run build`), servida con `next start` en el puerto 3100, o contra otra
- * dirección con E2E_BASE_URL (por ejemplo, una vista previa de Vercel).
+ * Pruebas de punta a punta en un navegador real.
  *
+ * Sitio público y pantallas con sesión de solo lectura (docs/355):
  *   npm run test:e2e
+ *   - e2e/public.spec.ts: sitio público, sin sesión ni llaves (también en GitHub).
+ *   - e2e/app.spec.ts: pantallas con sesión, solo con E2E_EMAIL/E2E_PASSWORD; solo lee.
  *
- * - e2e/public.spec.ts: sitio público, sin sesión ni llaves. Corre siempre (también en
- *   la revisión automática de GitHub).
- * - e2e/app.spec.ts: pantallas con sesión. Solo corre con E2E_EMAIL y E2E_PASSWORD (una
- *   cuenta de prueba, nunca la del dueño) y las llaves de Supabase. Solo lee: no crea,
- *   cambia ni borra nada.
+ * Toda la app en localhost, contra un Supabase local de Docker (docs/357):
+ *   npm run test:local
+ *   - e2e/local/*.spec.ts: crean, cambian y borran datos de verdad, en orden, con la cuenta
+ *     de prueba local. Nunca contra producción: solo corren si .env.e2e.local apunta a
+ *     127.0.0.1 (lo crea e2e/local/setup-local.mjs).
  *
  * Los archivos se llaman *.spec.ts para que Vitest (que toma *.test.ts) no los corra.
  */
 
+import fs from "node:fs"
+import path from "node:path"
 import { defineConfig, devices } from "@playwright/test"
 
 const PORT = 3100
 const baseURL = process.env.E2E_BASE_URL || `http://localhost:${PORT}`
+const localEnvFile = path.join(__dirname, ".env.e2e.local")
+const hasLocal = fs.existsSync(localEnvFile) && /E2E_LOCAL=1/.test(fs.readFileSync(localEnvFile, "utf8"))
+const AUTH_FILE = path.join(__dirname, "e2e", ".auth", "local-owner.json")
 
 export default defineConfig({
   testDir: "./e2e",
@@ -35,13 +41,28 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "computadora", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
-    { name: "celular", use: { ...devices["Pixel 7"], viewport: { width: 360, height: 780 } } },
+    { name: "computadora", testIgnore: /local\//, use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
+    { name: "celular", testIgnore: /local\//, use: { ...devices["Pixel 7"], viewport: { width: 360, height: 780 } } },
+    ...(hasLocal
+      ? [
+          { name: "local-sesion", testMatch: /local\/auth\.setup\.ts/, use: { ...devices["Desktop Chrome"] } },
+          {
+            name: "local",
+            testMatch: /local\/.*\.spec\.ts/,
+            dependencies: ["local-sesion"],
+            fullyParallel: false,
+            timeout: 90_000,
+            use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 }, storageState: AUTH_FILE, contextOptions: { reducedMotion: "reduce" as const } },
+          },
+        ]
+      : []),
   ],
+  // Solo un proyecto local a la vez (comparten la misma base).
+  workers: process.env.E2E_LOCAL ? 1 : undefined,
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: `npm run start -- -p ${PORT}`,
+        command: process.env.E2E_LOCAL ? `node e2e/local/with-env.mjs npx next start -p ${PORT}` : `npm run start -- -p ${PORT}`,
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
