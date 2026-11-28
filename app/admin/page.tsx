@@ -15,6 +15,7 @@ import { SupportInbox } from "@/components/admin/support-inbox"
 import { OnlineNow } from "@/components/admin/online-now"
 import { AdminNotificationsBell } from "@/components/admin/notifications-bell"
 import { FullExportButton } from "@/components/admin/full-export-button"
+import { ReferenceDocCard } from "@/components/admin/reference-doc-card"
 import { AnalyticsPanel } from "@/components/admin/analytics-panel"
 import { TopUsersPanel } from "@/components/admin/top-users-panel"
 import { ReviewsPanel } from "@/components/admin/reviews-panel"
@@ -326,13 +327,17 @@ function AdminPageInner() {
     "sistema:acceso": <AdminAccessPanel />,
     // Herramientas del panel (docs/279).
     "sistema:herramientas": (
-      <AdminCard title={t("admin_tools_title")} icon={Wrench} description={t("admin_tools_desc")}>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Un solo botón: todas las tablas + el informe PDF, en un ZIP (docs/250, docs/266) */}
-          <FullExportButton />
-          <AdminPushToggle />
-        </div>
-      </AdminCard>
+      <div className="space-y-4">
+        <AdminCard title={t("admin_tools_title")} icon={Wrench} description={t("admin_tools_desc")}>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Un solo botón: todas las tablas + el informe PDF, en un ZIP (docs/250, docs/266) */}
+            <FullExportButton />
+            <AdminPushToggle />
+          </div>
+        </AdminCard>
+        {/* Documento de referencia completo, solo el dueño (docs/364). */}
+        <ReferenceDocCard />
+      </div>
     ),
     "guia:guia": <GuidePanel onGo={goTo} onTask={runTask} onStartTour={() => setTourRun((n) => n + 1)} />,
   }
