@@ -2,7 +2,7 @@ import { GuidedJourney } from "@/components/journey/guided-journey"
 import type React from "react"
 import type { Metadata, Viewport } from "next"
 import { Suspense } from "react"
-import { DM_Sans } from "next/font/google"
+import localFont from "next/font/local"
 import "./globals.css" // Ensure this path is correct, usually it's `app/globals.css` or `./globals.css`
 import { Analytics } from "@vercel/analytics/next"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -37,7 +37,16 @@ import { canonicalSiteUrl } from "@/lib/site-url"
 // Rediseño visual (ver docs/79): DM Sans en vez de Inter — geométrica y cercana, sin
 // perder cobertura de es/en/da/fr/pt (latín + latín extendido). zh sigue resolviendo
 // al fallback del sistema declarado en tailwind.config.js.
-const dmSans = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-sans" })
+// DM Sans desde el paquete @fontsource-variable/dm-sans (docs/362), no desde Google en cada
+// build: la descarga de Google fallaba a veces en GitHub y tumbaba el build. Misma fuente,
+// mismo juego de caracteres latino (antes `subsets: ["latin"]`), pesos 100–1000.
+const dmSans = localFont({
+  src: "../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
+  weight: "100 1000",
+  style: "normal",
+  display: "swap",
+  variable: "--font-sans",
+})
 
 export const metadata: Metadata = {
   // metadataBase: sin esto, las URLs relativas de Open Graph (la imagen de vista previa

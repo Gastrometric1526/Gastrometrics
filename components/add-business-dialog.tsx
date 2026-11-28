@@ -317,6 +317,11 @@ export function AddBusinessDialog({ open, onOpenChange, onBusinessAdded }: AddBu
         <div className="flex-1 overflow-y-auto pr-2">
           {step === 1 && (
             <div className="space-y-4">
+              {/* Pedido del dueño (docs/362): decirlo desde antes de crear, no solo después. */}
+              <div data-testid="addbiz-bring-note" className="flex items-start gap-2.5 rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm">
+                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                <p className="text-foreground">{t("addbiz_bring_note")}</p>
+              </div>
               <div className="space-y-2">
                 <Label htmlFor="name">{t("addbiz_field_name_label")}</Label>
                 <Input

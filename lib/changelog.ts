@@ -33,6 +33,19 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Al crear un negocio: no empiezas de cero (docs/362).
+    version: "2026-11-28d",
+    tutorialHref: tourHref("negocios"),
+    content: {
+      es: { title: "Un negocio nuevo no empieza de cero", items: ["Al crear un negocio te lo decimos desde el primer paso: puedes traer en un paso tus recetas, ingredientes y subrecetas del dashboard principal.", "Tu dashboard principal no cambia, y también puedes hacerlo después, dentro del negocio, con «Traer de mi espacio principal»."] },
+      en: { title: "A new business doesn't start from scratch", items: ["When you create a business we tell you from the first step: you can bring your recipes, ingredients and sub-recipes from your main dashboard in one step.", "Your main dashboard stays the same, and you can also do it later, inside the business, with “Bring from my main space”."] },
+      da: { title: "En ny virksomhed starter ikke fra bunden", items: ["Når du opretter en virksomhed, fortæller vi det fra første trin: du kan hente dine opskrifter, ingredienser og underopskrifter fra dit hoveddashboard i ét trin.", "Dit hoveddashboard forbliver uændret, og du kan også gøre det senere inde i virksomheden med »Hent fra mit hovedområde«."] },
+      fr: { title: "Un nouvel établissement ne part pas de zéro", items: ["À la création d’un établissement, nous vous le disons dès la première étape : vous pouvez apporter en une étape vos recettes, ingrédients et sous-recettes de votre tableau de bord principal.", "Votre tableau de bord principal ne change pas, et vous pouvez aussi le faire plus tard, dans l’établissement, avec « Importer depuis mon espace principal »."] },
+      pt: { title: "Um negócio novo não começa do zero", items: ["Ao criar um negócio, avisamos desde o primeiro passo: você pode trazer em um passo suas receitas, ingredientes e sub-receitas do painel principal.", "Seu painel principal não muda, e você também pode fazer isso depois, dentro do negócio, com «Trazer do meu espaço principal»."] },
+      zh: { title: "新商家无需从零开始", items: ["创建商家时，我们从第一步就提醒你：可以一步把主控制台中的配方、食材和子配方带过来。", "主控制台不会改变；你也可以稍后在商家内通过“从我的主空间带入”完成。"] },
+    },
+  },
+  {
     // «Regala un mes, gana un mes» en más momentos (docs/361).
     version: "2026-11-28c",
     tutorialHref: tourHref("mi-plan"),
