@@ -930,6 +930,7 @@ const es = {
   dish_labels_title: "Alérgenos y tipo de plato",
   dish_labels_recommended: "No es obligatorio, pero se recomienda: es lo que verá tu cliente en la carta y en la ficha.",
   dish_labels_show: "Ver y marcar",
+  ficha_pricing_show: "Ver el cálculo",
   dish_labels_hide: "Ocultar",
   dish_labels_collapsed_empty: "Nada marcado todavía. Ábrela para ver los alérgenos y confirmar el tipo de plato.",
   dish_labels_from: "de {list}",
@@ -1820,7 +1821,7 @@ const es = {
     "Agrega cada ingrediente con su cantidad. El costo por medida y la extensión (el costo total de ese ingrediente) se calculan solos con lo que ya cargaste en tu Base de Datos de Ingredientes.",
   tour_ficha_pricing_title: "Cálculo de precio de venta",
   tour_ficha_pricing_desc:
-    "Elige cómo calcular el precio. Método GastroMetrics: seis rubros (servicios, marketing, costos operativos, laborales, ISV y ganancia neta) como porcentaje del costo de producción; se ajustan con el ícono de engranaje. Método Food Cost %: defines qué porcentaje del precio de venta es costo. También puedes escribir el precio final a mano. Si sube el costo de un ingrediente, tus platos suben de precio solos; en una subreceta con precio propio, la app te pregunta antes. En los seis rubros, la ganancia es un % del costo y la Ficha te dice cuánto es del precio. Si ya cargaste los gastos reales del negocio, un aviso te ofrece no cobrarlos dos veces.",
+    "Elige cómo calcular el precio. Método GastroMetrics: seis rubros (servicios, marketing, costos operativos, laborales, ISV y ganancia neta) como porcentaje del costo de producción; se ajustan con el ícono de engranaje. Método Food Cost %: defines qué porcentaje del precio de venta es costo. También puedes escribir el precio final a mano. Si sube el costo de un ingrediente, tus platos suben de precio solos; en una subreceta con precio propio, la app te pregunta antes. En los seis rubros, la ganancia es un % del costo y la Ficha te dice cuánto es del precio. Si ya cargaste los gastos reales del negocio, un aviso te ofrece no cobrarlos dos veces. Toca el título para plegarla; plegada te muestra el método y el precio.",
   tour_ficha_summary_title: "Resumen de costos",
   tour_ficha_summary_desc: "El precio de venta final, ya redondeado según tu moneda, junto con el margen de contribución y el costo % de la receta completa.",
   tour_ficha_save_title: "Guardar receta",

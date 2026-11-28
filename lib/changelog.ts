@@ -33,6 +33,19 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Cálculo del precio de venta, plegable en la Ficha (docs/360).
+    version: "2026-11-28b",
+    tutorialHref: tourHref("ficha-tecnica"),
+    content: {
+      es: { title: "El cálculo del precio, plegable", items: ["En la Ficha Técnica también puedes plegar el cálculo del precio de venta: toca su título.", "Plegado te muestra el método y el precio de venta en una línea, y recuerda cómo lo dejaste."] },
+      en: { title: "Price calculation, now foldable", items: ["In the Recipe Sheet you can also fold the selling-price calculation: tap its title.", "Folded, it shows the method and the selling price in one line, and it remembers how you left it."] },
+      da: { title: "Prisberegningen kan nu foldes", items: ["I opskriftsarket kan du også folde beregningen af salgsprisen: tryk på titlen.", "Foldet viser den metoden og salgsprisen på én linje, og den husker, hvordan du lod den stå."] },
+      fr: { title: "Le calcul du prix, repliable", items: ["Dans la fiche technique, vous pouvez aussi replier le calcul du prix de vente : touchez son titre.", "Replié, il affiche la méthode et le prix de vente sur une ligne, et se souvient de votre choix."] },
+      pt: { title: "O cálculo do preço, recolhível", items: ["Na Ficha Técnica você também pode recolher o cálculo do preço de venda: toque no título.", "Recolhido, mostra o método e o preço de venda em uma linha, e lembra como você o deixou."] },
+      zh: { title: "售价计算可收起", items: ["在技术配方表中，售价计算部分也可以收起：点按其标题即可。", "收起时用一行显示计价方法和售价，并记住你的选择。"] },
+    },
+  },
+  {
     // Alérgenos y tipo de plato, plegable en la Ficha (docs/358).
     version: "2026-11-28",
     tutorialHref: tourHref("ficha-tecnica"),

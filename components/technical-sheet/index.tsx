@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { Check, ChevronsUpDown, Upload, Settings, RotateCcw, Calculator, Info, AlertTriangle, Eraser, History, X } from "lucide-react"
+import { Check, ChevronDown, ChevronsUpDown, Upload, Settings, RotateCcw, Calculator, Info, AlertTriangle, Eraser, History, X } from "lucide-react"
 import { CalculationInfoDialog } from "./calculation-info-dialog"
 import { PercentageSettingsDialog } from "./percentage-settings-dialog"
 import {
@@ -97,7 +97,7 @@ import {
   type RecipeDraft,
 } from "@/lib/storage/recipe-draft"
 import { ActionHint } from "@/components/action-hint"
-import { signalJourney } from "@/lib/journey"
+import { journeyControlsTours, readJourney, signalJourney } from "@/lib/journey"
 import { formatDateTime } from "@/lib/date-format"
 import { refreshSnapshotLines, scaleLineQuantity, scaleRecipeLine } from "@/lib/pax-scaling"
 import { safeScaleMultiplier, scaleBaseYield, scaleTargetDecimals, scaleTargetError } from "@/lib/yield-units"
@@ -178,6 +178,9 @@ function createEmptyRecipe(recipeId: string | undefined, businessId: string): Re
   }
 }
 
+/** Si la persona dejó plegado el cálculo del precio de venta (docs/360). Sin guardar: abierto. */
+export const PRICING_OPEN_KEY = "gm_ficha_pricing_open"
+
 export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPreviewChange }: TechnicalSheetProps) {
   const router = useRouter()
   const { toast } = useToast()
@@ -197,6 +200,28 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   const [openPopovers, setOpenPopovers] = useState<Record<number, boolean>>({})
   const [showPriceSettings, setShowPriceSettings] = useState(false)
   const [showCalculationInfo, setShowCalculationInfo] = useState(false)
+  // «Cálculo del precio de venta», plegable (pedido del dueño, docs/360): empieza abierta (es lo
+  // principal de la Ficha y el tutorial guiado señala controles de adentro), recuerda si la
+  // persona la pliega y se abre sola mientras el recorrido guiado está activo.
+  const [pricingOpen, setPricingOpen] = useState(true)
+  useEffect(() => {
+    try {
+      const journey = readJourney()
+      const journeyActive = journey !== null && journeyControlsTours(journey)
+      setPricingOpen(journeyActive || localStorage.getItem(PRICING_OPEN_KEY) !== "0")
+    } catch {
+      /* sin almacenamiento: abierta */
+    }
+  }, [])
+  const togglePricing = () => {
+    const next = !pricingOpen
+    setPricingOpen(next)
+    try {
+      localStorage.setItem(PRICING_OPEN_KEY, next ? "1" : "0")
+    } catch {
+      /* sin almacenamiento: solo por esta vez */
+    }
+  }
   const quantityInputRefs = useRef<Record<number, HTMLInputElement | null>>({})
 
   const [recipe, setRecipe] = useState<Recipe>(() => createEmptyRecipe(recipeId, businessId))
@@ -2138,9 +2163,33 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
       )}
       {seeCosts && (
       <Card className="w-full mx-auto" data-tour="ficha-pricing">
-        <CardHeader className="px-3 sm:px-6">
-          <div className="flex items-center justify-between">
-            <CardTitle>{t("tour_ficha_pricing_title")}</CardTitle>
+        <CardHeader className={cn("px-3 sm:px-6", !pricingOpen && "pb-6")}>
+          <div className="flex items-start justify-between gap-2">
+            <button
+              type="button"
+              onClick={togglePricing}
+              aria-expanded={pricingOpen}
+              aria-controls="ficha-pricing-body"
+              className="flex min-h-[44px] min-w-0 flex-1 items-start gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ChevronDown className={cn("mt-1 h-5 w-5 shrink-0 text-muted-foreground", !pricingOpen && "-rotate-90")} aria-hidden />
+              <span className="min-w-0 space-y-1">
+                {/* Mismo estilo que CardTitle, pero <span>: un <div> no va dentro de un botón. */}
+                <span className="block text-2xl font-semibold leading-none tracking-tight">{t("tour_ficha_pricing_title")}</span>
+                {!pricingOpen && (
+                  <span className="block text-sm text-muted-foreground">
+                    {pricingMethod === "food_cost" ? t("ficha_tecnica_pricing_method_food_cost") : t("ficha_tecnica_pricing_method_gastrometrics")}
+                    {calculations.finalPrice > 0 && (
+                      <>
+                        {" · "}
+                        <span className="font-semibold text-foreground tabular-nums">{formatCurrency(calculations.finalPrice)}</span>
+                      </>
+                    )}
+                    <span className="ml-2 text-xs font-medium text-primary">{t("ficha_pricing_show")}</span>
+                  </span>
+                )}
+              </span>
+            </button>
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
@@ -2190,7 +2239,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
             </div>
           </div>
         </CardHeader>
-        <CardContent className="px-3 sm:px-6">
+        {pricingOpen && (
+        <CardContent className="px-3 sm:px-6" id="ficha-pricing-body">
           <div className="mb-5 space-y-3 rounded-lg border bg-muted/30 p-4" data-journey="ficha-pricing-method">
             <div className="flex items-center justify-between gap-4 flex-wrap">
               <div>
@@ -2492,6 +2542,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
             </div>
           )}
         </CardContent>
+        )}
       </Card>
       )}
 

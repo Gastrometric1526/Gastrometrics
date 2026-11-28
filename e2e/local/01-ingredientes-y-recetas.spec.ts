@@ -107,6 +107,30 @@ test("Ficha: «Alérgenos y tipo de plato» se pliega y recuerda si quedó abier
   expect(errors).toEqual([])
 })
 
+test("Ficha: el cálculo del precio de venta se pliega con el método y el precio a la vista (docs/360)", async ({ page, errors }) => {
+  await page.goto("/ficha-tecnica", { waitUntil: "networkidle" })
+  const card = page.locator('[data-tour="ficha-pricing"]')
+  const header = card.getByRole("button", { name: /Cálculo del precio de venta|precio de venta/i }).first()
+  await card.scrollIntoViewIfNeeded()
+  // Empieza abierto: se ve el método de costeo.
+  await expect(header).toHaveAttribute("aria-expanded", "true")
+  await expect(card.locator('[data-journey="ficha-pricing-method"]')).toBeVisible()
+
+  await header.click()
+  await expect(header).toHaveAttribute("aria-expanded", "false")
+  await expect(card.locator('[data-journey="ficha-pricing-method"]')).toHaveCount(0)
+  await expect(card).toContainText("Food Cost")
+  await expect(card).toContainText("Ver el cálculo")
+
+  // Recuerda que quedó plegado; se vuelve a abrir.
+  await page.reload({ waitUntil: "networkidle" })
+  const again = page.locator('[data-tour="ficha-pricing"]').getByRole("button", { name: /precio de venta/i }).first()
+  await expect(again).toHaveAttribute("aria-expanded", "false")
+  await again.click()
+  await expect(again).toHaveAttribute("aria-expanded", "true")
+  expect(errors).toEqual([])
+})
+
 test("Mis Recetas: la receta aparece con su costo y precio", async ({ page, errors }) => {
   await page.goto("/mis-recetas")
   await expect(page.getByText("Pizza de prueba").first()).toBeVisible()

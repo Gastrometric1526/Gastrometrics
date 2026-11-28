@@ -926,6 +926,7 @@ const en: Record<string, string> = {
   dish_labels_title: "Allergens and dish type",
   dish_labels_recommended: "Not required, but recommended: it’s what your guests see on the carte and the recipe sheet.",
   dish_labels_show: "View and mark",
+  ficha_pricing_show: "Show the calculation",
   dish_labels_hide: "Hide",
   dish_labels_collapsed_empty: "Nothing marked yet. Open it to see the allergens and confirm the dish type.",
   dish_labels_from: "from {list}",
@@ -1813,7 +1814,7 @@ const en: Record<string, string> = {
     "Add each ingredient with its quantity. The cost per measure and the extension (that ingredient's total cost) are calculated for you from what you already entered in your Ingredient Database.",
   tour_ficha_pricing_title: "Sale Price Calculation",
   tour_ficha_pricing_desc:
-    "Choose how to calculate the price. GastroMetrics method: six categories (utilities, marketing, operating costs, labor, tax and net profit) as a percentage of the production cost; adjust them with the gear icon. Food Cost % method: you set what percentage of the sale price is cost. You can also type the final price yourself. If an ingredient's cost goes up, your dishes go up in price on their own; for a sub-recipe with its own price, the app asks you first. In the six items, profit is a % of cost and the Sheet shows how much of the price it is. If you've entered the business's real expenses, a notice offers not to charge them twice.",
+    "Choose how to calculate the price. GastroMetrics method: six categories (utilities, marketing, operating costs, labor, tax and net profit) as a percentage of the production cost; adjust them with the gear icon. Food Cost % method: you set what percentage of the sale price is cost. You can also type the final price yourself. If an ingredient's cost goes up, your dishes go up in price on their own; for a sub-recipe with its own price, the app asks you first. In the six items, profit is a % of cost and the Sheet shows how much of the price it is. If you've entered the business's real expenses, a notice offers not to charge them twice. Tap the title to fold it; folded, it shows the method and the price.",
   tour_ficha_summary_title: "Cost Summary",
   tour_ficha_summary_desc: "The final sale price, already rounded to suit your currency, along with the contribution margin and food cost % for the whole recipe.",
   tour_ficha_save_title: "Save Recipe",
