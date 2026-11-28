@@ -32,6 +32,19 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Alérgenos y tipo de plato, plegable en la Ficha (docs/358).
+    version: "2026-11-28",
+    tutorialHref: tourHref("ficha-tecnica"),
+    content: {
+      es: { title: "Alérgenos y tipo de plato, plegable", items: ["En la Ficha Técnica, la sección «Alérgenos y tipo de plato» ahora se pliega: toca su título para abrirla o cerrarla.", "Plegada te muestra en una línea lo que verá tu cliente (vegano, sin gluten, alérgenos…), y recuerda si la dejaste abierta."] },
+      en: { title: "Allergens and dish type, now foldable", items: ["In the Recipe Sheet, the “Allergens and dish type” section now folds: tap its title to open or close it.", "Folded, it shows in one line what your guests will see (vegan, gluten-free, allergens…), and it remembers if you left it open."] },
+      da: { title: "Allergener og rettype kan nu foldes", items: ["I opskriftsarket kan afsnittet »Allergener og rettype« nu foldes: tryk på titlen for at åbne eller lukke det.", "Foldet viser det på én linje, hvad dine gæster ser (vegansk, glutenfri, allergener…), og det husker, om du lod det stå åbent."] },
+      fr: { title: "Allergènes et type de plat, repliable", items: ["Dans la fiche technique, la section « Allergènes et type de plat » se replie désormais : touchez son titre pour l’ouvrir ou la fermer.", "Repliée, elle affiche sur une ligne ce que verront vos clients (végétalien, sans gluten, allergènes…) et se souvient si vous l’avez laissée ouverte."] },
+      pt: { title: "Alergênicos e tipo de prato, recolhível", items: ["Na Ficha Técnica, a seção «Alergênicos e tipo de prato» agora se recolhe: toque no título para abrir ou fechar.", "Recolhida, mostra em uma linha o que seu cliente verá (vegano, sem glúten, alergênicos…) e lembra se você a deixou aberta."] },
+      zh: { title: "过敏原与菜品类型可收起", items: ["在技术配方表中，“过敏原与菜品类型”部分现在可以收起：点按标题即可展开或收起。", "收起时用一行显示顾客将看到的信息（纯素、无麸质、过敏原……），并记住你是否让它保持展开。"] },
+    },
+  },
+  {
     // «Subreceta» vuelve a ser una clasificación (docs/352; deshace la casilla de docs/350).
     version: "2026-11-24",
     tutorialHref: tourHref("ficha-tecnica"),

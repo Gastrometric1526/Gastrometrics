@@ -8,9 +8,12 @@
  *   gluten marcado → el plato puede declararse «sin gluten».
  * - «Puede contener trazas de…»: contacto cruzado en la cocina, a mano.
  * Nada es obligatorio, pero se recomienda: es lo que ve el cliente en la carta y en la ficha.
+ * Plegable (pedido del dueño, docs/358): empieza plegada con el resumen de lo que verá el
+ * cliente y recuerda si la persona la deja abierta (`DISH_LABELS_OPEN_KEY`).
  */
 
-import { useMemo } from "react"
+import { useEffect, useId, useMemo, useState } from "react"
+import { ChevronDown } from "lucide-react"
 import { ALLERGENS, allergenLabelKey, getRecipeAllergens, type AllergenKey } from "@/lib/allergens"
 import { dishLabels, type DietClaims } from "@/lib/diet"
 import { dishTags, proteinLabelKey } from "@/lib/dish-tags"
@@ -21,6 +24,9 @@ import { useLanguage } from "@/contexts/language-context"
 import { cn } from "@/lib/utils"
 import type { Ingredient } from "@/types/ingredient"
 import type { Recipe } from "@/types/recipe"
+
+/** Si la persona dejó abierta la sección (en este navegador). Sin guardar: plegada. */
+export const DISH_LABELS_OPEN_KEY = "gm_ficha_dish_labels_open"
 
 type ClaimKey = "vegan" | "vegetarian" | "glutenFree" | "allergenFree"
 const CLAIMS: { key: ClaimKey; icon: "vegan" | "vegetarian" | "gluten_free" | "allergen_free"; label: "diet_vegan" | "diet_vegetarian" | "diet_gluten_free" | "diet_allergen_free" }[] = [
@@ -95,13 +101,60 @@ export function DishLabelsSection({
 
   const preview = dishTags(labels, t)
 
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    try {
+      setOpen(localStorage.getItem(DISH_LABELS_OPEN_KEY) === "1")
+    } catch {
+      /* sin almacenamiento: plegada */
+    }
+  }, [])
+  const toggle = () => {
+    const next = !open
+    setOpen(next)
+    try {
+      localStorage.setItem(DISH_LABELS_OPEN_KEY, next ? "1" : "0")
+    } catch {
+      /* sin almacenamiento: solo por esta vez */
+    }
+  }
+  const bodyId = useId()
+
   return (
     <Card className="w-full mx-auto" data-tour="ficha-dish-labels">
-      <CardContent className="space-y-5 px-3 pt-6 sm:px-6">
-        <div>
-          <h3 className="text-base font-semibold">{t("dish_labels_title")}</h3>
-          <p className="text-xs text-muted-foreground">{t("dish_labels_recommended")}</p>
-        </div>
+      <CardContent className={cn("px-3 sm:px-6", open ? "space-y-5 pt-6" : "py-4")}>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          aria-controls={bodyId}
+          className="flex w-full min-h-[44px] items-start justify-between gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="min-w-0 space-y-1">
+            <span className="block text-base font-semibold">{t("dish_labels_title")}</span>
+            {open ? (
+              <span className="block text-xs text-muted-foreground">{t("dish_labels_recommended")}</span>
+            ) : preview.length > 0 ? (
+              <span className="flex flex-wrap gap-x-3 gap-y-1">
+                {preview.map((tag) => (
+                  <span key={`${tag.kind}-${tag.key}`} className="inline-flex items-center gap-1 text-xs">
+                    <DietIcon k={tag.key} className="h-4 w-4 text-primary" />
+                    {tag.text}
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <span className="block text-xs text-muted-foreground">{t("dish_labels_collapsed_empty")}</span>
+            )}
+          </span>
+          <span className="flex shrink-0 items-center gap-1 pt-0.5 text-xs font-medium text-primary">
+            {open ? t("dish_labels_hide") : t("dish_labels_show")}
+            <ChevronDown className={cn("h-4 w-4", open && "rotate-180")} aria-hidden />
+          </span>
+        </button>
+
+        {open && (
+        <div id={bodyId} className="space-y-5">
 
         {/* Lo que viene de los ingredientes */}
         <section className="space-y-2">
@@ -208,6 +261,8 @@ export function DishLabelsSection({
               ))}
             </div>
           </section>
+        )}
+        </div>
         )}
       </CardContent>
     </Card>

@@ -88,6 +88,25 @@ test("Ficha Técnica: crear una receta con costo y precio sugerido", async ({ pa
   expect(errors).toEqual([])
 })
 
+test("Ficha: «Alérgenos y tipo de plato» se pliega y recuerda si quedó abierta (docs/358)", async ({ page, errors }) => {
+  await page.goto("/ficha-tecnica", { waitUntil: "networkidle" })
+  const section = page.locator('[data-tour="ficha-dish-labels"]')
+  const header = section.getByRole("button", { name: /Alérgenos y tipo de plato/ })
+  await section.scrollIntoViewIfNeeded()
+  await expect(header).toHaveAttribute("aria-expanded", "false")
+  await expect(section).toContainText("Ver y marcar")
+  await expect(section).not.toContainText("Lo que confirmas para el cliente")
+
+  await header.click()
+  await expect(header).toHaveAttribute("aria-expanded", "true")
+  await expect(section).toContainText("Lo que confirmas para el cliente")
+  await expect(section).toContainText("Ocultar")
+
+  await page.reload({ waitUntil: "networkidle" })
+  await expect(page.locator('[data-tour="ficha-dish-labels"]').getByRole("button", { name: /Alérgenos y tipo de plato/ })).toHaveAttribute("aria-expanded", "true")
+  expect(errors).toEqual([])
+})
+
 test("Mis Recetas: la receta aparece con su costo y precio", async ({ page, errors }) => {
   await page.goto("/mis-recetas")
   await expect(page.getByText("Pizza de prueba").first()).toBeVisible()
