@@ -140,7 +140,15 @@ export function FeedbackOrchestrator() {
   if (!user) return null
   return (
     <>
-      {rating && <QuickRatingDialog open moment={rating.moment} onFinish={(s) => finish("rating", s)} />}
+      {rating && (
+        <QuickRatingDialog
+          open
+          moment={rating.moment}
+          onFinish={(s) => finish("rating", s)}
+          // Invitó desde la calificación (docs/361): la ventana de las 3 horas ya no hace falta.
+          onReferral={() => user && saveAskState(user.id, recordAsk(loadAskState(user.id), "referral", "answered", Date.now()))}
+        />
+      )}
       {question && <QuestionCard question={question} onFinish={(s) => finish(question.key, s)} />}
       {reviewInvite && <ReviewInviteDialog onFinish={(s) => finish("review", s)} />}
       {referralInvite && <ReferralInviteDialog onFinish={(s) => finish("referral", s)} />}

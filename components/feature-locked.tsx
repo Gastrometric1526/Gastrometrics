@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Sidebar } from "@/components/sidebar"
 import { DownloadBackupButton } from "@/components/download-backup-button"
+import { ReferralAlternative } from "@/components/referral-alternative"
 import { getMinimumPlanForFeature } from "@/lib/plan-access"
 import type { FeatureKey } from "@/lib/plans"
 import { useLanguage } from "@/contexts/language-context"
@@ -43,6 +44,8 @@ export function FeatureLockedPage({ feature, title, description }: { feature: Fe
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
+            {/* Alternativa sin pagar (docs/361). */}
+            <ReferralAlternative />
             <DownloadBackupButton />
           </CardContent>
         </Card>
@@ -78,6 +81,7 @@ export function FeatureLockedInline({ feature, title, description }: { feature: 
             <ArrowRight className="h-3.5 w-3.5" />
           </Button>
         </Link>
+        <ReferralAlternative compact />
       </CardContent>
     </Card>
   )

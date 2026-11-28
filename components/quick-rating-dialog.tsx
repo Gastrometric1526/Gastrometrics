@@ -15,9 +15,16 @@
  *    casilla de permiso para mostrar el comentario en el sitio.
  * 3. A TODOS por igual: «¿Nos ayudas con una reseña pública?» → Trustpilot, o «Ahora no».
  * Se guarda en el buzón como opinión («[9/10][publicable] comentario», lib/reviews.ts).
+ * 4. Con 4 o 5 caritas (8 o 10), DEBAJO de la reseña (que no cambia para nadie): «Regala un
+ *    mes, gana un mes» (docs/361). Quien recomendaría la app es a quien conviene pedírselo. No
+ *    es filtrar reseñas: la invitación a la reseña es la misma para todos.
  */
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { GmInvite } from "@/components/icons/gm-icons"
+import { REFERRAL_TOUR_HREF } from "@/components/feedback/referral-invite-dialog"
+import { useActiveMembership } from "@/lib/plan-access"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -45,18 +52,26 @@ const ASK_BY_BAND: Record<"low" | "mid" | "high", TranslationKey> = {
   high: "quick_rating_ask_high",
 }
 
+/** Desde qué nota se invita a recomendar (las caritas 🙂 y 😍). */
+export const REFERRAL_AFTER_RATING_MIN_SCORE = 8
+
 export function QuickRatingDialog({
   open,
   moment,
   onFinish,
+  onReferral,
 }: {
   open: boolean
   /** Qué momento disparó la pregunta (queda anotado en el buzón). */
   moment?: string | null
   onFinish: (status: "answered" | "dismissed") => void
+  /** Tocó «Invitar a un colega» (docs/361): el orquestador lo anota para no repetir la invitación. */
+  onReferral?: () => void
 }) {
   const { user, userProfile } = useAuth()
   const { t, language } = useLanguage()
+  const router = useRouter()
+  const { active: isTeamMember } = useActiveMembership()
   const [score, setScore] = useState<number | null>(null)
   const [comment, setComment] = useState("")
   const [consent, setConsent] = useState(false)
@@ -88,6 +103,12 @@ export function QuickRatingDialog({
   }
 
   const close = () => onFinish(sent ? "answered" : "dismissed")
+  const showReferral = sent && score !== null && score >= REFERRAL_AFTER_RATING_MIN_SCORE && !isTeamMember
+  const inviteColleague = () => {
+    onReferral?.()
+    close()
+    router.push(REFERRAL_TOUR_HREF)
+  }
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
@@ -163,6 +184,17 @@ export function QuickRatingDialog({
                 {band === "low" ? t("quick_rating_thanks_low") : t("quick_rating_thanks_desc")} {t("quick_rating_public_desc")}
               </DialogDescription>
             </DialogHeader>
+            {showReferral && (
+              <div data-testid="rating-referral" className="flex items-start gap-3 rounded-lg border border-border bg-primary/5 p-3">
+                <GmInvite className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
+                <div className="space-y-2">
+                  <p className="text-sm text-foreground">{t("referral_after_rating")}</p>
+                  <Button size="sm" variant="outline" className="bg-transparent" onClick={inviteColleague}>
+                    {t("referral_invite_cta")}
+                  </Button>
+                </div>
+              </div>
+            )}
             <DialogFooter className="gap-2 sm:gap-0">
               <Button variant="ghost" onClick={close}>
                 {t("quick_rating_later")}

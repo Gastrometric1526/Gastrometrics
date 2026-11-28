@@ -33,6 +33,19 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // «Regala un mes, gana un mes» en más momentos (docs/361).
+    version: "2026-11-28c",
+    tutorialHref: tourHref("mi-plan"),
+    content: {
+      es: { title: "Gana meses sin pagar", items: ["Cuando algo pide un plan mayor, ahora también puedes conseguirlo invitando a un colega: cuando empiece a usar GastroMetrics, ganas un mes de Chef Ejecutivo, con todo incluido.", "Lo encuentras siempre en Mi Plan → «Regala un mes, gana un mes»."] },
+      en: { title: "Earn months without paying", items: ["When something needs a higher plan, you can now also get it by inviting a colleague: when they start using GastroMetrics, you earn a month of Chef Ejecutivo, with everything included.", "You'll always find it in My Plan → “Give a month, get a month”."] },
+      da: { title: "Tjen måneder uden at betale", items: ["Når noget kræver en højere plan, kan du nu også få det ved at invitere en kollega: når vedkommende begynder at bruge GastroMetrics, får du en måned med Chef Ejecutivo, med alt inkluderet.", "Du finder det altid under Min plan → »Giv en måned, få en måned«."] },
+      fr: { title: "Gagnez des mois sans payer", items: ["Quand une fonction demande un forfait supérieur, vous pouvez aussi l’obtenir en invitant un collègue : quand il commence à utiliser GastroMetrics, vous gagnez un mois de Chef Ejecutivo, tout compris.", "Vous le trouvez toujours dans Mon forfait → « Offrez un mois, gagnez un mois »."] },
+      pt: { title: "Ganhe meses sem pagar", items: ["Quando algo pede um plano maior, agora você também pode conseguir convidando um colega: quando ele começar a usar o GastroMetrics, você ganha um mês de Chef Ejecutivo, com tudo incluído.", "Você sempre encontra em Meu Plano → «Dê um mês, ganhe um mês»."] },
+      zh: { title: "不付费也能赢得月份", items: ["当某项功能需要更高的套餐时，现在也可以通过邀请同行获得：对方开始使用 GastroMetrics 后，你将获得一个月的 Chef Ejecutivo，所有功能都包含。", "随时可在“我的套餐”→“送一个月，得一个月”中找到。"] },
+    },
+  },
+  {
     // Cálculo del precio de venta, plegable en la Ficha (docs/360).
     version: "2026-11-28b",
     tutorialHref: tourHref("ficha-tecnica"),
