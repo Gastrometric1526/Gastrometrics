@@ -6,7 +6,7 @@
  */
 
 import { test, expect } from "./fixtures"
-import { expectNoHorizontalOverflow } from "../helpers"
+import { expectCleanLayout, expectNoHorizontalOverflow } from "../helpers"
 
 const MODULES: { path: string; text: RegExp }[] = [
   { path: "/dashboard", text: /Buenos días|Buenas tardes|Buenas noches/ },
@@ -53,6 +53,8 @@ for (const size of [
         expect(new URL(page.url()).pathname).not.toMatch(/^\/login/)
         await expect(page.locator("main").first()).toContainText(m.text)
         await expectNoHorizontalOverflow(page)
+        // docs/363: nada cortado ni montado, tampoco el menú lateral.
+        await expectCleanLayout(page)
         expect(errors, `errores en ${m.path}`).toEqual([])
       })
     }

@@ -508,7 +508,10 @@ function SidebarInner() {
 
         {/* Navigation */}
         {/* docs/274: degradado abajo para que un ítem cortado se lea como «hay más», no como encimado. */}
-        <nav className={cn("flex-1 p-2 pb-6 space-y-1 overflow-y-auto [mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]", effectiveCollapsed ? "overflow-hidden" : "")}>
+        {/* docs/363: plegado también se desplaza (antes overflow-hidden): en una pantalla baja,
+            Ventas, Reportes, Negocios e Invita quedaban cortados y sin forma de llegar a ellos.
+            Sin barra visible en la franja angosta; el degradado de abajo avisa que hay más. */}
+        <nav className={cn("flex-1 min-h-0 p-2 pb-6 space-y-1 overflow-y-auto [mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]", effectiveCollapsed ? "overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "")}>
           {navigationItems.map((item) => {
             // BUG CORREGIDO: "Órdenes de Compra" apunta a /menu-y-compras, que es solo un
             // shell que hace router.replace() a /business/{id}/ordenes-compra (o

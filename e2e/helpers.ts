@@ -57,6 +57,74 @@ export async function expectNoHorizontalOverflow(page: Page) {
 }
 
 /**
+ * Revisión visual completa (docs/363): además de lo que se sale del ancho, textos cortados y
+ * controles (botones, enlaces, campos, casillas) montados uno sobre otro. `scope`: un selector
+ * para revisar solo esa parte (por ejemplo, la ventana abierta). Ignora lo que no se ve de verdad:
+ * texto para lectores de pantalla (`sr-only`), lo recortado dentro de una zona que se desplaza
+ * o que esconde lo que sobra (barras de progreso, listas con scroll) y lo que flota a propósito
+ * fuera de la ventana revisada (tutoriales, avisos fijos).
+ */
+export async function expectCleanLayout(page: Page, scope?: string) {
+  const report = await page.evaluate((sel) => {
+    const root = (sel ? [...document.querySelectorAll(sel)].pop() : document.body) as HTMLElement | undefined
+    if (!root) return { error: `no encontré ${sel}`, sale: [], corta: [], monta: [] }
+    const W = document.documentElement.clientWidth
+    const box = sel ? root.getBoundingClientRect() : { left: 0, right: W }
+    const cls = (e: Element) => (typeof (e as HTMLElement).className === "string" ? (e as HTMLElement).className : "")
+    const vis = (e: Element) => {
+      const r = e.getBoundingClientRect()
+      const s = getComputedStyle(e)
+      return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && !/sr-only/.test(cls(e))
+    }
+    const label = (e: Element) => `${e.tagName.toLowerCase()} «${(e.getAttribute("aria-label") || e.textContent || "").trim().replace(/\s+/g, " ").slice(0, 40)}»${e.closest("[data-tour]") ? ` [${e.closest("[data-tour]")!.getAttribute("data-tour")}]` : ""}`
+    // ¿Lo recorta (o lo deja desplazar) algún contenedor entre el elemento y la raíz revisada?
+    const clipped = (e: Element, axis: "x" | "y") => {
+      for (let p = e.parentElement; p && p !== root; p = p.parentElement) {
+        const s = getComputedStyle(p)
+        if (/(auto|scroll|hidden|clip)/.test(axis === "x" ? s.overflowX : s.overflowY)) return true
+      }
+      return false
+    }
+    const floating = (e: Element) => {
+      for (let p: Element | null = e; p && p !== root; p = p.parentElement) if (getComputedStyle(p).position === "fixed") return true
+      return false
+    }
+    const all = [...root.querySelectorAll("*")].filter(vis)
+    const sale: string[] = []
+    const corta: string[] = []
+    const monta: string[] = []
+    for (const e of all) {
+      const r = e.getBoundingClientRect()
+      if ((r.right > box.right + 1 || r.left < box.left - 1) && !clipped(e, "x") && (sel || !floating(e))) sale.push(`${label(e)} ${Math.round(r.left)}–${Math.round(r.right)}`)
+    }
+    for (const e of all) {
+      if (e.children.length > 3) continue
+      const s = getComputedStyle(e)
+      if (!/(hidden|clip)/.test(s.overflowX) || s.textOverflow === "ellipsis" || /truncate|line-clamp/.test(cls(e))) continue
+      if (e.scrollWidth > e.clientWidth + 2 && (e.textContent || "").trim()) corta.push(`${label(e)} ${e.scrollWidth}/${e.clientWidth}`)
+    }
+    const ctrls = all.filter((e) => e.matches("button,a[href],input,select,textarea,[role=checkbox],[role=switch],[role=radio]") && !e.closest("[aria-hidden=true]") && (sel || !floating(e)))
+    for (let i = 0; i < ctrls.length; i++) {
+      for (let j = i + 1; j < ctrls.length; j++) {
+        const a = ctrls[i]
+        const b = ctrls[j]
+        if (a.contains(b) || b.contains(a) || clipped(a, "y") || clipped(b, "y")) continue
+        const ra = a.getBoundingClientRect()
+        const rb = b.getBoundingClientRect()
+        const x = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left)
+        const y = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top)
+        if (x > 4 && y > 4) monta.push(`${label(a)} ⟂ ${label(b)}`)
+      }
+    }
+    return { error: null, sale: [...new Set(sale)].slice(0, 6), corta: [...new Set(corta)].slice(0, 6), monta: [...new Set(monta)].slice(0, 6) }
+  }, scope ?? null)
+  expect(report.error, report.error ?? "").toBeNull()
+  expect(report.sale, "se sale del ancho").toEqual([])
+  expect(report.corta, "texto cortado").toEqual([])
+  expect(report.monta, "controles montados uno sobre otro").toEqual([])
+}
+
+/**
  * Llaves de relleno para probar el sitio público sin backend (la revisión automática las
  * usa cuando no hay secretos): la app arranca, pero no hay ningún Supabase detrás.
  */
