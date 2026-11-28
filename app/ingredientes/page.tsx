@@ -71,13 +71,14 @@ import { getCategoryLabel, getUnitLabel, getUnitLabelFor, getPresentationLabel }
 import { getIngredients, saveIngredients, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
 import { getRecipes, ensureRecipesLoaded } from "@/lib/storage/recipes"
 import type { Recipe } from "@/types/recipe"
-import { parseWorkbookSheets, createIngredientsExcelTemplate } from "@/lib/excel-utils"
+// Excel (xlsx + exceljs, ~370 KB comprimidos) se carga al importar o exportar, no al abrir la pantalla (docs/359).
 import { mapIngredientRows, splitPastedList, parseLocaleNumber, pickIngredientSheet, hasSuspiciousContent, type ImportedIngredientRow } from "@/lib/ingredient-import"
 import { guessCategory } from "@/lib/recipe-import/guess-category"
 import { getCurrentCurrencyCode } from "@/lib/currency"
 import { parseReceiptText } from "@/lib/receipt-import"
 import { detectReceiptSupplier, matchImportRow, supplierKey, withReceiptAlias, type MatchResult } from "@/lib/ingredient-match"
-import { SUPPORTED_LANGUAGES, translate } from "@/lib/i18n/translations"
+import { SUPPORTED_LANGUAGES } from "@/lib/i18n/translations"
+import { DEFAULT_SUPPLIER_NAMES } from "@/lib/i18n/default-supplier"
 import { useOcrUsage } from "@/lib/ocr-usage"
 import { OCR_LANG } from "@/lib/recipe-import/ocr"
 import { IngredientsTable } from "@/components/ingredients/ingredients-table"
@@ -554,6 +555,7 @@ export default function IngredientesPage() {
     }
     importOrigin.current = { source: "archivo", format: null }
     try {
+      const { parseWorkbookSheets } = await import("@/lib/excel-utils")
       const sheets = await parseWorkbookSheets(file)
       const index = pickIngredientSheet(sheets)
       setImportSheets(sheets)
@@ -632,7 +634,8 @@ export default function IngredientesPage() {
 
   // Proveedores que la persona ya tiene (para leer el del ticket y elegirlo con un toque); los
   // nombres por defecto de los 6 idiomas cuentan como «sin proveedor».
-  const supplierDefaults = useMemo(() => SUPPORTED_LANGUAGES.map((l) => translate(l.code, "ingredientes_default_supplier")), [])
+  // En los 6 idiomas sin descargar sus diccionarios (docs/359).
+  const supplierDefaults = useMemo(() => SUPPORTED_LANGUAGES.map((l) => DEFAULT_SUPPLIER_NAMES[l.code]), [])
   const knownSuppliers = useMemo(() => {
     const byKey = new Map<string, string>()
     for (const ing of ingredients) {
@@ -696,6 +699,7 @@ export default function IngredientesPage() {
       // Columnas y desplegable de Categoría restringido a las categorías reales de la
       // base de datos (categories, importado de types/ingredient.ts) — ver
       // createIngredientsExcelTemplate para el detalle completo.
+      const { createIngredientsExcelTemplate } = await import("@/lib/excel-utils")
       const blob = await createIngredientsExcelTemplate(categories, units)
       const url = URL.createObjectURL(blob)
       const a = document.createElement("a")

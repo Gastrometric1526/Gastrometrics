@@ -24,7 +24,7 @@ import type { SalesImport } from "@/types/sales-import"
 import { computeCashUp } from "@/lib/cash-up"
 import { getCurrentCurrencyCode } from "@/lib/currency"
 import { getCurrentPlan } from "@/lib/plan-access"
-import { translate, type LanguageCode, type TranslationKey } from "@/lib/i18n/translations"
+import { loadLanguage, translate, type LanguageCode, type TranslationKey } from "@/lib/i18n/translations"
 import { buildBackupReadme, type BackupScopeCounts } from "@/lib/backup/backup-readme"
 import { notifyAdminActivity } from "@/lib/services/activity-log"
 
@@ -55,6 +55,8 @@ export interface ExportProgress {
 }
 
 export async function exportAccountBackup(onProgress?: (p: ExportProgress) => void, language: LanguageCode = "es"): Promise<Blob> {
+  // El idioma del respaldo puede no estar descargado todavía (docs/359): si falla, va en español.
+  await loadLanguage(language).catch(() => {})
   const tr = (key: TranslationKey) => translate(language, key)
   await refreshBusinesses()
   const businesses = getAllBusinesses()

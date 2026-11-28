@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import fs from "fs"
 import path from "path"
 import { TOUR_FLOWS, withTourFlows } from "./tour-flows"
-import translations from "./i18n/translations"
+import translations from "./i18n/all-translations"
 import { CHANGELOG, getRecentChangelog, getChangelogEntry, changelogDate } from "./changelog"
 
 const LANGS = ["es", "en", "da", "fr", "pt", "zh"] as const

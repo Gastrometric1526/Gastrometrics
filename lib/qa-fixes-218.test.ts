@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 
 vi.mock("@/lib/supabase/client", () => ({ getSupabaseBrowserClient: () => ({}) }))
 
-import translations from "@/lib/i18n/translations"
+import translations from "@/lib/i18n/all-translations"
 import { formatActivityEntry, type ActivityLogEntry } from "@/lib/services/activity-log"
 import { themeStorageKey } from "@/lib/theme-colors"
 import { isModuleVisit } from "@/lib/module-reveal"

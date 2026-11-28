@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react"
-import { SUPPORTED_LANGUAGES, translate, type LanguageCode } from "@/lib/i18n/translations"
+import { SUPPORTED_LANGUAGES, loadLanguage, translate, type LanguageCode } from "@/lib/i18n/translations"
 import { useAuth } from "@/contexts/auth-context"
 
 interface LanguageContextType {
@@ -25,16 +25,28 @@ function getBrowserDefaultLanguage(): LanguageCode {
 let cjkPdfModuleRequested = false
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<LanguageCode>("es")
+  const [language, setLanguageRaw] = useState<LanguageCode>("es")
   // false hasta leer localStorage/navegador: el "es" inicial es provisional y no debe
   // sincronizarse al perfil.
   const [languageReady, setLanguageReady] = useState(false)
   const { syncPreferredLanguage, userProfile } = useAuth()
 
+  // Solo el español viene en el paquete (docs/359): otro idioma se muestra cuando ya bajaron
+  // sus textos. Mientras tanto (o si la descarga falla) se sigue viendo en español, como antes
+  // del primer render con el idioma guardado.
+  const setLanguageState = useCallback(
+    (lang: LanguageCode): Promise<void> =>
+      loadLanguage(lang)
+        .then(() => setLanguageRaw(lang))
+        .catch((error) => console.error(`[language-context] No se pudieron cargar los textos de «${lang}»:`, error)),
+    [],
+  )
+
   useEffect(() => {
     const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY) as LanguageCode | null
+    let applied: Promise<void>
     if (saved && SUPPORTED_LANGUAGES.some((l) => l.code === saved)) {
-      setLanguageState(saved)
+      applied = setLanguageState(saved)
       document.documentElement.lang = saved
     } else {
       // BUG CORREGIDO: el idioma detectado del navegador nunca se guardaba en
@@ -45,14 +57,15 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       // el usuario tocara Configuración, aunque la pantalla ya estuviera en otro
       // idioma. Se persiste aquí para que ambos queden consistentes de inmediato.
       const detected = getBrowserDefaultLanguage()
-      setLanguageState(detected)
+      applied = setLanguageState(detected)
       localStorage.setItem(LANGUAGE_STORAGE_KEY, detected)
       // `<html lang="es">` viene fijo del HTML estático/prerenderizado (ver docs/58) —
       // se corrige acá en cuanto se conoce el idioma real, para lectores de pantalla
       // y cualquier código que revise este atributo en vez del estado de React.
       document.documentElement.lang = detected
     }
-    setLanguageReady(true)
+    // «Listo» cuando el idioma ya se ve: si no, el «es» provisional se sincronizaría al perfil.
+    applied.finally(() => setLanguageReady(true))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -66,7 +79,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       // en este idioma incluso cuando no hay forma de leer localStorage (ver docs/58).
       syncPreferredLanguage(lang)
     },
-    [syncPreferredLanguage],
+    [syncPreferredLanguage, setLanguageState],
   )
 
   // Los correos del servidor salen en profiles.preferred_language, pero ese campo solo

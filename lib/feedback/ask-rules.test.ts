@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import translations from "../i18n/translations"
+import translations from "@/lib/i18n/all-translations"
 import { QUESTIONS, emptyAskState, nextQuestion, openFeedbackReady, ratingDue, recordAsk, recordMoment, ratingBand, referralInviteDue, ASK_COOLDOWN_MS, REFERRAL_INVITE_ACTIVE_SECONDS, REFERRAL_INVITE_RETRY_MS, type AskContext } from "./ask-rules"
 import { parseReviewMessage, buildReviewMessage, reviewerDisplayName, scoreToStars } from "../reviews"
 import { summarizeSurveyAnswers } from "./survey-summary"

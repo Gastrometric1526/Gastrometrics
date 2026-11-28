@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import translations from "@/lib/i18n/translations"
+import translations from "@/lib/i18n/all-translations"
 import { LATEST_CHANGELOG_VERSION } from "@/lib/changelog"
 
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true

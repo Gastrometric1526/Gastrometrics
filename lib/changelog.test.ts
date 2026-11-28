@@ -8,6 +8,13 @@ import { renderProductUpdateEmail } from "./services/product-update-email"
 // la entrada nueva de lib/changelog.ts (y actualizar ese tutorial).
 const LAW_SINCE = "2026-10-17"
 
+describe("versión de la última novedad (docs/359)", () => {
+  it("lib/changelog-version.ts tiene la versión de la novedad más reciente", async () => {
+    const { LATEST_CHANGELOG_VERSION } = await import("./changelog-version")
+    expect(LATEST_CHANGELOG_VERSION, "al agregar una novedad, cambia también lib/changelog-version.ts").toBe(CHANGELOG[0].version)
+  })
+})
+
 describe("novedades con tutorial (docs/167)", () => {
   it("cada entrada desde la regla tiene un enlace a un tutorial que existe", () => {
     for (const entry of CHANGELOG.filter((e) => e.version >= LAW_SINCE)) {

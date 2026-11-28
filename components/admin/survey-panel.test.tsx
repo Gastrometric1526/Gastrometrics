@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import translations from "@/lib/i18n/translations"
+import translations from "@/lib/i18n/all-translations"
 import { summarizeSurveyAnswers } from "@/lib/feedback/survey-summary"
 
 // React 18: habilita act() fuera de testing-library.

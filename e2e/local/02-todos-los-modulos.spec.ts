@@ -28,6 +28,19 @@ const MODULES: { path: string; text: RegExp }[] = [
   { path: "/mi-plan", text: /Chef Ejecutivo/ },
 ]
 
+// Los textos de cada idioma se descargan aparte (docs/359): en inglés la app debe verse en
+// inglés, no quedarse en español ni mostrar claves crudas.
+test("la app en inglés descarga y muestra sus textos (docs/359)", async ({ page, context, errors }) => {
+  await context.addInitScript(() => localStorage.setItem("app_language", "en"))
+  await page.goto("/dashboard", { waitUntil: "networkidle" })
+  const nav = page.locator('[data-tour="sidebar"]')
+  await expect(nav).toContainText("Ingredients")
+  await expect(nav).not.toContainText("Ingredientes")
+  await expect(page.locator("body")).not.toContainText(/\b(nav|dashboard|ficha)_[a-z_]+\b/)
+  await expect(page.locator("html")).toHaveAttribute("lang", "en")
+  expect(errors).toEqual([])
+})
+
 for (const size of [
   { name: "computadora", width: 1280, height: 900 },
   { name: "celular", width: 360, height: 780 },

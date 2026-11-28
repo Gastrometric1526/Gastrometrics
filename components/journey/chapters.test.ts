@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CHAPTER_STEPS } from "./chapters"
-import translations from "@/lib/i18n/translations"
+import translations from "@/lib/i18n/all-translations"
 
 describe("caminos del tutorial guiado (docs/255)", () => {
   it("cada choices, jumps, then y back apunta a un paso que existe", () => {

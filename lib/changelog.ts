@@ -6,8 +6,9 @@
  * Cómo agregar una nueva entrada cuando se publique algo nuevo: agregar un objeto
  * arriba del array (más reciente primero), con una versión nueva (fecha ISO del día
  * basta como versión) y el mismo contenido traducido a los 6 idiomas. El pop-up se
- * vuelve a mostrar solo por el hecho de que `LATEST_CHANGELOG_VERSION` cambió — no
- * hace falta tocar ningún otro archivo para que se dispare de nuevo.
+ * vuelve a mostrar solo por el hecho de que `LATEST_CHANGELOG_VERSION` cambió. Desde
+ * docs/359 hay que cambiar también lib/changelog-version.ts (la versión sola, para no cargar
+ * todo el historial en cada pantalla); lib/changelog.test.ts falla si no coinciden.
  *
  * Ley (docs/167): cada entrada nueva lleva `tutorialHref` al tutorial de su sección,
  * actualizado con lo nuevo.

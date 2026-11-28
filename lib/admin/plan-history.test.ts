@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import translations from "@/lib/i18n/translations"
+import translations from "@/lib/i18n/all-translations"
 import { PLAN_HISTORY_ORIGINS, planChangeFromRow } from "./plan-history"
 
 // docs/301: todos los cambios de plan de cada persona, con su origen.

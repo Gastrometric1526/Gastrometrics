@@ -21,7 +21,7 @@ import { UploadCloud, FileSpreadsheet, ArrowRight, ArrowLeft, CheckCircle2, Aler
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/contexts/auth-context"
 import { logActivity, importFormat } from "@/lib/services/activity-log"
-import { parseExcelFile } from "@/lib/excel-utils"
+// Excel se carga al elegir el archivo, no al abrir el diálogo (docs/359).
 import { formatCurrency } from "@/lib/currency"
 import { findBestNameMatch, normalizeName } from "@/lib/utils/name-match"
 import { modifiersUnitCost, splitModifiers, type SaleModifier } from "@/lib/pos-modifiers"
@@ -242,6 +242,7 @@ export function POSSalesImportDialog({
 
     setIsParsing(true)
     try {
+      const { parseExcelFile } = await import("@/lib/excel-utils")
       const rows = await parseExcelFile(file)
       if (!rows || rows.length === 0) {
         toast({

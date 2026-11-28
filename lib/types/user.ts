@@ -1,8 +1,7 @@
 // Tipo-solo: usado únicamente para tipar labelKey/descriptionKey abajo contra las
 // claves reales del diccionario de i18n, sin importar código en tiempo de ejecución
 // ni tocar lib/i18n/translations.ts.
-import type translationsDict from "@/lib/i18n/translations"
-type TranslationKey = keyof (typeof translationsDict)["es"]
+import type { TranslationKey } from "@/lib/i18n/translations"
 
 export interface UserProfile {
   id: string

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import translations, { type LanguageCode, type TranslationKey } from "@/lib/i18n/translations"
+import translations from "@/lib/i18n/all-translations"
+import { type LanguageCode, type TranslationKey } from "@/lib/i18n/translations"
 import { ADMIN_SECTIONS, ADMIN_SPACES, ADMIN_TABS, ADMIN_TASKS, HOME_AREAS, spaceParts, QUICK_TASKS, howToSteps, isAdminTab, resolveAdminTab, searchAdmin, taskSteps } from "@/lib/admin/nav"
 import { NOTICE_TARGET } from "@/lib/admin/notifications"
 
