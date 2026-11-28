@@ -195,7 +195,9 @@ export function QuickRatingDialog({
                 </div>
               </div>
             )}
-            <DialogFooter className="gap-2 sm:gap-0">
+            {/* Tres botones largos (en inglés no cabían en una fila y se cortaba Trustpilot): bajan
+                de línea cuando no caben (docs/361). */}
+            <DialogFooter className="gap-2 sm:flex-wrap sm:gap-2 sm:space-x-0">
               <Button variant="ghost" onClick={close}>
                 {t("quick_rating_later")}
               </Button>
