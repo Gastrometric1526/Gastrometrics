@@ -622,15 +622,15 @@ export function MermaManagementDialog({
           </div>
 
           <div className="flex-shrink-0 p-4 border-t">
-            <div className="flex justify-between items-center">
-              <div className="flex items-center gap-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
+              <div className="flex items-center gap-4 min-w-0">
                 <div className="text-sm text-muted-foreground">
                   {t("ingredientes_merma_footer_summary")
                     .replace("{custom}", String(ingredients.filter((ing) => ing.merma?.useGlobal === false).length))
                     .replace("{global}", String(ingredients.filter((ing) => ing.merma?.useGlobal !== false).length))}
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="outline" onClick={handleClose} disabled={isApplying}>
                   {t("common_cancel")}
                 </Button>

@@ -64,7 +64,10 @@ for (const size of [
         // En el celular el menú está en el cajón: Configuración se abre desde ahí.
         if (size.width < 768 && d.name === "Configuración") {
           await page.goto("/dashboard", { waitUntil: "networkidle" })
-          test.skip(!(await page.getByRole("button", { name: "Configuración" }).first().isVisible()), "En el celular Configuración está en el cajón del menú")
+          // «Visible» no basta: el cajón cerrado queda corrido fuera de la pantalla.
+          const box = await page.getByRole("button", { name: "Configuración" }).first().boundingBox()
+          const onScreen = !!box && box.x >= 0 && box.x + box.width <= size.width
+          test.skip(!onScreen, "En el celular Configuración está en el cajón del menú")
         }
         await checkDialog(page, d.path, d.open)
         expect(errors).toEqual([])
