@@ -133,6 +133,7 @@ export async function runFounderSeatReviews(now = Date.now()): Promise<{ reviewe
     released++
     const { data: profile } = await admin.from("profiles").select("full_name").eq("id", founder.id).maybeSingle()
     await sendOwnerNotification({
+      topic: "referrals",
       subject: `Cocina fundadora #${founder.grant.ordinal ?? "?"} liberó su lugar (${recipes} de ${FOUNDER_PROGRAM.minRecipesToKeepSeat} recetas)`,
       rows: [
         ["Cuenta", founder.email],
@@ -262,6 +263,7 @@ export async function runFounderGrant(accountId: string, now = Date.now()): Prom
     origin: "founder",
   })
   await sendOwnerNotification({
+    topic: "referrals",
     subject: `Cocina fundadora #${ordinal} de ${FOUNDER_PROGRAM.maxAccounts}: Chef Ejecutivo por 1 mes`,
     rows: [
       ["Cuenta", authUser.email],

@@ -212,6 +212,7 @@ export async function postUserMessage(input: {
 
   if (notifyOwner) {
     await sendOwnerNotification({
+      topic: "messages",
       subject: `Chat de soporte: ${input.email}`,
       rows: [
         ["Cuenta", input.email],

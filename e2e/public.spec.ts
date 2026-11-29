@@ -56,3 +56,17 @@ test.describe("con backend", () => {
     expect(response.status()).toBe(401)
   })
 })
+
+// Dos apps instalables (pedido del dueño, docs/365): /admin enlaza su propio manifest, que abre
+// el panel; el resto del sitio, el de la app de cocina. Si vuelve app/manifest.ts, esto falla.
+test("/admin se instala como su propia app y el resto como la app de cocina", async ({ page, request }) => {
+  const admin = await (await request.get("/admin.webmanifest")).json()
+  expect(admin).toMatchObject({ id: "/admin", start_url: "/admin", scope: "/admin" })
+  const kitchen = await (await request.get("/manifest.webmanifest")).json()
+  expect(kitchen.start_url).toBe("/dashboard")
+
+  await page.goto("/admin")
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/admin.webmanifest")
+  await page.goto("/login")
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest")
+})

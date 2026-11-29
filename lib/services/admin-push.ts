@@ -11,6 +11,8 @@
 
 import webpush, { type PushSubscription } from "web-push"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
+import type { AdminTopic } from "@/lib/admin/notify-topics"
+import { notifyAllowed } from "@/lib/services/admin-notify-prefs"
 
 export const BUCKET = "admin-push"
 const FILE = "config.json"
@@ -34,6 +36,8 @@ export interface AdminPushMessage {
   body: string
   /** Pantalla que abre al tocarla. */
   url?: string
+  /** Tema (docs/365): si el dueño lo apagó, no se manda. Sin tema llega siempre (seguridad). */
+  topic?: AdminTopic
 }
 
 /** Agrega o reemplaza un aparato (por su dirección de suscripción). Pura. */
@@ -121,6 +125,7 @@ export async function deliver(config: PushConfig, devices: StoredSubscription[],
 export async function sendAdminPush(message: AdminPushMessage): Promise<number> {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return 0
   try {
+    if (!(await notifyAllowed(message.topic, "push"))) return 0
     const config = await readConfig()
     if (!config || config.subscriptions.length === 0) return 0
     const { sent, gone } = await deliver(config, config.subscriptions, message)

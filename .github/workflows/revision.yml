@@ -31,15 +31,25 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - name: Instalar dependencias
-        run: npm ci
+        run: npm ci || (sleep 15 && npm ci)
+
+      # Navegador de Playwright y caché del build guardados entre corridas (más rápido, menos red).
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            .next/cache
+          key: navegador-y-build-${{ github.job }}-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            navegador-y-build-${{ github.job }}-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       - name: Revisión de tipos
         run: npx tsc --noEmit
@@ -57,7 +67,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
 
       - name: Navegador para las pruebas de punta a punta
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium || (sleep 20 && npx playwright install --with-deps chromium)
 
       - name: Pruebas de punta a punta
         run: npm run test:e2e
@@ -69,7 +79,7 @@ jobs:
 
       - name: Informe de las pruebas de punta a punta
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: informe-playwright
           path: playwright-report
@@ -85,15 +95,25 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - name: Instalar dependencias
-        run: npm ci
+        run: npm ci || (sleep 15 && npm ci)
+
+      # Navegador de Playwright y caché del build guardados entre corridas (más rápido, menos red).
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            .next/cache
+          key: navegador-y-build-${{ github.job }}-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            navegador-y-build-${{ github.job }}-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       - name: Supabase de prueba y cuentas de prueba
         run: node e2e/local/setup-local.mjs
@@ -102,14 +122,14 @@ jobs:
         run: node e2e/local/with-env.mjs npm run build
 
       - name: Navegador para las pruebas
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium || (sleep 20 && npx playwright install --with-deps chromium)
 
       - name: Pruebas de toda la app
         run: node e2e/local/with-env.mjs npx playwright test --project=local
 
       - name: Informe de las pruebas de toda la app
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: informe-app-completa
           path: |

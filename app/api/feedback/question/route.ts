@@ -94,7 +94,7 @@ export async function POST(request: Request) {
 
   // Aviso a /admin (docs/240). El testimonio y «qué mejorar» ya avisan como mensaje del buzón.
   if (!toInbox || !detail) {
-    await sendAdminPush({ ...surveyPushText({ question, answer, detail, userName }), url: adminAccountUrl({ userId: user.id }, { tab: "buzon", sub: "encuestas" }) })
+    await sendAdminPush({ ...surveyPushText({ question, answer, detail, userName }), url: adminAccountUrl({ userId: user.id }, { tab: "buzon", sub: "encuestas" }), topic: "surveys" })
   }
 
   return NextResponse.json({ ok: true })

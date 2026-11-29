@@ -133,6 +133,7 @@ export async function notifyOwnerReferralSignup(inviteeId: string, invitee: { em
     const referrerInfo = await getMeta(referrer.id)
     const total = (await referralPairs()).filter((p) => p.referrerId === referrer.id).length
     await sendOwnerNotification({
+      topic: "referrals",
       subject: `Cuenta nueva por invitación: ${invitee.email || info?.email || inviteeId}`,
       rows: [
         ["Cuenta nueva", invitee.email || info?.email || inviteeId],
@@ -349,6 +350,7 @@ export async function runReferralChecks(now = Date.now()): Promise<{ checked: nu
         const type = action.kind === "grant" ? "reward_grant" : action.kind === "extend" ? "reward_extend" : action.kind === "bank" ? "reward_bank" : "reward_credit"
         await sendReferralEmail({ type, accountId: pair.referrerId, inviteeName, date: result.date, amountCents: action.kind === "stripe_credit" ? action.amountCents : null })
         await sendOwnerNotification({
+          topic: "referrals",
           subject: `Referido activo: ${inviteeName} (invitó ${referrer.email})`,
           rows: [
             ["Invitó", referrer.email],

@@ -36,6 +36,7 @@ export async function POST() {
     return NextResponse.json({ error: "save_failed" }, { status: 500 })
   }
   await sendOwnerNotification({
+    topic: "accounts",
     subject: "Cuenta reactivada por su dueño",
     rows: [["Cuenta", user.email]],
     footnote: "La persona reactivó su cuenta dentro de los 30 días de gracia. Si tenía un plan pagado, tiene que volver a elegirlo en Mi Plan.",

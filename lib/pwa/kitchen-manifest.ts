@@ -4,7 +4,9 @@ import type { MetadataRoute } from "next"
 // en /manifest.webmanifest. Junto con el service worker en public/sw.js y su registro
 // en app/layout.tsx, esto es lo que permite "Agregar a pantalla de inicio" tanto en
 // Android/Chrome como en iOS/Safari.
-export default function manifest(): MetadataRoute.Manifest {
+// Desde docs/365 se sirve con app/manifest.webmanifest/route.ts y no como archivo especial de Next
+// (app/manifest.ts): ese archivo le gana a cualquier `metadata.manifest`, y /admin necesita el suyo.
+export function kitchenManifest(): MetadataRoute.Manifest {
   return {
     name: "GastroMetrics",
     short_name: "GastroMetrics",

@@ -10,7 +10,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { AlertTriangle, RefreshCw, Info, Lock, Scissors } from "lucide-react"
 import { YieldTestDialog } from "@/components/yield-test-dialog"
 import { useFeatureAccess } from "@/lib/plan-access"
@@ -463,7 +462,8 @@ export function MermaManagementDialog({
           </div>
 
           <div className="flex-1 overflow-hidden">
-            <ScrollArea className="h-full">
+            {/* Desplazamiento nativo en los dos ejes: en el celular la tabla es más ancha que la pantalla (docs/365). */}
+            <div className="h-full overflow-auto" data-testid="merma-table-scroll">
               <div className="p-4">
                 <Table data-journey="merma-table">
                   <TableHeader>
@@ -618,7 +618,7 @@ export function MermaManagementDialog({
                   </TableBody>
                 </Table>
               </div>
-            </ScrollArea>
+            </div>
           </div>
 
           <div className="flex-shrink-0 p-4 border-t">

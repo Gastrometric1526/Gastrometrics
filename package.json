@@ -13,7 +13,8 @@
     "test:local": "node e2e/local/setup-local.mjs --reset && node e2e/local/with-env.mjs npm run build && node e2e/local/with-env.mjs npx playwright test --project=local",
     "test:local:rapido": "node e2e/local/setup-local.mjs --reset && node e2e/local/with-env.mjs npx playwright test --project=local",
     "postinstall": "node scripts/copy-ocr-assets.mjs",
-    "prebuild": "node scripts/copy-ocr-assets.mjs"
+    "prebuild": "node scripts/copy-ocr-assets.mjs",
+    "check": "tsc --noEmit && vitest run"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",

@@ -58,6 +58,7 @@ export async function POST(request: Request) {
     const data = (business.data ?? {}) as { type?: string; businessType?: string; location?: string; currency?: string }
 
     const sent = await sendOwnerNotification({
+      topic: "businesses",
       subject: `Nuevo negocio creado: ${business.name}`,
       rows: [
         ["Negocio", business.name],

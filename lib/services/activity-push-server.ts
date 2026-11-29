@@ -57,6 +57,7 @@ export async function sendActivityPush(input: {
     const sent = await sendAdminPush({
       ...activityPushText({ module: area, action, who, businessName, count: input.count, label: input.label, kind: input.kind }),
       url: adminAccountUrl({ userId: user.id }),
+      topic: "activity",
     })
     return { ok: true, sent }
   } catch (error) {

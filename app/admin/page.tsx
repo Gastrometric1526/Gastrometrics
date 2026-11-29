@@ -27,7 +27,8 @@ import { ActivationPanel } from "@/components/admin/activation-panel"
 import { ReferralsPanel } from "@/components/admin/referrals-panel"
 import { ProductUpdatesPanel } from "@/components/admin/product-updates-panel"
 import { LegalUpdatePanel } from "@/components/admin/legal-update-panel"
-import { AdminPushToggle } from "@/components/admin/push-toggle"
+import { NotifyPrefsCard } from "@/components/admin/notify-prefs-card"
+import { AdminInstallCard } from "@/components/admin/install-app"
 import { OverviewNumbers } from "@/components/admin/overview-panel"
 import { RevenuePanel } from "@/components/admin/revenue-panel"
 import { HealthPanel } from "@/components/admin/health-panel"
@@ -332,9 +333,12 @@ function AdminPageInner() {
           <div className="flex flex-wrap items-center gap-2">
             {/* Un solo botón: todas las tablas + el informe PDF, en un ZIP (docs/250, docs/266) */}
             <FullExportButton />
-            <AdminPushToggle />
           </div>
         </AdminCard>
+        {/* Qué avisos le llegan al dueño, por tema, y activarlos en este aparato (docs/365). */}
+        <NotifyPrefsCard />
+        {/* /admin como app propia en el celular o la computadora (docs/365). */}
+        <AdminInstallCard />
         {/* Documento de referencia completo, solo el dueño (docs/364). */}
         <ReferenceDocCard />
       </div>

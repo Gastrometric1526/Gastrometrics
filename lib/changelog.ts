@@ -33,6 +33,19 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Tablas anchas que se desplazan de lado en el celular (docs/365).
+    version: "2026-11-29",
+    tutorialHref: tourHref("ingredientes"),
+    content: {
+      es: { title: "Tablas anchas en el celular, completas", items: ["En el celular, la tabla de Gestionar mermas y la vista previa al importar ventas ahora se desplazan de lado: llegas a todas las columnas.", "Antes, las columnas de la derecha quedaban cortadas."] },
+      en: { title: "Wide tables on phones, complete", items: ["On phones, the Manage Waste table and the preview when importing sales now scroll sideways: you can reach every column.", "Before, the columns on the right were cut off."] },
+      da: { title: "Brede tabeller på mobilen, hele vejen", items: ["På mobilen kan tabellen i Administrer svind og forhåndsvisningen ved import af salg nu rulles sidelæns: du når alle kolonner.", "Før blev kolonnerne til højre skåret af."] },
+      fr: { title: "Tableaux larges sur mobile, en entier", items: ["Sur mobile, le tableau de Gérer les pertes et l’aperçu lors de l’import des ventes défilent désormais sur le côté : vous atteignez toutes les colonnes.", "Avant, les colonnes de droite étaient coupées."] },
+      pt: { title: "Tabelas largas no celular, completas", items: ["No celular, a tabela de Gerenciar perdas e a prévia ao importar vendas agora rolam para o lado: você chega a todas as colunas.", "Antes, as colunas da direita ficavam cortadas."] },
+      zh: { title: "手机上的宽表格完整显示", items: ["在手机上，“管理损耗”表格和导入销售时的预览现在可以左右滑动：所有列都能看到。", "以前，右侧的列会被截掉。"] },
+    },
+  },
+  {
     // Al crear un negocio: no empiezas de cero (docs/362).
     version: "2026-11-28d",
     tutorialHref: tourHref("negocios"),

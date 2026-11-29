@@ -109,6 +109,7 @@ async function cappedStep<T>(name: string, fn: () => Promise<T>): Promise<T | { 
     if (budget.held > 0) {
       // Fuera del tope (ya terminó withEmailBudget): este aviso siempre sale.
       await sendOwnerNotification({
+        topic: "system",
         subject: `Tarea diaria: se detuvieron correos en «${name}»`,
         rows: [
           ["Paso", name],

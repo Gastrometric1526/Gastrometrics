@@ -254,6 +254,7 @@ export async function POST(request: Request) {
     // pendiente al responder); si falla, la invitación igual sigue y el resumen diario
     // la lista.
     await sendOwnerNotification({
+      topic: "businesses",
       subject: `Invitación a un equipo: ${user.email ?? ownerName} invitó a ${email}`,
       rows: [
         ["Invitó", `${ownerName}${user.email ? ` (${user.email})` : ""}`],

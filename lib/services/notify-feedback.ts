@@ -15,6 +15,7 @@
 
 import { Resend } from "resend"
 import { sendAdminPush } from "./admin-push"
+import { notifyAllowed } from "./admin-notify-prefs"
 import { withEmailTracking } from "@/lib/email-tracking"
 import { sendWithRetry } from "./send-email"
 import { renderEmailTemplate, escapeHtml, escapeHtmlWithLineBreaks } from "./email-templates"
@@ -115,7 +116,8 @@ export async function sendFeedbackNotification(input: {
   userEmail?: string
   page?: string
 }): Promise<void> {
-  await sendAdminPush({ title: `Mensaje nuevo: ${input.type}`, body: `${input.userName || input.userEmail || "Anónimo"}: ${input.message}`, url: input.userEmail ? adminAccountUrl({ email: input.userEmail }, { tab: "buzon" }) : "/admin?tab=buzon" })
+  await sendAdminPush({ title: `Mensaje nuevo: ${input.type}`, body: `${input.userName || input.userEmail || "Anónimo"}: ${input.message}`, url: input.userEmail ? adminAccountUrl({ email: input.userEmail }, { tab: "buzon" }) : "/admin?tab=buzon", topic: "messages" })
+  if (!(await notifyAllowed("messages", "email"))) return
   if (!isFeedbackNotifyConfigured()) return
 
   const resend = new Resend(process.env.RESEND_API_KEY)

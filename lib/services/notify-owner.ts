@@ -8,6 +8,8 @@
 
 import { Resend } from "resend"
 import { sendAdminPush } from "./admin-push"
+import { notifyAllowed } from "./admin-notify-prefs"
+import type { AdminTopic } from "@/lib/admin/notify-topics"
 import { sendWithRetry } from "./send-email"
 import { escapeHtml } from "./email-templates"
 import { formatDateTime } from "@/lib/date-format"
@@ -41,9 +43,12 @@ export async function sendOwnerNotification(input: {
   label: string
   /** Pantalla de /admin que abre la notificación; si el aviso es sobre una persona, su ficha (docs/294). */
   url?: string
+  /** Tema (docs/365): el dueño puede apagar el aviso y el correo de cada tema. Sin tema, siempre. */
+  topic?: AdminTopic
 }): Promise<boolean> {
   // También al celular o computadora de quienes activaron los avisos en /admin (docs/240).
-  await sendAdminPush({ title: input.subject, body: input.rows.filter(([, value]) => value).map(([, value]) => value).slice(0, 2).join(" · "), url: input.url })
+  await sendAdminPush({ title: input.subject, body: input.rows.filter(([, value]) => value).map(([, value]) => value).slice(0, 2).join(" · "), url: input.url, topic: input.topic })
+  if (!(await notifyAllowed(input.topic, "email"))) return false
   if (!process.env.RESEND_API_KEY || !process.env.FEEDBACK_NOTIFY_TO) {
     console.error(`[notify-owner] Falta RESEND_API_KEY o FEEDBACK_NOTIFY_TO: no se mandó "${input.label}"`)
     return false

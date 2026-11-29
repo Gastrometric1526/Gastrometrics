@@ -97,7 +97,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   viewportFit: "cover",
   // BUG CORREGIDO: era "#0a0a0a" (casi negro) — al abrir la PWA instalada, tanto la
-  // pantalla de carga (Android, ver background_color en app/manifest.ts) como la
+  // pantalla de carga (Android, ver background_color en lib/pwa/kitchen-manifest.ts) como la
   // barra de estado (iOS/Android) se veían negras detrás del logo, en vez de blancas
   // como el resto de la marca. Reportado en vivo por el dueño del proyecto.
   themeColor: "#ffffff",

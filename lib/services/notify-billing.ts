@@ -8,6 +8,7 @@
 
 import { Resend } from "resend"
 import { sendAdminPush } from "./admin-push"
+import { notifyAllowed } from "./admin-notify-prefs"
 import { sendWithRetry } from "./send-email"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { getPlanBySlug, getLocalizedPlan, plans } from "@/lib/plans"
@@ -52,7 +53,8 @@ export async function sendOwnerBillingNotification(input: {
   const amountLabel =
     input.amountCents !== null && input.amountCents !== undefined ? formatUsd(input.amountCents) : null
 
-  await sendAdminPush({ title: eventLabel, body: [accountLabel, toPlanName, amountLabel].filter(Boolean).join(" · "), url: adminAccountUrl({ userId: input.accountId }, { tab: "ingresos" }) })
+  await sendAdminPush({ title: eventLabel, body: [accountLabel, toPlanName, amountLabel].filter(Boolean).join(" · "), url: adminAccountUrl({ userId: input.accountId }, { tab: "ingresos" }), topic: "billing" })
+  if (!(await notifyAllowed("billing", "email"))) return
   if (!process.env.RESEND_API_KEY || !process.env.FEEDBACK_NOTIFY_TO) return
 
   const resend = new Resend(process.env.RESEND_API_KEY)

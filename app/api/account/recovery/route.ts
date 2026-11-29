@@ -47,6 +47,7 @@ export async function POST(request: Request) {
   }
 
   await sendOwnerNotification({
+    topic: "accounts",
     subject: `Recuperar cuenta: ${KIND_LABEL[parsed.row.kind]}`,
     rows: [
       ["Qué pasa", KIND_LABEL[parsed.row.kind]],
