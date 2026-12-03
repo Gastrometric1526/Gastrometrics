@@ -1,46 +1,45 @@
 "use client"
 
 /**
- * Chat de soporte dentro de la app (pedido del dueño, docs/204; interfaz y tickets, docs/205).
- * Montado en app/layout.tsx.
+ * Ayuda dentro de la app (chat de soporte de docs/204; rediseño «ayuda según la pantalla»,
+ * docs/368). Montado en app/layout.tsx.
  *
- * - No intrusivo: un botón chico y neutro en la esquina (encima de la barra inferior en el
- *   celular). Nunca se abre solo; solo muestra un número cuando hay una respuesta sin leer.
- *   No aparece en páginas públicas, /admin ni en la Vista previa de equipo (mismo criterio que
- *   las preguntas cortas, components/feedback/feedback-orchestrator.tsx).
- * - Dos pestañas:
- *   · Chat: el asistente pregunta de qué se trata, sugiere secciones del manual mientras la
- *     persona escribe (public/help/manual-<idioma>.json, lib/support/core.ts searchHelp) y, si
- *     no basta, la manda a soporte. Fila por orden de llegada («Hay N personas antes que tú»),
- *     adjuntos en los formatos que la app ya acepta, respuestas aquí y por correo.
- *   · Ticket: lo mismo que /contacto (sugerencia, queja, reporte de error o experiencia, con
- *     captura opcional) → /api/feedback/submit → Buzón de /admin; la respuesta llega por correo.
+ * - No intrusivo: un botón redondo en la esquina (encima de la barra inferior en el celular).
+ *   Nunca se abre solo; solo muestra un número cuando hay una respuesta sin leer. No aparece en
+ *   páginas públicas, /admin ni en la Vista previa de equipo (mismo criterio que las preguntas
+ *   cortas, components/feedback/feedback-orchestrator.tsx).
+ * - Dos vistas:
+ *   · Ayuda: sabe en qué módulo estás (lib/support/help-context.ts) y muestra una captura real
+ *     de esa pantalla, lo más preguntado ahí (secciones del manual), un buscador, el tutorial
+ *     de la pantalla y el manual en PDF; al final, «¿Sigues con dudas? Escribir».
+ *   · Conversación: el chat de siempre (fila por orden de llegada, adjuntos, respuestas aquí y
+ *     por correo), con los globos del color del tema. El tema se elige con un toque (también
+ *     «Reportar un error», «Sugerencia» y «Queja»: ya no hay un ticket aparte) y llega
+ *     preseleccionado según la pantalla.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import {
+  ArrowLeft,
   BookOpen,
-  Bug,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   Clock,
+  Compass,
   FileText,
   History,
-  Mail,
-  ArrowLeft,
-  ImagePlus,
-  Lightbulb,
   Loader2,
+  Mail,
   MessageCircleQuestion,
-  MessageCircleWarning,
   Paperclip,
+  Search,
   Send,
-  Smile,
-  Ticket,
   X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
@@ -62,6 +61,8 @@ import {
   type SupportAttachment,
   type SupportCategory,
 } from "@/lib/support/core"
+import { GENERAL_HELP, helpContextFor, shotUrl, topQuestions } from "@/lib/support/help-context"
+import { TOUR_KEY_PREFIX, TOUR_PAGES, tourHref } from "@/lib/tour-links"
 import type { TranslationKey } from "@/lib/i18n/translations"
 
 interface Conversation {
@@ -95,20 +96,12 @@ interface ChatState {
   history?: HistoryItem[]
 }
 
-type Tab = "chat" | "ticket"
-type TicketType = "sugerencia" | "queja" | "bug" | "experiencia"
-
-const TICKET_TYPES: { value: TicketType; icon: typeof Lightbulb }[] = [
-  { value: "bug", icon: Bug },
-  { value: "sugerencia", icon: Lightbulb },
-  { value: "queja", icon: MessageCircleWarning },
-  { value: "experiencia", icon: Smile },
-]
-const MAX_TICKET_IMAGE_BYTES = 10 * 1024 * 1024 // antes de comprimir, igual que /contacto
+type View = "help" | "chat"
 
 /**
  * Abre el panel desde cualquier parte: `window.dispatchEvent(new CustomEvent(SUPPORT_OPEN_EVENT,
- * { detail: { tab: "ticket" } }))`.
+ * { detail: { tab: "chat" } }))`. `tab: "ticket"` (de antes de docs/368) abre la conversación
+ * con «Reportar un error» elegido.
  */
 export const SUPPORT_OPEN_EVENT = "gm:support:open"
 
@@ -139,12 +132,13 @@ function dismissPushAsk(): void {
 export function SupportChat() {
   const { user } = useAuth()
   const pathname = usePathname()
+  const router = useRouter()
   const { active: previewActive } = useTeamPreview()
   const { t, language } = useLanguage()
   const { toast } = useToast()
 
   const [open, setOpen] = useState(false)
-  const [tab, setTab] = useState<Tab>("chat")
+  const [view, setView] = useState<View>("help")
   const [state, setState] = useState<ChatState | null>(null)
   const [category, setCategory] = useState<SupportCategory | null>(null)
   const [draft, setDraft] = useState("")
@@ -157,20 +151,19 @@ export function SupportChat() {
   const [historyView, setHistoryView] = useState<null | "list" | { conversation: Conversation & { created_at?: string }; messages: Message[] }>(null)
   const [emailing, setEmailing] = useState<string | null>(null)
   const [helpIndex, setHelpIndex] = useState<HelpEntry[] | null>(null)
-  const [expanded, setExpanded] = useState<number | null>(null)
-  // Ticket
-  const [ticketType, setTicketType] = useState<TicketType>("bug")
-  const [ticketMessage, setTicketMessage] = useState("")
-  const [ticketImage, setTicketImage] = useState<string | null>(null)
-  const [ticketBusy, setTicketBusy] = useState(false)
-  const [ticketSent, setTicketSent] = useState<string | null>(null)
+  const [expanded, setExpanded] = useState<string | null>(null)
+  const [query, setQuery] = useState("")
+  const [shotFailed, setShotFailed] = useState(false)
 
   const fileInput = useRef<HTMLInputElement>(null)
-  const ticketFileInput = useRef<HTMLInputElement>(null)
   const textArea = useRef<HTMLTextAreaElement>(null)
   const bottom = useRef<HTMLDivElement>(null)
 
   const hidden = !user || previewActive || isQuiet(pathname)
+  const context = useMemo(() => helpContextFor(pathname), [pathname])
+  const chapters = context?.chapters ?? GENERAL_HELP.chapters
+  const shot = context ? context.shot : GENERAL_HELP.shot
+  const contextCategory = context?.category ?? GENERAL_HELP.category
 
   const load = useCallback(async () => {
     try {
@@ -192,8 +185,9 @@ export function SupportChat() {
 
   useEffect(() => {
     const onOpen = (e: Event) => {
-      const wanted = (e as CustomEvent<{ tab?: Tab }>).detail?.tab
-      if (wanted === "ticket" || wanted === "chat") setTab(wanted)
+      const wanted = (e as CustomEvent<{ tab?: string }>).detail?.tab
+      if (wanted === "ticket") setCategory("error")
+      setView(wanted === "chat" || wanted === "ticket" ? "chat" : "help")
       setOpen(true)
     }
     window.addEventListener(SUPPORT_OPEN_EVENT, onOpen)
@@ -206,7 +200,7 @@ export function SupportChat() {
     if (hidden || typeof window === "undefined") return
     const url = new URL(window.location.href)
     if (url.searchParams.get("soporte") !== "chat") return
-    setTab("chat")
+    setView("chat")
     setOpen(true)
     url.searchParams.delete("soporte")
     window.history.replaceState(null, "", url.pathname + (url.search || "") + url.hash)
@@ -219,6 +213,13 @@ export function SupportChat() {
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [open])
+
+  // Al cambiar de pantalla, la ayuda vuelve a empezar (otra captura, otras preguntas).
+  useEffect(() => {
+    setQuery("")
+    setExpanded(null)
+    setShotFailed(false)
+  }, [pathname])
 
   // Índice del manual en el idioma de la cuenta (se baja solo al abrir el panel).
   useEffect(() => {
@@ -238,17 +239,23 @@ export function SupportChat() {
   const showThread = !!conversation && !(conversation.status === "closed" && startNew)
   const activeCategory = (showThread && conversation?.status !== "closed" ? (conversation?.category as SupportCategory) : category) ?? null
 
-  // Marca leída la respuesta del dueño cuando la persona abre el chat.
+  // Con una respuesta sin leer, el panel abre directo en la conversación.
+  const openPanel = () => {
+    if (unread > 0) setView("chat")
+    setOpen(true)
+  }
+
+  // Marca leída la respuesta del dueño cuando la persona abre la conversación.
   useEffect(() => {
-    if (!open || tab !== "chat" || !conversation || unread === 0) return
+    if (!open || view !== "chat" || !conversation || unread === 0) return
     fetch("/api/support", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "read", conversationId: conversation.id }) })
       .then(() => setState((s) => (s?.conversation ? { ...s, conversation: { ...s.conversation, user_unread: 0 } } : s)))
       .catch(() => {})
-  }, [open, tab, conversation, unread])
+  }, [open, view, conversation, unread])
 
   useEffect(() => {
-    if (open && tab === "chat") bottom.current?.scrollIntoView({ block: "end" })
-  }, [open, tab, state?.messages.length, showThread])
+    if (open && view === "chat") bottom.current?.scrollIntoView({ block: "end" })
+  }, [open, view, state?.messages.length, showThread])
 
   // El cuadro de texto crece con lo escrito (hasta 5 líneas).
   useEffect(() => {
@@ -256,23 +263,46 @@ export function SupportChat() {
     if (!el) return
     el.style.height = "auto"
     el.style.height = `${Math.min(el.scrollHeight, 120)}px`
-  }, [draft, open, tab])
+  }, [draft, open, view])
 
+  // Preguntas de la pantalla, o lo que se busca (en todo el manual, con más peso al módulo).
+  const helpItems = useMemo(() => {
+    if (!helpIndex) return []
+    if (query.trim().length >= 3) return searchHelp(helpIndex, query, null, 5)
+    return topQuestions(helpIndex, chapters, 4)
+  }, [helpIndex, query, chapters, contextCategory])
+
+  // Sugerencias del manual mientras se escribe al equipo (docs/204).
   const suggestions = useMemo(() => {
     if (!helpIndex || !activeCategory || showThread) return []
-    if (draft.trim().length < 4) return activeCategory === "sugerencia" || activeCategory === "otro" ? [] : searchHelp(helpIndex, "", activeCategory, 3)
+    if (draft.trim().length < 4) return ["sugerencia", "queja", "otro"].includes(activeCategory) ? [] : searchHelp(helpIndex, "", activeCategory, 3)
     return searchHelp(helpIndex, draft, activeCategory, 3)
   }, [helpIndex, draft, activeCategory, showThread])
 
   // Que se vean las sugerencias del manual apenas aparecen o cambian.
   const suggestionKey = suggestions.map((s) => s.section).join("|")
   useEffect(() => {
-    if (open && suggestionKey) bottom.current?.scrollIntoView({ block: "end", behavior: "smooth" })
-  }, [open, suggestionKey])
+    if (open && view === "chat" && suggestionKey) bottom.current?.scrollIntoView({ block: "end", behavior: "smooth" })
+  }, [open, view, suggestionKey])
 
   if (hidden) return null
 
-  // ─── Chat ───
+  // ─── Acciones ───
+
+  const goToChat = () => {
+    // El tema llega elegido según la pantalla; se cambia con un toque.
+    if (!category) setCategory(contextCategory)
+    setView("chat")
+    window.setTimeout(() => textArea.current?.focus(), 80)
+  }
+
+  const replayTour = () => {
+    const slug = context?.tour
+    if (!slug) return
+    setOpen(false)
+    if (pathname === TOUR_PAGES[slug]) window.dispatchEvent(new CustomEvent("gm:tour:restart", { detail: { storageKey: `${TOUR_KEY_PREFIX}${slug}` } }))
+    else router.push(tourHref(slug))
+  }
 
   const addFiles = async (list: FileList | null) => {
     if (!list) return
@@ -365,90 +395,63 @@ export function SupportChat() {
     }
   }
 
-  // ─── Ticket (igual que /contacto) ───
-
-  const pickTicketImage = async (file: File | undefined) => {
-    if (!file) return
-    if (!file.type.startsWith("image/")) {
-      toast({ title: t("contacto_toast_invalid_file_title"), description: t("contacto_toast_invalid_file_desc"), variant: "destructive" })
-      return
-    }
-    if (file.size > MAX_TICKET_IMAGE_BYTES) {
-      toast({ title: t("contacto_toast_too_large_title"), description: t("contacto_toast_too_large_desc"), variant: "destructive" })
-      return
-    }
-    try {
-      setTicketImage(await compressImageToDataUrl(file))
-    } catch {
-      toast({ title: t("contacto_toast_image_error_title"), description: t("contacto_toast_image_error_desc"), variant: "destructive" })
-    } finally {
-      if (ticketFileInput.current) ticketFileInput.current.value = ""
-    }
-  }
-
-  const sendTicket = async () => {
-    if (!ticketMessage.trim()) {
-      toast({ title: t("contacto_toast_missing_message_title"), description: t("contacto_toast_missing_message_desc"), variant: "destructive" })
-      return
-    }
-    setTicketBusy(true)
-    try {
-      const res = await fetch("/api/feedback/submit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: ticketType,
-          message: ticketMessage.trim(),
-          userName: user?.name,
-          userEmail: user?.email,
-          page: pathname,
-          imageDataUrl: ticketImage || undefined,
-          language,
-        }),
-      })
-      const data = await res.json().catch(() => null)
-      if (!res.ok || !data?.id) throw new Error()
-      setTicketSent(String(data.id))
-      setTicketMessage("")
-      setTicketImage(null)
-    } catch {
-      toast({ title: t("contacto_toast_send_error_title"), description: t("contacto_toast_send_error_desc"), variant: "destructive" })
-    } finally {
-      setTicketBusy(false)
-    }
-  }
-
   // ─── Vista ───
 
   const position = state?.position ?? 0
   const queueText = position === 0 ? t("support_queue_next") : position === 1 ? t("support_queue_one") : t("support_queue_many").replace("{n}", String(position))
   const manualHref = `/api/manual?v=${(process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA || "dev").slice(0, 7)}`
   const canWrite = showThread ? conversation?.status !== "closed" : !!category
-  const shortTicket = (id: string) => `#${id.split("-").pop()?.toUpperCase() ?? id}`
+  const moduleName = context ? t(context.label) : null
+  const openConversation = conversation && conversation.status !== "closed" ? conversation : null
+  const conversationStatus = (c: Conversation) => (c.status === "waiting" ? queueText : c.status === "answered" ? t("support_status_answered") : t("support_status_closed"))
 
-  const BotBubble = ({ children }: { children: ReactNode }) => (
+  const TeamBubble = ({ children }: { children: ReactNode }) => (
     <div className="flex items-end gap-2">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-text-4">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
         <MessageCircleQuestion className="h-4 w-4" />
       </span>
       <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-muted px-3 py-2">{children}</div>
     </div>
   )
+  const MyBubble = ({ children }: { children: ReactNode }) => (
+    <div className="flex justify-end">
+      <div className="max-w-[85%] rounded-2xl rounded-br-md bg-primary px-3 py-2 text-primary-foreground">{children}</div>
+    </div>
+  )
+
+  const HelpItem = ({ entry, showChapter }: { entry: HelpEntry; showChapter?: boolean }) => {
+    const key = `${entry.chapterId}-${entry.section}`
+    const isOpen = expanded === key
+    return (
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <button type="button" className="flex min-h-11 w-full items-start gap-2 px-3 py-2.5 text-left hover:bg-muted/50" onClick={() => setExpanded(isOpen ? null : key)} aria-expanded={isOpen}>
+          <span className="min-w-0 flex-1">
+            {showChapter && <span className="block text-[11px] text-muted-foreground">{entry.chapter}</span>}
+            <span className="block text-sm font-medium leading-snug">{entry.section}</span>
+          </span>
+          <ChevronDown className={cn("mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} />
+        </button>
+        {isOpen && <p className="whitespace-pre-wrap border-t border-border px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">{entry.text}</p>}
+      </div>
+    )
+  }
+
+  const searching = query.trim().length >= 3
 
   return (
     <>
       {!open && (
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={openPanel}
           aria-label={t("support_open")}
           title={t("support_open")}
-          className="fixed right-3 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-border bg-card text-text-4 shadow-md transition hover:-translate-y-0.5 hover:text-foreground hover:shadow-lg md:bottom-5 md:right-5 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] print:hidden"
+          className="fixed right-3 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-primary/15 transition hover:-translate-y-0.5 hover:shadow-xl md:bottom-5 md:right-5 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] print:hidden"
           data-tour="support-chat"
         >
-          <MessageCircleQuestion className="h-5 w-5" />
+          <MessageCircleQuestion className="h-6 w-6" />
           {unread > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">{unread}</span>
+            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-background bg-destructive px-1 text-[11px] font-semibold text-destructive-foreground">{unread}</span>
           )}
         </button>
       )}
@@ -457,55 +460,131 @@ export function SupportChat() {
         <div
           role="dialog"
           aria-label={t("support_title")}
-          className="fixed right-3 z-50 flex h-[min(600px,calc(100dvh-7rem))] w-[calc(100vw-1.5rem)] max-w-[400px] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-200 md:bottom-5 md:right-5 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] print:hidden"
+          className="fixed right-3 z-50 flex h-[min(640px,calc(100dvh-7rem))] w-[calc(100vw-1.5rem)] max-w-[400px] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-200 md:bottom-5 md:right-5 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] print:hidden"
         >
           {/* Encabezado */}
-          <div className="border-b border-border px-4 pb-3 pt-4">
+          <div className="bg-primary px-4 pb-4 pt-3.5 text-primary-foreground">
             <div className="flex items-start justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
-                  <MessageCircleQuestion className="h-5 w-5" />
-                </span>
+              <div className="flex min-w-0 items-center gap-2">
+                {view === "chat" && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="-ml-2 h-9 w-9 shrink-0 p-0 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+                    onClick={() => {
+                      setView("help")
+                      setHistoryView(null)
+                    }}
+                    aria-label={t("help_back")}
+                    title={t("help_back")}
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                  </Button>
+                )}
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold leading-tight">{t("support_title")}</p>
-                  <p className="truncate text-xs text-muted-foreground">{tab === "chat" ? t("support_subtitle") : t("support_ticket_subtitle")}</p>
+                  <p className="text-xs opacity-85">{view === "chat" ? t("support_title") : moduleName ? t("help_you_are_in") : t("support_title")}</p>
+                  <p className="truncate text-lg font-semibold leading-tight">
+                    {view === "chat" ? t("help_chat_title") : moduleName ? t("help_title_module").replace("{module}", moduleName) : t("help_title_general")}
+                  </p>
                 </div>
               </div>
-              <Button variant="ghost" size="sm" className="h-8 w-8 shrink-0 p-0" onClick={() => setOpen(false)} aria-label={t("support_close_panel")}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-9 w-9 shrink-0 p-0 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
+                onClick={() => setOpen(false)}
+                aria-label={t("support_close_panel")}
+              >
                 <X className="h-4 w-4" />
               </Button>
             </div>
-            <div role="tablist" className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-xs font-medium">
-              {(["chat", "ticket"] as Tab[]).map((k) => (
-                <button
-                  key={k}
-                  role="tab"
-                  type="button"
-                  aria-selected={tab === k}
-                  onClick={() => setTab(k)}
-                  className={cn(
-                    "flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 transition-colors",
-                    tab === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {k === "chat" ? <MessageCircleQuestion className="h-3.5 w-3.5" /> : <Ticket className="h-3.5 w-3.5" />}
-                  {k === "chat" ? t("support_tab_chat") : t("support_tab_ticket")}
-                  {k === "chat" && unread > 0 && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
-                </button>
-              ))}
-            </div>
+            {view === "help" && (
+              <div className="relative mt-3">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t("help_search_placeholder")}
+                  aria-label={t("help_search_placeholder")}
+                  className="h-10 rounded-xl border-0 bg-card pl-9 text-sm text-foreground shadow-sm"
+                />
+              </div>
+            )}
           </div>
 
-          {tab === "chat" ? (
+          {view === "help" ? (
+            <>
+              <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 text-sm">
+                {/* Captura real de la pantalla (las del manual) */}
+                {!searching && shot && !shotFailed && (
+                  <a href={shotUrl(shot, language)} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl border border-border bg-muted" title={t("help_shot_open")}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={shotUrl(shot, language)}
+                      alt={moduleName ? t("help_shot_alt").replace("{module}", moduleName) : t("help_title_general")}
+                      loading="lazy"
+                      className="aspect-[16/10] w-full object-cover object-top"
+                      onError={() => setShotFailed(true)}
+                    />
+                  </a>
+                )}
+
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-muted-foreground">{searching ? t("help_results_title") : moduleName ? t("help_faq_title") : t("help_faq_general")}</p>
+                  {!helpIndex ? (
+                    <div className="flex justify-center py-6">
+                      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                    </div>
+                  ) : helpItems.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-border px-3 py-3 text-xs text-muted-foreground">{t("help_no_results")}</p>
+                  ) : (
+                    helpItems.map((e) => <HelpItem key={`${e.chapterId}-${e.section}`} entry={e} showChapter={searching} />)
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  {context?.tour && (
+                    <button type="button" onClick={replayTour} className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-left hover:bg-muted/50">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+                        <Compass className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1 font-medium">{t("help_replay_tour")}</span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    </button>
+                  )}
+                  <a href={manualHref} target="_blank" rel="noopener noreferrer" className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 hover:bg-muted/50">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+                      <BookOpen className="h-4 w-4" />
+                    </span>
+                    <span className="min-w-0 flex-1 font-medium">{t("help_manual_pdf")}</span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  </a>
+                </div>
+              </div>
+
+              {/* ¿Sigues con dudas? */}
+              <div className="border-t border-border bg-muted/40 p-3">
+                <button type="button" onClick={goToChat} className="flex w-full items-center gap-3 rounded-xl bg-card px-3 py-2.5 text-left shadow-sm ring-1 ring-border hover:ring-primary/40">
+                  <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                    <MessageCircleQuestion className="h-5 w-5" />
+                    {unread > 0 && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-card bg-destructive" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">{openConversation ? t("help_your_conversation") : t("help_contact_title")}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{openConversation ? conversationStatus(openConversation) : t("help_contact_desc")}</span>
+                  </span>
+                  <span className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">{openConversation ? t("help_open") : t("help_contact_button")}</span>
+                </button>
+              </div>
+            </>
+          ) : (
             <>
               {/* Estado de la conversación */}
               {showThread && conversation && (
                 <div className="flex items-center gap-2 border-b border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
                   {conversation.status === "waiting" ? <Clock className="h-3.5 w-3.5 shrink-0" /> : <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
-                  <span className="min-w-0 flex-1">
-                    {conversation.status === "waiting" ? queueText : conversation.status === "answered" ? t("support_status_answered") : t("support_status_closed")}
-                  </span>
-                  <span className="shrink-0 rounded-full border border-border bg-card px-2 py-0.5 text-[10px]">{t(`support_cat_${conversation.category}` as TranslationKey)}</span>
+                  <span className="min-w-0 flex-1">{conversationStatus(conversation)}</span>
+                  <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">{t(`support_cat_${conversation.category}` as TranslationKey)}</span>
                 </div>
               )}
 
@@ -532,7 +611,7 @@ export function SupportChat() {
                         key={h.id}
                         type="button"
                         onClick={() => openHistoryThread(h.id)}
-                        className="w-full rounded-lg border border-border bg-card px-3 py-2 text-left hover:bg-muted/50"
+                        className="w-full rounded-xl border border-border bg-card px-3 py-2 text-left hover:bg-muted/50"
                       >
                         <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                           <span>{formatDate(h.createdAt)} · {t(`support_cat_${h.category}` as TranslationKey)}</span>
@@ -550,20 +629,18 @@ export function SupportChat() {
                     </button>
                     {historyView.messages.map((m) =>
                       m.sender === "user" ? (
-                        <div key={m.id} className="flex justify-end">
-                          <div className="max-w-[85%] rounded-2xl rounded-br-md bg-foreground px-3 py-2 text-background">
-                            {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
-                            <Attachments items={m.attachments} />
-                            <p className="mt-1 text-right text-[10px] opacity-60">{formatDateTime(m.created_at)}</p>
-                          </div>
-                        </div>
+                        <MyBubble key={m.id}>
+                          {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                          <Attachments items={m.attachments} />
+                          <p className="mt-1 text-right text-[11px] opacity-75">{formatDateTime(m.created_at)}</p>
+                        </MyBubble>
                       ) : (
-                        <BotBubble key={m.id}>
+                        <TeamBubble key={m.id}>
                           <p className="mb-0.5 text-[11px] font-medium text-muted-foreground">{m.sender === "admin" ? t("support_from_team") : t("support_bot_name")}</p>
                           {m.body && <TranslatedBody body={m.body} translation={m.translation} />}
                           <Attachments items={m.attachments} />
-                          <p className="mt-1 text-[10px] text-muted-foreground">{formatDateTime(m.created_at)}</p>
-                        </BotBubble>
+                          <p className="mt-1 text-[11px] text-muted-foreground">{formatDateTime(m.created_at)}</p>
+                        </TeamBubble>
                       ),
                     )}
                     <Button variant="outline" size="sm" className="w-full gap-1.5" disabled={emailing === historyView.conversation.id} onClick={() => emailConversation(historyView.conversation.id)}>
@@ -572,12 +649,12 @@ export function SupportChat() {
                     </Button>
                   </div>
                 ) : state && !state.available ? (
-                  <BotBubble>
+                  <TeamBubble>
                     {t("support_unavailable")}{" "}
-                    <button type="button" className="underline" onClick={() => setTab("ticket")}>
-                      {t("support_unavailable_ticket")}
-                    </button>
-                  </BotBubble>
+                    <a className="underline" href="/contacto">
+                      {t("help_unavailable_contact")}
+                    </a>
+                  </TeamBubble>
                 ) : !state ? (
                   <div className="flex justify-center py-10">
                     <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -592,20 +669,18 @@ export function SupportChat() {
                         <div key={m.id} className="space-y-3">
                           {newDay && <p className="text-center text-[11px] text-muted-foreground">{day}</p>}
                           {mine ? (
-                            <div className="flex justify-end">
-                              <div className="max-w-[85%] rounded-2xl rounded-br-md bg-foreground px-3 py-2 text-background">
-                                {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
-                                <Attachments items={m.attachments} />
-                                <p className="mt-1 text-right text-[10px] opacity-60">{formatDateTime(m.created_at).split(" ").pop()}</p>
-                              </div>
-                            </div>
+                            <MyBubble>
+                              {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                              <Attachments items={m.attachments} />
+                              <p className="mt-1 text-right text-[11px] opacity-75">{formatDateTime(m.created_at).split(" ").pop()}</p>
+                            </MyBubble>
                           ) : (
-                            <BotBubble>
+                            <TeamBubble>
                               <p className="mb-0.5 text-[11px] font-medium text-muted-foreground">{t("support_from_team")}</p>
                               {m.body && <TranslatedBody body={m.body} translation={m.translation} />}
                               <Attachments items={m.attachments} />
-                              <p className="mt-1 text-[10px] text-muted-foreground">{formatDateTime(m.created_at).split(" ").pop()}</p>
-                            </BotBubble>
+                              <p className="mt-1 text-[11px] text-muted-foreground">{formatDateTime(m.created_at).split(" ").pop()}</p>
+                            </TeamBubble>
                           )}
                         </div>
                       )
@@ -624,24 +699,23 @@ export function SupportChat() {
                   </>
                 ) : (
                   <>
-                    <BotBubble>
+                    <TeamBubble>
                       <p className="mb-0.5 text-[11px] font-medium text-muted-foreground">{t("support_bot_name")}</p>
                       <p>{t("support_bot_greeting")}</p>
-                    </BotBubble>
-                    <div className="grid grid-cols-2 gap-1.5 pl-9">
+                    </TeamBubble>
+                    <div className="flex flex-wrap gap-1.5 pl-9">
                       {SUPPORT_CATEGORIES.map((c) => (
                         <button
                           key={c.id}
                           type="button"
                           onClick={() => {
                             setCategory(c.id)
-                            setExpanded(null)
                             window.setTimeout(() => textArea.current?.focus(), 50)
                           }}
                           aria-pressed={category === c.id}
                           className={cn(
-                            "rounded-lg border px-2.5 py-2 text-left text-xs leading-tight transition-colors",
-                            category === c.id ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:bg-muted",
+                            "min-h-9 rounded-full border px-3 py-1.5 text-xs leading-tight transition-colors",
+                            category === c.id ? "border-primary bg-primary text-primary-foreground" : "border-primary/30 bg-primary-soft text-primary hover:border-primary/60",
                           )}
                         >
                           {t(`support_cat_${c.id}` as TranslationKey)}
@@ -649,9 +723,9 @@ export function SupportChat() {
                       ))}
                     </div>
                     {category && (
-                      <BotBubble>
+                      <TeamBubble>
                         <p>{category === "error" ? t("support_bot_ask_error") : category === "sugerencia" ? t("support_bot_ask_idea") : t("support_bot_ask")}</p>
-                      </BotBubble>
+                      </TeamBubble>
                     )}
                     {suggestions.length > 0 && (
                       <div className="space-y-1.5 pl-9">
@@ -659,33 +733,14 @@ export function SupportChat() {
                           <BookOpen className="h-3.5 w-3.5" />
                           {t("support_manual_suggest")}
                         </p>
-                        {suggestions.map((s, i) => (
-                          <div key={`${s.chapterId}-${s.section}`} className="overflow-hidden rounded-lg border border-border bg-card">
-                            <button type="button" className="flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-muted/50" onClick={() => setExpanded(expanded === i ? null : i)} aria-expanded={expanded === i}>
-                              <span className="min-w-0 flex-1">
-                                <span className="block text-[11px] text-muted-foreground">{s.chapter}</span>
-                                <span className="block font-medium leading-snug">{s.section}</span>
-                              </span>
-                              <ChevronDown className={cn("mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform", expanded === i && "rotate-180")} />
-                            </button>
-                            {expanded === i && <p className="whitespace-pre-wrap border-t border-border px-3 py-2 text-xs leading-relaxed text-muted-foreground">{s.text}</p>}
-                          </div>
+                        {suggestions.map((s) => (
+                          <HelpItem key={`${s.chapterId}-${s.section}`} entry={s} showChapter />
                         ))}
-                        <div className="flex flex-wrap gap-x-3 gap-y-1">
-                          <a href={manualHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs underline">
-                            <FileText className="h-3.5 w-3.5" />
-                            {t("support_manual_download")}
-                          </a>
-                        </div>
+                        <a href={manualHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs underline">
+                          <FileText className="h-3.5 w-3.5" />
+                          {t("support_manual_download")}
+                        </a>
                       </div>
-                    )}
-                    {category && (
-                      <p className="pl-9 text-[11px] text-muted-foreground">
-                        {t("support_prefer_ticket")}{" "}
-                        <button type="button" className="underline" onClick={() => setTab("ticket")}>
-                          {t("support_tab_ticket")}
-                        </button>
-                      </p>
                     )}
                   </>
                 )}
@@ -708,14 +763,14 @@ export function SupportChat() {
                     </div>
                   )}
                   {askPush && (
-                    <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-2.5 py-1.5 text-xs text-foreground">
+                    <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-2.5 py-1.5 text-xs text-foreground">
                       <span>{t("push_chat_ask")}</span>
                       <span className="flex shrink-0 gap-1">
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-7 px-2 text-xs"
+                          className="h-9 px-2 text-xs"
                           onClick={() => {
                             dismissPushAsk()
                             setAskPush(false)
@@ -726,7 +781,7 @@ export function SupportChat() {
                         <Button
                           type="button"
                           size="sm"
-                          className="h-7 px-2 text-xs"
+                          className="h-9 px-2 text-xs"
                           onClick={() => {
                             dismissPushAsk()
                             setAskPush(false)
@@ -738,9 +793,9 @@ export function SupportChat() {
                       </span>
                     </div>
                   )}
-                  <div className="flex items-end gap-1.5 rounded-xl border border-border bg-background px-1.5 py-1.5 focus-within:ring-2 focus-within:ring-ring/30">
+                  <div className="flex items-end gap-1.5 rounded-2xl border border-border bg-background px-1.5 py-1.5 focus-within:ring-2 focus-within:ring-primary/30">
                     <input ref={fileInput} type="file" accept={ATTACHMENT_ACCEPT} multiple className="hidden" onChange={(e) => addFiles(e.target.files)} />
-                    <Button type="button" variant="ghost" size="sm" className="h-8 w-8 shrink-0 p-0" onClick={() => fileInput.current?.click()} aria-label={t("support_attach")} title={t("support_attach_hint")}>
+                    <Button type="button" variant="ghost" size="sm" className="h-9 w-9 shrink-0 p-0" onClick={() => fileInput.current?.click()} aria-label={t("support_attach")} title={t("support_attach_hint")}>
                       <Paperclip className="h-4 w-4" />
                     </Button>
                     <Textarea
@@ -757,12 +812,12 @@ export function SupportChat() {
                       aria-label={t("support_placeholder")}
                       rows={1}
                       maxLength={4000}
-                      className="min-h-[32px] flex-1 resize-none border-0 bg-transparent px-1 py-1.5 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                      className="min-h-[36px] flex-1 resize-none border-0 bg-transparent px-1 py-2 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
                     />
                     <Button
                       type="button"
                       size="sm"
-                      className="h-8 w-8 shrink-0 rounded-lg p-0"
+                      className="h-9 w-9 shrink-0 rounded-full p-0"
                       onClick={send}
                       disabled={sending || (!draft.trim() && !files.length)}
                       aria-label={showThread ? t("support_send") : t("support_send_to_team")}
@@ -782,93 +837,6 @@ export function SupportChat() {
                 </div>
               )}
             </>
-          ) : ticketSent ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-              <CheckCircle2 className="h-10 w-10 text-foreground" />
-              <p className="text-base font-semibold">{t("support_ticket_sent_title")}</p>
-              <p className="text-sm text-muted-foreground">
-                {t("support_ticket_sent_desc").replace("{id}", shortTicket(ticketSent)).replace("{email}", user?.email ?? "")}
-              </p>
-              <div className="mt-2 flex flex-wrap justify-center gap-2">
-                <Button variant="outline" size="sm" onClick={() => setTicketSent(null)}>
-                  {t("support_ticket_another")}
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => setTab("chat")}>
-                  {t("support_back_to_chat")}
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 text-sm">
-                <div>
-                  <p className="mb-2 text-xs font-medium text-muted-foreground">{t("contacto_type_label")}</p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {TICKET_TYPES.map(({ value, icon: Icon }) => (
-                      <button
-                        key={value}
-                        type="button"
-                        aria-pressed={ticketType === value}
-                        onClick={() => setTicketType(value)}
-                        className={cn(
-                          "flex items-start gap-2 rounded-lg border p-2.5 text-left transition-colors",
-                          ticketType === value ? "border-foreground bg-muted" : "border-border hover:bg-muted/60",
-                        )}
-                      >
-                        <Icon className="mt-0.5 h-4 w-4 shrink-0" />
-                        <span className="min-w-0">
-                          <span className="block text-xs font-medium leading-tight">{t(`contacto_type_${value}_label` as TranslationKey)}</span>
-                          <span className="mt-0.5 block text-[11px] leading-tight text-muted-foreground">{t(`contacto_type_${value}_desc` as TranslationKey)}</span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <label htmlFor="support-ticket-message" className="mb-2 block text-xs font-medium text-muted-foreground">
-                    {t("support_ticket_message_label")}
-                  </label>
-                  <Textarea
-                    id="support-ticket-message"
-                    value={ticketMessage}
-                    onChange={(e) => setTicketMessage(e.target.value)}
-                    placeholder={ticketType === "bug" ? t("support_ticket_ph_bug") : t("support_ticket_ph")}
-                    rows={5}
-                    maxLength={5000}
-                    className="resize-none text-sm"
-                  />
-                </div>
-                <div>
-                  <input ref={ticketFileInput} type="file" accept="image/*" className="hidden" onChange={(e) => pickTicketImage(e.target.files?.[0])} />
-                  {ticketImage ? (
-                    <div className="relative inline-block">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={ticketImage} alt={t("support_ticket_screenshot")} className="h-24 rounded-lg border border-border object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => setTicketImage(null)}
-                        aria-label={t("support_attach_remove")}
-                        className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card shadow"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ) : (
-                    <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => ticketFileInput.current?.click()}>
-                      <ImagePlus className="h-4 w-4" />
-                      {t("support_ticket_screenshot")}
-                    </Button>
-                  )}
-                </div>
-                <p className="text-[11px] text-muted-foreground">{t("support_ticket_reply_to").replace("{email}", user?.email ?? "")}</p>
-              </div>
-              <div className="border-t border-border p-3">
-                <Button type="button" className="w-full gap-1.5" onClick={sendTicket} disabled={ticketBusy || !ticketMessage.trim()}>
-                  {ticketBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ticket className="h-4 w-4" />}
-                  {t("support_ticket_send")}
-                </Button>
-              </div>
-            </>
           )}
         </div>
       )}
@@ -876,7 +844,6 @@ export function SupportChat() {
   )
 }
 
-/** Fotos como miniatura; documentos como descarga (nunca se abren como página). */
 export function Attachments({ items }: { items: SupportAttachment[] | null | undefined }) {
   if (!items?.length) return null
   return (

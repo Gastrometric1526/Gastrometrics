@@ -276,6 +276,12 @@ export async function adminListConversations() {
       if (u?.user?.email) emails.set(id, u.user.email)
     }),
   )
+  // Plan de cada persona para la ficha del tablero de /admin (docs/368). Sin fila = Foodie.
+  const plans = new Map<string, string>()
+  if (ids.length) {
+    const { data: planRows } = await admin.from("account_plans").select("account_id, plan_slug").in("account_id", ids)
+    for (const p of (planRows ?? []) as { account_id: string; plan_slug: string }[]) plans.set(p.account_id, p.plan_slug)
+  }
   const waiting = conversations.filter((c) => c.status === "waiting")
   // Palomitas de la última respuesta (docs/334): solo cuando el último mensaje es del dueño.
   const answered = conversations.filter((c) => c.status === "answered")
@@ -286,7 +292,13 @@ export async function adminListConversations() {
     const since = new Date(c.last_message_at).getTime()
     return delivered.some((m) => m.business_id === c.id && m.event_name === SUPPORT_DELIVERED_EVENT && new Date(m.created_at).getTime() >= since) ? ("delivered" as const) : ("sent" as const)
   }
-  return conversations.map((c) => ({ ...c, email: emails.get(c.account_id) ?? null, position: c.status === "waiting" ? queuePosition(waiting, c.id) : null, receipt: receiptOf(c) }))
+  return conversations.map((c) => ({
+    ...c,
+    email: emails.get(c.account_id) ?? null,
+    plan: plans.get(c.account_id) ?? "foodie",
+    position: c.status === "waiting" ? queuePosition(waiting, c.id) : null,
+    receipt: receiptOf(c),
+  }))
 }
 
 /** Todas las conversaciones de una cuenta con sus mensajes, para su ficha en /admin (docs/214). Solo lectura. */

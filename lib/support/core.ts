@@ -22,6 +22,8 @@ export const SUPPORT_CATEGORIES = [
   { id: "cuenta", chapters: ["cuenta", "config", "equipo"] },
   { id: "error", chapters: ["problemas"] },
   { id: "sugerencia", chapters: [] },
+  // docs/368: el ticket aparte desapareció; las quejas llegan por el mismo chat.
+  { id: "queja", chapters: [] },
   { id: "otro", chapters: [] },
 ] as const
 

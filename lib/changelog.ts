@@ -33,6 +33,20 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Ayuda según la pantalla y chat sin ticket aparte (docs/368). El tutorial de la Ficha
+    // termina en el botón de ayuda (paso «support-chat»).
+    version: "2026-12-03b",
+    tutorialHref: tourHref("ficha-tecnica"),
+    content: {
+      es: { title: "Una ayuda nueva, según la pantalla", items: ["El botón de ayuda ahora sabe dónde estás: te muestra cómo se ve ese módulo, lo más preguntado ahí, un buscador y el tutorial de la pantalla.", "¿Sigues con dudas? Toca «Escribir» y elige el tema. Reportar un error, una sugerencia o una queja ahora va en la misma conversación: ya no hay un ticket aparte.", "Te respondemos por orden de llegada, aquí y por correo."] },
+      en: { title: "New help, based on your screen", items: ["The help button now knows where you are: it shows what that module looks like, the most asked questions there, a search box and the screen's tutorial.", "Still have questions? Tap “Write” and pick the topic. Bug reports, suggestions and complaints now go in the same conversation: there's no separate ticket anymore.", "We reply in order of arrival, here and by email."] },
+      da: { title: "Ny hjælp, der passer til skærmen", items: ["Hjælpeknappen ved nu, hvor du er: den viser, hvordan modulet ser ud, det mest spurgte om der, en søgning og skærmens gennemgang.", "Har du stadig spørgsmål? Tryk på »Skriv« og vælg emnet. Fejl, forslag og klager hører nu til samme samtale: der er ikke længere en separat sag.", "Vi svarer i rækkefølge, her og på e-mail."] },
+      fr: { title: "Une nouvelle aide, selon l’écran", items: ["Le bouton d’aide sait maintenant où vous êtes : il montre à quoi ressemble ce module, les questions fréquentes, une recherche et le tutoriel de l’écran.", "Encore des questions ? Touchez « Écrire » et choisissez le sujet. Erreurs, suggestions et réclamations passent désormais par la même conversation : il n’y a plus de ticket séparé.", "Nous répondons par ordre d’arrivée, ici et par e-mail."] },
+      pt: { title: "Uma ajuda nova, de acordo com a tela", items: ["O botão de ajuda agora sabe onde você está: mostra como é esse módulo, o mais perguntado ali, uma busca e o tutorial da tela.", "Ainda tem dúvidas? Toque em «Escrever» e escolha o assunto. Erros, sugestões e reclamações agora vão na mesma conversa: não há mais um chamado separado.", "Respondemos por ordem de chegada, aqui e por e-mail."] },
+      zh: { title: "新的帮助：按页面显示", items: ["帮助按钮现在知道你在哪里：会显示该模块的界面、这里的常见问题、搜索框和本页教程。", "还有疑问？点“留言”并选择主题。报告错误、建议和投诉现在都在同一个对话中，不再有单独的工单。", "我们按先后顺序在这里和邮件中回复。"] },
+    },
+  },
+  {
     // Ventanas de invitación: módulos, funciones, Equipo y Referidos (docs/367).
     version: "2026-12-03",
     tutorialHref: tourHref("mi-plan"),
