@@ -27,7 +27,7 @@ import { PaymentNoticeDialog } from "@/components/payment-notice-dialog"
 import { FeedbackOrchestrator } from "@/components/feedback/feedback-orchestrator"
 import { SupportChat } from "@/components/support-chat"
 import { ModuleActivityTracker } from "@/components/module-activity-tracker"
-import { ModuleNudge } from "@/components/module-nudge"
+import { InviteCoordinator } from "@/components/invite-coordinator"
 import { SubrecipeIntro } from "@/components/subrecipe-intro"
 import { PwaBackGuard } from "@/components/pwa-back-guard"
 import { EmailClickTracker } from "@/components/email-click-tracker"
@@ -161,9 +161,9 @@ export default function RootLayout({
                   <Suspense fallback={null}>
                     <ModuleActivityTracker />
                   </Suspense>
-                  {/* Invitación a volver a un módulo sin usar (docs/269) */}
+                  {/* Invitaciones: módulos y funciones sin usar, Equipo y Referidos (docs/367) */}
                   <Suspense fallback={null}>
-                    <ModuleNudge />
+                    <InviteCoordinator />
                   </Suspense>
                   {/* Recordatorio de subrecetas para quien ya tiene recetas (docs/300) */}
                   <Suspense fallback={null}>

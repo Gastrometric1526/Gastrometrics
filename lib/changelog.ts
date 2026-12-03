@@ -33,6 +33,19 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Ventanas de invitación: módulos, funciones, Equipo y Referidos (docs/367).
+    version: "2026-12-03",
+    tutorialHref: tourHref("mi-plan"),
+    content: {
+      es: { title: "Descubre lo que tu plan ya incluye", items: ["De vez en cuando, como mucho una vez por semana, una ventana te cuenta un módulo o una función de tu plan que todavía no usas, como la merma o las subrecetas.", "Si tu plan incluye Equipo, te recuerda que puedes invitar a quien trabaja contigo. También te recuerda «Regala un mes, gana un mes».", "¿No te interesa? Toca «No mostrar más» en la ventana, o apágalas todas en Configuración → Notificaciones."] },
+      en: { title: "Discover what your plan already includes", items: ["Now and then, at most once a week, a window tells you about a module or feature in your plan you're not using yet, like Waste or sub-recipes.", "If your plan includes Team, it reminds you that you can invite the people you work with. It also reminds you about «Give a month, get a month».", "Not interested? Tap «Don't show more» in the window, or turn them all off in Settings → Notifications."] },
+      da: { title: "Opdag, hvad din plan allerede indeholder", items: ["En gang imellem, højst én gang om ugen, fortæller et vindue dig om et modul eller en funktion i din plan, som du ikke bruger endnu, som svind eller underopskrifter.", "Hvis din plan indeholder Team, minder det dig om, at du kan invitere dem, du arbejder sammen med. Det minder dig også om «Giv en måned, få en måned».", "Ikke interesseret? Tryk på «Vis ikke mere» i vinduet, eller slå dem alle fra under Indstillinger → Notifikationer."] },
+      fr: { title: "Découvrez ce que votre forfait inclut déjà", items: ["De temps en temps, au plus une fois par semaine, une fenêtre vous présente un module ou une fonction de votre forfait que vous n'utilisez pas encore, comme les pertes ou les sous-recettes.", "Si votre forfait inclut Équipe, elle vous rappelle que vous pouvez inviter ceux qui travaillent avec vous. Elle vous rappelle aussi « Offrez un mois, gagnez un mois ».", "Pas intéressé ? Touchez « Ne plus afficher » dans la fenêtre, ou désactivez-les toutes dans Configuration → Notifications."] },
+      pt: { title: "Descubra o que seu plano já inclui", items: ["De vez em quando, no máximo uma vez por semana, uma janela mostra um módulo ou uma função do seu plano que você ainda não usa, como o desperdício ou as sub-receitas.", "Se seu plano inclui Equipe, ela lembra que você pode convidar quem trabalha com você. Também lembra do «Dê um mês, ganhe um mês».", "Não tem interesse? Toque em «Não mostrar mais» na janela, ou desative todas em Configuração → Notificações."] },
+      zh: { title: "发现你的套餐已包含的功能", items: ["偶尔（每周最多一次）会有一个窗口，介绍你套餐里还没用过的模块或功能，比如损耗或子配方。", "如果你的套餐包含团队，它会提醒你可以邀请一起工作的人，也会提醒你「送一个月，赚一个月」。", "不感兴趣？在窗口中点「不再显示」，或在设置 → 通知中全部关闭。"] },
+    },
+  },
+  {
     // Tablas anchas que se desplazan de lado en el celular (docs/365).
     version: "2026-11-29",
     tutorialHref: tourHref("ingredientes"),

@@ -44,6 +44,8 @@ export async function quietOverlays(context: BrowserContext, ownerId: string) {
         localStorage.setItem("gm_hints_off", "1")
         localStorage.setItem(`changelog_seen_${owner}`, version)
         localStorage.setItem(`gm_feedback_ask:${owner}`, JSON.stringify({ moments: {}, questions: {}, lastAskAt: Date.now() }))
+        // Sin ventanas de invitación (docs/367).
+        localStorage.setItem(`gm_invites:${owner}`, JSON.stringify({ allOff: true, offAt: 9e15 }))
         // Todos los módulos a la vista y sin la ventana «¡Desbloqueaste nuevos módulos!» (docs/145).
         const modules = ["/estadisticas", "/ventas", "/salon", "/inventario", "/menus", "/mep", "/menu-y-compras", "/equipo"]
         localStorage.setItem(`gm_module_reveal:${owner}`, JSON.stringify({ showAll: true, hiddenBefore: [], fresh: [], announced: modules }))

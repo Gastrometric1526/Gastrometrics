@@ -2,6 +2,7 @@
 
 import { PdfBrandingSettings } from "@/components/pdf-branding-settings"
 import { PushDeviceSetting } from "@/components/push-device-setting"
+import { InviteSetting } from "@/components/invite-setting"
 import type React from "react"
 import Link from "next/link"
 import { useAuth } from "@/contexts/auth-context"
@@ -725,6 +726,8 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
                       />
                     </div>
                     <p className="text-xs text-muted-foreground">{t("settings_account_emails_note")}</p>
+                    {/* Ventanas de invitación (docs/367): apagarlas todas o volver a verlas. */}
+                    {!isTeamPreview && <InviteSetting />}
                   </div>
                 </CardContent>
               </Card>

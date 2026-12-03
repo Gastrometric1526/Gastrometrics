@@ -16,8 +16,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { QuickRatingDialog } from "@/components/quick-rating-dialog"
 import { QuestionCard } from "@/components/feedback/question-card"
 import { ReviewInviteDialog } from "@/components/feedback/review-invite-dialog"
-import { ReferralInviteDialog } from "@/components/feedback/referral-invite-dialog"
-import { nextQuestion, ratingDue, recordAsk, recordMoment, referralInviteDue, reviewInviteDue, type QuestionDef, type ValueMoment } from "@/lib/feedback/ask-rules"
+import { nextQuestion, ratingDue, recordAsk, recordMoment, reviewInviteDue, type QuestionDef, type ValueMoment } from "@/lib/feedback/ask-rules"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { VALUE_MOMENT_EVENT, loadAskState, migrateLegacyRating, saveAskState, touchActiveDay } from "@/lib/feedback/ask-store"
 import { countOwnRecipesAllBusinesses } from "@/lib/storage/recipes"
@@ -39,7 +38,6 @@ export function FeedbackOrchestrator() {
   const [rating, setRating] = useState<{ moment: string | null } | null>(null)
   const [question, setQuestion] = useState<QuestionDef | null>(null)
   const [reviewInvite, setReviewInvite] = useState(false)
-  const [referralInvite, setReferralInvite] = useState(false)
   const expiry = planExpiryOf(planStatus)
   const planExpiringSoon = expiry?.urgency === "urgent" || expiry?.urgency === "today"
   const latest = useRef({ planExpiringSoon, createdAt: userProfile?.createdAt })
@@ -67,7 +65,7 @@ export function FeedbackOrchestrator() {
 
   // ¿Toca preguntar algo? Unos segundos después de entrar a una pantalla.
   useEffect(() => {
-    if (!user || previewActive || isQuiet(pathname) || rating || question || reviewInvite || referralInvite) return
+    if (!user || previewActive || isQuiet(pathname) || rating || question || reviewInvite) return
     const activeDays = touchActiveDay(user.id)
     let cancelled = false
     let tries = 0
@@ -108,11 +106,8 @@ export function FeedbackOrchestrator() {
         setRating({ moment })
         return
       }
-      // «Regala un mes, gana un mes» a las 3 horas de uso (docs/337), en el Dashboard.
-      if (pathname === "/dashboard" && referralInviteDue(state, ctx)) {
-        setReferralInvite(true)
-        return
-      }
+      // «Regala un mes, gana un mes» ya no sale aquí: lo decide el coordinador de
+      // invitaciones (components/invite-coordinator.tsx, docs/367), con la misma pausa.
       const q = nextQuestion(state, ctx)
       if (q) {
         setQuestion(q)
@@ -129,11 +124,10 @@ export function FeedbackOrchestrator() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, pathname, previewActive])
 
-  const finish = (target: "rating" | "review" | "referral" | QuestionDef["key"], status: "answered" | "dismissed") => {
+  const finish = (target: "rating" | "review" | QuestionDef["key"], status: "answered" | "dismissed") => {
     if (user) saveAskState(user.id, recordAsk(loadAskState(user.id), target, status, Date.now()))
     if (target === "rating") setRating(null)
     else if (target === "review") setReviewInvite(false)
-    else if (target === "referral") setReferralInvite(false)
     else setQuestion(null)
   }
 
@@ -151,7 +145,6 @@ export function FeedbackOrchestrator() {
       )}
       {question && <QuestionCard question={question} onFinish={(s) => finish(question.key, s)} />}
       {reviewInvite && <ReviewInviteDialog onFinish={(s) => finish("review", s)} />}
-      {referralInvite && <ReferralInviteDialog onFinish={(s) => finish("referral", s)} />}
     </>
   )
 }
