@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation"
 import { PosOnlyRedirect } from "@/components/pos/pos-only-redirect"
 import { useCanSeeCosts } from "@/components/cost-gate"
 import { Button } from "@/components/ui/button"
+import { StatStrip, StatStripItem } from "@/components/stat-strip"
+import { StatAmount } from "@/components/stat-amount"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
 import type { Business } from "@/types/business"
@@ -707,8 +709,9 @@ export default function DashboardPage() {
             {/* Header Section */}
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
               <div className="space-y-1.5 flex-1 min-w-0" data-tour="dash-header">
-                <h1 className="text-2xl md:text-3xl lg:text-[34px] font-semibold tracking-[-0.03em] text-foreground truncate flex items-center gap-2">
-                  {getGreeting()}, {user?.name}
+                <h1 className="flex items-start gap-2 text-2xl font-bold tracking-[-0.02em] text-foreground md:text-3xl lg:text-[34px]">
+                  {/* Un nombre largo (o el correo, si no hay nombre) se parte en vez de cortarse (docs/371). */}
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{getGreeting()}, {user?.name}</span>
                   {/* BUG CORREGIDO: este lápiz abría un diálogo de edición de perfil
                       propio y separado (isProfileOpen), que guardaba en las claves
                       sueltas "username"/"email" en vez de en userProfile — un
@@ -721,7 +724,7 @@ export default function DashboardPage() {
                     trigger={
                       <button
                         type="button"
-                        className="shrink-0 text-text-4 hover:text-foreground transition-colors"
+                        className="mt-2 shrink-0 text-text-4 hover:text-foreground transition-colors"
                         aria-label={t("dashboard_edit_profile_aria")}
                         title={t("dashboard_edit_profile_aria")}
                       >
@@ -811,33 +814,30 @@ export default function DashboardPage() {
                 <h2 className="text-sm font-semibold text-text-4">
                   {t("dashboard_actions_heading")}
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-hairline border border-hairline rounded-2xl overflow-hidden">
+                <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
                   {actionItems.filter((item) => seeCosts || item.id !== "avg-margin").map((item) => {
+                    // Solo colores de estado (docs/229), sin burbuja detrás del ícono (docs/371).
                     const toneClasses =
                       item.tone === "critical"
                         ? "text-destructive"
                         : item.tone === "warn"
                           ? "text-warning"
                           : item.tone === "info"
-                            ? "text-chart-1"
-                            : "text-emerald-600"
-                    const iconBg =
+                            ? "text-info"
+                            : "text-success"
+                    const stripe =
                       item.tone === "critical"
-                        ? "bg-danger-soft"
+                        ? "shadow-[inset_3px_0_0_hsl(var(--destructive))]"
                         : item.tone === "warn"
-                          ? "bg-warning-soft"
-                          : item.tone === "info"
-                            ? "bg-chart-1/10"
-                            : "bg-emerald-500/10"
+                          ? "shadow-[inset_3px_0_0_hsl(var(--warning))]"
+                          : ""
                     return (
                       <Link
                         key={item.id}
                         href={item.href}
-                        className="bg-card p-5 flex items-start gap-3 hover:bg-accent/40 transition-colors"
+                        className={`flex min-h-14 items-start gap-3 bg-card px-4 py-4 transition-colors hover:bg-accent/60 ${stripe}`}
                       >
-                        <span className={`flex-shrink-0 rounded-full p-2 ${iconBg}`}>
-                          <item.icon className={`h-4 w-4 ${toneClasses}`} />
-                        </span>
+                        <item.icon className={`mt-0.5 h-5 w-5 shrink-0 ${toneClasses}`} />
                         <span className="text-sm font-medium text-foreground leading-snug">{item.label}</span>
                       </Link>
                     )
@@ -859,21 +859,21 @@ export default function DashboardPage() {
                 (docs/80/81/82: "cuatro KPIs sin cajas" del paquete de diseño). Mismos
                 cuatro valores reales de siempre (calculateCurrentStats más arriba),
                 solo cambia cómo se presentan. */}
-            <div
-              className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-hairline border-y border-hairline"
-              data-tour="dash-stats"
-            >
-              {stats.filter((stat) => seeCosts || stat.title !== t("stat_avg_cost")).map((stat, index) => (
-                <div key={index} className="p-5 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <stat.icon className={`h-4 w-4 ${stat.textColor}`} />
-                    <p className="text-[10.5px] font-semibold text-text-4 truncate">
-                      {stat.title}
-                    </p>
-                  </div>
-                  <p className="text-xl sm:text-3xl font-semibold text-foreground tabular-nums truncate">{stat.value}</p>
-                </div>
-              ))}
+            <div data-tour="dash-stats">
+              <StatStrip>
+                {stats.filter((stat) => seeCosts || stat.title !== t("stat_avg_cost")).map((stat, index) => (
+                  <StatStripItem
+                    key={index}
+                    value={<StatAmount value={String(stat.value)} />}
+                    label={
+                      <span className="inline-flex items-center gap-1.5">
+                        <stat.icon className="h-3.5 w-3.5 shrink-0" />
+                        {stat.title}
+                      </span>
+                    }
+                  />
+                ))}
+              </StatStrip>
             </div>
 
             {/* Mis Negocios — rejilla de 1px (mismo patrón que los módulos del
@@ -890,7 +890,7 @@ export default function DashboardPage() {
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-px bg-hairline border border-hairline rounded-2xl overflow-hidden">
+                <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-2 xl:grid-cols-3">
                   {businesses.slice(0, 6).map((business) => (
                     <div
                       key={business.id}
@@ -898,9 +898,7 @@ export default function DashboardPage() {
                       onClick={() => handleBusinessClick(business.id)}
                     >
                       <div className="flex items-center gap-3 mb-3">
-                        <div className="w-10 h-10 bg-primary-soft rounded-xl flex items-center justify-center flex-shrink-0">
-                          <Building2 className="h-5 w-5 text-primary" />
-                        </div>
+                        <Building2 className="h-6 w-6 shrink-0 text-primary" />
                         <div className="min-w-0 flex-1">
                           <h3 className="font-semibold text-foreground truncate">{business.name}</h3>
                           <p className="text-xs text-text-4 truncate">
@@ -909,7 +907,7 @@ export default function DashboardPage() {
                           </p>
                         </div>
                         {business.hasFinancialData && (
-                          <span className="text-[11.5px] font-medium px-2.5 py-1 rounded-md bg-success-soft text-success shrink-0">
+                          <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-success-soft text-success shrink-0">
                             {t("dashboard_complete")}
                           </span>
                         )}
@@ -946,7 +944,9 @@ export default function DashboardPage() {
               </div>
 
               <div
-                className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"
+                // Siguen grandes (pedido del dueño, ver arriba); el acabado es una cuadrícula de
+                // mosaicos separados por líneas finas, con el ícono propio sin caja de color (docs/371).
+                className="grid grid-cols-2 border-l border-t border-border sm:grid-cols-3 lg:grid-cols-4"
                 data-tour="dash-quick-actions"
               >
                 {menuItems.map((action, index) => {
@@ -965,11 +965,9 @@ export default function DashboardPage() {
                               : t("sidebar_locked_feature_toast_desc_generic"),
                           })
                         }
-                        className="flex flex-col items-start gap-3 rounded-2xl border border-hairline bg-card p-5 opacity-60 hover:opacity-90 cursor-not-allowed text-left"
+                        className="flex min-h-[150px] cursor-not-allowed flex-col items-start gap-3 border-b border-r border-border bg-canvas-alt p-5 text-left opacity-70 hover:opacity-100"
                       >
-                        <div className={`w-12 h-12 rounded-xl ${action.bgColor} flex items-center justify-center shrink-0`}>
-                          <action.icon className={`h-6 w-6 ${action.textColor}`} />
-                        </div>
+                        <action.icon className="h-7 w-7 shrink-0 text-muted-foreground" />
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                             {action.text}
@@ -991,17 +989,15 @@ export default function DashboardPage() {
                     key={index}
                     href={action.href}
                     data-module-fresh={isFresh ? "" : undefined}
-                    className={`group relative flex flex-col items-start gap-3 rounded-2xl border bg-card p-5 hover:border-primary/40 hover:shadow-sm transition-all ${isFresh ? "border-primary/50" : "border-hairline"}`}
+                    className="group relative flex min-h-[150px] flex-col items-start gap-3 border-b border-r border-border bg-card p-5 transition-colors hover:bg-canvas-alt hover:shadow-[inset_0_-3px_0_hsl(var(--primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
                     {isFresh && (
                       <>
-                        <span className="pointer-events-none absolute inset-0 rounded-2xl ring-2 ring-primary/50 animate-pulse" aria-hidden="true" />
-                        <span className="absolute right-3 top-3 rounded-full bg-primary px-1.5 py-px text-[10px] font-semibold text-primary-foreground">{t("sidebar_module_new")}</span>
+                        <span className="pointer-events-none absolute inset-0 ring-2 ring-inset ring-primary/60" aria-hidden="true" />
+                        <span className="absolute right-3 top-3 rounded-md bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">{t("sidebar_module_new")}</span>
                       </>
                     )}
-                    <div className={`w-12 h-12 rounded-xl ${action.bgColor} flex items-center justify-center shrink-0`}>
-                      <action.icon className={`h-6 w-6 ${action.textColor}`} />
-                    </div>
+                    <action.icon className="h-7 w-7 shrink-0 text-primary" />
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-foreground">{action.text}</p>
                       <p className="text-xs text-text-3 mt-1 line-clamp-2">{action.description}</p>

@@ -399,13 +399,13 @@ export function InventoryTable({
                           <Edit className="h-4 w-4" />
                         </Button>
                         <Button
-                          variant="destructive"
+                          variant="ghost"
                           size="sm"
                           onClick={(e) => {
                             e.stopPropagation()
                             onDelete(item.id)
                           }}
-                          className="h-8 w-8"
+                          className="h-9 w-9 text-destructive hover:bg-danger-soft hover:text-destructive"
                           aria-label={t("common_delete")}
                         >
                           <Trash2 className="h-4 w-4" />

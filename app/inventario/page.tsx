@@ -657,19 +657,21 @@ export default function InventoryPage() {
                 </div>
               </div>
               <div className="flex flex-col sm:flex-row gap-2">
-                <Button
-                  data-tour="inv-add"
-                  onClick={handleCreate}
-                >
-                  <PlusCircle className="mr-2 h-4 w-4" />
-                  {t("inventario_add_product_button")}
-                </Button>
+                {/* Una sola acción principal (docs/371): contar el inventario es lo de todos los días. */}
                 <Button
                   data-tour="inv-register"
                   onClick={handleRegisterInventoryClick}
                 >
-                  <ClipboardList className="mr-2 h-4 w-4" />
+                  <ClipboardList className="h-4 w-4" />
                   {t("inventario_register_button")}
+                </Button>
+                <Button
+                  data-tour="inv-add"
+                  variant="outline"
+                  onClick={handleCreate}
+                >
+                  <PlusCircle className="h-4 w-4" />
+                  {t("inventario_add_product_button")}
                 </Button>
                 {canExportInventoryPdf !== false && (
                   <Button

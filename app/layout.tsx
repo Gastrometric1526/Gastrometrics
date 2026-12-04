@@ -173,6 +173,7 @@ export default function RootLayout({
                     {" "}
                     {/* Ensure main takes full height and allows scrolling */}
                     <div
+                      data-app-content
                       // Padding inferior en dos capas, a propósito: el inline style cubre el
                       // área segura del dispositivo (igual en todas las pantallas), y la clase
                       // pb-[...] de abajo reserva ADEMÁS la altura real de MobileBottomNav
