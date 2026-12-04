@@ -747,3 +747,11 @@ html[data-theme="azul-marino"] {
 html.dark[data-theme="azul-marino"] {
   --primary-soft: 222 45% 14%;
 }
+
+/* docs/371: barra superior del celular (components/sidebar.tsx). El contenido de la app empieza
+   debajo de ella; gana al padding-top en línea del layout. Solo en pantallas de la app. */
+@media (max-width: 767px) {
+  html.has-app-bar main > div {
+    padding-top: calc(env(safe-area-inset-top) + 4rem) !important;
+  }
+}

@@ -1207,6 +1207,7 @@ const es = {
   themeswitch_synced_hint: "Se guarda en tu cuenta: es el mismo color en la computadora y en el teléfono, también en los PDF.",
   themeswitch_save_error: "No se pudo guardar el color en tu cuenta. En este aparato ya se aplicó.",
   sidebar_tagline: "Sistema gastronómico",
+  sidebar_open_menu: "Abrir el menú",
   sidebar_default_user: "Usuario",
   sidebar_nav_section_header: "Navegación",
   sidebar_module_new: "Nuevo",

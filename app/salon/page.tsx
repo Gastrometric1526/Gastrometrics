@@ -686,29 +686,29 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                 </Card>
               ) : (
                 <Tabs value={activeTab} onValueChange={setTab} className="w-full">
-                  <TabsList className="bg-card border border-border">
+                  <TabsList className="max-w-full overflow-x-auto no-scrollbar">
                     {showSalon && (
-                    <TabsTrigger id="salon-tab-salon" value="salon" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                    <TabsTrigger id="salon-tab-salon" value="salon" className="gap-2">
                       <LayoutGrid className="h-4 w-4" />
                       {t("pos_tab_floor")}
                       {readyTables > 0 && <TabBadge tone="success" n={readyTables} label={t("pos_badge_ready").replace("{n}", String(readyTables))} />}
                     </TabsTrigger>
                     )}
                     {canKitchen && (
-                    <TabsTrigger id="salon-tab-cocina" value="cocina" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                    <TabsTrigger id="salon-tab-cocina" value="cocina" className="gap-2">
                       <ChefHat className="h-4 w-4" />
                       {t("pos_tab_kitchen")}
                       {kitchenWaiting > 0 && <TabBadge tone="info" n={kitchenWaiting} label={t("pos_badge_kitchen").replace("{n}", String(kitchenWaiting))} />}
                     </TabsTrigger>
                     )}
                     {canSchedule && (
-                      <TabsTrigger id="salon-tab-horario" value="horario" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                      <TabsTrigger id="salon-tab-horario" value="horario" className="gap-2">
                         <GmShifts className="h-4 w-4" />
                         {t("salon_tab_horario")}
                       </TabsTrigger>
                     )}
                     {showAdjust && (
-                      <TabsTrigger id="salon-tab-ajustes" value="ajustes" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                      <TabsTrigger id="salon-tab-ajustes" value="ajustes" className="gap-2">
                         <Settings2 className="h-4 w-4" />
                         {t("pos_tab_settings")}
                       </TabsTrigger>

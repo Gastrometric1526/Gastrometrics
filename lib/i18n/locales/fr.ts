@@ -1204,6 +1204,7 @@ const fr: Record<string, string> = {
   themeswitch_synced_hint: "Enregistré dans votre compte : même couleur sur ordinateur et téléphone, et dans vos PDF.",
   themeswitch_save_error: "Impossible d'enregistrer la couleur dans votre compte. Elle est déjà appliquée sur cet appareil.",
   sidebar_tagline: "Système de gestion gastronomique",
+  sidebar_open_menu: "Ouvrir le menu",
   sidebar_default_user: "Utilisateur",
   sidebar_nav_section_header: "Navigation",
   sidebar_module_new: "Nouveau",

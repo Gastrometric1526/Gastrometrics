@@ -41,7 +41,7 @@ export default function ProcesarOrdenesPage() {
         <div className="max-w-[1200px] mx-auto">
           <ProcesarOrdenesTour />
           <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-4">
+            <div className="flex flex-col items-start sm:flex-row sm:items-center gap-4">
               <Link href={businessId ? `/business/${businessId}` : "/dashboard"}>
                 <Button variant="ghost" size="sm" className="gap-2">
                   <ArrowLeft className="h-4 w-4" />

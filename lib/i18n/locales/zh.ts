@@ -1200,6 +1200,7 @@ const zh: Record<string, string> = {
   themeswitch_synced_hint: "保存在你的账户中：电脑和手机上颜色一致，PDF 也一样。",
   themeswitch_save_error: "无法将颜色保存到你的账户。此设备上已应用。",
   sidebar_tagline: "餐饮管理系统",
+  sidebar_open_menu: "打开菜单",
   sidebar_default_user: "用户",
   sidebar_nav_section_header: "导航",
   sidebar_module_new: "新",

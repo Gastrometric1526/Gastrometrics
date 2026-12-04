@@ -177,7 +177,7 @@ export default function FichaTecnicaEditPage({
       <div className="flex-1 min-w-0 p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center justify-between gap-4 mb-4" data-tour="ficha-header">
-            <div className="flex items-center gap-4">
+            <div className="flex flex-col items-start sm:flex-row sm:items-center gap-4">
               <Link href={`/mis-recetas${businessId !== "main" ? `?business=${businessId}` : ""}`}>
                 <Button
                   variant="ghost"

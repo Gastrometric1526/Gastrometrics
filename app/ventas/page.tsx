@@ -127,12 +127,12 @@ function VentasPageInner() {
               </div>
 
               <Tabs defaultValue={defaultTab} className="w-full">
-                <TabsList className="bg-card border border-border">
-                  <TabsTrigger id="ventas-tab-registrar" value="registrar" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <TabsList className="max-w-full overflow-x-auto no-scrollbar">
+                  <TabsTrigger id="ventas-tab-registrar" value="registrar" className="gap-2">
                     <ClipboardList className="h-4 w-4" />
                     {t("ventas_tab_registrar")}
                   </TabsTrigger>
-                  <TabsTrigger id="ventas-tab-facturas" value="facturas" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                  <TabsTrigger id="ventas-tab-facturas" value="facturas" className="gap-2">
                     <ReceiptIcon className="h-4 w-4" />
                     {t("nav_facturas")}
                   </TabsTrigger>

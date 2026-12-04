@@ -876,7 +876,7 @@ export function PurchaseOrderPage() {
       <div className="flex-1 container mx-auto py-6 space-y-6">
         <OrdenesCompraTour />
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3" data-tour="ordenes-header">
-          <div className="flex items-center gap-2 md:gap-4">
+          <div className="flex flex-col items-start sm:flex-row sm:items-center gap-2 md:gap-4">
             <Link href={businessId && businessId !== "main" ? `/business/${businessId}` : "/dashboard"}>
               <Button
                 variant="ghost"

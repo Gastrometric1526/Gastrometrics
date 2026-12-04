@@ -153,20 +153,19 @@ function StatCard({
   sub?: string
   token: (typeof chartTokens)[number]
 }) {
-  const colors = chartColorClasses[token]
+  // Celda de la franja de cifras (identidad «Oficio de cocina», docs/371): sin tarjeta ni burbuja
+  // de color; el ícono queda chico y en gris junto a la etiqueta. `token` ya no pinta la cifra.
+  void token
+  void chartColorClasses
   return (
-    <Card className="border-border bg-card">
-      <CardContent className="p-4 flex items-start gap-3">
-        <div className={`p-2.5 rounded-lg ${colors.softBg} shrink-0`}>
-          <Icon className={`h-5 w-5 ${colors.text}`} />
-        </div>
-        <div className="min-w-0">
-          <p className="text-xs font-semibold text-muted-foreground truncate">{label}</p>
-          <p className="text-2xl font-bold text-foreground tabular-nums truncate">{value}</p>
-          {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
-        </div>
-      </CardContent>
-    </Card>
+    <div className="min-w-0 border-b border-border py-3 pr-4 [container-type:inline-size]">
+      <p className="flex items-center gap-1.5 truncate text-xs font-semibold text-muted-foreground">
+        <Icon className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">{label}</span>
+      </p>
+      <p className="mt-0.5 truncate text-2xl font-bold tracking-tight text-foreground">{value || "—"}</p>
+      {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
+    </div>
   )
 }
 
@@ -443,7 +442,7 @@ function EstadisticasContent() {
             <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8 space-y-6">
               <EstadisticasTour canAccessFinance={!!canAccessFinance} canAccessPlan={!!canAccessPanorama} isBusiness={businessId !== "main"} />
               {/* Header */}
-              <div className="flex items-center gap-2 md:gap-4">
+              <div className="flex flex-col items-start sm:flex-row sm:items-center gap-2 md:gap-4">
                 <Link href={businessId !== "main" ? `/business/${businessId}` : "/dashboard"}>
                   <Button variant="outline" size="sm" className="gap-2 hover:bg-accent bg-transparent">
                     <ArrowLeft className="h-4 w-4" />
@@ -479,30 +478,30 @@ function EstadisticasContent() {
                   defaultValue={["panorama", "finanzas", "planear", "personal", "proveedores", "merma"].includes(searchParams.get("tab") || "") ? searchParams.get("tab")! : "panorama"}
                   className="w-full"
                 >
-                  <TabsList className="bg-card border border-border max-w-full overflow-x-auto justify-start no-scrollbar">
-                    <TabsTrigger id="stats-tab-panorama" value="panorama" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                  <TabsList className="max-w-full overflow-x-auto no-scrollbar">
+                    <TabsTrigger id="stats-tab-panorama" value="panorama" className="gap-2">
                       <BarChart3 className="h-4 w-4" />
                       {t("estadisticas_tab_panorama")}
                     </TabsTrigger>
-                    <TabsTrigger id="stats-tab-finanzas" value="finanzas" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                    <TabsTrigger id="stats-tab-finanzas" value="finanzas" className="gap-2">
                       <Wallet className="h-4 w-4" />
                       {t("estadisticas_tab_finanzas")}
                     </TabsTrigger>
-                    <TabsTrigger id="stats-tab-planear" value="planear" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                    <TabsTrigger id="stats-tab-planear" value="planear" className="gap-2">
                       <GmPlan className="h-4 w-4" />
                       {t("estadisticas_tab_planear")}
                     </TabsTrigger>
                     {businessId !== "main" && (
-                      <TabsTrigger id="stats-tab-personal" value="personal" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                      <TabsTrigger id="stats-tab-personal" value="personal" className="gap-2">
                         <GmShifts className="h-4 w-4" />
                         {t("estadisticas_tab_personal")}
                       </TabsTrigger>
                     )}
-                    <TabsTrigger id="stats-tab-proveedores" value="proveedores" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                    <TabsTrigger id="stats-tab-proveedores" value="proveedores" className="gap-2">
                       <Truck className="h-4 w-4" />
                       {t("estadisticas_tab_proveedores")}
                     </TabsTrigger>
-                    <TabsTrigger id="stats-tab-merma" value="merma" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                    <TabsTrigger id="stats-tab-merma" value="merma" className="gap-2">
                       <Scale className="h-4 w-4" />
                       {t("estadisticas_tab_merma")}
                     </TabsTrigger>
@@ -516,7 +515,7 @@ function EstadisticasContent() {
                     </Button>
                   </div>
                   {/* Overview */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" data-tour="stats-overview-cards">
+                  <div className="grid grid-cols-2 gap-x-4 border-t-2 border-foreground lg:grid-cols-4" data-tour="stats-overview-cards">
                     <StatCard icon={ChefHat} label={t("estadisticas_stat_recipes")} value={String(recipes.length)} token="chart-1" />
                     <StatCard
                       icon={Database}

@@ -320,7 +320,7 @@ export default function MenusPage() {
               <MenusTour />
               {/* Header Section */}
               <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                <div className="flex items-center gap-2 md:gap-4">
+                <div className="flex flex-col items-start sm:flex-row sm:items-center gap-2 md:gap-4">
                   <Link href={businessId ? `/business/${businessId}` : "/dashboard"}>
                     <Button
                       variant="outline"

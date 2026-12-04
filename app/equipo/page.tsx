@@ -437,7 +437,7 @@ function EquipoContent() {
         <div className="max-w-5xl mx-auto space-y-6">
           <EquipoTour hasMembers={members.length > 0} />
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-2 md:gap-4">
+            <div className="flex flex-col items-start sm:flex-row sm:items-center gap-2 md:gap-4">
               <Link href="/dashboard">
                 <Button variant="outline" size="sm" className="gap-2 hover:bg-accent bg-transparent">
                   <ArrowLeft className="h-4 w-4" />

@@ -282,6 +282,13 @@ function SidebarInner() {
   // siguen siendo la preferencia real del usuario en escritorio, sin tocar.
   const effectiveCollapsed = isCollapsed && !isMobile
 
+  // docs/371: en el celular hay barra superior; el contenido baja con esta clase (globals.css).
+  useEffect(() => {
+    document.documentElement.classList.add("has-app-bar")
+    return () => document.documentElement.classList.remove("has-app-bar")
+  }, [])
+
+
   // Persistir estado del sidebar
   useEffect(() => {
     const savedState = localStorage.getItem("sidebar-collapsed")
@@ -421,23 +428,38 @@ function SidebarInner() {
           botón fijo (ver docs/36). Ahora accede al drawer completo (Ingredientes, Órdenes
           de Compra, Ficha Técnica, Ajustes...); la navegación más usada vive en
           MobileBottomNav, abajo. */}
-      <Button
-        variant="ghost"
-        size="sm"
+      {/* docs/371: en el celular, barra superior oscura con el logo y el menú (antes un botón
+          flotante que tapaba el final de los títulos). El contenido baja con la clase
+          `has-app-bar` (app/globals.css). */}
+      <div
         className={cn(
-          "fixed right-4 z-50 md:hidden bg-background/80 backdrop-blur-sm border border-border",
-          previewActive ? "top-14" : "top-4",
+          "fixed inset-x-0 z-50 flex h-14 items-center justify-between border-b border-sidebar-border bg-sidebar px-3 text-sidebar-foreground md:hidden",
+          previewActive ? "top-10" : "top-0",
         )}
-        onClick={() => setIsMobileOpen(!isMobileOpen)}
-        data-journey="menu-button"
+        style={{ paddingTop: "env(safe-area-inset-top)", boxSizing: "content-box" }}
       >
-        {isMobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-        {!isMobileOpen && reveal.fresh.size > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-background animate-pulse" aria-hidden="true" />
-        )}
-        {/* Aviso de vencimiento del plan (docs/165): el menú del celular está cerrado casi siempre. */}
-        {!isMobileOpen && <PlanCountdownDot onlyAlerts className="-top-0.5 -right-0.5" />}
-      </Button>
+        <Link href="/dashboard" className="flex min-w-0 items-center gap-2">
+          <GastrometricsLogo className="h-8 w-8 shrink-0 rounded-full bg-sidebar-foreground p-px" />
+          <span className="truncate text-[15px] font-bold tracking-tight">
+            Gastro<span className="text-sidebar-accent">metrics</span>
+          </span>
+        </Link>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative h-10 w-10 text-sidebar-foreground hover:bg-sidebar-active hover:text-sidebar-foreground"
+          onClick={() => setIsMobileOpen(!isMobileOpen)}
+          data-journey="menu-button"
+          aria-label={t("sidebar_open_menu")}
+        >
+          {isMobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          {!isMobileOpen && reveal.fresh.size > 0 && (
+            <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-sidebar-accent ring-2 ring-sidebar animate-pulse" aria-hidden="true" />
+          )}
+          {/* Aviso de vencimiento del plan (docs/165): el menú del celular está cerrado casi siempre. */}
+          {!isMobileOpen && <PlanCountdownDot onlyAlerts className="right-1 top-1" />}
+        </Button>
+      </div>
 
       {/* Mobile Overlay */}
       {isMobileOpen && (

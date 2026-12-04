@@ -32,6 +32,8 @@ export function StatStripItem({
   help,
   wide,
   tone,
+  onClick,
+  aside,
   className,
 }: {
   value: ReactNode
@@ -42,31 +44,42 @@ export function StatStripItem({
   wide?: boolean
   /** Color de estado para la cifra (nunca el del tema, docs/371). */
   tone?: "success" | "warning" | "destructive"
+  /** Cifra que abre algo (p. ej. la lista de críticos): se vuelve botón. */
+  onClick?: () => void
+  /** Lo que va al lado de la cifra (una etiqueta, un porcentaje). */
+  aside?: ReactNode
   className?: string
 }) {
+  const Tag = onClick ? "button" : "div"
   return (
-    <div
+    <Tag
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
       // container-type: StatAmount mide este ancho para achicar los montos largos (docs/249).
       className={cn(
-        "min-w-0 border-b border-border px-3 py-3 [container-type:inline-size] odd:border-r md:border-b-0 md:border-r md:px-4 md:first:pl-0 md:last:border-r-0",
+        "min-w-0 border-b border-border px-3 py-3 text-left [container-type:inline-size] odd:border-r md:border-b-0 md:border-r md:px-4 md:first:pl-0 md:last:border-r-0",
         wide && "col-span-2 border-r-0 md:col-span-1",
+        onClick && "transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className,
       )}
     >
-      <div
-        className={cn(
-          "text-2xl font-bold leading-tight tracking-tight text-foreground",
-          tone === "success" && "text-success",
-          tone === "warning" && "text-warning",
-          tone === "destructive" && "text-destructive",
-        )}
-      >
-        {value}
+      <div className="flex items-baseline gap-2">
+        <div
+          className={cn(
+            "min-w-0 text-2xl font-bold leading-tight tracking-tight text-foreground",
+            tone === "success" && "text-success",
+            tone === "warning" && "text-warning",
+            tone === "destructive" && "text-destructive",
+          )}
+        >
+          {value}
+        </div>
+        {aside && <div className="shrink-0 text-xs text-muted-foreground">{aside}</div>}
       </div>
       <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
         <span className="min-w-0">{label}</span>
         {help}
       </div>
-    </div>
+    </Tag>
   )
 }

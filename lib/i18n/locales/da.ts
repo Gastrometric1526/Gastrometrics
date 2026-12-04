@@ -1203,6 +1203,7 @@ const da: Record<string, string> = {
   themeswitch_synced_hint: "Gemmes på din konto: samme farve på computer og telefon og i dine PDF'er.",
   themeswitch_save_error: "Farven kunne ikke gemmes på din konto. Den er allerede anvendt på denne enhed.",
   sidebar_tagline: "Gastronomisk system",
+  sidebar_open_menu: "Åbn menuen",
   sidebar_default_user: "Bruger",
   sidebar_nav_section_header: "Navigation",
   sidebar_module_new: "Ny",

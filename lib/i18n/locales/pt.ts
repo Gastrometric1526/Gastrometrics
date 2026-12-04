@@ -1204,6 +1204,7 @@ const pt: Record<string, string> = {
   themeswitch_synced_hint: "Fica salvo na sua conta: a mesma cor no computador e no celular, e nos PDFs.",
   themeswitch_save_error: "Não foi possível salvar a cor na sua conta. Neste aparelho ela já foi aplicada.",
   sidebar_tagline: "Sistema gastronômico",
+  sidebar_open_menu: "Abrir o menu",
   sidebar_default_user: "Usuário",
   sidebar_nav_section_header: "Navegação",
   sidebar_module_new: "Novo",

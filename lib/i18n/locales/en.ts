@@ -1203,6 +1203,7 @@ const en: Record<string, string> = {
   themeswitch_synced_hint: "Saved to your account: same color on your computer and phone, and in your PDFs.",
   themeswitch_save_error: "Couldn't save the color to your account. It's already applied on this device.",
   sidebar_tagline: "Restaurant management system",
+  sidebar_open_menu: "Open the menu",
   sidebar_default_user: "User",
   sidebar_nav_section_header: "Navigation",
   sidebar_module_new: "New",

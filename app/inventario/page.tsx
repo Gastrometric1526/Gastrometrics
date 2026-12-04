@@ -1,6 +1,8 @@
 "use client"
 
 import { CostOnly, useCanSeeCosts } from "@/components/cost-gate" // docs/304
+import { StatStrip, StatStripItem } from "@/components/stat-strip"
+import { StatAmount } from "@/components/stat-amount"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 
 import { useState, useEffect, useMemo } from "react"
@@ -561,6 +563,8 @@ export default function InventoryPage() {
 
     return matchesSearch && matchesCategory && matchesStatus
   })
+  // Productos en o bajo el mínimo (misma regla que la tarjeta de antes).
+  const criticalCount = items.filter((item) => item.currentStock !== null && item.currentStock <= item.minStock).length
 
   const handlePresentationChange = (itemId: string, presentation: string) => {
     const inventoryItem = items.find((item) => item.id === itemId)
@@ -625,7 +629,7 @@ export default function InventoryPage() {
           <div className="mx-auto max-w-7xl space-y-6">
             <InventarioTour />
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-2 md:gap-4">
+              <div className="flex flex-col items-start sm:flex-row sm:items-center gap-2 md:gap-4">
                 <Link href={businessId ? `/business/${businessId}` : "/dashboard"}>
                   <Button
                     variant="ghost"
@@ -684,10 +688,10 @@ export default function InventoryPage() {
 
             <Tabs defaultValue="inventory" value={activeTab} onValueChange={setActiveTab} className="w-full">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-4">
-                <TabsList className="w-full sm:w-auto bg-card border border-border">
+                <TabsList className="w-full max-w-full overflow-x-auto no-scrollbar sm:w-auto">
                   <TabsTrigger
                     value="inventory"
-                    className="flex-1 sm:flex-initial data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                    className="flex-1 sm:flex-initial"
                   >
                     <Package className="mr-2 h-4 w-4" />
                     {t("inventario_tab_inventory")}
@@ -709,84 +713,29 @@ export default function InventoryPage() {
               </div>
 
               <TabsContent value="inventory" className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <Card className="bg-card border border-border">
-                    <CardContent className="flex items-center p-6">
-                      <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mr-4">
-                        <Package className="h-6 w-6 text-primary" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-muted-foreground">
-                          {t("inventario_stat_total_products")}
-                        </p>
-                        <div className="flex items-baseline">
-                          <h3 className="text-2xl font-bold text-foreground">{items.length}</h3>
-                          <Badge variant="outline" className="ml-2 border-border">
-                            {isLoading
-                              ? "..."
-                              : t("inventario_badge_filtered").replace("{count}", String(filteredItems.length))}
-                          </Badge>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  <Card
-                    className="bg-card border border-border cursor-pointer hover:bg-muted/30 transition-colors"
+                {/* Cifras en una franja (identidad «Oficio de cocina», docs/371). */}
+                <StatStrip>
+                  <StatStripItem
+                    value={items.length}
+                    aside={isLoading ? "…" : t("inventario_badge_filtered").replace("{count}", String(filteredItems.length))}
+                    label={t("inventario_stat_total_products")}
+                  />
+                  <StatStripItem
                     onClick={() => setIsCriticalItemsDialogOpen(true)}
-                  >
-                    <CardContent className="flex items-center p-6">
-                      <div className="h-12 w-12 rounded-full bg-danger-soft flex items-center justify-center mr-4">
-                        <AlertTriangle className="h-6 w-6 text-destructive" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-muted-foreground">
-                          {t("inventario_stat_critical_products")}
-                        </p>
-                        <div className="flex items-baseline">
-                          <h3 className="text-2xl font-bold">
-                            {
-                              items.filter((item) => item.currentStock !== null && item.currentStock <= item.minStock)
-                                .length
-                            }
-                          </h3>
-                          <p className="text-sm text-muted-foreground ml-2">
-                            {isLoading
-                              ? ""
-                              : items.length > 0
-                                ? `${Math.round(
-                                    (items.filter(
-                                      (item) => item.currentStock !== null && item.currentStock <= item.minStock,
-                                    ).length /
-                                      items.length) *
-                                      100,
-                                  )}%`
-                                : "0%"}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  <CostOnly>
-                  <Card className="bg-card border border-border">
-                    <CardContent className="flex items-center p-6">
-                      <div className="h-12 w-12 rounded-full bg-success-soft flex items-center justify-center mr-4">
-                        <DollarSign className="h-6 w-6 text-success" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-muted-foreground">{t("inventario_stat_total_value")}</p>
-                        <div className="flex items-baseline">
-                          <h3 className="text-2xl font-bold">
-                            {/* En el método de valoración del negocio (docs/313); por defecto, el de siempre. */}
-                            {formatCurrency(valueInventory(items, ingredients, packageLookup).totals[valuationMethod])}
-                          </h3>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  </CostOnly>
-                </div>
+                    tone={criticalCount > 0 ? "destructive" : undefined}
+                    value={criticalCount}
+                    aside={isLoading ? "" : items.length > 0 ? `${Math.round((criticalCount / items.length) * 100)} %` : "0 %"}
+                    label={t("inventario_stat_critical_products")}
+                  />
+                  {seeCosts && (
+                    <StatStripItem
+                      wide
+                      // En el método de valoración del negocio (docs/313); por defecto, el de siempre.
+                      value={<StatAmount value={formatCurrency(valueInventory(items, ingredients, packageLookup).totals[valuationMethod])} />}
+                      label={t("inventario_stat_total_value")}
+                    />
+                  )}
+                </StatStrip>
 
                 <Card className="border border-border bg-card">
                   <CardHeader className="pb-3 bg-muted/30 border-b border-border">
