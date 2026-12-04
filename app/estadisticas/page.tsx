@@ -159,9 +159,9 @@ function StatCard({
   void chartColorClasses
   return (
     <div className="min-w-0 border-b border-border py-3 pr-4 [container-type:inline-size]">
-      <p className="flex items-center gap-1.5 truncate text-xs font-semibold text-muted-foreground">
-        <Icon className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate">{label}</span>
+      <p className="flex items-start gap-1.5 text-xs font-semibold text-muted-foreground">
+        <Icon className="mt-px h-3.5 w-3.5 shrink-0" />
+        <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
       </p>
       <p className="mt-0.5 truncate text-2xl font-bold tracking-tight text-foreground">{value || "—"}</p>
       {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}

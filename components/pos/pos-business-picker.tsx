@@ -75,9 +75,7 @@ export function PosBusinessPicker() {
               </Button>
             </Link>
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-chart-6/10 rounded-lg flex items-center justify-center">
-                <Armchair className="h-6 w-6 text-chart-6" />
-              </div>
+              <Armchair className="h-8 w-8 shrink-0 text-primary" aria-hidden />
               <div>
                 <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("pos_pick_title")}</h1>
                 <p className="text-sm md:text-base text-muted-foreground">{t("pos_pick_desc")}</p>
@@ -106,11 +104,11 @@ export function PosBusinessPicker() {
                       router.push(`/salon?business=${b.id}`)
                     }}
                     className={cn(
-                      "flex items-start gap-3 rounded-xl border bg-card p-4 text-left transition",
+                      "flex items-start gap-3 rounded-lg border bg-card p-4 text-left transition",
                       isLocked ? "cursor-not-allowed opacity-60" : "hover:border-primary hover:shadow-sm",
                     )}
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <span className="flex h-10 w-6 shrink-0 items-center text-primary">
                       {isLocked ? <Lock className="h-5 w-5" /> : b.id === "main" ? <Store className="h-5 w-5" /> : <Building2 className="h-5 w-5" />}
                     </span>
                     <span className="min-w-0">

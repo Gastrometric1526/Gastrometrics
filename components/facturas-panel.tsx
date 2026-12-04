@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useState } from "react"
 import { saleTaxIncluded } from "@/lib/sales-analytics"
 import { v4 as uuidv4 } from "uuid"
-import { Plus, Receipt, Search, Trash2, Pencil, Download, DollarSign, FileText, Info, CheckCircle2, Ban, Undo2 } from "lucide-react"
+import { Plus, Receipt, Search, Trash2, Pencil, Download, Info, CheckCircle2, Ban, Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { StatStrip, StatStripItem } from "@/components/stat-strip"
+import { StatAmount } from "@/components/stat-amount"
 import { Input } from "@/components/ui/input"
 import { DateField } from "@/components/ui/date-field"
 import { Label } from "@/components/ui/label"
@@ -489,30 +491,11 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 gap-4">
-        <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-              <FileText className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">{t("facturas_stat_total_label")}</p>
-              <p className="text-xl font-bold text-foreground">{invoices.length}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-chart-2/10 flex items-center justify-center shrink-0">
-              <DollarSign className="h-5 w-5 text-chart-2" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">{t("facturas_stat_amount_label")}</p>
-              <p className="text-xl font-bold text-foreground">{formatCurrency(totalInvoiced)}</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      {/* Cifras en una franja (identidad «Oficio de cocina», docs/371). */}
+      <StatStrip>
+        <StatStripItem value={invoices.length} label={t("facturas_stat_total_label")} />
+        <StatStripItem value={<StatAmount value={formatCurrency(totalInvoiced)} />} label={t("facturas_stat_amount_label")} />
+      </StatStrip>
 
       {/* Search */}
       <div className="relative max-w-sm">
