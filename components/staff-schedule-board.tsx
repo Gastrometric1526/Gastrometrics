@@ -184,7 +184,7 @@ export function StaffScheduleBoard({
                   key={p.id}
                   {...dragProps({ type: "person", id: p.id })}
                   className={cn(
-                    "flex items-center gap-1 rounded-full border py-1 pl-3 pr-1 text-sm",
+                    "flex items-center gap-1 rounded-md border py-1 pl-3 pr-1 text-sm",
                     selectedPerson === p.id ? "border-primary bg-primary/10" : "border-border bg-muted/40",
                     canEdit && p.active !== false && "cursor-grab active:cursor-grabbing",
                     p.active === false && "opacity-50",

@@ -56,7 +56,7 @@ export function QuestionCard({ question, onFinish }: { question: QuestionDef; on
           <div className="flex items-start gap-2">
             <MessageCircleQuestion className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("feedback_card_eyebrow")}</p>
+              <p className="text-xs font-semibold text-muted-foreground">{t("feedback_card_eyebrow")}</p>
               <p className="text-sm font-medium text-foreground">{t(k("title"))}</p>
             </div>
             <button type="button" aria-label={t("feedback_not_now")} onClick={() => onFinish("dismissed")} className="text-muted-foreground hover:text-foreground">

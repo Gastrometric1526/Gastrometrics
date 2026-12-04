@@ -41,7 +41,7 @@ export function InviteDialog({ view, onOpen, onLater, onNever }: { view: InviteV
         {(view.chip || view.note) && (
           <div className="flex flex-col items-center gap-2 text-center">
             {/* Contorno sin relleno: sobre primary-soft el texto no llega a 4.5 en modo claro (docs/310). */}
-            {view.chip && <span className="rounded-full border border-primary/40 px-3 py-1 text-xs font-medium text-primary">{view.chip}</span>}
+            {view.chip && <span className="rounded-md border border-primary/40 px-3 py-1 text-xs font-medium text-primary">{view.chip}</span>}
             {view.note && <p className="text-xs text-muted-foreground">{view.note}</p>}
           </div>
         )}

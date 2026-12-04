@@ -87,7 +87,7 @@ export function GettingStartedPath() {
     <section className="rounded-2xl border border-hairline bg-card p-5 space-y-4" aria-label={t("path_title")}>
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-xs font-medium uppercase tracking-[0.12em] text-primary">{t("path_kicker")}</p>
+          <p className="text-xs font-semibold text-primary">{t("path_kicker")}</p>
           <h2 className="text-lg font-semibold text-foreground">{t("path_title")}</h2>
         </div>
         <button type="button" onClick={dismiss} className="text-text-4 hover:text-foreground" aria-label={t("path_dismiss")}>

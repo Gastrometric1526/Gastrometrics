@@ -66,7 +66,7 @@ export function Reveal({ children, delay = 0, className = "", id, as: Tag = "div
 export function SectionHeading({ kicker, title, subtitle, center = false }: { kicker?: string; title: string; subtitle?: string; center?: boolean }) {
   return (
     <div className={"max-w-2xl space-y-3 " + (center ? "mx-auto text-center" : "")}>
-      {kicker && <p className="text-xs font-medium uppercase tracking-[0.14em] text-primary">{kicker}</p>}
+      {kicker && <p className="text-xs font-semibold text-primary">{kicker}</p>}
       <h2 className="text-3xl md:text-[40px] font-semibold tracking-[-0.038em] text-foreground leading-[1.08] text-balance">{title}</h2>
       {subtitle && <p className="text-text-3 text-pretty">{subtitle}</p>}
     </div>
@@ -118,7 +118,7 @@ export function PageHero({
           </Link>
         )}
         <div className={`${r.className} space-y-5 ${center ? "text-center max-w-3xl mx-auto" : "max-w-3xl"}`} style={r.style}>
-          {kicker && <p className="text-xs font-medium uppercase tracking-[0.14em] text-primary">{kicker}</p>}
+          {kicker && <p className="text-xs font-semibold text-primary">{kicker}</p>}
           <h1 className="text-[36px] leading-[1.06] md:text-5xl xl:text-[56px] font-semibold tracking-[-0.042em] text-foreground text-balance">
             {title}
             {accent && (

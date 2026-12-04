@@ -81,7 +81,7 @@ export function PlanCountdownChip({ className }: { className?: string }) {
       }}
       data-tour="plan-countdown"
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-none",
+        "inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium leading-none",
         TONE_CLASSES[countdown.tone],
         className,
       )}

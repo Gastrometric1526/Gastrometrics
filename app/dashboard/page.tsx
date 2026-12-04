@@ -808,7 +808,7 @@ export default function DashboardPage() {
                 sobre por qué, en vez de un efecto propio. */}
             {actionItems.length > 0 && (
               <div className="space-y-3">
-                <h2 className="text-sm font-semibold uppercase tracking-[0.09em] text-text-4">
+                <h2 className="text-sm font-semibold text-text-4">
                   {t("dashboard_actions_heading")}
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-hairline border border-hairline rounded-2xl overflow-hidden">
@@ -867,7 +867,7 @@ export default function DashboardPage() {
                 <div key={index} className="p-5 space-y-2">
                   <div className="flex items-center gap-2">
                     <stat.icon className={`h-4 w-4 ${stat.textColor}`} />
-                    <p className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-text-4 truncate">
+                    <p className="text-[10.5px] font-semibold text-text-4 truncate">
                       {stat.title}
                     </p>
                   </div>
@@ -909,7 +909,7 @@ export default function DashboardPage() {
                           </p>
                         </div>
                         {business.hasFinancialData && (
-                          <span className="text-[11.5px] font-medium px-2.5 py-1 rounded-full bg-success-soft text-success shrink-0">
+                          <span className="text-[11.5px] font-medium px-2.5 py-1 rounded-md bg-success-soft text-success shrink-0">
                             {t("dashboard_complete")}
                           </span>
                         )}
@@ -1059,7 +1059,7 @@ export default function DashboardPage() {
                     <Bell className="h-4 w-4 flex-shrink-0 text-text-4" />
                     <span className="truncate">{t("dashboard_notifications")}</span>
                     {unreadNotifications + liveAlerts.length > 0 && (
-                      <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-danger-soft text-destructive">
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-danger-soft text-destructive">
                         {unreadNotifications + liveAlerts.length}
                       </span>
                     )}

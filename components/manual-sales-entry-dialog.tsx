@@ -514,7 +514,7 @@ export function ManualSalesEntryDialog({
                               key={`${s.sourceType}:${s.refId}`}
                               type="button"
                               onClick={() => addSellable(s)}
-                              className="rounded-full border border-border px-3 py-1 text-sm hover:border-primary hover:bg-primary/5"
+                              className="rounded-md border border-border px-3 py-1 text-sm hover:border-primary hover:bg-primary/5"
                             >
                               + {s.name}
                             </button>

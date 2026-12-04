@@ -685,7 +685,7 @@ export function AccountsPanel() {
             {(() => {
               const presence = presenceByUserId[selected.userId]
               return presence?.online ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-xs font-medium text-success" data-testid="account-online">
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-success-soft px-2.5 py-1 text-xs font-medium text-success" data-testid="account-online">
                   <span className="relative flex h-2.5 w-2.5">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
                     <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" />
@@ -1228,7 +1228,7 @@ export function AccountsPanel() {
                           <span className="truncate">{a.email}</span>
                         </p>
                         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                          <span className="rounded-full border border-border px-2 py-0.5 font-medium text-foreground">{getPlanBySlug(a.planSlug).name}</span>
+                          <span className="rounded-md border border-border px-2 py-0.5 font-medium text-foreground">{getPlanBySlug(a.planSlug).name}</span>
                           {a.planExpiresAt && <ExpiryHint at={a.planExpiresAt} />}
                           <span>{countryName(a.country) || t("admin_accounts_no_country")}</span>
                           <span>·</span>

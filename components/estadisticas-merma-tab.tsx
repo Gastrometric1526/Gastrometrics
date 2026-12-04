@@ -27,7 +27,7 @@ function Kpi({ icon: Icon, label, value, sub }: { icon: typeof Scale; label: str
   return (
     <Card className="border-border bg-card">
       <CardContent className="p-4 space-y-1">
-        <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
           <Icon className="h-3.5 w-3.5" />
           {label}
         </p>
@@ -176,7 +176,7 @@ export function EstadisticasMermaTab({
             <ul className="flex flex-wrap gap-2">
               {m.suggestions.slice(0, 16).map((s) => (
                 <li key={s.ingredientId}>
-                  <Link href={ingredientsHref} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/20 hover:bg-muted/40 px-3 py-1 text-sm">
+                  <Link href={ingredientsHref} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/20 hover:bg-muted/40 px-3 py-1 text-sm">
                     {s.name}
                     <span className="text-xs text-muted-foreground">~{s.typicalPercent}%</span>
                   </Link>

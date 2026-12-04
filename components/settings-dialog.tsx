@@ -651,7 +651,7 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
                       <div className="flex items-center gap-2 text-sm">
                         <DollarSign className="h-4 w-4 text-text-4" />
                         <span className="font-medium text-foreground">{t("settings_selected_currency")}</span>
-                        <span className="text-[11.5px] font-medium px-2.5 py-1 rounded-full bg-card text-foreground">
+                        <span className="text-[11.5px] font-medium px-2.5 py-1 rounded-md bg-card text-foreground">
                           {getSelectedCountry()?.currency} ({getSelectedCountry()?.symbol})
                         </span>
                       </div>

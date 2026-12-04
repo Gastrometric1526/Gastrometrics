@@ -34,7 +34,7 @@ export function PlanesContent() {
               <a
                 key={slug}
                 href={`#plan-${slug}`}
-                className="text-sm px-3.5 py-2 rounded-full border border-hairline bg-card hover:border-primary hover:text-primary transition-colors"
+                className="text-sm px-3.5 py-2 rounded-md border border-hairline bg-card hover:border-primary hover:text-primary transition-colors"
               >
                 {t(key)}
               </a>

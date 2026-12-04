@@ -98,7 +98,7 @@ export function SpaceView({
                       aria-current={isActive ? "page" : undefined}
                       onClick={() => onOpen(p)}
                       className={cn(
-                        "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition-colors",
+                        "inline-flex min-h-9 items-center gap-1.5 rounded-md border px-3.5 py-1.5 text-sm transition-colors",
                         isActive ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-foreground hover:border-primary hover:text-primary",
                       )}
                     >

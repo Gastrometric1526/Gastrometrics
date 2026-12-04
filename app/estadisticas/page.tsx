@@ -161,7 +161,7 @@ function StatCard({
           <Icon className={`h-5 w-5 ${colors.text}`} />
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide truncate">{label}</p>
+          <p className="text-xs font-semibold text-muted-foreground truncate">{label}</p>
           <p className="text-2xl font-bold text-foreground tabular-nums truncate">{value}</p>
           {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
         </div>

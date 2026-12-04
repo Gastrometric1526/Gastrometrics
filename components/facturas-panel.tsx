@@ -496,7 +496,7 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
               <FileText className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wide">{t("facturas_stat_total_label")}</p>
+              <p className="text-xs text-muted-foreground">{t("facturas_stat_total_label")}</p>
               <p className="text-xl font-bold text-foreground">{invoices.length}</p>
             </div>
           </CardContent>
@@ -507,7 +507,7 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
               <DollarSign className="h-5 w-5 text-chart-2" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wide">{t("facturas_stat_amount_label")}</p>
+              <p className="text-xs text-muted-foreground">{t("facturas_stat_amount_label")}</p>
               <p className="text-xl font-bold text-foreground">{formatCurrency(totalInvoiced)}</p>
             </div>
           </CardContent>
@@ -669,7 +669,7 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
                     />
                     <div className="grid grid-cols-3 gap-2 items-end">
                       <div className="space-y-1">
-                        <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                        <Label className="text-[10px] text-muted-foreground">
                           {t("ficha_tecnica_col_quantity")}
                         </Label>
                         <NumericInput
@@ -680,7 +680,7 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                        <Label className="text-[10px] text-muted-foreground">
                           {t("landing_calc_unit_price_placeholder")}
                         </Label>
                         <NumericInput

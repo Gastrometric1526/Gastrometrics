@@ -820,7 +820,7 @@ function EquipoContent() {
                     )}
 
                     <div className="pt-3 border-t border-hairline">
-                      <p className="text-[10.5px] font-medium text-text-4 uppercase tracking-[0.09em] mb-1.5">
+                      <p className="text-[10.5px] font-semibold text-text-4 mb-1.5">
                         {t("equipo_activity_label")}
                       </p>
                       {member.activity.length === 0 ? (

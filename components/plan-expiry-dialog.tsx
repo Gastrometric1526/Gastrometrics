@@ -288,7 +288,7 @@ export function PlanExpiryDialog() {
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-foreground">{plan.name}</span>
                     {plan.highlighted && (
-                      <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-foreground">
+                      <span className="rounded-md bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
                         {t("planes_most_chosen_badge")}
                       </span>
                     )}

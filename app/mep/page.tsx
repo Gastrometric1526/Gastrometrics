@@ -124,7 +124,7 @@ function MepRow({
         />
         <button type="button" onClick={onToggleOpen} className="flex-1 min-w-0 text-left" aria-expanded={open} data-mep-toggle={entry.key}>
           <p className={`${isSub ? "text-sm font-medium" : "font-semibold"} text-foreground leading-snug line-clamp-2 break-words ${done ? "line-through text-muted-foreground" : ""}`}>{entry.name}</p>
-          {tag && <p className="text-[11px] font-medium uppercase tracking-wide text-primary/80 truncate">{tag}</p>}
+          {tag && <p className="text-[11px] font-semibold text-primary/80 truncate">{tag}</p>}
           {entry.kind === "prep" && entry.usedBy.length > 0 && (
             <p className="text-xs text-muted-foreground truncate">
               {t("mep_used_in")}: {entry.usedBy.join(", ")}
@@ -169,7 +169,7 @@ function MepRow({
           </div>
           <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">{t("mep_ingredients")}</p>
+              <p className="text-xs font-semibold text-muted-foreground mb-2">{t("mep_ingredients")}</p>
               {entry.lines.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t("mep_no_ingredients")}</p>
               ) : (
@@ -190,7 +190,7 @@ function MepRow({
             </div>
             <div className="space-y-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">{t("mep_procedure")}</p>
+                <p className="text-xs font-semibold text-muted-foreground mb-2">{t("mep_procedure")}</p>
                 {entry.procedure.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t("mep_no_procedure")}</p>
                 ) : (
@@ -206,7 +206,7 @@ function MepRow({
               </div>
               {entry.observations.length > 0 && (
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">{t("mep_observations")}</p>
+                  <p className="text-xs font-semibold text-muted-foreground mb-2">{t("mep_observations")}</p>
                   <ul className="space-y-1.5 text-sm text-foreground list-disc pl-5">
                     {entry.observations.map((o, i) => (
                       <li key={i}>{o}</li>
@@ -449,7 +449,7 @@ function MepContent() {
                   <CardContent className="p-4 sm:p-5 space-y-4">
                     <div className="flex flex-col md:flex-row md:items-end gap-3">
                       <div className="flex-1 space-y-1.5" data-tour="mep-menu">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("mep_select_menu")}</p>
+                        <p className="text-xs font-semibold text-muted-foreground">{t("mep_select_menu")}</p>
                         <Select value={menu.id} onValueChange={selectMenu}>
                           <SelectTrigger className="h-11 text-base">
                             <SelectValue placeholder={t("mep_select_placeholder")} />
@@ -520,23 +520,23 @@ function MepContent() {
                     </div>
 
                     <div className="flex flex-wrap gap-2 text-sm">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-foreground">
+                      <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-3 py-1 text-foreground">
                         <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
                         {dateLabel || t("mep_no_date")}
                       </span>
                       {menu.plannedServings ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-foreground">
+                        <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-3 py-1 text-foreground">
                           <Users className="h-3.5 w-3.5 text-muted-foreground" />
                           {t("mep_people").replace("{count}", String(menu.plannedServings))}
                         </span>
                       ) : null}
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-foreground">
+                      <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-3 py-1 text-foreground">
                         <Layers className="h-3.5 w-3.5 text-muted-foreground" />
                         {`${t(mep?.preps.length === 1 ? "mep_count_preps_one" : "mep_count_preps").replace("{n}", String(mep?.preps.length ?? 0))} · ${t(mep?.dishes.length === 1 ? "mep_count_dishes_one" : "mep_count_dishes").replace("{n}", String(mep?.dishes.length ?? 0))}`}
                       </span>
                       <Link
                         href={businessId !== "main" ? `/menus?business=${businessId}` : "/menus"}
-                        className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-primary hover:underline"
+                        className="inline-flex items-center gap-1 rounded-md px-3 py-1 text-primary hover:underline"
                       >
                         {t("mep_edit_menu")}
                       </Link>
@@ -545,7 +545,7 @@ function MepContent() {
                     {all.length > 0 && (
                       <div className="space-y-3 border-t border-border pt-4" data-tour="mep-areas">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mr-1">{t("mep_group_by")}</span>
+                          <span className="text-xs font-semibold text-muted-foreground mr-1">{t("mep_group_by")}</span>
                           <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5">
                             {(["step", "area"] as const).map((g) => (
                               <button
@@ -658,7 +658,7 @@ function MepContent() {
                           {groupDishesByStep(visibleDishes).map((group, gi) => (
                             <div key={`${group.stepName}-${gi}`} className="space-y-3">
                               {group.stepName && (
-                                <p className="text-xs font-semibold uppercase tracking-wide text-primary">{stepLabel(group.stepName)}</p>
+                                <p className="text-xs font-semibold text-primary">{stepLabel(group.stepName)}</p>
                               )}
                               {group.dishes.map((entry) => (
                                 <MepDishTree

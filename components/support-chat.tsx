@@ -573,7 +573,7 @@ export function SupportChat() {
                     <span className="block text-sm font-semibold">{openConversation ? t("help_your_conversation") : t("help_contact_title")}</span>
                     <span className="block truncate text-xs text-muted-foreground">{openConversation ? conversationStatus(openConversation) : t("help_contact_desc")}</span>
                   </span>
-                  <span className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">{openConversation ? t("help_open") : t("help_contact_button")}</span>
+                  <span className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">{openConversation ? t("help_open") : t("help_contact_button")}</span>
                 </button>
               </div>
             </>
@@ -584,7 +584,7 @@ export function SupportChat() {
                 <div className="flex items-center gap-2 border-b border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
                   {conversation.status === "waiting" ? <Clock className="h-3.5 w-3.5 shrink-0" /> : <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
                   <span className="min-w-0 flex-1">{conversationStatus(conversation)}</span>
-                  <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">{t(`support_cat_${conversation.category}` as TranslationKey)}</span>
+                  <span className="shrink-0 rounded-md bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">{t(`support_cat_${conversation.category}` as TranslationKey)}</span>
                 </div>
               )}
 
@@ -714,7 +714,7 @@ export function SupportChat() {
                           }}
                           aria-pressed={category === c.id}
                           className={cn(
-                            "min-h-9 rounded-full border px-3 py-1.5 text-xs leading-tight transition-colors",
+                            "min-h-9 rounded-md border px-3 py-1.5 text-xs leading-tight transition-colors",
                             category === c.id ? "border-primary bg-primary text-primary-foreground" : "border-primary/30 bg-primary-soft text-primary hover:border-primary/60",
                           )}
                         >
@@ -752,7 +752,7 @@ export function SupportChat() {
                   {files.length > 0 && (
                     <div className="mb-2 flex flex-wrap gap-1.5">
                       {files.map((f, i) => (
-                        <span key={i} className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs">
+                        <span key={i} className="inline-flex max-w-full items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs">
                           <Paperclip className="h-3 w-3 shrink-0" />
                           <span className="truncate">{f.name}</span>
                           <button type="button" aria-label={t("support_attach_remove")} onClick={() => setFiles(files.filter((_, j) => j !== i))}>

@@ -114,7 +114,7 @@ export function AccountHistoryPanel() {
             <button
               type="button"
               onClick={() => setFilter("all")}
-              className={"rounded-full border px-3 py-1 text-xs " + (filter === "all" ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}
+              className={"rounded-md border px-3 py-1 text-xs " + (filter === "all" ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")}
             >
               {t("admin_hist_filter_all")} · {data?.events.length ?? 0}
             </button>
@@ -124,7 +124,7 @@ export function AccountHistoryPanel() {
                 type="button"
                 onClick={() => setFilter(ty.type)}
                 className={
-                  "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs " +
+                  "inline-flex items-center gap-1 rounded-md border px-3 py-1 text-xs " +
                   (filter === ty.type ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground")
                 }
               >

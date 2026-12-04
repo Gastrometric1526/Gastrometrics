@@ -76,7 +76,7 @@ export function InstallAppButton() {
         <Button
           onClick={handleClick}
           size="sm"
-          className="h-10 gap-2 rounded-full px-4 shadow-lg bg-primary text-primary-foreground hover:bg-primary/90"
+          className="h-10 gap-2 rounded-md px-4 shadow-lg bg-primary text-primary-foreground hover:bg-primary/90"
         >
           <Download className="h-4 w-4" />
           {t("install_app_button")}

@@ -558,7 +558,7 @@ export function MenuWizard({ open, onOpenChange, menu, businessId, onMenuSaved }
                           <div className="p-3 space-y-1">
                             {suggested.length > 0 && (
                               <>
-                                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide px-1 pt-1">
+                                <p className="text-xs font-semibold text-muted-foreground px-1 pt-1">
                                   {t("mw_suggested_for").replace("{step}", getRecipeStepLabel(step.name, language))}
                                 </p>
                                 {suggested.map((recipe) => (
@@ -576,7 +576,7 @@ export function MenuWizard({ open, onOpenChange, menu, businessId, onMenuSaved }
                             )}
                             {others.length > 0 && (
                               <>
-                                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide px-1 pt-3">
+                                <p className="text-xs font-semibold text-muted-foreground px-1 pt-3">
                                   {suggested.length > 0 ? t("mw_other_recipes") : t("mw_all_recipes")}
                                 </p>
                                 {others.map((recipe) => (

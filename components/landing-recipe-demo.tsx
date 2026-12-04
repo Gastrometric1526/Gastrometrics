@@ -142,7 +142,7 @@ export function LandingRecipeDemo() {
   return (
     <section id="calculadora" className="max-w-[820px] mx-auto px-6 md:px-10 py-16 md:py-20 scroll-mt-16">
       <div className="text-center space-y-2 mb-8">
-        <p className="text-xs font-medium uppercase tracking-[0.14em] text-primary">{t("landing_calc_kicker")}</p>
+        <p className="text-xs font-semibold text-primary">{t("landing_calc_kicker")}</p>
         <h2 className="text-3xl md:text-[40px] font-semibold tracking-[-0.038em] text-foreground leading-[1.08]">
           {t("landing_calc_title")}
         </h2>
@@ -153,7 +153,7 @@ export function LandingRecipeDemo() {
         {/* Misma banda superior que la réplica del PDF (landing-admin-pdf-preview.tsx) —
             mismo "look" de ficha técnica en toda la landing, no dos estilos distintos. */}
         <div className="flex items-center justify-between px-5 py-3 bg-canvas-alt border-b border-hairline">
-          <p className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-text-4">
+          <p className="text-[10.5px] font-semibold text-text-4">
             {draft.step === 1 ? t("landing_calc_step1_badge") : t("landing_calc_step2_badge")}
           </p>
           <p className="text-[10px] font-medium text-text-4 tabular-nums">
@@ -195,7 +195,7 @@ export function LandingRecipeDemo() {
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1">
-                          <label className="text-[10px] font-medium uppercase tracking-[0.08em] text-text-4">
+                          <label className="text-[10px] font-semibold text-text-4">
                             {t("ingredientes_field_purchase_price_label")}
                           </label>
                           <NumericInput
@@ -206,7 +206,7 @@ export function LandingRecipeDemo() {
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[10px] font-medium uppercase tracking-[0.08em] text-text-4">
+                          <label className="text-[10px] font-semibold text-text-4">
                             {t("ingredientes_field_net_content_label")}
                           </label>
                           <NumericInput
@@ -256,7 +256,7 @@ export function LandingRecipeDemo() {
               </div>
 
               <div className="space-y-1.5 max-w-sm">
-                <label htmlFor={`${idPrefix}-dish`} className="text-[10px] font-medium uppercase tracking-[0.08em] text-text-4">
+                <label htmlFor={`${idPrefix}-dish`} className="text-[10px] font-semibold text-text-4">
                   {t("ficha_tecnica_field_name")}
                 </label>
                 <Input
@@ -274,16 +274,16 @@ export function LandingRecipeDemo() {
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-canvas-alt hover:bg-canvas-alt">
-                        <TableHead className="text-[10px] uppercase tracking-[0.06em]">
+                        <TableHead className="text-[10px]">
                           {t("landing_calc_ingredient_name_placeholder")}
                         </TableHead>
-                        <TableHead className="text-[10px] uppercase tracking-[0.06em] text-right w-24">
+                        <TableHead className="text-[10px] text-right w-24">
                           {t("ficha_tecnica_col_quantity")}
                         </TableHead>
-                        <TableHead className="text-[10px] uppercase tracking-[0.06em] text-right w-28">
+                        <TableHead className="text-[10px] text-right w-28">
                           {t("ficha_tecnica_col_cost_per_measure")}
                         </TableHead>
-                        <TableHead className="text-[10px] uppercase tracking-[0.06em] text-right w-24">
+                        <TableHead className="text-[10px] text-right w-24">
                           {t("ficha_tecnica_col_extension")}
                         </TableHead>
                         <TableHead className="w-10"></TableHead>
@@ -358,21 +358,21 @@ export function LandingRecipeDemo() {
 
               <div className="border-t border-hairline pt-5 grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div>
-                  <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-text-4">{t("ficha_tecnica_col_production_cost")}</p>
+                  <p className="text-[10px] font-semibold text-text-4">{t("ficha_tecnica_col_production_cost")}</p>
                   <p className="text-lg font-semibold text-foreground tabular-nums mt-0.5">{formatMoney(totalCost)}</p>
                 </div>
                 <div className="space-y-1.5">
-                  <label htmlFor={`${idPrefix}-price`} className="text-[10px] font-medium uppercase tracking-[0.08em] text-text-4 block">
+                  <label htmlFor={`${idPrefix}-price`} className="text-[10px] font-semibold text-text-4 block">
                     {t("ficha_tecnica_col_unit_sale_price")}
                   </label>
                   <NumericInput id={`${idPrefix}-price`} value={draft.salePrice} onChange={(value) => patch({ salePrice: value })} decimalPlaces={2} className="h-8" />
                 </div>
                 <div>
-                  <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-text-4">{t("ficha_tecnica_food_cost_percent_label")}</p>
+                  <p className="text-[10px] font-semibold text-text-4">{t("ficha_tecnica_food_cost_percent_label")}</p>
                   <p className="text-lg font-semibold text-foreground tabular-nums mt-0.5">{draft.salePrice > 0 ? `${foodCostPercent.toFixed(1)}%` : "—"}</p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-text-4">{t("ficha_tecnica_field_contribution_margin")}</p>
+                  <p className="text-[10px] font-semibold text-text-4">{t("ficha_tecnica_field_contribution_margin")}</p>
                   <p className="text-lg font-semibold text-foreground tabular-nums mt-0.5">{draft.salePrice > 0 ? `${marginPercent.toFixed(1)}%` : "—"}</p>
                 </div>
               </div>

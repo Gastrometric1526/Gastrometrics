@@ -26,7 +26,7 @@ export function ResourceArticleContent({ article }: { article: ResourceArticleDe
       <div className={`${PAGE_WIDTH} pb-12 grid gap-12 lg:grid-cols-[220px_minmax(0,1fr)]`}>
         <nav aria-label={t("resource_toc")} className="hidden lg:block">
           <div className="sticky top-24 space-y-3">
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-text-4">{t("resource_toc")}</p>
+            <p className="text-xs font-semibold text-text-4">{t("resource_toc")}</p>
             <ol className="space-y-2 border-l border-hairline">
               {article.sections.map((section, i) => (
                 <li key={section.headingKey}>

@@ -203,7 +203,7 @@ export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true
                 <DollarSign className="h-5 w-5 text-success" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide truncate">
+                <p className="text-xs font-semibold text-muted-foreground truncate">
                   {t("manual_sales_overview_revenue")}
                 </p>
                 <p className="text-xl font-bold text-foreground tabular-nums truncate">{formatCurrency(summary.totalRevenue)}</p>
@@ -216,7 +216,7 @@ export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true
                 <Package className="h-5 w-5 text-info" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide truncate">
+                <p className="text-xs font-semibold text-muted-foreground truncate">
                   {t("manual_sales_overview_units")}
                 </p>
                 <p className="text-xl font-bold text-foreground tabular-nums truncate">{summary.totalUnits}</p>
@@ -229,7 +229,7 @@ export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true
                 <ListOrdered className="h-5 w-5 text-primary" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide truncate">
+                <p className="text-xs font-semibold text-muted-foreground truncate">
                   {t("manual_sales_overview_entries")}
                 </p>
                 <p className="text-xl font-bold text-foreground tabular-nums truncate">{summary.count}</p>

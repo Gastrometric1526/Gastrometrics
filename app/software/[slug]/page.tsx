@@ -67,7 +67,7 @@ export default function SoftwareLandingPage({ params }: { params: { slug: string
             <GastrometricsLogo className="h-8 w-8" />
             <span className="font-semibold">Gastrometrics</span>
           </Link>
-          <Link href="/signup" className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+          <Link href="/signup" className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
             {page.ctaButton}
           </Link>
         </div>
@@ -79,7 +79,7 @@ export default function SoftwareLandingPage({ params }: { params: { slug: string
           <div className="space-y-5 text-center max-w-3xl mx-auto">
             <h1 className="text-[34px] md:text-5xl font-semibold tracking-[-0.042em] leading-[1.06] text-balance">{page.h1}</h1>
             <p className="text-lg text-text-3 text-pretty">{page.lead}</p>
-            <Link href="/signup" className="inline-flex rounded-full bg-primary px-6 py-3 font-medium text-primary-foreground hover:bg-primary/90 shadow-[0_10px_30px_-10px_hsl(var(--primary)/0.7)]">
+            <Link href="/signup" className="inline-flex rounded-md bg-primary px-6 py-3 font-medium text-primary-foreground hover:bg-primary/90 shadow-[0_10px_30px_-10px_hsl(var(--primary)/0.7)]">
               {page.ctaButton}
             </Link>
           </div>
@@ -130,7 +130,7 @@ export default function SoftwareLandingPage({ params }: { params: { slug: string
           <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(50%_80%_at_50%_0%,hsl(var(--primary)/0.35),transparent_70%)]" />
           <h2 className="relative text-2xl md:text-4xl font-semibold tracking-[-0.03em] text-background text-balance">{page.closingTitle}</h2>
           <p className="relative text-background/70 max-w-xl mx-auto">{page.closingBody}</p>
-          <Link href="/signup" className="relative inline-flex rounded-full bg-primary px-6 py-3 font-medium text-primary-foreground hover:bg-primary/90">
+          <Link href="/signup" className="relative inline-flex rounded-md bg-primary px-6 py-3 font-medium text-primary-foreground hover:bg-primary/90">
             {page.ctaButton}
           </Link>
         </div>

@@ -87,7 +87,7 @@ export function StockLossDialog({
                   onClick={() => setReason(r)}
                   aria-pressed={reason === r}
                   className={cn(
-                    "rounded-full border px-3 py-1.5 text-sm transition-colors",
+                    "rounded-md border px-3 py-1.5 text-sm transition-colors",
                     reason === r ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary",
                   )}
                 >

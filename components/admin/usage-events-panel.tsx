@@ -127,12 +127,12 @@ export function UsageEventsPanel() {
         {(Object.keys(data.byKind30).length > 0 || Object.keys(data.byFormat30).length > 0) && (
           <div className="flex flex-wrap gap-2 text-xs">
             {Object.entries(data.byKind30).map(([k, n]) => (
-              <span key={k} className="rounded-full border border-border px-2.5 py-1">
+              <span key={k} className="rounded-md border border-border px-2.5 py-1">
                 {kindLabel(k)} · {n}
               </span>
             ))}
             {Object.entries(data.byFormat30).map(([f, n]) => (
-              <span key={f} className="rounded-full bg-muted px-2.5 py-1">
+              <span key={f} className="rounded-md bg-muted px-2.5 py-1">
                 {formatLabel(f === "—" ? null : f)} · {n}
               </span>
             ))}
@@ -145,7 +145,7 @@ export function UsageEventsPanel() {
               key={f}
               type="button"
               onClick={() => setFilter(f)}
-              className={cn("rounded-full border px-3 py-1 text-xs", filter === f ? "border-foreground bg-foreground text-background" : "border-border hover:bg-muted")}
+              className={cn("rounded-md border px-3 py-1 text-xs", filter === f ? "border-foreground bg-foreground text-background" : "border-border hover:bg-muted")}
             >
               {t(`admin_usage_filter_${f}` as TranslationKey)}
             </button>

@@ -646,7 +646,7 @@ export function GuidedJourney() {
         {...keepDialogsOpen}
         data-journey-pill=""
         onClick={onClick}
-        className="pointer-events-auto fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-1/2 z-[60] flex max-w-[calc(100vw-6rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm text-foreground shadow-lg transition hover:shadow-xl md:bottom-5 print:hidden"
+        className="pointer-events-auto fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-1/2 z-[60] flex max-w-[calc(100vw-6rem)] -translate-x-1/2 items-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-sm text-foreground shadow-lg transition hover:shadow-xl md:bottom-5 print:hidden"
       >
         <Compass className="h-4 w-4 shrink-0 text-primary" />
         <span className="truncate">{label}</span>

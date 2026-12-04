@@ -117,17 +117,17 @@ export function AdminAccessPanel() {
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
                       <span className="truncate">{m.email}</span>
-                      {isMe && <span className="rounded-full bg-muted px-2 text-xs text-muted-foreground">{t("admin_access_you")}</span>}
+                      {isMe && <span className="rounded-md bg-muted px-2 text-xs text-muted-foreground">{t("admin_access_you")}</span>}
                       {/* Cuenta del negocio: nunca se quita (docs/290). */}
                       {isPermanentAdmin(m.email) && (
-                        <span title={t("admin_access_permanent_desc")} className="rounded-full bg-primary/10 px-2 text-xs text-primary">
+                        <span title={t("admin_access_permanent_desc")} className="rounded-md bg-primary/10 px-2 text-xs text-primary">
                           {t("admin_access_permanent")}
                         </span>
                       )}
                     </p>
                     <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      <span className="rounded-full border border-border px-2">{t(m.role === "owner" ? "admin_access_role_owner" : "admin_access_role_admin")}</span>
-                      <span className={cn("rounded-full px-2", STATUS_CLS[m.status])}>{statusLabel(m)}</span>
+                      <span className="rounded-md border border-border px-2">{t(m.role === "owner" ? "admin_access_role_owner" : "admin_access_role_admin")}</span>
+                      <span className={cn("rounded-md px-2", STATUS_CLS[m.status])}>{statusLabel(m)}</span>
                       {m.last_login_at ? (
                         <span>{t("admin_access_last_login").replace("{date}", formatDateTime(m.last_login_at))}</span>
                       ) : m.invited_at ? (

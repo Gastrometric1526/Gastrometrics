@@ -309,7 +309,7 @@ export default function NegociosPage() {
             <div className="p-5 space-y-2">
               <div className="flex items-center gap-2">
                 <Building2 className="h-4 w-4 text-text-4" />
-                <p className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-text-4">{t("negocios_stat_total")}</p>
+                <p className="text-[10.5px] font-semibold text-text-4">{t("negocios_stat_total")}</p>
               </div>
               <p className="text-3xl font-semibold text-foreground tabular-nums">{stats.totalBusinesses}</p>
             </div>
@@ -317,7 +317,7 @@ export default function NegociosPage() {
             <div className="p-5 space-y-2">
               <div className="flex items-center gap-2">
                 <CheckCircle className="h-4 w-4 text-success" />
-                <p className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-text-4">{t("negocios_stat_active")}</p>
+                <p className="text-[10.5px] font-semibold text-text-4">{t("negocios_stat_active")}</p>
               </div>
               <p className="text-3xl font-semibold text-foreground tabular-nums">{stats.activeBusinesses}</p>
             </div>
@@ -325,7 +325,7 @@ export default function NegociosPage() {
             <div className="p-5 space-y-2">
               <div className="flex items-center gap-2">
                 <TrendingUp className="h-4 w-4 text-primary" />
-                <p className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-text-4">{t("negocios_stat_revenue")}</p>
+                <p className="text-[10.5px] font-semibold text-text-4">{t("negocios_stat_revenue")}</p>
               </div>
               <p className="text-3xl font-semibold text-foreground tabular-nums">{formatCurrency(stats.totalRevenue)}</p>
             </div>
@@ -335,7 +335,7 @@ export default function NegociosPage() {
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-semibold tracking-[-0.02em] text-foreground">{t("negocios_list_title")}</h2>
-              <span className="text-[11.5px] font-medium px-2.5 py-1 rounded-full bg-secondary text-muted-foreground">
+              <span className="text-[11.5px] font-medium px-2.5 py-1 rounded-md bg-secondary text-muted-foreground">
                 {businesses.length}{" "}
                 {businesses.length === 1 ? t("negocios_count_singular") : t("negocios_count_plural")}
               </span>
@@ -407,7 +407,7 @@ export default function NegociosPage() {
                                   {t("negocios_days_active_suffix")}
                                 </div>
                                 <div className="flex items-center gap-1">
-                                  <span className="text-xs bg-secondary text-text-4 px-2 py-1 rounded-full">
+                                  <span className="text-xs bg-secondary text-text-4 px-2 py-1 rounded-md">
                                     ID: {business.id}
                                   </span>
                                 </div>

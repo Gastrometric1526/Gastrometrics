@@ -69,7 +69,7 @@ export function ImportIngredientPicker({
       <span className="min-w-0 flex-1 truncate">{ing.name}</span>
       {ing.supplier ? <span className="ml-2 max-w-[40%] truncate text-xs text-muted-foreground">{ing.supplier}</span> : null}
       {ing.id === autoId ? (
-        <span className="ml-2 shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{t("recipe_import_auto_badge")}</span>
+        <span className="ml-2 shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{t("recipe_import_auto_badge")}</span>
       ) : null}
     </CommandItem>
   )

@@ -50,7 +50,7 @@ export function RecursosContent() {
                     )}
                   </div>
                   <div className="flex flex-1 flex-col gap-3 p-6">
-                    <p className="text-xs font-medium uppercase tracking-[0.14em] text-primary inline-flex items-center gap-1.5">
+                    <p className="text-xs font-semibold text-primary inline-flex items-center gap-1.5">
                       <BookOpen className="h-3.5 w-3.5" /> {t("resource_guide_label")}
                     </p>
                     <h2 className="text-lg font-semibold text-foreground leading-snug text-balance">{t(article.titleKey)}</h2>

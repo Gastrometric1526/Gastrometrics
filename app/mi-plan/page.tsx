@@ -285,7 +285,7 @@ export default function MiPlanPage() {
             <div className="border border-hairline rounded-xl p-4 space-y-2">
               <div className="flex items-center gap-2">
                 <Building2 className="h-4 w-4 text-text-4" />
-                <p className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-text-4">
+                <p className="text-[10.5px] font-semibold text-text-4">
                   {t("mi_plan_usage_businesses_label")}
                 </p>
               </div>

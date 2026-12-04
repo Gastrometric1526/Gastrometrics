@@ -30,7 +30,7 @@ export function AdminSubTabs({
           <TabsTrigger
             key={item.value}
             value={item.value}
-            className="rounded-full border border-border px-3 py-1.5 data-[state=active]:border-primary data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"
+            className="rounded-md border border-border px-3 py-1.5 data-[state=active]:border-primary data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"
           >
             {item.label}
           </TabsTrigger>

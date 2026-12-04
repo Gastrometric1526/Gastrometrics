@@ -132,7 +132,7 @@ export function PlanChangeNoticeDialog() {
               )}
               {diff.gained.length > 0 && (
                 <div>
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-success">{t("plan_change_notice_gained")}</p>
+                  <p className="mb-1 text-xs font-semibold text-success">{t("plan_change_notice_gained")}</p>
                   <ul className="space-y-1">
                     {diff.gained.map((item) => (
                       <li key={item} className="flex gap-2 text-foreground">
@@ -145,7 +145,7 @@ export function PlanChangeNoticeDialog() {
               )}
               {diff.lost.length > 0 && (
                 <div>
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-destructive">{t("plan_change_notice_lost")}</p>
+                  <p className="mb-1 text-xs font-semibold text-destructive">{t("plan_change_notice_lost")}</p>
                   <ul className="space-y-1">
                     {diff.lost.map((item) => (
                       <li key={item} className="flex gap-2 text-foreground">
@@ -158,7 +158,7 @@ export function PlanChangeNoticeDialog() {
                 </div>
               )}
               <div>
-                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("plan_change_notice_now")}</p>
+                <p className="mb-1 text-xs font-semibold text-muted-foreground">{t("plan_change_notice_now")}</p>
                 <ul className="space-y-1">
                   {diff.now.map((item) => (
                     <li key={item} className="flex gap-2 text-foreground">

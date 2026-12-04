@@ -556,7 +556,7 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
               {files.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {files.map((f, i) => (
-                    <span key={i} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs">
+                    <span key={i} className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs">
                       {f.name}
                       <button type="button" aria-label={t("support_attach_remove")} onClick={() => setFiles(files.filter((_, j) => j !== i))}>
                         <X className="h-3 w-3" />
@@ -697,12 +697,12 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
           <span className="truncate">{r.last_message_preview || "—"}</span>
         </span>
         <span className="mt-2 flex flex-wrap gap-1">
-          <span className={cn("rounded-full px-2 py-0.5 text-xs", r.category === "error" ? "bg-danger-soft text-destructive" : r.category === "sugerencia" ? "bg-info-soft text-info" : "bg-muted text-foreground")}>
+          <span className={cn("rounded-md px-2 py-0.5 text-xs", r.category === "error" ? "bg-danger-soft text-destructive" : r.category === "sugerencia" ? "bg-info-soft text-info" : "bg-muted text-foreground")}>
             {t(`support_cat_${r.category}` as TranslationKey)}
           </span>
-          {where && <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{where}</span>}
+          {where && <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">{where}</span>}
           {showStatus && (
-            <span className={cn("rounded-full px-2 py-0.5 text-xs", r.status === "waiting" ? "bg-primary-soft text-primary" : r.status === "answered" ? "bg-warning-soft text-warning" : "bg-success-soft text-success")}>
+            <span className={cn("rounded-md px-2 py-0.5 text-xs", r.status === "waiting" ? "bg-primary-soft text-primary" : r.status === "answered" ? "bg-warning-soft text-warning" : "bg-success-soft text-success")}>
               {t(COLUMN_LABEL[r.status])}
             </span>
           )}
@@ -727,7 +727,7 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
         </span>
       </span>
       {r.details && <span className="mt-2 block truncate text-xs text-muted-foreground">{r.details}</span>}
-      <span className="mt-2 inline-block rounded-full bg-warning-soft px-2 py-0.5 text-xs text-warning">{t("admin_recovery_title")}</span>
+      <span className="mt-2 inline-block rounded-md bg-warning-soft px-2 py-0.5 text-xs text-warning">{t("admin_recovery_title")}</span>
     </button>
   )
 
@@ -757,7 +757,7 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
                 type="button"
                 onClick={() => setHistoryFilter(f)}
                 aria-pressed={historyStatus === f}
-                className={cn("min-h-9 rounded-full border px-3 text-xs", historyStatus === f ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-muted")}
+                className={cn("min-h-9 rounded-md border px-3 text-xs", historyStatus === f ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-muted")}
               >
                 {f === "all" ? t("admin_support_filter_all") : t(COLUMN_LABEL[f])}
               </button>

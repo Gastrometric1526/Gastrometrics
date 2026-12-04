@@ -737,7 +737,7 @@ export default function BusinessDashboard({ params }: { params: { id: string } }
               <CardContent className="p-4 md:p-8 space-y-8">
                 {/* Datos ingresados al crear el negocio, siempre visibles, con o sin gastos configurados */}
                 <div>
-                  <h3 className="text-sm font-bold text-foreground uppercase tracking-wide mb-4">
+                  <h3 className="text-sm font-bold text-foreground mb-4">
                     {t("business_summary_business_data_heading")}
                   </h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -771,7 +771,7 @@ export default function BusinessDashboard({ params }: { params: { id: string } }
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                   {/* Left Column - Default Values Table */}
                   <div className="space-y-4">
-                    <h3 className="text-sm font-bold text-foreground uppercase tracking-wide">
+                    <h3 className="text-sm font-bold text-foreground">
                       {t("business_summary_defaults_heading")}
                     </h3>
                     <div className="space-y-3">

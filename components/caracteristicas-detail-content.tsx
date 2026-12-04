@@ -97,7 +97,7 @@ export function CaracteristicasDetailContent({ feature }: { feature: FeaturePage
               ))
             ) : (
               <Reveal className="rounded-2xl border border-hairline bg-card p-6 md:p-8 space-y-4">
-                <p className="text-xs font-medium uppercase tracking-[0.14em] text-primary">{t("feat_summary_title")}</p>
+                <p className="text-xs font-semibold text-primary">{t("feat_summary_title")}</p>
                 <ul className="space-y-3">
                   {feature.highlightKeys.map((key) => (
                     <li key={key} className="flex items-start gap-3 text-foreground">
@@ -149,7 +149,7 @@ export function CaracteristicasDetailContent({ feature }: { feature: FeaturePage
         )}
 
         <div className="space-y-5">
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-text-4">{t("feat_other_modules")}</p>
+          <p className="text-xs font-semibold text-text-4">{t("feat_other_modules")}</p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {others.map((f, i) => {
               const OtherIcon = icons[f.slug] ?? ChefHat

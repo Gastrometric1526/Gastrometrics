@@ -48,7 +48,7 @@ export function PdfExportsPanel() {
             key={d}
             type="button"
             onClick={() => setDays(d)}
-            className={cn("rounded-full border px-3 py-1 text-sm", d === days ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground hover:border-primary")}
+            className={cn("rounded-md border px-3 py-1 text-sm", d === days ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground hover:border-primary")}
           >
             {t("admin_pdf_days").replace("{n}", String(d))}
           </button>
@@ -84,7 +84,7 @@ export function PdfExportsPanel() {
                     key={k ?? "all"}
                     type="button"
                     onClick={() => setKind(k)}
-                    className={cn("rounded-full border px-3 py-1 text-xs", k === kind ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary")}
+                    className={cn("rounded-md border px-3 py-1 text-xs", k === kind ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary")}
                   >
                     {k ? kindLabel(k) : t("admin_pdf_all")}
                   </button>

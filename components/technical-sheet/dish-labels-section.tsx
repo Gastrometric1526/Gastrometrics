@@ -163,7 +163,7 @@ export function DishLabelsSection({
             <ul className="space-y-1.5">
               {labels.allergens.map((key) => (
                 <li key={key} className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-xs font-medium text-warning">
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-warning-soft px-3 py-1 text-xs font-medium text-warning">
                     <DietIcon k={key} className="h-3.5 w-3.5" />
                     {t(allergenLabelKey(key))}
                   </span>
@@ -181,12 +181,12 @@ export function DishLabelsSection({
           <h4 className="text-sm font-medium">{t("dish_labels_type")}</h4>
           <div className="flex flex-wrap gap-2">
             {labels.proteins.map((p) => (
-              <span key={p} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs">
+              <span key={p} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1 text-xs">
                 <DietIcon k={p} className="h-4 w-4 text-primary" />
                 {t(proteinLabelKey(p))}
               </span>
             ))}
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1 text-xs text-muted-foreground">
               {labels.diet.vegan ? t("dish_labels_auto_vegan") : labels.diet.vegetarian ? t("dish_labels_auto_vegetarian") : t("dish_labels_auto_meat")}
             </span>
           </div>
@@ -237,7 +237,7 @@ export function DishLabelsSection({
                   aria-pressed={on}
                   onClick={() => toggleTrace(key)}
                   className={cn(
-                    "inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors",
+                    "inline-flex min-h-[32px] items-center gap-1.5 rounded-md border px-3 py-1 text-xs transition-colors",
                     on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
                   )}
                 >

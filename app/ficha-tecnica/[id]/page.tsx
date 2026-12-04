@@ -211,7 +211,7 @@ export default function FichaTecnicaEditPage({
                 <FileDown className="h-4 w-4" />
                 {t("ficha_tecnica_export_pdf")}
                 {previewRecipe && (
-                  <span className="ml-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-deep">
+                  <span className="ml-1 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-deep">
                     {t("ficha_tecnica_export_pax_badge").replace("{yield}", previewRecipe.yieldAmount.toFixed(0))}
                   </span>
                 )}
@@ -228,7 +228,7 @@ export default function FichaTecnicaEditPage({
                 <ShoppingCart className="h-4 w-4" />
                 {t("ficha_tecnica_generate_purchase_order")}
                 {previewRecipe && (
-                  <span className="ml-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-deep">
+                  <span className="ml-1 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-deep">
                     {t("ficha_tecnica_export_pax_badge").replace("{yield}", previewRecipe.yieldAmount.toFixed(0))}
                   </span>
                 )}

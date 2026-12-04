@@ -514,7 +514,7 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
         <div className="p-5 pb-4">
           <div className="flex items-center gap-2 mb-3 pr-8">
             {isHint ? <Lightbulb className="h-5 w-5 text-primary" /> : Icon && <Icon className="h-7 w-7 text-primary" />}
-            <span className="text-xs font-semibold uppercase tracking-wide text-primary">
+            <span className="text-xs font-semibold text-primary">
               {isHint ? t("hint_label") : `${t("tour_step")} ${stepIndex + 1} ${t("tour_of")} ${steps.length}`}
             </span>
           </div>
@@ -536,7 +536,7 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-semibold text-muted-foreground">{t("tour_flow_from")}</span>
                   {step.from.map((m) => (
-                    <span key={m} className="rounded-full border border-border bg-card px-2 py-0.5 text-foreground">{m}</span>
+                    <span key={m} className="rounded-md border border-border bg-card px-2 py-0.5 text-foreground">{m}</span>
                   ))}
                 </div>
               )}
@@ -544,7 +544,7 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-semibold text-muted-foreground">{t("tour_flow_to")}</span>
                   {step.to.map((m) => (
-                    <span key={m} className="rounded-full border border-border bg-card px-2 py-0.5 text-foreground">{m}</span>
+                    <span key={m} className="rounded-md border border-border bg-card px-2 py-0.5 text-foreground">{m}</span>
                   ))}
                 </div>
               )}

@@ -242,12 +242,12 @@ export function BringFromMainDialog({
                           />
                           <span className="min-w-0 flex-1 truncate">{r.name}</span>
                           {isSubRecipe(r) && (
-                            <span className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 text-[11px] text-muted-foreground">
+                            <span className="flex shrink-0 items-center gap-1 rounded-md bg-muted px-2 text-[11px] text-muted-foreground">
                               <Layers className="h-3 w-3" />
                               {t("bizbring_subrecipe")}
                             </span>
                           )}
-                          {there && <span className="shrink-0 rounded-full bg-success/10 px-2 text-[11px] text-success">{t("bizbring_already")}</span>}
+                          {there && <span className="shrink-0 rounded-md bg-success/10 px-2 text-[11px] text-success">{t("bizbring_already")}</span>}
                         </label>
                       </li>
                     )

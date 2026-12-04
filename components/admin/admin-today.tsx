@@ -148,7 +148,7 @@ export function AdminToday({
                           key={`${p.tab}:${p.sub}`}
                           type="button"
                           onClick={() => onGo(p.tab, p.sub)}
-                          className="rounded-full bg-muted px-2.5 py-1 text-xs text-foreground hover:bg-primary/10 hover:text-primary"
+                          className="rounded-md bg-muted px-2.5 py-1 text-xs text-foreground hover:bg-primary/10 hover:text-primary"
                         >
                           {t(info.label)}
                         </button>

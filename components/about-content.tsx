@@ -173,14 +173,14 @@ export function AboutContent() {
             <p className="text-text-3 leading-relaxed text-pretty">{t("about_m_multiidioma_desc")}</p>
             <div className="flex flex-wrap gap-2">
               {LANGS.map((l) => (
-                <span key={l} className="rounded-full border border-hairline bg-canvas-alt px-3 py-1 text-xs text-foreground">
+                <span key={l} className="rounded-md border border-hairline bg-canvas-alt px-3 py-1 text-xs text-foreground">
                   {l}
                 </span>
               ))}
             </div>
             <div className="flex flex-wrap gap-2">
               {CURRENCIES.map((c) => (
-                <span key={c} className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary tabular-nums">
+                <span key={c} className="rounded-md bg-primary/10 px-3 py-1 text-xs font-medium text-primary tabular-nums">
                   {c}
                 </span>
               ))}

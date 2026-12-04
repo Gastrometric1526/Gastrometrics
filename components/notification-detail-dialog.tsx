@@ -75,7 +75,7 @@ export function NotificationDetailDialog({ entry, onClose }: { entry: ActivityLo
         )}
         {why && (
           <div className="rounded-lg bg-muted/60 px-3 py-2 text-sm text-foreground">
-            <p className="mb-0.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("notif_detail_why")}</p>
+            <p className="mb-0.5 text-xs font-semibold text-muted-foreground">{t("notif_detail_why")}</p>
             <p className="leading-relaxed">{why}</p>
           </div>
         )}

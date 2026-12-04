@@ -81,9 +81,9 @@ export function RecoveryPanel({ onPendingChange }: { onPendingChange?: (n: numbe
             return (
               <li key={r.id} className={cn("space-y-2 rounded-xl border p-4", r.status === "nuevo" ? "border-primary/40" : "border-border opacity-70")}>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">{t(`admin_recovery_kind_${r.kind}` as never)}</span>
+                  <span className="rounded-md bg-primary/10 px-2 py-0.5 font-medium text-primary">{t(`admin_recovery_kind_${r.kind}` as never)}</span>
                   <span className="text-muted-foreground">{formatDateTime(r.created_at)}</span>
-                  {r.status === "resuelto" && <span className="rounded-full bg-success/10 px-2 py-0.5 text-success">{t("admin_recovery_resolved")}</span>}
+                  {r.status === "resuelto" && <span className="rounded-md bg-success/10 px-2 py-0.5 text-success">{t("admin_recovery_resolved")}</span>}
                 </div>
                 <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[10rem_1fr]">
                   {r.full_name && (

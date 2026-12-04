@@ -50,7 +50,7 @@ export function HomeContent() {
           <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_80%_10%,hsl(var(--primary)/0.10),transparent_70%)]" />
           <div className="relative max-w-[1200px] mx-auto px-4 sm:px-6 md:px-10 pt-12 md:pt-20 pb-16 md:pb-24 space-y-12 md:space-y-16">
             <div className="space-y-6 text-center max-w-3xl mx-auto">
-              <p className="text-xs font-medium uppercase tracking-[0.14em] text-primary">{t("landing_hero_kicker")}</p>
+              <p className="text-xs font-semibold text-primary">{t("landing_hero_kicker")}</p>
               <h1 className="text-[40px] leading-[1.04] md:text-6xl xl:text-[72px] font-semibold tracking-[-0.045em] text-balance">
                 <span className="text-foreground">{t("landing_hero_title_line1")}</span>{" "}
                 <span className="text-primary">{t("landing_hero_title_line2")}</span>
@@ -68,7 +68,7 @@ export function HomeContent() {
               {/* No se empieza de cero (pedido del dueño, docs/256): importar se ve desde la portada. */}
               <Link
                 href="#importar"
-                className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 py-1.5 text-sm font-medium text-foreground hover:border-primary/60"
+                className="inline-flex items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-4 py-1.5 text-sm font-medium text-foreground hover:border-primary/60"
               >
                 <Upload className="h-4 w-4 text-primary" />
                 {t("landing_hero_import_badge")}
@@ -317,7 +317,7 @@ export function HomeContent() {
             completas"). */}
         <section className="bg-canvas-alt border-t border-hairline">
           <div className="max-w-[1200px] mx-auto px-6 md:px-10 py-10 space-y-3">
-            <p className="text-[10.5px] font-medium uppercase tracking-[0.09em] text-text-4">{t("landing_sources_title")}</p>
+            <p className="text-[10.5px] font-semibold text-text-4">{t("landing_sources_title")}</p>
             <ul className="space-y-1.5">
               {sources.map((key) => (
                 <li key={key} className="text-xs text-text-4 flex items-start gap-2">

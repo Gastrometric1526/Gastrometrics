@@ -169,7 +169,7 @@ export function SalesHistoryBreakdown({
 
         <div className="flex flex-col sm:flex-row sm:items-end gap-2 flex-wrap">
           <div className="space-y-1">
-            <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">{t("sales_history_granularity_label")}</Label>
+            <Label className="text-[10px] text-muted-foreground">{t("sales_history_granularity_label")}</Label>
             <Select value={granularity} onValueChange={(v) => setGranularity(v as SalesGranularity)}>
               <SelectTrigger className="w-full sm:w-36">
                 <SelectValue />
@@ -183,7 +183,7 @@ export function SalesHistoryBreakdown({
             </Select>
           </div>
           <div className="space-y-1">
-            <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">{t("sales_history_range_label")}</Label>
+            <Label className="text-[10px] text-muted-foreground">{t("sales_history_range_label")}</Label>
             <Select value={range} onValueChange={(v) => setRange(v as RangeOption)}>
               <SelectTrigger className="w-full sm:w-44">
                 <SelectValue />
@@ -200,7 +200,7 @@ export function SalesHistoryBreakdown({
           {range === "custom" && (
             <>
               <div className="space-y-1">
-                <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">{t("sales_history_from_label")}</Label>
+                <Label className="text-[10px] text-muted-foreground">{t("sales_history_from_label")}</Label>
                 <DateField
                   value={customFrom}
                   onChange={(v) => setCustomFrom(v)}
@@ -208,7 +208,7 @@ export function SalesHistoryBreakdown({
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-[10px] uppercase tracking-wide text-muted-foreground">{t("sales_history_to_label")}</Label>
+                <Label className="text-[10px] text-muted-foreground">{t("sales_history_to_label")}</Label>
                 <DateField
                   value={customTo}
                   onChange={(v) => setCustomTo(v)}

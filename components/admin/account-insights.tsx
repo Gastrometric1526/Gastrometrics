@@ -412,7 +412,7 @@ export function AccountInsightsPanel({ userId, businesses }: { userId: string; b
         return (
           <div className="flex flex-wrap items-center gap-2">
             {alerts.length === 0 ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 {t("admin_insights_no_alerts")}
               </span>
@@ -933,7 +933,7 @@ export function AccountInsightsPanel({ userId, businesses }: { userId: string; b
                   {[...usage.milestones].reverse().map((m) => (
                     <li
                       key={m.key}
-                      className="rounded-full bg-muted px-3 py-1 text-xs text-foreground"
+                      className="rounded-md bg-muted px-3 py-1 text-xs text-foreground"
                     >
                       {t(`admin_insights_ms_${m.key}` as TranslationKey)} ·{" "}
                       <span className="text-muted-foreground">
@@ -974,12 +974,12 @@ export function AccountInsightsPanel({ userId, businesses }: { userId: string; b
                       <span className="inline-flex flex-wrap items-center gap-1.5">
                         <span className="font-medium text-foreground">{actionLabel(a.action)}</span>
                         {a.subrecipe ? (
-                          <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-medium text-success">
+                          <span className="rounded-md bg-success-soft px-2 py-0.5 text-xs font-medium text-success">
                             {t("admin_insights_subrecipe_badge")}
                           </span>
                         ) : null}
                         {a.count && a.count > 1 ? (
-                          <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                          <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
                             {t("admin_insights_count_badge").replace("{count}", String(a.count))}
                           </span>
                         ) : null}

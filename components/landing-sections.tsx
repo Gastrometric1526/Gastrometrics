@@ -190,7 +190,7 @@ export function LandingHowItWorks() {
                   <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-semibold">
                     {i + 1}
                   </span>
-                  <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs text-muted-foreground">{t(s.time)}</span>
+                  <span className="rounded-md bg-secondary px-2.5 py-0.5 text-xs text-muted-foreground">{t(s.time)}</span>
                 </div>
                 <p className="text-lg font-semibold text-foreground">{t(s.title)}</p>
                 <p className="text-sm text-text-3 leading-relaxed">{t(s.desc)}</p>

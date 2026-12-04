@@ -28,7 +28,7 @@ function Kpi({ icon: Icon, label, value, sub, tone = "default" }: { icon: typeof
   return (
     <Card className="border-border bg-card">
       <CardContent className="p-4 space-y-1">
-        <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
           <Icon className="h-3.5 w-3.5" />
           {label}
         </p>
@@ -139,7 +139,7 @@ export function EstadisticasProveedoresTab({
               </ResponsiveContainer>
 
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">{t("prov_compare_title")}</p>
+                <p className="text-xs font-semibold text-muted-foreground mb-2">{t("prov_compare_title")}</p>
                 {selected.suppliers.length === 0 ? (
                   <p className="text-sm text-muted-foreground">{t("prov_compare_none")}</p>
                 ) : (

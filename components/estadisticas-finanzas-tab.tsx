@@ -438,7 +438,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" data-tour="finanzas-key-cards">
             <Card className="border-border bg-card">
               <CardContent className="p-4">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                <p className="text-xs font-semibold text-muted-foreground">
                   {t("finanzas_card_total_sales")}
                 </p>
                 <p className="text-2xl font-bold tabular-nums">{formatCurrency(totalRevenue)}</p>
@@ -446,7 +446,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
             </Card>
             <Card className="border-border bg-card">
               <CardContent className="p-4">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                <p className="text-xs font-semibold text-muted-foreground">
                   {t("finanzas_card_real_food_cost")}
                 </p>
                 <p className="text-2xl font-bold tabular-nums">{realReady ? `${realCostPercent.toFixed(1)}%` : NOT_READY}</p>
@@ -457,7 +457,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
             </Card>
             <Card className="border-border bg-card">
               <CardContent className="p-4">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                <p className="text-xs font-semibold text-muted-foreground">
                   {t("finanzas_card_theoretical_food_cost")}
                 </p>
                 <p className="text-2xl font-bold tabular-nums">{theoreticalCostPercent.toFixed(1)}%</p>
@@ -466,7 +466,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
             </Card>
             <Card className="border-border bg-card">
               <CardContent className="p-4">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                <p className="text-xs font-semibold text-muted-foreground">
                   {t("finanzas_card_variance")}
                 </p>
                 <p className={`text-2xl font-bold tabular-nums ${varianceColor}`}>
@@ -477,7 +477,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
             </Card>
             <Card className="border-border bg-card">
               <CardContent className="p-4">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                <p className="text-xs font-semibold text-muted-foreground">
                   {t("finanzas_card_prime_cost")}
                 </p>
                 <p className="text-2xl font-bold tabular-nums">{realReady ? `${primeCostResult.primeCostPercent.toFixed(1)}%` : NOT_READY}</p>
@@ -486,7 +486,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
             </Card>
             <Card className="border-border bg-card">
               <CardContent className="p-4">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                <p className="text-xs font-semibold text-muted-foreground">
                   {t("finanzas_card_contribution_margin")}
                 </p>
                 <p className="text-2xl font-bold tabular-nums">{formatCurrency(totalContributionMargin)}</p>
@@ -494,7 +494,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
             </Card>
             <Card className="border-border bg-card">
               <CardContent className="p-4">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                <p className="text-xs font-semibold text-muted-foreground">
                   {t("finanzas_card_inventory_turnover")}
                 </p>
                 <p className="text-2xl font-bold tabular-nums">{realReady ? `${inventoryTurnover.toFixed(2)}x` : NOT_READY}</p>
@@ -503,7 +503,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
             </Card>
             <Card className="border-border bg-card">
               <CardContent className="p-4">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                <p className="text-xs font-semibold text-muted-foreground">
                   {t("finanzas_card_net_profit")}
                 </p>
                 <p className={`text-2xl font-bold tabular-nums ${!realReady || pnl.netProfit >= 0 ? "" : "text-destructive"}`}>
@@ -518,7 +518,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
 
           <Card className="border-border bg-card" data-testid="finanzas-break-even">
             <CardContent className="p-4 space-y-2">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t("finanzas_break_even_title")}</p>
+              <p className="text-xs font-semibold text-muted-foreground">{t("finanzas_break_even_title")}</p>
               {breakEvenResult.result && breakEvenResult.fixedCosts > 0 ? (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>

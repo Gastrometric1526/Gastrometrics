@@ -82,7 +82,7 @@ export function IngredientAllergenFields({ value, onChange }: { value: Value; on
                 aria-pressed={on}
                 onClick={() => toggle(key)}
                 className={cn(
-                  "inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors",
+                  "inline-flex min-h-[32px] items-center gap-1.5 rounded-md border px-3 py-1 text-xs transition-colors",
                   on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-transparent text-foreground hover:bg-muted",
                 )}
               >

@@ -240,7 +240,7 @@ export function LandingAppTour() {
   return (
     <section ref={sectionRef} id="por-dentro" className="max-w-[1200px] mx-auto px-4 sm:px-6 md:px-10 py-16 md:py-24 space-y-8 scroll-mt-20">
       <div className="max-w-2xl mx-auto text-center space-y-3">
-        <p className="text-xs font-medium uppercase tracking-[0.14em] text-primary">{t("landing_tour_kicker")}</p>
+        <p className="text-xs font-semibold text-primary">{t("landing_tour_kicker")}</p>
         <h2 className="text-3xl md:text-[40px] font-semibold tracking-[-0.038em] text-foreground leading-[1.08] text-balance">{t("landing_tour_title")}</h2>
         <p className="text-text-3">{t("landing_tour_subtitle")}</p>
       </div>
@@ -264,7 +264,7 @@ export function LandingAppTour() {
                 aria-controls="landing-tour-stage"
                 onClick={() => choose(i)}
                 className={
-                  "relative shrink-0 snap-center overflow-hidden rounded-full px-3.5 sm:px-4 py-2 text-sm font-medium transition-colors " +
+                  "relative shrink-0 snap-center overflow-hidden rounded-md px-3.5 sm:px-4 py-2 text-sm font-medium transition-colors " +
                   (isActive ? "bg-card text-foreground shadow-sm" : "text-text-3 hover:text-foreground")
                 }
               >
@@ -460,7 +460,7 @@ function PriceStoryVisual({ step, lang, compact = false }: { step: number; lang:
               <span className="text-xs font-normal text-text-4"> / kg</span>
             </p>
           </div>
-          <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-warning/15 text-warning text-xs font-semibold px-2 py-1">
+          <span className="shrink-0 inline-flex items-center gap-1 rounded-md bg-warning/15 text-warning text-xs font-semibold px-2 py-1">
             <TrendingUp className="h-3 w-3" />+{pct}%
           </span>
         </div>
@@ -468,7 +468,7 @@ function PriceStoryVisual({ step, lang, compact = false }: { step: number; lang:
         {/* Recetas recalculadas */}
         {(!compact || step >= 1) && (
           <div className={reveal(1)}>
-            <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 px-1 pb-1.5 text-[10.5px] font-medium uppercase tracking-[0.08em] text-text-4">
+            <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 px-1 pb-1.5 text-[10.5px] font-semibold text-text-4">
               <span />
               <span className="text-right">{t("landing_story_cost")}</span>
               <span className="text-right w-[76px] sm:w-[92px]">{t("landing_story_price")}</span>
@@ -593,7 +593,7 @@ export function LandingPriceStory() {
     <section className="bg-canvas-alt border-y border-hairline">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 md:px-10 py-16 md:py-24">
         <div className="max-w-2xl space-y-3 mb-10 lg:mb-4">
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-primary">{t("landing_story_kicker")}</p>
+          <p className="text-xs font-semibold text-primary">{t("landing_story_kicker")}</p>
           <h2 className="text-3xl md:text-[40px] font-semibold tracking-[-0.038em] text-foreground leading-[1.08] text-balance">{t("landing_story_title")}</h2>
         </div>
 
@@ -678,7 +678,7 @@ export function LandingInContext() {
   return (
     <section ref={ref} className="max-w-[1200px] mx-auto px-4 sm:px-6 md:px-10 py-16 md:py-24 space-y-10">
       <div className="max-w-2xl space-y-3">
-        <p className="text-xs font-medium uppercase tracking-[0.14em] text-primary">{t("landing_ctx_kicker")}</p>
+        <p className="text-xs font-semibold text-primary">{t("landing_ctx_kicker")}</p>
         <h2 className="text-3xl md:text-[40px] font-semibold tracking-[-0.038em] text-foreground leading-[1.08] text-balance">{t("landing_ctx_title")}</h2>
         <p className="text-text-3">{t("landing_ctx_desc")}</p>
       </div>

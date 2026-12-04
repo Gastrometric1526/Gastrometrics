@@ -656,7 +656,7 @@ function SignupPageInner() {
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-foreground">{plan.name}</span>
                             {plan.highlighted && (
-                              <span className="text-[10px] font-semibold uppercase tracking-wide bg-primary text-primary-foreground px-2 py-0.5 rounded-full">
+                              <span className="text-[10px] font-semibold bg-primary text-primary-foreground px-2 py-0.5 rounded-md">
                                 {t("planes_most_chosen_badge")}
                               </span>
                             )}
