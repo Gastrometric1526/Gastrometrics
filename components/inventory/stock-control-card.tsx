@@ -28,6 +28,8 @@ import type { InventoryItem } from "@/types/inventory"
 import type { TheoreticalStockEntry } from "@/lib/theoretical-stock"
 import type { SalesImport } from "@/types/sales-import"
 import { cn } from "@/lib/utils"
+import { StatStrip, StatStripItem } from "@/components/stat-strip"
+import { StatAmount } from "@/components/stat-amount"
 
 export function StockControlCard({
   items,
@@ -72,23 +74,25 @@ export function StockControlCard({
             </div>
           )}
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-border p-4">
-            <p className="text-xs text-muted-foreground">{t("stock_control_shortage")}</p>
-            <p className={cn("text-2xl font-semibold tabular-nums", summary.shortageValue > 0 ? "text-destructive" : "text-foreground")}>{formatCurrency(summary.shortageValue)}</p>
-            <p className="text-xs text-muted-foreground">{t("stock_control_shortage_sub")}</p>
-          </div>
-          <div className="rounded-xl border border-border p-4">
-            <p className="text-xs text-muted-foreground">{t("stock_control_lost")}</p>
-            <p className="text-2xl font-semibold tabular-nums text-foreground">{formatCurrency(summary.lostValue)}</p>
-            <p className="text-xs text-muted-foreground">{reasons.length ? reasons.map((r) => `${t(`stock_loss_reason_${r}` as never)} ${formatCurrency(summary.lostByReason[r])}`).join(" · ") : t("stock_control_lost_sub")}</p>
-          </div>
-          <div className="rounded-xl border border-border p-4">
-            <p className="text-xs text-muted-foreground">{t("stock_control_surplus")}</p>
-            <p className="text-2xl font-semibold tabular-nums text-foreground">{formatCurrency(summary.surplusValue)}</p>
-            <p className="text-xs text-muted-foreground">{t("stock_control_surplus_sub")}</p>
-          </div>
-        </div>
+        <StatStrip>
+          <StatStripItem
+            value={<StatAmount value={formatCurrency(summary.shortageValue)} />}
+            tone={summary.shortageValue > 0 ? "destructive" : undefined}
+            label={t("stock_control_shortage")}
+            sub={t("stock_control_shortage_sub")}
+          />
+          <StatStripItem
+            value={<StatAmount value={formatCurrency(summary.lostValue)} />}
+            label={t("stock_control_lost")}
+            sub={reasons.length ? reasons.map((r) => `${t(`stock_loss_reason_${r}` as never)} ${formatCurrency(summary.lostByReason[r])}`).join(" · ") : t("stock_control_lost_sub")}
+          />
+          <StatStripItem
+            wide
+            value={<StatAmount value={formatCurrency(summary.surplusValue)} />}
+            label={t("stock_control_surplus")}
+            sub={t("stock_control_surplus_sub")}
+          />
+        </StatStrip>
       </CardHeader>
       <CardContent className="space-y-4">
         {summary.rows.length === 0 ? (
@@ -97,7 +101,7 @@ export function StockControlCard({
             {t("stock_control_empty")}
           </p>
         ) : (
-          <ul className="divide-y divide-border rounded-xl border border-border">
+          <ul className="divide-y divide-border border-y border-border">
             {summary.rows.map((r) => (
               <li key={r.id} className="flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:gap-4">
                 <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">

@@ -11,7 +11,7 @@ export function StatAmount({ value, compact = false }: { value: string; compact?
   const size = compact ? "text-lg md:text-2xl [--stat-cap:1.125rem] md:[--stat-cap:1.5rem]" : "text-2xl"
   const fontSize = `min(var(--stat-cap, 1.5rem), max(0.875rem, calc(100cqi / ${(value.length * 0.56).toFixed(2)})))`
   return (
-    <p className={`${size} font-bold text-foreground [overflow-wrap:anywhere]`} style={{ fontSize }}>
+    <p className={`${size} font-bold [overflow-wrap:anywhere]`} style={{ fontSize }}>
       {value}
     </p>
   )

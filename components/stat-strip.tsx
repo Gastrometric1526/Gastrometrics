@@ -34,6 +34,7 @@ export function StatStripItem({
   tone,
   onClick,
   aside,
+  sub,
   className,
 }: {
   value: ReactNode
@@ -48,6 +49,8 @@ export function StatStripItem({
   onClick?: () => void
   /** Lo que va al lado de la cifra (una etiqueta, un porcentaje). */
   aside?: ReactNode
+  /** Una línea más de contexto debajo de la etiqueta. */
+  sub?: ReactNode
   className?: string
 }) {
   const Tag = onClick ? "button" : "div"
@@ -80,6 +83,7 @@ export function StatStripItem({
         <span className="min-w-0">{label}</span>
         {help}
       </div>
+      {sub && <div className="mt-0.5 text-xs text-muted-foreground/80">{sub}</div>}
     </Tag>
   )
 }

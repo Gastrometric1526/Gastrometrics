@@ -8,9 +8,10 @@
 import { useEffect, useMemo } from "react"
 import Link from "next/link"
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
-import { Lightbulb, Percent, Scale, TrendingDown, Wallet } from "lucide-react"
+import { Lightbulb, Scale } from "lucide-react"
+import { StatStrip, StatStripItem } from "@/components/stat-strip"
+import { StatAmount } from "@/components/stat-amount"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { useLanguage } from "@/contexts/language-context"
 import { useInventoryHistory, ensureInventoryHistoryLoaded } from "@/lib/storage/inventory"
 import { collectPriceObservations, type PriceChangeLike } from "@/lib/supplier-insights"
@@ -22,21 +23,6 @@ import { shortUnit } from "@/lib/share-text"
 import type { Ingredient } from "@/types/ingredient"
 import type { PurchaseOrder } from "@/types/purchase-order"
 import { StockControlReport } from "@/components/inventory/stock-control-card"
-
-function Kpi({ icon: Icon, label, value, sub }: { icon: typeof Scale; label: string; value: string; sub?: string }) {
-  return (
-    <Card className="border-border bg-card">
-      <CardContent className="p-4 space-y-1">
-        <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-          <Icon className="h-3.5 w-3.5" />
-          {label}
-        </p>
-        <p className="text-2xl font-bold tabular-nums text-foreground">{value}</p>
-        {sub && <p className="text-xs text-muted-foreground truncate">{sub}</p>}
-      </CardContent>
-    </Card>
-  )
-}
 
 export function EstadisticasMermaTab({
   businessId,
@@ -66,12 +52,12 @@ export function EstadisticasMermaTab({
     <div className="space-y-6" data-tour="stats-merma">
       {/* Faltantes y pérdidas del inventario, en dinero (docs/283): todo dato llega a Reportes. */}
       <StockControlReport businessId={businessId} />
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Kpi icon={Scale} label={t("merma_kpi_with")} value={String(m.withMerma)} sub={t("merma_kpi_with_sub")} />
-        <Kpi icon={Percent} label={t("merma_kpi_avg")} value={`${m.averagePercent.toFixed(1)}%`} sub={t("merma_kpi_avg_sub")} />
-        <Kpi icon={Wallet} label={t("merma_kpi_month")} value={formatCurrency(m.monthlyCost)} sub={t("merma_kpi_month_sub")} />
-        <Kpi icon={TrendingDown} label={t("merma_kpi_top")} value={top ? `${top.percent.toFixed(0)}%` : "—"} sub={top ? top.name : t("merma_kpi_top_none")} />
-      </div>
+      <StatStrip>
+        <StatStripItem value={String(m.withMerma)} label={t("merma_kpi_with")} sub={t("merma_kpi_with_sub")} />
+        <StatStripItem value={`${m.averagePercent.toFixed(1)}%`} label={t("merma_kpi_avg")} sub={t("merma_kpi_avg_sub")} />
+        <StatStripItem value={<StatAmount value={formatCurrency(m.monthlyCost)} />} label={t("merma_kpi_month")} sub={t("merma_kpi_month_sub")} />
+        <StatStripItem value={top ? `${top.percent.toFixed(0)}%` : "—"} label={t("merma_kpi_top")} sub={top ? top.name : t("merma_kpi_top_none")} />
+      </StatStrip>
 
       <p className="text-sm text-muted-foreground">
         {t("merma_intro")}{" "}
@@ -121,9 +107,9 @@ export function EstadisticasMermaTab({
               <CardDescription>{t("merma_table_desc")}</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto rounded-lg border border-border">
+              <div className="overflow-x-auto border-t-2 border-foreground">
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/40 text-xs text-muted-foreground">
+                  <thead className="border-b border-border text-xs text-muted-foreground">
                     <tr>
                       <th className="text-left font-medium px-3 py-2">{t("merma_col_ingredient")}</th>
                       <th className="text-right font-medium px-3 py-2">{t("merma_col_percent")}</th>
@@ -133,13 +119,13 @@ export function EstadisticasMermaTab({
                       <th className="text-right font-medium px-3 py-2 hidden sm:table-cell">{t("merma_col_month")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody className="divide-y divide-border border-b border-border">
                     {m.rows.map((r) => (
                       <tr key={r.ingredientId}>
                         <td className="px-3 py-2">
                           <span className="font-medium text-foreground">{r.name}</span>
-                          <span className="block text-[11px] text-muted-foreground">
-                            {getCategoryLabel(r.category, language)} · <Badge variant="outline" className="h-4 px-1 text-[10px] align-middle">{r.mode === "custom" ? t("merma_mode_custom") : t("merma_mode_global")}</Badge>
+                          <span className="block text-xs text-muted-foreground">
+                            {getCategoryLabel(r.category, language)} · {r.mode === "custom" ? t("merma_mode_custom") : t("merma_mode_global")}
                           </span>
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums font-semibold">{r.percent.toFixed(1)}%</td>
@@ -148,7 +134,7 @@ export function EstadisticasMermaTab({
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums hidden sm:table-cell">
                           {formatUnitPrice(r.pricePerBoughtUnit)} → <span className="font-semibold">{formatUnitPrice(r.pricePerUsableUnit)}</span>
-                          <span className="block text-[11px] text-muted-foreground">/ {unit(r.unit)}</span>
+                          <span className="block text-xs text-muted-foreground">/ {unit(r.unit)}</span>
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums text-destructive">{formatCurrency(r.lostPerPurchase)}</td>
                         <td className="px-3 py-2 text-right tabular-nums hidden sm:table-cell">{r.monthlyQuantity > 0 ? formatCurrency(r.monthlyCost) : "—"}</td>
@@ -176,7 +162,7 @@ export function EstadisticasMermaTab({
             <ul className="flex flex-wrap gap-2">
               {m.suggestions.slice(0, 16).map((s) => (
                 <li key={s.ingredientId}>
-                  <Link href={ingredientsHref} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/20 hover:bg-muted/40 px-3 py-1 text-sm">
+                  <Link href={ingredientsHref} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1 text-sm transition-colors hover:border-foreground/60">
                     {s.name}
                     <span className="text-xs text-muted-foreground">~{s.typicalPercent}%</span>
                   </Link>
