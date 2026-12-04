@@ -453,35 +453,35 @@ function SidebarInner() {
       <div
         data-tour="sidebar"
         className={cn(
-          "fixed left-0 z-40 bg-card border-r border-hairline transition-all duration-300 flex flex-col",
+          "fixed left-0 z-40 bg-sidebar text-sidebar-foreground border-r border-sidebar-border transition-all duration-300 flex flex-col",
           previewActive ? "top-10 h-[calc(100%-2.5rem)]" : "top-0 h-full",
           effectiveCollapsed ? "w-16" : "w-64",
           isMobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
         )}
       >
         {/* Header */}
-        <div className={cn("p-3 sm:p-4 border-b border-hairline", effectiveCollapsed && "p-2")}>
+        <div className={cn("p-3 sm:p-4 border-b border-sidebar-border", effectiveCollapsed && "p-2")}>
           {effectiveCollapsed ? (
             <div className="hidden md:flex flex-col items-center gap-2">
-              <GastrometricsLogo className="h-7 w-7" />
-              <Button variant="ghost" size="sm" onClick={toggleSidebar} className="h-8 w-8 p-0">
+              <GastrometricsLogo className="h-7 w-7 rounded-full bg-sidebar-foreground p-px" />
+              <Button variant="ghost" size="sm" onClick={toggleSidebar} className="h-9 w-9 p-0 text-sidebar-foreground hover:bg-sidebar-active hover:text-sidebar-foreground">
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
           ) : (
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 min-w-0">
-                <GastrometricsLogo className="h-8 w-8 flex-shrink-0" />
+                <GastrometricsLogo className="h-8 w-8 flex-shrink-0 rounded-full bg-sidebar-foreground p-px" />
                 <div className="min-w-0">
-                  <h2 className="font-semibold tracking-[-0.02em] text-foreground text-sm truncate">Gastrometrics</h2>
-                  <p className="text-xs text-text-4 truncate">{t("sidebar_tagline")}</p>
+                  <h2 className="font-bold tracking-[-0.02em] text-sidebar-foreground text-[15px] truncate">Gastro<span className="text-sidebar-accent">metrics</span></h2>
+                  <p className="text-xs text-sidebar-muted truncate">{t("sidebar_tagline")}</p>
                 </div>
               </div>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={toggleSidebar}
-                className="h-8 w-8 p-0 flex-shrink-0 hidden md:flex"
+                className="h-9 w-9 p-0 flex-shrink-0 hidden md:flex text-sidebar-foreground hover:bg-sidebar-active hover:text-sidebar-foreground"
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
@@ -491,16 +491,16 @@ function SidebarInner() {
 
         {/* User Info */}
         {!effectiveCollapsed && (
-          <div className="p-3 sm:p-4 border-b border-hairline">
+          <div className="p-3 sm:p-4 border-b border-sidebar-border">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-primary-soft rounded-full flex items-center justify-center flex-shrink-0">
-                <span className="text-xs sm:text-sm font-medium text-primary">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 bg-sidebar-active rounded-full flex items-center justify-center flex-shrink-0">
+                <span className="text-xs sm:text-sm font-semibold text-sidebar-accent">
                   {user?.name?.charAt(0)?.toUpperCase() || "U"}
                 </span>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-foreground truncate text-sm">{user?.name || t("sidebar_default_user")}</p>
-                <p className="text-xs text-text-4 truncate">{user?.email || "usuario@email.com"}</p>
+                <p className="font-medium text-sidebar-foreground truncate text-sm">{user?.name || t("sidebar_default_user")}</p>
+                <p className="text-xs text-sidebar-muted truncate">{user?.email || "usuario@email.com"}</p>
               </div>
             </div>
           </div>
@@ -546,7 +546,7 @@ function SidebarInner() {
                   aria-disabled="true"
                   onClick={handleLockedClick}
                   className={cn(
-                    "w-full flex items-center gap-3 py-2 rounded-r-lg group relative border-l-[3px] border-transparent text-text-4/70 opacity-60 hover:opacity-90 cursor-not-allowed pl-[9px] pr-3",
+                    "w-full flex items-center gap-3 py-2 rounded-r-lg group relative border-l-[3px] border-transparent text-sidebar-muted/70 opacity-60 hover:opacity-90 cursor-not-allowed pl-[9px] pr-3",
                     effectiveCollapsed && "justify-center pl-2 pr-2",
                   )}
                 >
@@ -558,7 +558,7 @@ function SidebarInner() {
                         {item.title}
                         <Lock className="h-3 w-3 flex-shrink-0" />
                       </p>
-                      <p className="text-xs text-text-4/70 truncate hidden sm:block">
+                      <p className="text-xs text-sidebar-muted/70 truncate hidden sm:block">
                         {minPlan
                           ? t("sidebar_locked_feature_hint").replace("{plan}", minPlan.name)
                           : t("sidebar_locked_feature_hint_generic")}
@@ -568,7 +568,7 @@ function SidebarInner() {
 
                   {effectiveCollapsed && (
                     <>
-                      <Lock className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 text-text-4" />
+                      <Lock className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 text-sidebar-muted" />
                       <div className="absolute left-full ml-2 px-2.5 py-1.5 bg-foreground text-background text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50">
                         {item.title} — {minPlan ? t("sidebar_locked_feature_hint").replace("{plan}", minPlan.name) : t("sidebar_locked_feature_hint_generic")}
                       </div>
@@ -585,10 +585,10 @@ function SidebarInner() {
                   data-module-fresh={reveal.fresh.has(item.href) ? "" : undefined}
                   className={cn(
                     "flex items-center gap-3 py-2 rounded-r-lg transition-colors duration-150 group relative border-l-[3px]",
-                    reveal.fresh.has(item.href) && !isActive && "bg-primary/5",
+                    reveal.fresh.has(item.href) && !isActive && "bg-sidebar-active/60",
                     isActive
-                      ? "bg-secondary border-primary pl-[9px] pr-3"
-                      : "border-transparent text-text-3 hover:text-foreground hover:bg-secondary pl-[9px] pr-3",
+                      ? "bg-sidebar-active border-sidebar-accent text-sidebar-foreground pl-[9px] pr-3"
+                      : "border-transparent text-sidebar-muted hover:text-sidebar-foreground hover:bg-sidebar-active pl-[9px] pr-3",
                     effectiveCollapsed && "justify-center pl-2 pr-2",
                   )}
                   onClick={() => setIsMobileOpen(false)}
@@ -596,29 +596,29 @@ function SidebarInner() {
                   <item.icon
                     className={cn(
                       "h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0",
-                      isActive ? "text-primary" : "text-text-4 group-hover:text-foreground",
+                      isActive ? "text-sidebar-accent" : "text-sidebar-muted group-hover:text-sidebar-foreground",
                     )}
                   />
 
                   {!effectiveCollapsed && (
                     <div className="flex-1 min-w-0">
-                      <p className={cn("font-medium truncate text-sm flex items-center gap-1.5", isActive ? "text-foreground" : "")}>
+                      <p className={cn("font-medium truncate text-sm flex items-center gap-1.5", isActive ? "text-sidebar-foreground font-semibold" : "")}>
                         <span className="truncate">{item.title}</span>
                         {reveal.fresh.has(item.href) && (
-                          <span className="shrink-0 rounded-full bg-primary px-1.5 py-px text-[10px] font-semibold text-primary-foreground">
+                          <span className="shrink-0 rounded-md bg-sidebar-accent px-1.5 py-px text-[11px] font-bold text-sidebar">
                             {t("sidebar_module_new")}
                           </span>
                         )}
                       </p>
-                      <p className="text-xs text-text-4 truncate hidden sm:block">{item.description}</p>
+                      <p className="text-xs text-sidebar-muted truncate hidden sm:block">{item.description}</p>
                     </div>
                   )}
                   {effectiveCollapsed && reveal.fresh.has(item.href) && (
-                    <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
+                    <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-sidebar-accent" aria-hidden="true" />
                   )}
                   {/* Resaltado de módulo recién desbloqueado (docs/208): late hasta que se visita. */}
                   {reveal.fresh.has(item.href) && !isActive && (
-                    <span className="pointer-events-none absolute inset-0 rounded-r-lg ring-2 ring-primary/60 animate-pulse" aria-hidden="true" />
+                    <span className="pointer-events-none absolute inset-0 rounded-r-lg ring-2 ring-sidebar-accent/60 animate-pulse" aria-hidden="true" />
                   )}
 
                   {/* Tooltip para modo colapsado */}
@@ -635,13 +635,13 @@ function SidebarInner() {
           {/* Módulos que se revelan con las recetas (docs/145): explica por qué no están y
               deja verlos de todos modos. */}
           {hiddenModuleCount > 0 && !effectiveCollapsed && (
-            <div className="mx-1 mt-2 rounded-lg border border-dashed border-hairline px-3 py-2.5 space-y-1.5">
-              <p className="text-xs text-text-4 leading-snug">
+            <div className="mx-1 mt-2 rounded-lg border border-dashed border-sidebar-border px-3 py-2.5 space-y-1.5">
+              <p className="text-xs text-sidebar-muted leading-snug">
                 {t("sidebar_modules_hidden_hint")
                   .replace("{count}", String(hiddenModuleCount))
                   .replace("{recipes}", String(reveal.recipeCount))}
               </p>
-              <button type="button" onClick={reveal.showAll} className="text-xs font-medium text-primary hover:underline">
+              <button type="button" onClick={reveal.showAll} className="text-xs font-semibold text-sidebar-accent hover:underline">
                 {t("sidebar_modules_show_all")}
               </button>
             </div>
@@ -650,18 +650,18 @@ function SidebarInner() {
           {/* Dashboard Navigation */}
           {pathname.startsWith("/business/") && !effectiveCollapsed && (
             <>
-              <div className="px-3 py-2 text-[10.5px] font-medium text-text-4 uppercase tracking-[0.09em]">
+              <div className="px-3 pb-1 pt-3 text-xs font-semibold text-sidebar-muted">
                 {t("sidebar_nav_section_header")}
               </div>
               <Link href="/dashboard">
                 <div
-                  className="flex items-center gap-3 pl-[9px] pr-3 py-2 rounded-r-lg transition-colors duration-150 group relative border-l-[3px] border-transparent text-text-3 hover:text-foreground hover:bg-secondary"
+                  className="flex items-center gap-3 pl-[9px] pr-3 py-2 rounded-r-lg transition-colors duration-150 group relative border-l-[3px] border-transparent text-sidebar-muted hover:text-sidebar-foreground hover:bg-sidebar-active"
                   onClick={() => setIsMobileOpen(false)}
                 >
-                  <GmDashboard className="h-4 w-4 flex-shrink-0 text-text-4 group-hover:text-foreground" />
+                  <GmDashboard className="h-4 w-4 flex-shrink-0 text-sidebar-muted group-hover:text-sidebar-foreground" />
                   <div className="flex-1 min-w-0">
                     <p className="font-medium truncate text-sm">{t("sidebar_dashboard_main_title")}</p>
-                    <p className="text-xs text-text-4 truncate hidden sm:block">{t("sidebar_dashboard_main_subtitle")}</p>
+                    <p className="text-xs text-sidebar-muted truncate hidden sm:block">{t("sidebar_dashboard_main_subtitle")}</p>
                   </div>
                 </div>
               </Link>
@@ -671,7 +671,7 @@ function SidebarInner() {
           {/* Businesses Section - Solo mostrar en dashboard principal */}
           {businesses.length > 0 && !effectiveCollapsed && !pathname.startsWith("/business/") && (
             <>
-              <div className="px-3 py-2 text-[10.5px] font-medium text-text-4 uppercase tracking-[0.09em]">
+              <div className="px-3 pb-1 pt-3 text-xs font-semibold text-sidebar-muted">
                 {t("dashboard_my_businesses")}
               </div>
               <div className="space-y-1 max-h-40 overflow-y-auto">
@@ -685,23 +685,23 @@ function SidebarInner() {
                         className={cn(
                           "flex items-center gap-3 py-2 rounded-r-lg transition-colors duration-150 group relative border-l-[3px]",
                           isBusinessActive
-                            ? "bg-secondary border-primary pl-[9px] pr-3"
-                            : "border-transparent text-text-3 hover:text-foreground hover:bg-secondary pl-[9px] pr-3",
+                            ? "bg-sidebar-active border-sidebar-accent text-sidebar-foreground pl-[9px] pr-3"
+                            : "border-transparent text-sidebar-muted hover:text-sidebar-foreground hover:bg-sidebar-active pl-[9px] pr-3",
                         )}
                         onClick={() => setIsMobileOpen(false)}
                       >
                         <GmBusinesses
                           className={cn(
                             "h-4 w-4 flex-shrink-0",
-                            isBusinessActive ? "text-primary" : "text-text-4 group-hover:text-foreground",
+                            isBusinessActive ? "text-sidebar-accent" : "text-sidebar-muted group-hover:text-sidebar-foreground",
                           )}
                         />
 
                         <div className="flex-1 min-w-0">
-                          <p className={cn("font-medium truncate text-sm", isBusinessActive ? "text-foreground" : "")}>
+                          <p className={cn("font-medium truncate text-sm", isBusinessActive ? "text-sidebar-foreground font-semibold" : "")}>
                             {business.name}
                           </p>
-                          <p className="text-xs text-text-4 truncate hidden sm:block">{t("business_header_subtitle")}</p>
+                          <p className="text-xs text-sidebar-muted truncate hidden sm:block">{t("business_header_subtitle")}</p>
                         </div>
                       </div>
                     </Link>
@@ -713,18 +713,18 @@ function SidebarInner() {
         </nav>
 
         {/* Footer */}
-        <div className={cn("p-2 border-t border-hairline space-y-1", effectiveCollapsed && "p-1")}>
+        <div className={cn("p-2 border-t border-sidebar-border space-y-1", effectiveCollapsed && "p-1")}>
           {/* Reiniciar tutorial de la página actual */}
           <Button
             variant="ghost"
             size="sm"
             onClick={handleRestartTour}
             className={cn(
-              "w-full justify-start gap-2 relative group",
+              "w-full justify-start gap-2 relative group text-sidebar-foreground hover:bg-sidebar-active hover:text-sidebar-foreground",
               effectiveCollapsed && "justify-center px-2",
             )}
           >
-            <HelpCircle className="h-4 w-4 flex-shrink-0 text-text-4" />
+            <HelpCircle className="h-4 w-4 flex-shrink-0 text-sidebar-muted" />
             {!effectiveCollapsed && <span className="text-sm">{t("sidebar_restart_tour")}</span>}
 
             {/* Tooltip para modo colapsado */}
@@ -744,11 +744,11 @@ function SidebarInner() {
               variant="ghost"
               size="sm"
               className={cn(
-                "w-full justify-start gap-2 relative group h-auto min-h-8 py-1.5",
+                "w-full justify-start gap-2 relative group h-auto min-h-9 py-1.5 text-sidebar-foreground hover:bg-sidebar-active hover:text-sidebar-foreground",
                 effectiveCollapsed && "justify-center px-2",
               )}
             >
-              <Sparkles className="h-4 w-4 flex-shrink-0 text-text-4" />
+              <Sparkles className="h-4 w-4 flex-shrink-0 text-sidebar-muted" />
               {!effectiveCollapsed && (
                 <span className="flex min-w-0 flex-col items-start gap-1">
                   <span className="text-sm truncate max-w-full">
@@ -775,11 +775,11 @@ function SidebarInner() {
                 variant="ghost"
                 size="sm"
                 className={cn(
-                  "w-full justify-start gap-2 relative group",
+                  "w-full justify-start gap-2 relative group text-sidebar-foreground hover:bg-sidebar-active hover:text-sidebar-foreground",
                   effectiveCollapsed && "justify-center px-2",
                 )}
               >
-                <Settings className="h-4 w-4 flex-shrink-0 text-text-4" />
+                <Settings className="h-4 w-4 flex-shrink-0 text-sidebar-muted" />
                 {!effectiveCollapsed && <span className="text-sm">{t("nav_ajustes")}</span>}
 
                 {/* Tooltip para modo colapsado */}
@@ -799,11 +799,11 @@ function SidebarInner() {
                 variant="ghost"
                 size="sm"
                 className={cn(
-                  "w-full justify-start gap-2 hover:bg-danger-soft hover:text-destructive relative group",
+                  "w-full justify-start gap-2 text-sidebar-foreground hover:bg-sidebar-active hover:text-sidebar-foreground relative group",
                   effectiveCollapsed && "justify-center px-2",
                 )}
               >
-                <LogOut className="h-4 w-4 flex-shrink-0 text-text-4" />
+                <LogOut className="h-4 w-4 flex-shrink-0 text-sidebar-muted" />
                 {!effectiveCollapsed && <span className="text-sm">{t("nav_cerrar_sesion")}</span>}
 
                 {/* Tooltip para modo colapsado */}

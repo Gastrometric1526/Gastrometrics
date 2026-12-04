@@ -28,7 +28,8 @@ const AccordionTrigger = React.forwardRef<
     <AccordionPrimitive.Trigger
       ref={ref}
       className={cn(
-        "flex flex-1 items-center justify-between py-4 font-medium transition-all hover:underline [&[data-state=open]>svg]:rotate-180",
+        // docs/371: el mismo plegable de toda la app (fila con chevron, sin subrayado).
+        "flex min-h-11 flex-1 items-center justify-between gap-3 py-3 text-left font-semibold transition-colors hover:text-primary [&[data-state=open]>svg]:rotate-180",
         className
       )}
       {...props}

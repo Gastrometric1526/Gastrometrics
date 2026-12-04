@@ -18,9 +18,8 @@ module.exports = {
     },
     extend: {
       fontFamily: {
-        // DM Sans (rediseño visual, ver docs/79) — geométrica y cercana, reemplaza a
-        // Inter. Fallback a Helvetica/Arial: cubre latín/latín-extendido (es/en/da/fr/pt);
-        // zh sigue resolviendo al fallback del sistema, igual que antes.
+        // Inter (identidad «Oficio de cocina», docs/371; antes DM Sans, docs/79). Respaldo
+        // Helvetica/Arial; zh resuelve al respaldo del sistema, igual que antes.
         sans: ["var(--font-sans)", "Helvetica", "Arial", "sans-serif"],
       },
       colors: {
@@ -75,11 +74,27 @@ module.exports = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        // Menú lateral oscuro (docs/371). `sidebar-accent` sigue al color del tema, aclarado
+        // donde hace falta para verse sobre el fondo oscuro.
+        sidebar: {
+          DEFAULT: "hsl(var(--sidebar))",
+          foreground: "hsl(var(--sidebar-foreground))",
+          muted: "hsl(var(--sidebar-muted))",
+          active: "hsl(var(--sidebar-active))",
+          border: "hsl(var(--sidebar-border))",
+          accent: "hsl(var(--sidebar-accent))",
+        },
       },
+      // Esquinas de la identidad «Oficio de cocina» (docs/371): 4 px en casi todo y nada de
+      // píldoras. Las clases viejas (rounded-xl/2xl/3xl) se encogen aquí para que toda la app
+      // cambie de una vez; rounded-full queda solo para círculos de verdad.
       borderRadius: {
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        md: "3px",
+        sm: "2px",
+        xl: "6px",
+        "2xl": "8px",
+        "3xl": "10px",
       },
       boxShadow: {
         // Única sombra del rediseño visual — solo para overlays (dialog, sheet,

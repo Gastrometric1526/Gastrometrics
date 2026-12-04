@@ -34,15 +34,14 @@ import { EmailClickTracker } from "@/components/email-click-tracker"
 import { SubRecipePricePrompt } from "@/components/subrecipe-price-prompt"
 import { canonicalSiteUrl } from "@/lib/site-url"
 
-// Rediseño visual (ver docs/79): DM Sans en vez de Inter — geométrica y cercana, sin
-// perder cobertura de es/en/da/fr/pt (latín + latín extendido). zh sigue resolviendo
-// al fallback del sistema declarado en tailwind.config.js.
-// DM Sans desde el paquete @fontsource-variable/dm-sans (docs/362), no desde Google en cada
-// build: la descarga de Google fallaba a veces en GitHub y tumbaba el build. Misma fuente,
-// mismo juego de caracteres latino (antes `subsets: ["latin"]`), pesos 100–1000.
-const dmSans = localFont({
-  src: "../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
-  weight: "100 1000",
+// Identidad «Oficio de cocina» (docs/371, pedido del dueño: «no me gusta que sea una letra
+// estilizada»): Inter, hecha para pantallas, con cifras tabulares para precios y tablas.
+// Antes (docs/79) DM Sans, geométrica, parte del aspecto genérico. Desde el paquete
+// @fontsource-variable/inter, no desde Google (docs/362: la descarga fallaba en GitHub).
+// Latín (es/en/da/fr/pt); zh sigue con el respaldo del sistema de tailwind.config.js.
+const appSans = localFont({
+  src: "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
+  weight: "100 900",
   style: "normal",
   display: "swap",
   variable: "--font-sans",
@@ -110,7 +109,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="es" suppressHydrationWarning>
-      <body className={`${dmSans.variable} ${dmSans.className}`}>
+      <body className={`${appSans.variable} ${appSans.className}`}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {/* Corre justo después del script de next-themes (que ya dejó <html> en modo
               oscuro/claro según la preferencia guardada) y antes de que pinte cualquier

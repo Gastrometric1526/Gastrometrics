@@ -3,33 +3,36 @@
 @tailwind utilities;
 
 @layer base {
+  /* Identidad «Oficio de cocina» (docs/371, pedido del dueño): fondo color papel, tinta
+     cálida, líneas finas tipo libro de cuentas y esquinas de 4 px. El color del tema
+     (--primary) sigue siendo el acento; el papel y la tinta son iguales para todos los
+     temas. Antes (docs/79): blanco y tinta neutra #121212 con esquinas de 12 px. */
   :root {
-    --background: 0 0% 100%;
-    /* Rediseño visual (ver docs/79-rediseno-visual-*): tinta neutra sin tinte azul de
-       plantilla shadcn, #121212 en vez de casi-negro azulado. */
-    --foreground: 0 0% 7%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 7%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 7%;
+    --background: 36 60% 96.5%; /* #FBF7F1 papel */
+    --foreground: 21 20% 14%; /* #2A211C tinta */
+    --card: 40 100% 99%; /* #FFFDF9 */
+    --card-foreground: 21 20% 14%;
+    --popover: 40 100% 99%;
+    --popover-foreground: 21 20% 14%;
     /* Naranja Brasa: color de marca, nuevo default (ver docs/36) — la app debe abrir
        aquí, no en el azul de plantilla de shadcn. */
     --primary: 14 87% 54%;
     --primary-foreground: 60 9.1% 97.8%;
-    /* Neutro sin tinte (#F7F7F6), no el azulado de plantilla (210 40% 96%). */
-    --secondary: 60 6% 97%;
-    --secondary-foreground: 0 0% 7%;
-    --muted: 60 6% 97%;
-    --muted-foreground: 60 3% 42%;
-    --accent: 60 6% 97%;
-    --accent-foreground: 0 0% 7%;
+    /* Superficies secundarias cálidas (antes neutro #F7F7F6). */
+    --secondary: 35 38% 92%;
+    --secondary-foreground: 21 20% 14%;
+    --muted: 35 38% 93%;
+    --muted-foreground: 28 14% 38%;
+    --accent: 35 38% 92%;
+    --accent-foreground: 21 20% 14%;
     /* Rojo tostado (#B3341A) — convive con el naranja de marca; el rojo semáforo lo apuñala. */
     --destructive: 11 75% 40%;
     --destructive-foreground: 210 40% 98%;
-    --border: 60 6% 94%;
-    --input: 60 6% 88%;
-    --ring: 14 87% 54%;
-    --radius: 0.75rem;
+    --border: 34 30% 84%; /* #E2D5C4 línea fina */
+    --input: 30 14% 64%; /* borde de campos: se ve sin ser pesado */
+    /* El anillo de foco sigue al color del tema (antes quedaba naranja con cualquier tema). */
+    --ring: var(--primary);
+    --radius: 0.25rem; /* 4 px (antes 12 px) */
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
@@ -40,11 +43,19 @@
 
     /* Tokens nuevos del rediseño visual (ver docs/79) — franjas de sección, hairlines de
        fila, y los cuatro semánticos apagados (nunca colores de semáforo puro). */
-    --canvas-alt: 60 20% 99%;
-    --hairline: 60 6% 96%;
-    /* docs/310: antes 53 % y 65 % (contraste 3.3 y 2.4 sobre blanco, el texto chico casi no se leía). */
-    --text-3: 60 3% 44%;
-    --text-4: 60 3% 48%;
+    --canvas-alt: 36 50% 94.5%;
+    --hairline: 34 35% 90%;
+    /* docs/310: grises con contraste ≥ 4.5 sobre el fondo (ahora papel, por eso más hondos). */
+    --text-3: 28 12% 38%;
+    --text-4: 28 10% 42%;
+    /* Menú lateral oscuro (docs/371). --sidebar-accent: barra del módulo activo; por tema
+       se aclara si el color no contrasta ≥ 3 sobre el menú (ver los bloques por tema). */
+    --sidebar: 22 22% 11.6%; /* #241C17 */
+    --sidebar-foreground: 33 30% 88%;
+    --sidebar-muted: 30 14% 68%;
+    --sidebar-active: 22 20% 18.5%; /* #3A2C24 */
+    --sidebar-border: 22 18% 20%;
+    --sidebar-accent: 14 87% 54%;
     --success: 152 55% 27%;
     --success-soft: 154 35% 95%;
     --warning: 33 45% 37%;
@@ -52,34 +63,35 @@
     --info: 208 52% 36%;
     --info-soft: 210 40% 96%;
     --danger-soft: 14 76% 96%;
-    --primary-soft: 14 100% 97%;
+    --primary-soft: 14 85% 95.5%;
   }
 
   .dark {
-    --background: 0 0% 7%;
-    --foreground: 60 5% 96%;
-    --card: 0 0% 9%;
-    --card-foreground: 210 40% 98%;
+    /* Tinta cálida oscura en vez de negro neutro (docs/371). */
+    --background: 24 16% 8%;
+    --foreground: 34 30% 92%;
+    --card: 24 15% 10.5%;
+    --card-foreground: 34 30% 92%;
     /* Se despega del fondo, en vez de compartir el mismo tono que --card. */
-    --popover: 0 0% 11%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 24 14% 12.5%;
+    --popover-foreground: 34 30% 92%;
     /* Misma marca que en claro, un poco más clara para leerse bien sobre el fondo casi
        negro del modo oscuro — mismo criterio que ya usaba el azul de plantilla aquí. */
     --primary: 14 90% 58%;
     --primary-foreground: 20 40% 12%;
-    --secondary: 0 0% 14%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 0 0% 12%;
-    --muted-foreground: 60 3% 62%;
-    --accent: 0 0% 14%;
-    --accent-foreground: 210 40% 98%;
+    --secondary: 24 12% 15%;
+    --secondary-foreground: 34 30% 92%;
+    --muted: 24 12% 14%;
+    --muted-foreground: 30 14% 66%;
+    --accent: 24 12% 16%;
+    --accent-foreground: 34 30% 92%;
     /* docs/310: antes 0 62.8% 30.6% (rojo oscuro: como texto sobre el fondo negro tenía contraste 1.8).
        Ahora claro, como success/warning/info del modo oscuro, con texto oscuro encima en los botones. */
     --destructive: 4 75% 64%;
     --destructive-foreground: 20 40% 12%;
-    --border: 0 0% 15%;
-    --input: 0 0% 19%;
-    --ring: 14 90% 58%;
+    --border: 24 12% 20%;
+    --input: 26 10% 32%;
+    --ring: var(--primary);
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
@@ -88,10 +100,16 @@
     --chart-6: 262 60% 65%;
     --chart-7: 199 75% 55%;
 
-    --canvas-alt: 0 0% 9%;
-    --hairline: 0 0% 13%;
-    --text-3: 60 3% 62%;
-    --text-4: 60 3% 50%;
+    --canvas-alt: 24 15% 10%;
+    --hairline: 24 12% 15%;
+    --text-3: 30 12% 64%;
+    --text-4: 30 10% 58%;
+    /* El menú lateral queda un tono más hondo que el fondo para que se distinga. */
+    --sidebar: 24 20% 5.5%;
+    --sidebar-foreground: 33 25% 86%;
+    --sidebar-muted: 30 12% 62%;
+    --sidebar-active: 24 16% 12%;
+    --sidebar-border: 24 14% 12%;
     --success: 148 42% 65%;
     --success-soft: 152 30% 12%;
     --warning: 38 60% 62%;
@@ -292,6 +310,15 @@ html:not(.dark) .gm-landing-root .text-primary {
   }
   body {
     @apply bg-background text-foreground;
+    /* Inter (docs/371): cifras de ancho fijo para que precios y cantidades se alineen en
+       tablas y tarjetas, y la «l» con colita (cv05) para no confundirla con el 1 ni la I. */
+    font-feature-settings: "tnum" 1, "cv05" 1;
+  }
+  /* Títulos con peso, no con estilo: la identidad no usa letras estilizadas (docs/371). */
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
   }
 }
 
@@ -607,4 +634,116 @@ div:has(> .gm-landing-root) { overflow-x: clip; overflow-y: visible; }
   .admin-tables tbody td[data-label=""]::before {
     content: none;
   }
+}
+
+/* docs/371 (pedido del dueño: «asegúrate que funcione bien con el sistema de cambio de color»):
+   por cada color de tema, su tono suave (--primary-soft: etiquetas, fondo de lo activo; antes
+   era naranja fijo para todos los temas) y la barra del módulo activo en el menú lateral
+   oscuro (--sidebar-accent), aclarada solo donde el color no contrastaba ≥ 3 sobre el menú.
+   Generado con el contraste comprobado; si se agrega un color a CURATED_THEMES, agregar aquí
+   su bloque (lib/theme-tokens.test.ts lo exige). */
+html[data-theme="naranja-brasa"] {
+  --sidebar-accent: 14 87% 54%;
+  --primary-soft: 14 85% 95.5%;
+}
+html.dark[data-theme="naranja-brasa"] {
+  --primary-soft: 14 45% 14%;
+}
+html[data-theme="carbon"] {
+  --sidebar-accent: 240 25% 90%;
+  --primary-soft: 240 4% 95.5%;
+}
+html.dark[data-theme="carbon"] {
+  --primary-soft: 240 4% 14%;
+}
+html[data-theme="azul-acero"] {
+  --sidebar-accent: 221.2 83.2% 53.3%;
+  --primary-soft: 221.2 83.2% 95.5%;
+}
+html.dark[data-theme="azul-acero"] {
+  --primary-soft: 221.2 45% 14%;
+}
+html[data-theme="verde-albahaca"] {
+  --sidebar-accent: 142 72% 29%;
+  --primary-soft: 142 72% 95.5%;
+}
+html.dark[data-theme="verde-albahaca"] {
+  --primary-soft: 142 45% 14%;
+}
+html[data-theme="vino-borgona"] {
+  --sidebar-accent: 345 100% 43%;
+  --primary-soft: 345 85% 95.5%;
+}
+html.dark[data-theme="vino-borgona"] {
+  --primary-soft: 345 45% 14%;
+}
+html[data-theme="teal-especia"] {
+  --sidebar-accent: 175 84% 32%;
+  --primary-soft: 175 84% 95.5%;
+}
+html.dark[data-theme="teal-especia"] {
+  --primary-soft: 175 45% 14%;
+}
+html[data-theme="ambar-miel"] {
+  --sidebar-accent: 32 95% 44%;
+  --primary-soft: 32 85% 95.5%;
+}
+html.dark[data-theme="ambar-miel"] {
+  --primary-soft: 32 45% 14%;
+}
+html[data-theme="morado"] {
+  --sidebar-accent: 271 65% 56%;
+  --primary-soft: 271 65% 95.5%;
+}
+html.dark[data-theme="morado"] {
+  --primary-soft: 271 45% 14%;
+}
+html[data-theme="lavanda"] {
+  --sidebar-accent: 258 55% 58%;
+  --primary-soft: 258 55% 95.5%;
+}
+html.dark[data-theme="lavanda"] {
+  --primary-soft: 258 45% 14%;
+}
+html[data-theme="rosa"] {
+  --sidebar-accent: 340 75% 48%;
+  --primary-soft: 340 75% 95.5%;
+}
+html.dark[data-theme="rosa"] {
+  --primary-soft: 340 45% 14%;
+}
+html[data-theme="amarillo"] {
+  --sidebar-accent: 45 90% 38%;
+  --primary-soft: 45 85% 95.5%;
+}
+html.dark[data-theme="amarillo"] {
+  --primary-soft: 45 45% 14%;
+}
+html[data-theme="rosa-pastel"] {
+  --sidebar-accent: 340 70% 82%;
+  --primary-soft: 340 70% 95.5%;
+}
+html.dark[data-theme="rosa-pastel"] {
+  --primary-soft: 340 45% 14%;
+}
+html[data-theme="terracota"] {
+  --sidebar-accent: 12 62% 45%;
+  --primary-soft: 12 62% 95.5%;
+}
+html.dark[data-theme="terracota"] {
+  --primary-soft: 12 45% 14%;
+}
+html[data-theme="oliva"] {
+  --sidebar-accent: 78 42% 32%;
+  --primary-soft: 78 42% 95.5%;
+}
+html.dark[data-theme="oliva"] {
+  --primary-soft: 78 42% 14%;
+}
+html[data-theme="azul-marino"] {
+  --sidebar-accent: 222 58% 52%;
+  --primary-soft: 222 58% 95.5%;
+}
+html.dark[data-theme="azul-marino"] {
+  --primary-soft: 222 45% 14%;
 }

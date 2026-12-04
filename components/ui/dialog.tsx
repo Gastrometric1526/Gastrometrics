@@ -52,7 +52,8 @@ const DialogContent = React.forwardRef<
         // Layout and spacing
         "grid gap-4",
         // Styling
-        "border bg-background p-6 shadow-overlay rounded-lg",
+        // docs/371: ventana sobre superficie, esquina de 6 px (lo que flota sí lleva sombra).
+        "border bg-card p-6 shadow-overlay rounded-xl",
         // Overflow handling (docs/352): en el celular, si el contenido es más alto que la pantalla,
         // se desplaza dentro de la ventana en vez de quedar cortado. Las que manejan su propio
         // desplazamiento (flex con una zona que se desplaza) siguen pasando overflow-hidden.
@@ -77,7 +78,7 @@ const DialogContent = React.forwardRef<
       {children}
       {/* docs/223: X con área de toque de 32px, separada del borde, y el encabezado le deja
           espacio (DialogHeader) para que un título largo nunca quede debajo. */}
-      <DialogPrimitive.Close className="absolute right-3 top-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none">
+      <DialogPrimitive.Close className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none">
         <X className="h-4 w-4" />
         <span className="sr-only">{t("common_close")}</span>
       </DialogPrimitive.Close>

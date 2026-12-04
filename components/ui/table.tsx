@@ -34,7 +34,7 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
   ({ className, ...props }, ref) => (
     <tr
       ref={ref}
-      // Hairline de fila en vez del borde/hover de plantilla (rediseño visual, ver docs/79).
+      // Línea fina de fila, como un libro de cuentas (docs/79, docs/371).
       className={cn(
         "border-b border-hairline transition-colors hover:bg-canvas-alt data-[state=selected]:bg-muted",
         className,
@@ -49,9 +49,9 @@ const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<
   ({ className, ...props }, ref) => (
     <th
       ref={ref}
-      // Encabezado escaneable: mayúsculas pequeñas con tracking, no gris de plantilla.
+      // Encabezado pequeño en gris, sin mayúsculas forzadas (docs/371: más legible).
       className={cn(
-        "h-11 px-4 text-left align-middle text-[10.5px] font-medium uppercase tracking-[0.09em] text-text-4 [&:has([role=checkbox])]:pr-0",
+        "h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0",
         className,
       )}
       {...props}
