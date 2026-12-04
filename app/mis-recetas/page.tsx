@@ -701,7 +701,6 @@ export default function MisRecetasPage() {
               <div className="flex items-center gap-2 shrink-0">
                 <Button
                   size="sm"
-                  className="bg-primary text-primary-foreground hover:bg-primary/90"
                   onClick={() => {
                     setJustImported(false)
                     setShowRecipeImport(true)
@@ -744,7 +743,7 @@ export default function MisRecetasPage() {
                 <Link href={`/ficha-tecnica${businessId ? `?business=${businessId}` : ""}`}>
                   <Button
                     data-tour="recetas-new"
-                    className="gap-1 md:gap-2 bg-primary text-primary-foreground hover:bg-primary/90 text-xs md:text-sm px-3 md:px-4 py-2"
+                    className="gap-1 md:gap-2 text-xs md:text-sm px-3 md:px-4 py-2"
                   >
                     <Plus className="h-3 w-3 md:h-4 md:w-4" />
                     <span className="hidden sm:inline">{t("dashboard_new_recipe")}</span>
@@ -773,7 +772,7 @@ export default function MisRecetasPage() {
                   variant="outline"
                   size="sm"
                   onClick={openTrash}
-                  className="gap-1 md:gap-2 border-border text-xs md:text-sm px-3 md:px-4 py-2"
+                  className="gap-1 md:gap-2 text-xs md:text-sm px-3 md:px-4 py-2"
                 >
                   <Trash2 className="h-3 w-3 md:h-4 md:w-4" />
                   <span className="hidden sm:inline">{t("misrecetas_trash")}</span>
@@ -799,7 +798,7 @@ export default function MisRecetasPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => setShowFilters(!showFilters)}
-                    className="gap-1 border-border px-3 py-2"
+                    className="gap-1 px-3 py-2"
                   >
                     <Filter className="h-3 w-3" />
                     {showFilters ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
@@ -996,7 +995,7 @@ export default function MisRecetasPage() {
                   {recipes.length === 0 && (
                     <Button
                       onClick={() => setShowRecipeImport(true)}
-                      className="bg-primary text-primary-foreground hover:bg-primary/90 w-full sm:w-auto"
+                      className="w-full sm:w-auto"
                     >
                       <Upload className="h-4 w-4 mr-2" />
                       {t("recipe_import_button")}
@@ -1022,7 +1021,7 @@ export default function MisRecetasPage() {
                         setSearchQuery("")
                         setSelectedClassification("Todas")
                       }}
-                      className="border-border hover:bg-accent w-full sm:w-auto"
+                      className="w-full sm:w-auto"
                     >
                       {t("ingredientes_clear_filters_button")}
                     </Button>
@@ -1030,7 +1029,7 @@ export default function MisRecetasPage() {
                   <Button
                     variant="outline"
                     onClick={openTrash}
-                    className="border-border hover:bg-accent w-full sm:w-auto"
+                    className="w-full sm:w-auto"
                   >
                     <Trash2 className="h-4 w-4 mr-2" />
                     {t("misrecetas_trash")}
@@ -1199,7 +1198,7 @@ export default function MisRecetasPage() {
                 setShowDeleteDialog(false)
                 setRecipeToDelete(null)
               }}
-              className="border-border w-full sm:w-auto"
+              className="w-full sm:w-auto"
             >
               {t("common_cancel")}
             </Button>
@@ -1354,14 +1353,14 @@ export default function MisRecetasPage() {
                 setMigrationChoices({})
               }}
               disabled={isMigrating}
-              className="border-border w-full sm:w-auto"
+              className="w-full sm:w-auto"
             >
               {t("common_cancel")}
             </Button>
             <Button
               onClick={handleMigration}
               disabled={!selectedTargetBusiness || isMigrating}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 w-full sm:w-auto"
+              className="w-full sm:w-auto"
             >
               {isMigrating ? (
                 <>

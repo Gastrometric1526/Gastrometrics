@@ -201,7 +201,7 @@ export function LandingHowItWorks() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border border-hairline bg-card p-5">
           <p className="text-sm text-text-3 max-w-2xl">{t("landing_start_reveal")}</p>
           <Link href="/signup" className="shrink-0">
-            <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
+            <Button>
               {t("landing_start_cta")} <ArrowRight className="ml-1.5 h-4 w-4" />
             </Button>
           </Link>
@@ -316,7 +316,7 @@ export function LandingImport() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <p className="text-sm text-text-3">{t("landing_import_note")}</p>
         <Link href="/signup" className="shrink-0">
-          <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
+          <Button>
             {t("landing_import_cta")} <ArrowRight className="ml-1.5 h-4 w-4" />
           </Button>
         </Link>
@@ -521,7 +521,7 @@ export function LandingClosing() {
           <p className="text-background/70 max-w-xl mx-auto">{t("landing_closing_desc")}</p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link href="/signup">
-              <Button size="lg" className="text-base px-7 py-3 bg-primary text-primary-foreground hover:bg-primary/90">
+              <Button size="lg" className="text-base px-7 py-3">
                 {t("landing_closing_cta")} <ArrowRight className="ml-1.5 h-4 w-4" />
               </Button>
             </Link>

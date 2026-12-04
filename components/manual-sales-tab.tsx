@@ -409,7 +409,7 @@ export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true
             <Button
               variant="outline"
               onClick={() => setEntryToDelete(null)}
-              className="border-border w-full sm:w-auto"
+              className="w-full sm:w-auto"
               disabled={isDeleting}
             >
               {t("common_cancel")}

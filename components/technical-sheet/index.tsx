@@ -1823,7 +1823,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                     size="sm"
                     onClick={handleRestoreOriginalSize}
                     disabled={!isEditMode}
-                    className="mt-3 gap-2 bg-transparent"
+                    className="mt-3 gap-2"
                   >
                     <RotateCcw className="h-4 w-4" />
                     {t("ficha_tecnica_restore_original_button")}
@@ -1915,7 +1915,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
             </div>
           )}
           {isEditMode && (
-            <Button variant="outline" onClick={addNewIngredient} className="mb-4 bg-transparent" data-journey="ficha-add-line">
+            <Button variant="outline" onClick={addNewIngredient} className="mb-4" data-journey="ficha-add-line">
               {t("ficha_tecnica_add_ingredient_button")}
             </Button>
           )}
@@ -1962,7 +1962,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                           onOpenChange={(open) => handlePopoverOpenChange(index, open)}
                         >
                           <PopoverTrigger asChild>
-                            <Button variant="outline" className="w-full justify-between bg-transparent" data-journey={index === 0 ? "ficha-line-select" : undefined}>
+                            <Button variant="outline" className="w-full justify-between" data-journey={index === 0 ? "ficha-line-select" : undefined}>
                               <span className="truncate">{ingredient.name || t("ficha_tecnica_select_ingredient_placeholder")}</span>
                               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
@@ -2528,7 +2528,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="self-start bg-transparent"
+                      className="self-start"
                       onClick={() => {
                         setPublicServices(0)
                         setMarketing(0)

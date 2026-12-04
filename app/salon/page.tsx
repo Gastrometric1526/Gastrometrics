@@ -630,7 +630,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
               <div className="flex items-center gap-2 md:gap-4" data-tour="salon-header">
                 {!posOnly && (
                   <Link href={!isMain ? `/business/${businessId}` : "/dashboard"}>
-                    <Button variant="outline" size="sm" className="gap-2 hover:bg-accent bg-transparent">
+                    <Button variant="outline" size="sm" className="gap-2">
                       <ArrowLeft className="h-4 w-4" />
                       <span className="hidden sm:inline">{t("mi_plan_back_to_dashboard")}</span>
                     </Button>

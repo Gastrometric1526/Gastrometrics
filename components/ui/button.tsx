@@ -10,7 +10,7 @@ const buttonVariants = cva(
   // Identidad «Oficio de cocina» (docs/371): rectángulo de 4 px (antes píldora, docs/79), sin
   // sombra. Botones que se ven como botones (NN/g): el principal sólido del color del tema, el
   // secundario con borde marcado de tinta. 44 px de alto por defecto (Apple HIG, WCAG 2.5.5).
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg text-sm font-semibold ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-45",
+  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg text-sm font-semibold ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-45 [&_svg]:shrink-0",
   {
     variants: {
       variant: {

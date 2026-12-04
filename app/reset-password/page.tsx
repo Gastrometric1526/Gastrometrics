@@ -162,7 +162,7 @@ export default function ResetPasswordPage() {
 
                   <Button
                     type="submit"
-                    className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
+                    className="w-full"
                     disabled={isLoading}
                   >
                     {isLoading ? t("reset_password_saving") : t("reset_password_submit")}

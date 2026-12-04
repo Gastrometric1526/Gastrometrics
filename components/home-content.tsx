@@ -75,7 +75,7 @@ export function HomeContent() {
               </Link>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                 <Link href="/signup">
-                  <Button size="lg" className="text-base px-7 py-3 bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_10px_30px_-10px_hsl(var(--primary)/0.7)]">
+                  <Button size="lg" className="text-base px-7 py-3 shadow-[0_10px_30px_-10px_hsl(var(--primary)/0.7)]">
                     {t("landing_hero_cta_primary")} <ArrowRight className="ml-1.5 h-4 w-4" />
                   </Button>
                 </Link>

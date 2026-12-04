@@ -740,7 +740,7 @@ export default function DashboardPage() {
               </div>
               <div className="flex items-center gap-3 flex-shrink-0 flex-wrap">
                 <Link href="/ficha-tecnica">
-                  <Button data-tour="dash-new-recipe" className="bg-primary text-primary-foreground hover:bg-primary/90">
+                  <Button data-tour="dash-new-recipe">
                     <Plus className="h-4 w-4 mr-2" />
                     {t("dashboard_new_recipe")}
                   </Button>
@@ -790,7 +790,7 @@ export default function DashboardPage() {
                       {t("dashboard_empty_state_example_cta")}
                     </Button>
                     <Link href="/ingredientes" className="shrink-0">
-                      <Button size="lg" className="w-full md:w-auto bg-primary text-primary-foreground hover:bg-primary/90">
+                      <Button size="lg" className="w-full md:w-auto">
                         <Plus className="h-4 w-4 mr-2" />
                         {t("dashboard_empty_state_cta")}
                       </Button>

@@ -375,7 +375,7 @@ export function LandingAppTour() {
 
       <div className="flex flex-col items-center gap-2 text-center">
         <Link href="/signup">
-          <Button size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90">
+          <Button size="lg">
             {t("landing_tour_cta")} <ArrowRight className="ml-1.5 h-4 w-4" />
           </Button>
         </Link>
@@ -634,7 +634,7 @@ export function LandingPriceStory() {
 
         <div className="mt-12 lg:mt-0 flex justify-center lg:justify-start">
           <Link href="/signup" className="max-w-full">
-            <Button size="lg" className="h-auto min-h-11 max-w-full whitespace-normal py-2.5 text-center bg-primary text-primary-foreground hover:bg-primary/90">
+            <Button size="lg" className="h-auto min-h-11 max-w-full whitespace-normal py-2.5 text-center">
               {t("landing_story_cta")} <ArrowRight className="ml-1.5 h-4 w-4" />
             </Button>
           </Link>

@@ -334,7 +334,7 @@ export function RecipeCard({
             variant="outline"
             size="sm"
             onClick={() => onView(recipe)}
-            className="flex-1 border-border hover:bg-accent"
+            className="flex-1"
           >
             <Eye className="h-4 w-4 mr-2" />
             {t("recipecard_view_short")}
@@ -343,7 +343,7 @@ export function RecipeCard({
             variant="default"
             size="sm"
             onClick={() => onEdit(recipe)}
-            className="flex-1 bg-primary hover:bg-primary/90"
+            className="flex-1"
           >
             <Edit className="h-4 w-4 mr-2" />
             {t("recipecard_edit")}

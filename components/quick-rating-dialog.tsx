@@ -189,7 +189,7 @@ export function QuickRatingDialog({
                 <GmInvite className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
                 <div className="space-y-2">
                   <p className="text-sm text-foreground">{t("referral_after_rating")}</p>
-                  <Button size="sm" variant="outline" className="bg-transparent" onClick={inviteColleague}>
+                  <Button size="sm" variant="outline"  onClick={inviteColleague}>
                     {t("referral_invite_cta")}
                   </Button>
                 </div>

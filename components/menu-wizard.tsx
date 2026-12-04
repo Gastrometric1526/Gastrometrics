@@ -522,7 +522,7 @@ export function MenuWizard({ open, onOpenChange, menu, businessId, onMenuSaved }
                       ))}
                   </SelectContent>
                 </Select>
-                <Button type="button" variant="outline" onClick={addStep} disabled={!newStepName} className="gap-1.5 shrink-0 bg-transparent">
+                <Button type="button" variant="outline" onClick={addStep} disabled={!newStepName} className="gap-1.5 shrink-0">
                   <Plus className="h-4 w-4" />
                   {t("mw_add_step_button")}
                 </Button>
@@ -692,7 +692,7 @@ export function MenuWizard({ open, onOpenChange, menu, businessId, onMenuSaved }
         <DialogFooter className="pt-4 border-t shrink-0 flex-row justify-between sm:justify-between">
           <div>
             {stage !== "details" ? (
-              <Button type="button" variant="outline" onClick={goBack} className="gap-1.5 bg-transparent">
+              <Button type="button" variant="outline" onClick={goBack} className="gap-1.5">
                 <ArrowLeft className="h-4 w-4" />
                 {t("mw_back_button")}
               </Button>

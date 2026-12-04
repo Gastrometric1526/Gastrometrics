@@ -192,7 +192,7 @@ export function CtaBand({ title, desc, primary, secondary, note }: { title: stri
           {desc && <p className="text-background/70 max-w-xl mx-auto">{desc}</p>}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link href={primary.href}>
-              <Button size="lg" className="text-base px-7 py-3 bg-primary text-primary-foreground hover:bg-primary/90">
+              <Button size="lg" className="text-base px-7 py-3">
                 {primary.label} <ArrowRight className="ml-1.5 h-4 w-4" />
               </Button>
             </Link>

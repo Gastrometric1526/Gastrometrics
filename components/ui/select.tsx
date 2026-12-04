@@ -20,7 +20,7 @@ const SelectTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       // docs/371: igual que los campos (44 px, borde de 1.5 px que pasa a tinta al enfocar).
-      "flex h-11 w-full items-center justify-between gap-2 rounded-lg border-[1.5px] border-input bg-card px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:border-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+      "flex h-11 w-full items-center justify-start gap-2 rounded-lg text-left [&>svg:last-child]:ml-auto border-[1.5px] border-input bg-card px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:border-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
       className,
     )}
     {...props}

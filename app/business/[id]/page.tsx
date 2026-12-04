@@ -615,7 +615,7 @@ export default function BusinessDashboard({ params }: { params: { id: string } }
               </div>
               <div className="flex items-center gap-3 flex-shrink-0">
                 <Link href={`/ficha-tecnica?business=${business?.id}`}>
-                  <Button className="bg-primary text-primary-foreground hover:bg-primary/90 px-6 py-3 h-auto font-semibold text-base">
+                  <Button className="px-6 py-3 h-auto font-semibold text-base">
                     <FileText className="h-5 w-5 mr-2" />
                     {t("business_header_new_recipe_button")}
                   </Button>
@@ -625,7 +625,7 @@ export default function BusinessDashboard({ params }: { params: { id: string } }
                     <Button
                       variant="outline"
                       size="icon"
-                      className="hover:bg-accent bg-transparent h-12 w-12 flex-shrink-0"
+                      className="h-12 w-12 flex-shrink-0"
                     >
                       <Settings className="h-5 w-5" />
                     </Button>
@@ -676,7 +676,7 @@ export default function BusinessDashboard({ params }: { params: { id: string } }
                   <p className="text-sm font-semibold text-foreground">{t("bizbring_banner_title")}</p>
                   <p className="text-sm text-muted-foreground">{t("bizbring_banner_desc")}</p>
                 </div>
-                <Button variant="outline" className="shrink-0 gap-1.5 bg-background" onClick={() => setBringOpen(true)}>
+                <Button variant="outline" className="shrink-0 gap-1.5" onClick={() => setBringOpen(true)}>
                   <Download className="h-4 w-4" />
                   {t("bizbring_button")}
                 </Button>
@@ -969,7 +969,7 @@ export default function BusinessDashboard({ params }: { params: { id: string } }
                           variant="outline"
                           size="sm"
                           onClick={saveCurrentScenario}
-                          className="gap-2 bg-transparent"
+                          className="gap-2"
                         >
                           <Save className="h-4 w-4" />
                           {t("business_scenario_save_button")}

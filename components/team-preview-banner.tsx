@@ -37,7 +37,7 @@ export function TeamPreviewBanner() {
         <Button
           size="sm"
           variant="outline"
-          className="h-7 gap-1.5 bg-background hover:bg-muted border-warning/40 text-warning shrink-0"
+          className="h-7 gap-1.5 border-warning/40 text-warning shrink-0"
           onClick={handleExit}
         >
           <X className="h-3.5 w-3.5" />

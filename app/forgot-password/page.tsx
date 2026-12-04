@@ -113,7 +113,7 @@ export default function ForgotPasswordPage() {
 
                   <Button
                     type="submit"
-                    className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
+                    className="w-full"
                     disabled={isLoading}
                   >
                     {isLoading ? t("forgot_password_sending") : t("forgot_password_submit")}

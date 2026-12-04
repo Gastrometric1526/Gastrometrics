@@ -325,7 +325,7 @@ export default function MenusPage() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="gap-2 hover:bg-accent bg-transparent"
+                      className="gap-2"
                     >
                       <ArrowLeft className="h-4 w-4" />
                       <span className="hidden sm:inline">{t("mi_plan_back_to_dashboard")}</span>
@@ -579,7 +579,7 @@ export default function MenusPage() {
                             <Button
                               variant="outline"
                               size="sm"
-                              className="flex-1 gap-2 bg-transparent"
+                              className="flex-1 gap-2"
                               onClick={() => handlePreviewMenu(menu)}
                             >
                               <Eye className="h-4 w-4" />

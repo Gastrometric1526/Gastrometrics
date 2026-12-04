@@ -236,7 +236,6 @@ export default function FichaTecnicaEditPage({
               <Button
                 data-tour="ficha-ingredientes-btn"
                 onClick={() => router.push(`/ingredientes${businessId !== "main" ? `?business=${businessId}` : ""}`)}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground"
               >
                 {t("nav_ingredientes")}
               </Button>

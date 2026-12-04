@@ -419,7 +419,7 @@ export default function NegociosPage() {
                             <Button
                               variant="outline"
                               size="sm"
-                              className="group-hover:bg-primary group-hover:text-primary-foreground transition-all bg-transparent"
+                              className="group-hover:bg-primary group-hover:text-primary-foreground transition-all"
                               onClick={(e) => {
                                 e.stopPropagation()
                                 handleBusinessClick(business.id)
@@ -550,7 +550,7 @@ export default function NegociosPage() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="text-warning hover:bg-warning/20 bg-transparent"
+                                className="text-warning hover:bg-warning/20"
                                 onClick={(e) => {
                                   e.stopPropagation()
                                   // Navigate to business setup or edit

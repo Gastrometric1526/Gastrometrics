@@ -117,7 +117,7 @@ export function HistoryView({ inventoryHistory, exportInventory, isLoading }: Hi
               <div className="flex flex-wrap gap-2">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm" className="h-9 bg-transparent">
+                    <Button variant="outline" size="sm" className="h-9">
                       <Filter className="mr-2 h-4 w-4" />
                       {t("inventario_type_label")}
                       <ChevronDown className="ml-2 h-4 w-4" />
@@ -134,7 +134,7 @@ export function HistoryView({ inventoryHistory, exportInventory, isLoading }: Hi
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm" className="h-9 bg-transparent">
+                    <Button variant="outline" size="sm" className="h-9">
                       <Filter className="mr-2 h-4 w-4" />
                       {t("inventario_period_label")}
                       <ChevronDown className="ml-2 h-4 w-4" />

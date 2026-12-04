@@ -1576,7 +1576,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                     variant="outline"
                     onClick={handlePrevious}
                     size="sm"
-                    className="gap-1 bg-transparent"
+                    className="gap-1"
                   >
                     <ChevronLeft className="h-4 w-4" />
                     {t("inventario_previous_button")}
@@ -1606,7 +1606,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                 variant="outline"
                 onClick={handlePrevious}
                 size="sm"
-                className="gap-1 bg-transparent"
+                className="gap-1"
               >
                 <ChevronLeft className="h-4 w-4" />
                 {t("inventario_previous_button")}

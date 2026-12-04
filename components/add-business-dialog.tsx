@@ -564,7 +564,7 @@ export function AddBusinessDialog({ open, onOpenChange, onBusinessAdded }: AddBu
 
         <DialogFooter className="flex flex-col sm:flex-row gap-2 pt-4 border-t shrink-0">
           {step > 1 && (
-            <Button variant="outline" onClick={handleBack} className="w-full sm:w-auto bg-transparent">
+            <Button variant="outline" onClick={handleBack} className="w-full sm:w-auto">
               {t("mw_back_button")}
             </Button>
           )}

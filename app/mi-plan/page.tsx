@@ -178,7 +178,7 @@ export default function MiPlanPage() {
             <div className="flex items-center justify-between gap-2 md:gap-4 flex-wrap">
               <div className="flex flex-col items-start sm:flex-row sm:items-center gap-2 md:gap-4">
                 <Link href="/dashboard">
-                  <Button variant="outline" size="sm" className="gap-2 hover:bg-accent bg-transparent">
+                  <Button variant="outline" size="sm" className="gap-2">
                     <ArrowLeft className="h-4 w-4" />
                     <span className="hidden sm:inline">{t("mi_plan_back_to_dashboard")}</span>
                     <span className="sm:hidden">{t("common_back")}</span>

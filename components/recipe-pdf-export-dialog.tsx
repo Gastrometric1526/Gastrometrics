@@ -224,7 +224,7 @@ export function RecipePDFExportDialog({
             <Button
               onClick={handleExport}
               disabled={isExporting}
-              className="w-full sm:w-auto bg-primary hover:bg-primary/90"
+              className="w-full sm:w-auto"
             >
               {isExporting ? (
                 <>

@@ -829,7 +829,7 @@ function SignupPageInner() {
             {/* Navigation Buttons */}
             <div className="flex gap-3 pt-4">
               {currentStep > 1 && (
-                <Button type="button" variant="outline" onClick={handleBack} className="flex-1 bg-transparent">
+                <Button type="button" variant="outline" onClick={handleBack} className="flex-1">
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   {t("tour_back")}
                 </Button>

@@ -15,6 +15,7 @@ import { useLanguage } from "@/contexts/language-context"
 import { getCategoryLabel, getPresentationLabel, getUnitLabel, getUnitLabelFor } from "@/lib/ingredient-labels"
 import { getPackageContent, isBeverageCategory } from "@/lib/beverage"
 import type { TheoreticalStockEntry } from "@/lib/theoretical-stock"
+import { cn } from "@/lib/utils"
 import { openOnActivate } from "@/components/detail-panel"
 
 // Modificar la interfaz InventoryTableProps para incluir una nueva prop para manejar cambios en el stock mínimo
@@ -220,7 +221,12 @@ export function InventoryTable({
                 key={item.id}
                 data-inventory-row={item.id}
                 {...(onOpenDetails && editedItemId !== item.id ? openOnActivate(() => onOpenDetails(item)) : {})}
-                className={onOpenDetails && editedItemId !== item.id ? "cursor-pointer" : undefined}
+                // Franja de estado a la izquierda (docs/371): crítico en rojo, bajo en ámbar; el resto sin marca.
+                className={cn(
+                  onOpenDetails && editedItemId !== item.id && "cursor-pointer",
+                  item.currentStock !== null && item.status === "critical" && "shadow-[inset_3px_0_0_hsl(var(--destructive))]",
+                  item.currentStock !== null && item.status === "low" && "shadow-[inset_3px_0_0_hsl(var(--warning))]",
+                )}
               >
                 <TableCell className="text-center">
                   {editedItemId === item.id ? (
@@ -299,7 +305,7 @@ export function InventoryTable({
                             <div className={`absolute inset-y-0 left-0 rounded-full ${barColor}`} style={{ width: `${barPct}%` }} />
                           </div>
                           {packageInfo && (
-                            <span className={`text-[11px] tabular-nums ${textColor === "text-foreground" ? "text-muted-foreground" : textColor}`}>
+                            <span className={`text-xs tabular-nums ${textColor === "text-foreground" ? "text-muted-foreground" : textColor}`}>
                               {t("inventario_packages_stock_line")
                                 .replace("{count}", formatStockQuantity(item.currentStock / packageInfo.content))
                                 .replace("{min}", formatStockQuantity(item.minStock / packageInfo.content))
@@ -449,7 +455,7 @@ function TheoreticalStockLine({
   const showVariance = variance !== null && Math.abs(variance) >= 0.05
   if (!showTheoretical && !showVariance) return null
   return (
-    <div className="flex flex-col items-center gap-0.5 text-[11px] leading-tight">
+    <div className="flex flex-col items-center gap-0.5 text-xs leading-tight">
       {showTheoretical && (
         <span
           title={t("inventario_theoretical_tooltip")}

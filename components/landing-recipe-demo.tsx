@@ -241,7 +241,6 @@ export function LandingRecipeDemo() {
                   type="button"
                   onClick={goToStep2}
                   disabled={namedIngredients.length === 0}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   {t("landing_calc_step1_next")}
                   <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
@@ -383,7 +382,7 @@ export function LandingRecipeDemo() {
                   {t("landing_calc_step2_back")}
                 </Button>
                 <Link href="/signup">
-                  <Button size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90">
+                  <Button size="lg">
                     {t("landing_calc_cta")}
                   </Button>
                 </Link>

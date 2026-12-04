@@ -58,7 +58,7 @@ export function MarketingHeader() {
             </Button>
           </Link>
           <Link href="/signup">
-            <Button className="bg-primary text-primary-foreground hover:bg-primary/90">{t("marketing_signup")}</Button>
+            <Button>{t("marketing_signup")}</Button>
           </Link>
         </div>
       </nav>

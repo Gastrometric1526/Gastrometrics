@@ -660,7 +660,6 @@ export default function InventoryPage() {
                 <Button
                   data-tour="inv-add"
                   onClick={handleCreate}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   <PlusCircle className="mr-2 h-4 w-4" />
                   {t("inventario_add_product_button")}

@@ -403,7 +403,7 @@ function MepContent() {
             {/* Encabezado */}
             <div className="flex items-center gap-2 md:gap-4 pr-12 md:pr-0" data-tour="mep-header">
               <Link href={businessId !== "main" ? `/business/${businessId}` : "/dashboard"}>
-                <Button variant="outline" size="sm" className="gap-2 bg-transparent">
+                <Button variant="outline" size="sm" className="gap-2">
                   <ArrowLeft className="h-4 w-4" />
                   <span className="hidden sm:inline">{t("mi_plan_back_to_dashboard")}</span>
                   <span className="sm:hidden">{t("common_back")}</span>
@@ -511,7 +511,7 @@ function MepContent() {
                           }
                         />
                         <Link href={`/business/${businessId}/ordenes-compra?fromMenu=${menu.id}`} className="flex-1 sm:flex-none">
-                          <Button variant="outline" className="w-full gap-2 bg-transparent">
+                          <Button variant="outline" className="w-full gap-2">
                             <ShoppingCart className="h-4 w-4" />
                             {t("mep_purchase_order")}
                           </Button>

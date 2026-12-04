@@ -3,7 +3,6 @@
 import { useCanSeeCosts } from "@/components/cost-gate"
 
 import { useCallback, useState } from "react"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -181,7 +180,7 @@ export function IngredientsTable({
         return (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className="inline-flex items-center justify-center w-4 h-4 bg-info-soft text-info rounded-full text-xs font-bold border">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm border border-border text-xs font-semibold text-muted-foreground">
                 G
               </span>
             </TooltipTrigger>
@@ -196,7 +195,7 @@ export function IngredientsTable({
         return (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className="inline-flex items-center justify-center w-4 h-4 bg-warning-soft text-warning rounded-full text-xs font-bold border border-warning/40">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm border border-foreground text-xs font-semibold text-foreground">
                 P
               </span>
             </TooltipTrigger>
@@ -218,22 +217,19 @@ export function IngredientsTable({
     <TooltipProvider>
       <div className="overflow-x-auto">
         {mermaSystemEnabled && (
-          <div className="mb-4 p-3 bg-info-soft border border-info/30 rounded-lg">
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 bg-info rounded-full animate-pulse"></div>
-              <span className="text-sm font-medium text-info">{t("ingredientes_merma_banner_active_title")}</span>
-              <span className="text-xs text-info">
-                {t("ingredientes_table_merma_banner_desc")}
-              </span>
-            </div>
-          </div>
+          // Una línea discreta (docs/371): el estado ya se ve arriba; aquí solo qué significan G y P.
+          <p className="px-4 pb-2 pt-3 text-xs text-muted-foreground">
+            <span className="font-semibold text-foreground">{t("ingredientes_merma_banner_active_title")}</span>
+            {" · "}
+            {t("ingredientes_table_merma_banner_desc")}
+          </p>
         )}
 
         <table className="w-full min-w-[1200px]">
-          <thead className="bg-muted/30 border-b border-border">
+          <thead className="border-b border-border">
             <tr>
               {selection && (
-                <th className="w-12 px-2 py-4 text-center">
+                <th className="w-12 px-2 py-2 text-center">
                   <Checkbox
                     className="h-5 w-5"
                     aria-label={t("bulk_select_all")}
@@ -242,41 +238,41 @@ export function IngredientsTable({
                   />
                 </th>
               )}
-              <th className="px-4 py-4 text-left text-sm font-semibold text-foreground w-[14%]">
+              <th className="h-10 whitespace-nowrap px-4 py-2 text-left text-xs font-medium text-muted-foreground w-[14%]">
                 {t("ingredientes_col_category")}
               </th>
-              <th className="px-4 py-4 text-left text-sm font-semibold text-foreground w-[18%]">
+              <th className="h-10 whitespace-nowrap px-4 py-2 text-left text-xs font-medium text-muted-foreground w-[18%]">
                 {t("ingredientes_col_name")}
               </th>
-              <th className="px-4 py-4 text-center text-sm font-semibold text-foreground w-[10%]">
+              <th className="h-10 whitespace-nowrap px-4 py-2 text-center text-xs font-medium text-muted-foreground w-[10%]">
                 {t("ingredientes_field_presentation_label")}
               </th>
-              <th className="px-4 py-4 text-center text-sm font-semibold text-foreground w-[8%]">
+              <th className="h-10 whitespace-nowrap px-4 py-2 text-center text-xs font-medium text-muted-foreground w-[8%]">
                 {t("ingredientes_col_unit")}
               </th>
               {seeCosts && (
-              <th className="px-4 py-4 text-center text-sm font-semibold text-foreground w-[12%]">
+              <th className="h-10 whitespace-nowrap px-4 py-2 text-center text-xs font-medium text-muted-foreground w-[12%]">
                 {t("ingredientes_col_purchase_price")}
               </th>
               )}
-              <th className="px-4 py-4 text-center text-sm font-semibold text-foreground w-[10%]">
+              <th className="h-10 whitespace-nowrap px-4 py-2 text-center text-xs font-medium text-muted-foreground w-[10%]">
                 {t("ingredientes_col_net_content")}
               </th>
               {seeCosts && (
-              <th className="px-4 py-4 text-center text-sm font-semibold text-foreground w-[12%]">
+              <th className="h-10 whitespace-nowrap px-4 py-2 text-center text-xs font-medium text-muted-foreground w-[12%]">
                 {t("ingredientes_col_price_per_unit")}
               </th>
               )}
-              <th className="px-4 py-4 text-center text-sm font-semibold text-foreground w-[10%]">
+              <th className="h-10 whitespace-nowrap px-4 py-2 text-center text-xs font-medium text-muted-foreground w-[10%]">
                 {t("ingredientes_col_supplier")}
               </th>
-              <th className="px-4 py-4 text-center text-sm font-semibold text-foreground w-[6%]">
+              <th className="h-10 whitespace-nowrap px-4 py-2 text-center text-xs font-medium text-muted-foreground w-[6%]">
                 {t("ingredientes_col_actions")}
               </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {items.map((ingredient, index) => {
+            {items.map((ingredient) => {
               const purchasePrice = ingredient.pricing?.purchasePrice || 0
               const netContent = ingredient.pricing?.netContent || 0
               const pricePerUnit = ingredient.pricing?.pricePerUnit || (netContent > 0 ? purchasePrice / netContent : 0)
@@ -298,12 +294,12 @@ export function IngredientsTable({
                       ? openOnActivate(() => onOpenDetails(ingredient))
                       : {})}
                   aria-selected={selection ? selection.ids.has(ingredient.id) : undefined}
-                  className={`hover:bg-muted/20 transition-colors ${onOpenDetails || selection ? "cursor-pointer" : ""} ${
-                    selection?.ids.has(ingredient.id) ? "bg-primary/10" : index % 2 === 0 ? "bg-background" : "bg-muted/10"
+                  className={`transition-colors hover:bg-accent/60 ${onOpenDetails || selection ? "cursor-pointer" : ""} ${
+                    selection?.ids.has(ingredient.id) ? "bg-primary-soft" : ""
                   }`}
                 >
                   {selection && (
-                    <td className="w-12 px-2 py-4 text-center" onClick={(e) => e.stopPropagation()}>
+                    <td className="w-12 px-2 py-3 text-center" onClick={(e) => e.stopPropagation()}>
                       <Checkbox
                         className="h-5 w-5"
                         aria-label={t("bulk_select_item").replace("{name}", ingredient.name)}
@@ -313,32 +309,29 @@ export function IngredientsTable({
                     </td>
                   )}
                   {/* Categoría */}
-                  <td className="px-4 py-4">
+                  <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
-                      <Badge
-                        variant="outline"
-                        className={`text-xs font-medium ${
-                          ingredient.category === "Sub Receta / produccion (Mise en place)"
-                            ? "text-success bg-success-soft"
-                            : "border-info/30 text-info bg-info-soft"
+                      <span
+                        className={`text-sm ${
+                          ingredient.category === "Sub Receta / produccion (Mise en place)" ? "font-semibold text-foreground" : "text-muted-foreground"
                         }`}
                       >
                         {getCategoryLabel(ingredient.category, language)}
-                      </Badge>
+                      </span>
                       {renderMermaIndicator(ingredient)}
                     </div>
                   </td>
 
-                  <td className="px-4 py-4">
+                  <td className="px-4 py-3">
                     <span className="font-medium text-foreground text-sm leading-tight">{ingredient.name}</span>
                   </td>
 
                   {/* Presentación (dropdown con bloqueo) */}
-                  <td className="px-4 py-4 text-center">
+                  <td className="px-4 py-3 text-center">
                     {isPresentationLocked ? (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-md border border-muted-foreground/20 w-[120px] justify-center mx-auto cursor-help">
+                          <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-md border border-border w-[120px] justify-center mx-auto cursor-help">
                             <Lock className="h-3 w-3 text-muted-foreground" />
                             <span className="text-sm font-medium text-foreground">
                               {getPresentationLabel(ingredient.presentation || "", language)}
@@ -372,13 +365,13 @@ export function IngredientsTable({
                   </td>
 
                   {/* Unidad (dropdown con bloqueo especial para"unidad") */}
-                  <td className="px-4 py-4 text-center">
+                  <td className="px-4 py-3 text-center">
                     {isUnitLocked ? (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <div className="flex items-center gap-2 px-3 py-2 bg-danger-soft rounded-md border w-[100px] justify-center mx-auto cursor-help">
-                            <Lock className="h-3 w-3 text-destructive" />
-                            <span className="text-sm font-medium text-destructive">{getUnitLabel(ingredient.unit, language)}</span>
+                          <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-md border border-border w-[100px] justify-center mx-auto cursor-help">
+                            <Lock className="h-3 w-3 text-muted-foreground" />
+                            <span className="text-sm font-medium text-foreground">{getUnitLabel(ingredient.unit, language)}</span>
                           </div>
                         </TooltipTrigger>
                         <TooltipContent>
@@ -410,10 +403,10 @@ export function IngredientsTable({
                     )}
                   </td>
 
-                  <td className="px-4 py-4 text-center">
+                  <td className="px-4 py-3 text-center">
                     <div className="flex flex-col items-center">
                       {seeCosts && (
-                        <span className="font-semibold text-success text-sm">
+                        <span className="font-semibold text-foreground text-sm">
                           {formatCurrency(Number(purchasePrice.toFixed(2)))}
                         </span>
                       )}
@@ -425,7 +418,7 @@ export function IngredientsTable({
                     </div>
                   </td>
 
-                  <td className="px-4 py-4 text-center">
+                  <td className="px-4 py-3 text-center">
                     <div className="flex flex-col items-center">
                       <span className="font-medium text-sm text-foreground">
                         {ingredient.unit === "unidad"
@@ -446,9 +439,9 @@ export function IngredientsTable({
                   </td>
 
                   {seeCosts && (
-                  <td className="px-4 py-4 text-center">
+                  <td className="px-4 py-3 text-center">
                     <div className="flex flex-col items-center">
-                      <span className="font-bold text-primary text-sm">
+                      <span className="font-bold text-foreground text-sm">
                         {formatUnitPrice(pricePerUnit)}
                       </span>
                       <span className="text-xs text-muted-foreground">
@@ -506,7 +499,7 @@ export function IngredientsTable({
                   )}
 
                   {/* Proveedor */}
-                  <td className="px-4 py-4 text-center">
+                  <td className="px-4 py-3 text-center">
                     <div className="flex flex-col items-center">
                       <span className="text-sm text-foreground font-medium">
                         {ingredient.supplier || t("ingredientes_no_supplier")}
@@ -521,7 +514,7 @@ export function IngredientsTable({
                   </td>
 
                   {/* Acciones - TODOS LOS INGREDIENTES PUEDEN SER ELIMINADOS */}
-                  <td className="px-4 py-4">
+                  <td className="px-4 py-3">
                     <div className="flex items-center justify-center gap-1">
                       <Tooltip>
                         <TooltipTrigger asChild>

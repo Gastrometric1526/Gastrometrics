@@ -100,7 +100,7 @@ export function ReferenceDocCard() {
             <Download className="h-4 w-4" />
             {t("admin_refdoc_download")}
           </Button>
-          <Button variant="outline" onClick={() => input.current?.click()} disabled={busy !== null} className="h-9 gap-2 bg-transparent">
+          <Button variant="outline" onClick={() => input.current?.click()} disabled={busy !== null} className="h-9 gap-2">
             <Upload className="h-4 w-4" />
             {busy === "upload" ? t("admin_refdoc_uploading") : t("admin_refdoc_upload")}
           </Button>

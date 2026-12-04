@@ -1510,7 +1510,7 @@ export default function IngredientesPage() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <Link href={`/mis-recetas?import=1${businessId ? `&business=${businessId}` : ""}`}>
-                    <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90">
+                    <Button size="sm">
                       {t("ingredientes_next_recipes_cta")}
                     </Button>
                   </Link>
@@ -1540,11 +1540,11 @@ export default function IngredientesPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 md:gap-3">
+              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center md:gap-3 max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:whitespace-normal max-sm:[&>button]:py-2">
                 {ingredients.some((ing) => ing.merma?.enabled) && (
-                  <div className="flex items-center gap-2 px-3 py-2 bg-success-soft border rounded-md">
-                    <div className="w-2 h-2 bg-success rounded-full animate-pulse"></div>
-                    <span className="text-sm font-medium text-success">
+                  <div className="col-span-2 flex items-center gap-2 py-2 sm:col-span-1">
+                    <div className="w-2 h-2 shrink-0 bg-success rounded-full"></div>
+                    <span className="text-sm font-semibold text-success">
                       {t("ingredientes_merma_system_active_badge")}
                     </span>
                   </div>
@@ -1553,7 +1553,7 @@ export default function IngredientesPage() {
                 <Button
                   data-tour="ing-new"
                   onClick={() => setShowAddDialog(true)}
-                  className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+                  className="col-span-2 gap-2 sm:col-span-1"
                 >
                   <Plus className="h-4 w-4" />
                   {t("ingredientes_new_ingredient_button")}
@@ -1562,7 +1562,7 @@ export default function IngredientesPage() {
                   data-tour="ing-import"
                   variant="outline"
                   onClick={() => setShowImportDialog(true)}
-                  className="gap-2 hover:bg-accent hover:text-accent-foreground border-border"
+                  className="gap-2"
                 >
                   <Upload className="h-4 w-4" />
                   {t("ingredientes_import_excel_button")}
@@ -1570,7 +1570,7 @@ export default function IngredientesPage() {
                 <Button
                   variant="outline"
                   onClick={handleExport}
-                  className="gap-2 hover:bg-accent hover:text-accent-foreground border-border bg-transparent"
+                  className="gap-2"
                   disabled={ingredients.length === 0}
                 >
                   <Download className="h-4 w-4" />
@@ -1583,7 +1583,7 @@ export default function IngredientesPage() {
                       ? setShowMermaDialog(true)
                       : showInfo(t("ingredientes_merma_locked_title"), t("ingredientes_merma_locked_desc"))
                   }
-                  className="gap-2 hover:bg-accent hover:text-accent-foreground border-border"
+                  className="gap-2"
                   disabled={ingredients.length === 0}
                   data-tour="ingredientes-merma-button"
                 >
@@ -1615,117 +1615,109 @@ export default function IngredientesPage() {
               {seeCosts && <StatStripItem wide value={<StatAmount value={formatCurrency(stats.totalValue)} />} label={t("ingredientes_stat_total_value")} />}
             </StatStrip>
 
-            {/* Filters and Search */}
-            <Card className="border-border bg-card" data-tour="ing-search">
-              <CardContent className="p-6">
-                <div className="flex flex-col md:flex-row gap-4">
-                  <div className="flex-1 relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                    <Input
-                      type="text"
-                      placeholder={t("ingredientes_search_placeholder")}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-10 border-border focus:ring-2 focus:ring-primary"
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 sm:flex">
+            {/* Barra de búsqueda y filtros en una fila, sin caja (identidad «Oficio de cocina», docs/371). */}
+            <div className="space-y-2" data-tour="ing-search">
+              <div className="flex flex-col gap-2 md:flex-row">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    type="text"
+                    placeholder={t("ingredientes_search_placeholder")}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:flex">
                     <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                      <SelectTrigger className="w-full sm:w-48 border-border focus:ring-2 focus:ring-primary">
-                        <Filter className="h-4 w-4 mr-2" />
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Todas">{t("ingredientes_all_categories")}</SelectItem>
-                        {categories.map((category) => (
-                          <SelectItem key={category} value={category}>
-                            {getCategoryLabel(category, language)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <SelectTrigger className="w-full sm:w-60">
+                      <Filter className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Todas">{t("ingredientes_all_categories")}</SelectItem>
+                      {categories.map((category) => (
+                        <SelectItem key={category} value={category}>
+                          {getCategoryLabel(category, language)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
 
-                    <Select value={sortBy} onValueChange={setSortBy}>
-                      <SelectTrigger className="w-full sm:w-48 border-border focus:ring-2 focus:ring-primary">
-                        <TrendingUp className="h-4 w-4 mr-2" />
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {sortOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <Select value={sortBy} onValueChange={setSortBy}>
+                    <SelectTrigger className="w-full sm:w-60">
+                      <TrendingUp className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {sortOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-              </CardContent>
-            </Card>
-
-            {/* Results Summary */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-muted/30 rounded-xl border border-border">
-              <div className="flex items-center gap-3">
-                <Badge variant="secondary" className="rounded-lg px-3 py-1 bg-muted text-foreground font-medium">
-                  {t("ingredientes_found_count").replace("{count}", String(filteredAndSortedIngredients.length))}
-                </Badge>
-                {selectedCategory !== "Todas" && (
-                  <Badge
-                    variant="outline"
-                    className="rounded-lg px-3 py-1 border-info/30 text-info bg-info-soft"
-                  >
-                    {selectedCategory}
-                  </Badge>
-                )}
-                {searchQuery && (
-                  <Badge variant="outline" className="rounded-lg px-3 py-1 text-success bg-success-soft">
-                    {t("ingredientes_search_label")}:"{searchQuery}"
-                  </Badge>
-                )}
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
-                {activeSystem === "mixed" && (
-                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <AlertCircle className="h-3 w-3" />
-                    {t("ingredientes_mixed_system")}
-                  </div>
-                )}
-                <div className="flex items-center gap-2" data-tour="ing-unit-switch">
-                  <Scale
-                    className={`h-4 w-4 ${activeSystem === "metric" ? "text-info" : "text-muted-foreground"}`}
-                  />
-                  <span
-                    className={`text-sm font-medium ${activeSystem === "metric" ? "text-foreground" : "text-muted-foreground"}`}
-                  >
-                    {t("ingredientes_metric_label")}
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border pb-2 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-foreground">
+                    {t("ingredientes_found_count").replace("{count}", String(filteredAndSortedIngredients.length))}
                   </span>
-                  <SwitchPrimitives.Root
-                    checked={activeSystem === "imperial"}
-                    onCheckedChange={(checked) => (checked ? convertToImperial() : convertToMetric())}
-                    disabled={ingredients.length === 0}
-                    aria-label={t("ingredientes_unit_switch_aria")}
-                    className="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=unchecked]:bg-input"
-                  >
-                    <SwitchPrimitives.Thumb
-                      className={`pointer-events-none block h-5 w-5 rounded-full bg-background ring-0 transition-transform ${
-                        activeSystem === "metric"
-                          ? "translate-x-0"
-                          : activeSystem === "imperial"
-                            ? "translate-x-5"
-                            : "translate-x-2.5"
-                      }`}
-                    />
-                  </SwitchPrimitives.Root>
-                  <span
-                    className={`text-sm font-medium ${activeSystem === "imperial" ? "text-foreground" : "text-muted-foreground"}`}
-                  >
-                    {t("ingredientes_imperial_label")}
-                  </span>
-                  <Ruler
-                    className={`h-4 w-4 ${activeSystem === "imperial" ? "text-warning" : "text-muted-foreground"}`}
-                  />
+                  {selectedCategory !== "Todas" && (
+                    <Badge variant="outline">{getCategoryLabel(selectedCategory, language)}</Badge>
+                  )}
+                  {searchQuery && (
+                    <Badge variant="outline">
+                      {t("ingredientes_search_label")}: «{searchQuery}»
+                    </Badge>
+                  )}
                 </div>
-                <div className="text-sm text-muted-foreground">{t("ingredientes_drag_hint")}</div>
+                <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+                  {activeSystem === "mixed" && (
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <AlertCircle className="h-3 w-3" />
+                      {t("ingredientes_mixed_system")}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2" data-tour="ing-unit-switch">
+                    <Scale
+                      className={`h-4 w-4 ${activeSystem === "metric" ? "text-foreground" : "text-muted-foreground"}`}
+                    />
+                    <span
+                      className={`text-sm font-medium ${activeSystem === "metric" ? "text-foreground" : "text-muted-foreground"}`}
+                    >
+                      {t("ingredientes_metric_label")}
+                    </span>
+                    <SwitchPrimitives.Root
+                      checked={activeSystem === "imperial"}
+                      onCheckedChange={(checked) => (checked ? convertToImperial() : convertToMetric())}
+                      disabled={ingredients.length === 0}
+                      aria-label={t("ingredientes_unit_switch_aria")}
+                      className="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=unchecked]:bg-input"
+                    >
+                      <SwitchPrimitives.Thumb
+                        className={`pointer-events-none block h-5 w-5 rounded-full bg-background ring-0 transition-transform ${
+                          activeSystem === "metric"
+                            ? "translate-x-0"
+                            : activeSystem === "imperial"
+                              ? "translate-x-5"
+                              : "translate-x-2.5"
+                        }`}
+                      /
+                  >
+                    </SwitchPrimitives.Root>
+                    <span
+                      className={`text-sm font-medium ${activeSystem === "imperial" ? "text-foreground" : "text-muted-foreground"}`}
+                    >
+                      {t("ingredientes_imperial_label")}
+                    </span>
+                    <Ruler
+                      className={`h-4 w-4 ${activeSystem === "imperial" ? "text-foreground" : "text-muted-foreground"}`}
+                    />
+                  </div>
+                  <div className="hidden text-xs text-muted-foreground md:block">{t("ingredientes_drag_hint")}</div>
+                </div>
               </div>
             </div>
           </div>
@@ -1784,7 +1776,6 @@ export default function IngredientesPage() {
                         setSearchQuery("")
                         setSelectedCategory("Todas")
                       }}
-                      className="border-border hover:bg-accent"
                     >
                       {t("ingredientes_clear_filters_button")}
                     </Button>
@@ -2249,7 +2240,7 @@ export default function IngredientesPage() {
           <DialogFooter className="flex justify-between">
             <div className="flex gap-2">
               {currentStep > 0 && (
-                <Button variant="outline" onClick={prevStep} className="border-border bg-transparent">
+                <Button variant="outline" onClick={prevStep}>
                   {t("ingredientes_prev_button")}
                 </Button>
               )}
@@ -2263,7 +2254,6 @@ export default function IngredientesPage() {
                   setIngredientToEdit(null)
                   resetForm()
                 }}
-                className="border-border"
               >
                 {t("common_cancel")}
               </Button>
@@ -2272,7 +2262,6 @@ export default function IngredientesPage() {
                   onClick={nextStep}
                   disabled={!isStepValid()}
                   data-journey="ing-next"
-                  className="bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   {t("ingredientes_next_button")}
                   <ChevronRight className="h-4 w-4 ml-2" />
@@ -2282,7 +2271,6 @@ export default function IngredientesPage() {
                   onClick={handleSubmit}
                   disabled={!isStepValid()}
                   data-journey="ing-submit"
-                  className="bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   {ingredientToEdit ? <Edit className="h-4 w-4 mr-2" /> : <Plus className="h-4 w-4 mr-2" />}
                   {ingredientToEdit ? t("ingredientes_update_button") : t("ingredientes_add_button")}
@@ -2673,13 +2661,12 @@ export default function IngredientesPage() {
           </Tabs>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowImportDialog(false)} className="border-border">
+            <Button variant="outline" onClick={() => setShowImportDialog(false)}>
               {t("common_cancel")}
             </Button>
             <Button
               onClick={handleImport}
               disabled={!importFile || isImporting}
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
               {isImporting ? (
                 <>
@@ -2800,7 +2787,7 @@ export default function IngredientesPage() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowDeleteDialog(false)} className="border-border">
+            <Button variant="outline" onClick={() => setShowDeleteDialog(false)}>
               {t("common_cancel")}
             </Button>
             <Button variant="destructive" onClick={confirmDelete}>
