@@ -459,7 +459,7 @@ export function getPresentationLabel(presentation: string, language: LanguageCod
 }
 
 export function getMermaLevelLabel(level: string, language: LanguageCode): string {
-  if (language === "es") return level
+  if (language === "es") return level === "Muy Alta" ? "Muy alta" : level // RAE: mayúscula solo al inicio (docs/225)
   return MERMA_LEVEL_LABELS[language]?.[level] ?? level
 }
 

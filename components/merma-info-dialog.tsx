@@ -1,10 +1,9 @@
 "use client"
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Separator } from "@/components/ui/separator"
 import { AlertTriangle, Info, Percent, Scale } from "lucide-react"
+import { MermaDot } from "@/components/merma-level"
 import { MERMA_CATEGORIES, getMermaLevel } from "@/lib/merma-categories"
 import { getCategoryLabel, getMermaLevelLabel } from "@/lib/ingredient-labels"
 import { useLanguage } from "@/contexts/language-context"
@@ -41,233 +40,150 @@ export function MermaInfoDialog({ open, onOpenChange }: MermaInfoDialogProps) {
         </DialogHeader>
 
         <ScrollArea className="flex-1">
-          <div className="space-y-6 p-1">
-            {/* Explicación General */}
-            <div className="p-4 bg-primary/5 rounded-lg border border-primary/20">
-              <h3 className="font-semibold text-foreground mb-3 flex items-center gap-2">
-                <Info className="h-4 w-4 text-primary" />
-                {t("merma_info_what_is_title")}
-              </h3>
-              <div className="space-y-2 text-sm text-muted-foreground">
-                <p>{t("merma_info_what_is_body")}</p>
-                <ul className="list-disc list-inside ml-4 space-y-1">
-                  <li>{t("merma_info_what_is_item1")}</li>
-                  <li>{t("merma_info_what_is_item2")}</li>
-                  <li>{t("merma_info_what_is_item3")}</li>
-                  <li>{t("merma_info_what_is_item4")}</li>
-                </ul>
-              </div>
-            </div>
+          {/* Identidad «Oficio de cocina» (docs/371): secciones con título y filete, sin cajas de color;
+              el color de estado queda solo en el punto de cada nivel (components/merma-level.tsx). */}
+          <div className="space-y-8 p-1 text-sm">
+            <section className="space-y-2">
+              <h3 className="text-base font-bold text-foreground">{t("merma_info_what_is_title")}</h3>
+              <p className="text-muted-foreground">{t("merma_info_what_is_body")}</p>
+              <ul className="ml-5 list-disc space-y-1 text-muted-foreground">
+                <li>{t("merma_info_what_is_item1")}</li>
+                <li>{t("merma_info_what_is_item2")}</li>
+                <li>{t("merma_info_what_is_item3")}</li>
+                <li>{t("merma_info_what_is_item4")}</li>
+              </ul>
+            </section>
 
-            {/* Tipos de Merma */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-4 bg-success-soft rounded-lg border">
-                <h4 className="font-semibold text-success mb-2 flex items-center gap-2">
-                  <Percent className="h-4 w-4" />
+            <section className="grid grid-cols-1 border-t-2 border-foreground md:grid-cols-2">
+              <div className="space-y-2 border-b border-border py-4 md:border-b-0 md:border-r md:pr-6">
+                <h4 className="flex items-center gap-2 font-bold text-foreground">
+                  <Percent className="h-4 w-4 text-primary" />
                   {t("merma_info_global_title")}
                 </h4>
-                <div className="text-sm text-success space-y-2">
-                  <p>{t("merma_info_global_body")}</p>
-                  <p>
-                    <strong>{t("merma_info_advantages_label")}</strong>
-                  </p>
-                  <ul className="list-disc list-inside ml-2">
-                    <li>{t("merma_info_global_advantage1")}</li>
-                    <li>{t("merma_info_global_advantage2")}</li>
-                    <li>{t("merma_info_global_advantage3")}</li>
-                  </ul>
-                </div>
+                <p className="text-muted-foreground">{t("merma_info_global_body")}</p>
+                <p className="font-semibold text-foreground">{t("merma_info_advantages_label")}</p>
+                <ul className="ml-5 list-disc space-y-1 text-muted-foreground">
+                  <li>{t("merma_info_global_advantage1")}</li>
+                  <li>{t("merma_info_global_advantage2")}</li>
+                  <li>{t("merma_info_global_advantage3")}</li>
+                </ul>
               </div>
-
-              <div className="p-4 bg-warning-soft rounded-lg border border-warning/30">
-                <h4 className="font-semibold text-warning mb-2 flex items-center gap-2">
-                  <Scale className="h-4 w-4" />
+              <div className="space-y-2 py-4 md:pl-6">
+                <h4 className="flex items-center gap-2 font-bold text-foreground">
+                  <Scale className="h-4 w-4 text-primary" />
                   {t("merma_info_custom_title")}
                 </h4>
-                <div className="text-sm text-warning space-y-2">
-                  <p>{t("merma_info_custom_body")}</p>
-                  <p>
-                    <strong>{t("merma_info_options_label")}</strong>
-                  </p>
-                  <ul className="list-disc list-inside ml-2">
-                    <li>
-                      <strong>{t("merma_info_custom_percentage_label")}</strong> {t("merma_info_custom_percentage_desc")}
-                    </li>
-                    <li>
-                      <strong>{t("merma_info_custom_quantity_label")}</strong> {t("merma_info_custom_quantity_desc")}
-                    </li>
-                  </ul>
-                </div>
+                <p className="text-muted-foreground">{t("merma_info_custom_body")}</p>
+                <p className="font-semibold text-foreground">{t("merma_info_options_label")}</p>
+                <ul className="ml-5 list-disc space-y-1 text-muted-foreground">
+                  <li>
+                    <strong className="text-foreground">{t("merma_info_custom_percentage_label")}</strong> {t("merma_info_custom_percentage_desc")}
+                  </li>
+                  <li>
+                    <strong className="text-foreground">{t("merma_info_custom_quantity_label")}</strong> {t("merma_info_custom_quantity_desc")}
+                  </li>
+                </ul>
               </div>
-            </div>
+            </section>
 
-            <Separator />
+            <section className="space-y-3">
+              <h3 className="text-base font-bold text-foreground">{t("merma_info_levels_title")}</h3>
+              <div className="grid grid-cols-2 border-t-2 border-foreground md:grid-cols-4">
+                {([
+                  ["Baja", 5, "0% - 10%"],
+                  ["Media", 20, "11% - 25%"],
+                  ["Alta", 30, "26% - 40%"],
+                  ["Muy Alta", 50, "41%+"],
+                ] as const).map(([level, sample, range]) => (
+                  <div key={level} className="border-b border-border px-3 py-3 odd:border-r md:border-b-0 md:border-r md:first:pl-0 md:last:border-r-0">
+                    <div className="flex items-center gap-1.5 font-semibold text-foreground">
+                      <MermaDot percentage={sample} />
+                      {getMermaLevelLabel(level, language)}
+                    </div>
+                    <div className="text-xs tabular-nums text-muted-foreground">{range}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
 
-            {/* Top 10 Categorías */}
-            <div className="p-4 bg-warning-soft rounded-lg border border-warning/30">
-              <h3 className="font-semibold text-warning mb-3 flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4" />
+            <section className="space-y-3">
+              <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
+                <AlertTriangle className="h-4 w-4 text-warning" />
                 {t("merma_info_top10_title")}
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {getTopMermaCategories().map(({ category, percentage }, index) => {
-                  const level = getMermaLevel(percentage)
-                  return (
-                    <div
-                      key={category}
-                      className="flex items-center justify-between p-2 bg-card rounded border border-border"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-warning bg-warning/20 rounded-full w-6 h-6 flex items-center justify-center">
-                          {index + 1}
-                        </span>
-                        <span className="text-sm font-medium text-warning">{getCategoryLabel(category, language)}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge
-                          variant="outline"
-                          className={`text-xs ${
-                            percentage <= 10
-                              ? "bg-success-soft text-success"
-                              : percentage <= 25
-                                ? "bg-yellow-100 dark:bg-yellow-950/40 text-yellow-700 dark:text-yellow-300 border-yellow-300 dark:border-yellow-900"
-                                : percentage <= 40
-                                  ? "bg-warning-soft text-warning border-warning/40"
-                                  : "bg-danger-soft text-destructive"
-                          }`}
-                        >
-                          {percentage}%
-                        </Badge>
-                        <span className="text-xs text-warning">
-                          {getMermaLevelLabel(level, language)}
-                        </span>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
+              <ol className="grid grid-cols-1 gap-x-6 border-t border-border md:grid-cols-2">
+                {getTopMermaCategories().map(({ category, percentage }, index) => (
+                  <li key={category} className="flex items-center justify-between gap-3 border-b border-border py-2">
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span className="w-5 shrink-0 text-right text-xs font-semibold tabular-nums text-muted-foreground">{index + 1}</span>
+                      <span className="min-w-0 font-medium text-foreground">{getCategoryLabel(category, language)}</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums">
+                        <MermaDot percentage={percentage} />
+                        {percentage}%
+                      </span>
+                      <span className="w-16 text-xs text-muted-foreground">{getMermaLevelLabel(getMermaLevel(percentage), language)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
 
-            <Separator />
-
-            {/* Todas las Categorías */}
-            <div>
-              <h3 className="font-semibold text-foreground mb-3">{t("merma_info_all_categories_title")}</h3>
+            <section className="space-y-3">
+              <h3 className="text-base font-bold text-foreground">{t("merma_info_all_categories_title")}</h3>
               <div className="overflow-x-auto">
-                <table className="w-full border border-border rounded-lg">
-                  <thead className="bg-muted">
-                    <tr>
-                      <th className="px-4 py-2 text-left text-sm font-semibold text-foreground border-b border-border">
-                        {t("merma_info_table_category")}
-                      </th>
-                      <th className="px-4 py-2 text-center text-sm font-semibold text-foreground border-b border-border">
-                        {t("merma_info_table_percentage")}
-                      </th>
-                      <th className="px-4 py-2 text-center text-sm font-semibold text-foreground border-b border-border">
-                        {t("merma_info_table_level")}
-                      </th>
+                <table className="w-full border-t-2 border-foreground">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className="py-2 pr-4 text-left text-xs font-medium text-muted-foreground">{t("merma_info_table_category")}</th>
+                      <th className="px-4 py-2 text-left text-xs font-medium text-muted-foreground">{t("merma_info_table_percentage")}</th>
+                      <th className="py-2 pl-4 text-left text-xs font-medium text-muted-foreground">{t("merma_info_table_level")}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {getAllCategories().map(({ category, percentage }, index) => {
-                      const level = getMermaLevel(percentage)
-                      return (
-                        <tr key={category} className={index % 2 === 0 ? "bg-card" : "bg-muted/30"}>
-                          <td className="px-4 py-2 text-sm text-foreground border-b border-border">
-                            {getCategoryLabel(category, language)}
-                          </td>
-                          <td className="px-4 py-2 text-center border-b border-border">
-                            <Badge
-                              variant="outline"
-                              className={`text-xs ${
-                                percentage === 0
-                                  ? "bg-muted text-muted-foreground border-border"
-                                  : percentage <= 10
-                                    ? "bg-success-soft text-success"
-                                    : percentage <= 25
-                                      ? "bg-yellow-100 dark:bg-yellow-950/40 text-yellow-700 dark:text-yellow-300 border-yellow-300 dark:border-yellow-900"
-                                      : percentage <= 40
-                                        ? "bg-warning-soft text-warning border-warning/40"
-                                        : "bg-danger-soft text-destructive"
-                              }`}
-                            >
-                              {percentage}%
-                            </Badge>
-                          </td>
-                          <td className="px-4 py-2 text-center text-xs text-muted-foreground border-b border-border">
-                            {getMermaLevelLabel(level, language)}
-                          </td>
-                        </tr>
-                      )
-                    })}
+                    {getAllCategories().map(({ category, percentage }) => (
+                      <tr key={category} className="border-b border-border">
+                        <td className="py-2 pr-4 text-foreground">{getCategoryLabel(category, language)}</td>
+                        <td className="px-4 py-2">
+                          <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums">
+                            <MermaDot percentage={percentage} />
+                            {percentage}%
+                          </span>
+                        </td>
+                        <td className="py-2 pl-4 text-xs text-muted-foreground">{getMermaLevelLabel(getMermaLevel(percentage), language)}</td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
-            </div>
+            </section>
 
-            <Separator />
-
-            {/* Niveles de Merma */}
-            <div className="p-4 bg-muted rounded-lg border border-border">
-              <h3 className="font-semibold text-foreground mb-3">{t("merma_info_levels_title")}</h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="text-center p-2 bg-success-soft rounded border">
-                  <div className="font-semibold text-success">{getMermaLevelLabel("Baja", language)}</div>
-                  <div className="text-xs text-success">0% - 10%</div>
-                </div>
-                <div className="text-center p-2 bg-yellow-100 dark:bg-yellow-950/40 rounded border border-yellow-300 dark:border-yellow-900">
-                  <div className="font-semibold text-yellow-700 dark:text-yellow-300">
-                    {getMermaLevelLabel("Media", language)}
-                  </div>
-                  <div className="text-xs text-yellow-600 dark:text-yellow-300">11% - 25%</div>
-                </div>
-                <div className="text-center p-2 bg-warning-soft rounded border border-warning/40">
-                  <div className="font-semibold text-warning">
-                    {getMermaLevelLabel("Alta", language)}
-                  </div>
-                  <div className="text-xs text-warning">26% - 40%</div>
-                </div>
-                <div className="text-center p-2 bg-danger-soft rounded border">
-                  <div className="font-semibold text-destructive">{getMermaLevelLabel("Muy Alta", language)}</div>
-                  <div className="text-xs text-destructive">41%+</div>
-                </div>
-              </div>
-            </div>
-
-            <Separator />
-
-            {/* Importante: Fuentes y Limitaciones */}
-            <div className="p-4 bg-yellow-50 dark:bg-yellow-950/40 rounded-lg border border-yellow-200 dark:border-yellow-900">
-              <h3 className="font-semibold text-yellow-900 dark:text-yellow-300 mb-3 flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4" />
+            <section className="space-y-2 border-l-[3px] border-warning pl-4">
+              <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
+                <AlertTriangle className="h-4 w-4 text-warning" />
                 {t("merma_info_sources_title")}
               </h3>
-              <div className="space-y-2 text-sm text-yellow-800 dark:text-yellow-300">
-                <p>
-                  <strong>{t("merma_info_sources_label")}</strong> {t("merma_info_sources_intro")}
-                </p>
-                <ul className="list-disc list-inside ml-4 space-y-1">
-                  <li>
-                    <strong>{t("merma_info_source1_name")}</strong> - {t("merma_info_source1_desc")}
-                  </li>
-                  <li>{t("merma_info_source2")}</li>
-                  <li>{t("merma_info_source3")}</li>
-                  <li>{t("merma_info_source4")}</li>
-                </ul>
-                <div className="mt-3 p-3 bg-yellow-100 dark:bg-yellow-900/40 rounded border border-yellow-300 dark:border-yellow-800">
-                  <p className="font-medium text-yellow-900 dark:text-yellow-300">
-                    ⚠️ {t("merma_info_considerations_title")}
-                  </p>
-                  <ul className="list-disc list-inside ml-2 mt-1 space-y-1 text-xs">
-                    <li>{t("merma_info_consideration1")}</li>
-                    <li>{t("merma_info_consideration2")}</li>
-                    <li>{t("merma_info_consideration3")}</li>
-                    <li>{t("merma_info_consideration4")}</li>
-                    <li>{t("merma_info_consideration5")}</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
+              <p className="text-muted-foreground">
+                <strong className="text-foreground">{t("merma_info_sources_label")}</strong> {t("merma_info_sources_intro")}
+              </p>
+              <ul className="ml-5 list-disc space-y-1 text-muted-foreground">
+                <li>
+                  <strong className="text-foreground">{t("merma_info_source1_name")}</strong> - {t("merma_info_source1_desc")}
+                </li>
+                <li>{t("merma_info_source2")}</li>
+                <li>{t("merma_info_source3")}</li>
+                <li>{t("merma_info_source4")}</li>
+              </ul>
+              <p className="pt-2 font-semibold text-foreground">{t("merma_info_considerations_title")}</p>
+              <ul className="ml-5 list-disc space-y-1 text-muted-foreground">
+                <li>{t("merma_info_consideration1")}</li>
+                <li>{t("merma_info_consideration2")}</li>
+                <li>{t("merma_info_consideration3")}</li>
+                <li>{t("merma_info_consideration4")}</li>
+                <li>{t("merma_info_consideration5")}</li>
+              </ul>
+            </section>
           </div>
         </ScrollArea>
       </DialogContent>

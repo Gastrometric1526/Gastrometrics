@@ -16,6 +16,7 @@ import { YieldTestDialog } from "@/components/yield-test-dialog"
 import { useFeatureAccess } from "@/lib/plan-access"
 import { getCategoryMermaPercentage, calculateCategoryMerma, getMermaLevel } from "@/lib/merma-categories"
 import { MermaInfoDialog } from "./merma-info-dialog"
+import { MermaPercent } from "./merma-level"
 import { useToast } from "@/hooks/use-toast"
 import { useLanguage } from "@/contexts/language-context"
 import { getCategoryLabel, getMermaLevelLabel, getUnitLabel, getUnitLabelFor } from "@/lib/ingredient-labels"
@@ -403,27 +404,8 @@ export function MermaManagementDialog({
   const contentText = (ingredient: Ingredient, amount: number) =>
     `${Number(amount.toFixed(2))} ${getUnitLabelFor(ingredient.unit, language, amount)}`
 
-  // Nivel de merma por categoría: punto de color de estado + cifra (docs/371; antes, cajas amarillas y grises).
   const categoryMermaCell = (row: MermaRow) => (
-    <div className="shrink-0 text-left">
-      <div className="inline-flex items-center gap-1.5 font-semibold tabular-nums">
-        <span
-          aria-hidden
-          className={cn(
-            "h-2 w-2 rounded-full",
-            row.categoryMerma === 0
-              ? "bg-muted-foreground/40"
-              : row.categoryMerma <= 10
-                ? "bg-success"
-                : row.categoryMerma <= 40
-                  ? "bg-warning"
-                  : "bg-destructive",
-          )}
-        />
-        {row.categoryMerma}%
-      </div>
-      <div className="text-xs text-muted-foreground">{getMermaLevelLabel(row.mermaLevel, language)}</div>
-    </div>
+    <MermaPercent percentage={row.categoryMerma} level={getMermaLevelLabel(row.mermaLevel, language)} />
   )
 
   const typeButton = (row: MermaRow) => (
