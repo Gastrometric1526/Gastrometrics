@@ -400,9 +400,15 @@ const MERMA_LEVEL_LABELS: Partial<Record<LanguageCode, Record<string, string>>> 
 const SUB_RECIPE_CATEGORY = "Sub Receta / produccion (Mise en place)"
 const SUB_RECIPE_CATEGORY_LABEL: Record<LanguageCode, string> = { es: "Subreceta", en: "Sub-recipe", da: "Underopskrift", fr: "Sous-recette", pt: "Sub-receita", zh: "子配方" }
 
+function sentenceCase(text: string): string {
+  const lower = text.toLocaleLowerCase("es")
+  return lower.charAt(0).toLocaleUpperCase("es") + lower.slice(1)
+}
+
 export function getCategoryLabel(category: string, language: LanguageCode): string {
   if (category === SUB_RECIPE_CATEGORY) return SUB_RECIPE_CATEGORY_LABEL[language] ?? SUB_RECIPE_CATEGORY_LABEL.es
-  if (language === "es") return category
+  // Se guardan en mayúsculas («ACEITES»); en pantalla y PDF, como frase («Aceites», docs/371).
+  if (language === "es") return (categories as readonly string[]).includes(category) ? sentenceCase(category) : category
   return CATEGORY_LABELS[language]?.[category as Category] ?? category
 }
 

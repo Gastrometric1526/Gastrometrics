@@ -58,7 +58,7 @@ describe("matchUnitLabel", () => {
 
 describe("getCategoryLabel / getUnitLabel / getMermaLevelLabel", () => {
   it("en Español devuelve el valor guardado tal cual (es la etiqueta)", () => {
-    expect(getCategoryLabel("RES", "es")).toBe("RES")
+    expect(getCategoryLabel("RES", "es")).toBe("Res")
     expect(getUnitLabel("kilogramos", "es")).toBe("kilogramos")
   })
 

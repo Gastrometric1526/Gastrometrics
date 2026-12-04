@@ -2,12 +2,13 @@
 
 import { signalJourney } from "@/lib/journey"
 import { useState, useEffect } from "react"
+import { useIsMobile } from "@/hooks/use-mobile"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { AlertTriangle, RefreshCw, Info, Lock, Scissors } from "lucide-react"
@@ -379,6 +380,117 @@ export function MermaManagementDialog({
     onOpenChange(false)
   }
 
+  const isMobile = useIsMobile()
+
+  // Filas de la tabla (y de la lista del celular): mismos datos en las dos vistas.
+  const rows = ingredients.map((ingredient, index) => {
+    const originalContent =
+      ingredient.originalNetContent || originalValues[ingredient.id]?.netContent || ingredient.pricing.netContent
+    const currentContent = ingredient.pricing.netContent
+    const categoryMerma = getCategoryMermaPercentage(ingredient.category)
+    return {
+      ingredient,
+      index,
+      originalContent,
+      currentContent,
+      isAdjusted: Math.abs(currentContent - originalContent) > 0.001,
+      categoryMerma,
+      mermaLevel: getMermaLevel(categoryMerma),
+    }
+  })
+  type MermaRow = (typeof rows)[number]
+
+  const contentText = (ingredient: Ingredient, amount: number) =>
+    `${Number(amount.toFixed(2))} ${getUnitLabelFor(ingredient.unit, language, amount)}`
+
+  // Nivel de merma por categoría: punto de color de estado + cifra (docs/371; antes, cajas amarillas y grises).
+  const categoryMermaCell = (row: MermaRow) => (
+    <div className="shrink-0 text-left">
+      <div className="inline-flex items-center gap-1.5 font-semibold tabular-nums">
+        <span
+          aria-hidden
+          className={cn(
+            "h-2 w-2 rounded-full",
+            row.categoryMerma === 0
+              ? "bg-muted-foreground/40"
+              : row.categoryMerma <= 10
+                ? "bg-success"
+                : row.categoryMerma <= 40
+                  ? "bg-warning"
+                  : "bg-destructive",
+          )}
+        />
+        {row.categoryMerma}%
+      </div>
+      <div className="text-xs text-muted-foreground">{getMermaLevelLabel(row.mermaLevel, language)}</div>
+    </div>
+  )
+
+  const typeButton = (row: MermaRow) => (
+    <Button
+      data-journey={row.index === 0 ? "merma-custom" : undefined}
+      variant={row.ingredient.merma?.useGlobal === false ? "default" : "outline"}
+      size="sm"
+      onClick={() => toggleCustomization(row.ingredient.id)}
+      disabled={!mermaSystemActive}
+    >
+      {!canCustom && row.ingredient.merma?.useGlobal !== false && <Lock className="h-3.5 w-3.5 opacity-70" />}
+      {row.ingredient.merma?.useGlobal === false ? t("ingredientes_merma_custom_button") : t("ingredientes_merma_global_button")}
+    </Button>
+  )
+
+  const configCell = (row: MermaRow) =>
+    row.ingredient.merma?.useGlobal === false ? (
+      <div className="flex items-center gap-2" data-journey={row.index === 0 ? "merma-value" : undefined}>
+        <Select
+          value={row.ingredient.merma?.customType || "percentage"}
+          onValueChange={(value) =>
+            updateMermaType(row.ingredient.id, value as "quantity" | "percentage")
+          }
+          disabled={!mermaSystemActive || !canCustom}
+        >
+          <SelectTrigger className="w-24">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="percentage">%</SelectItem>
+            <SelectItem value="quantity">{t("ingredientes_merma_type_quantity")}</SelectItem>
+          </SelectContent>
+        </Select>
+        <Input
+          type="number"
+          value={
+            row.ingredient.merma?.customType === "percentage"
+              ? (row.ingredient.merma?.customPercentage || 0).toString()
+              : (row.ingredient.merma?.customValue || 0).toString()
+          }
+          onChange={(e) =>
+            updateMermaValue(row.ingredient.id, Number.parseFloat(e.target.value) || 0)
+          }
+          disabled={!mermaSystemActive || !canCustom}
+          className="w-20"
+          min="0"
+          step={row.ingredient.merma?.customType === "percentage" ? "0.1" : "1"}
+        />
+        {/* Prueba de rendimiento por cortes (docs/322): calcula la merma pesando cada parte. */}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-9 w-9 shrink-0"
+          onClick={() => setYieldTestFor(row.ingredient)}
+          disabled={!mermaSystemActive || !canCustom}
+          aria-label={t("yield_test_open")}
+          title={t("yield_test_open")}
+          data-testid="yield-test-open"
+        >
+          <Scissors className="h-4 w-4" />
+        </Button>
+      </div>
+    ) : (
+      <span className="text-sm text-muted-foreground">{t("ingredientes_merma_auto_badge")}</span>
+    )
+
   if (ingredients.length === 0) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -387,7 +499,7 @@ export function MermaManagementDialog({
             <DialogTitle>{t("ingredientes_merma_dialog_title")}</DialogTitle>
           </DialogHeader>
           <div className="text-center py-8">
-            <AlertTriangle className="h-12 w-12 text-yellow-500 mx-auto mb-4" />
+            <AlertTriangle className="h-12 w-12 text-warning mx-auto mb-4" />
             <p className="text-muted-foreground">
               {t("ingredientes_merma_empty_title")}
               <br />
@@ -434,7 +546,7 @@ export function MermaManagementDialog({
               </DialogTitle>
             </DialogHeader>
 
-            <div className="mt-4 p-3 bg-primary/5 rounded-lg border border-primary/20" data-journey="merma-master">
+            <div className="mt-4 rounded-lg border border-border bg-canvas-alt p-3" data-journey="merma-master">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-3">
                   <Switch
@@ -454,169 +566,89 @@ export function MermaManagementDialog({
                     )}
                   </Label>
                 </div>
-                <Badge variant={mermaSystemActive ? "default" : "secondary"}>
+                <span className={cn("inline-flex items-center gap-1.5 text-sm font-semibold", mermaSystemActive ? "text-success" : "text-muted-foreground")}>
+                  <span aria-hidden className={cn("h-2 w-2 rounded-full", mermaSystemActive ? "bg-success" : "bg-muted-foreground/50")} />
                   {mermaSystemActive ? t("ingredientes_merma_active_badge") : t("ingredientes_merma_inactive_badge")}
-                </Badge>
+                </span>
               </div>
             </div>
           </div>
 
           <div className="flex-1 overflow-hidden">
-            {/* Desplazamiento nativo en los dos ejes: en el celular la tabla es más ancha que la pantalla (docs/365). */}
+            {/* Desplazamiento nativo en los dos ejes (docs/365). En el celular, una ficha por ingrediente
+                en vez de una tabla más ancha que la pantalla (docs/371). */}
             <div className="h-full overflow-auto" data-testid="merma-table-scroll">
               <div className="p-4">
+                {isMobile ? (
+                  <ul className="divide-y divide-border border-y border-border" data-journey="merma-table">
+                    {rows.map((row) => (
+                      <li key={row.ingredient.id} className={cn("space-y-3 py-3", row.isAdjusted && "border-l-[3px] border-l-success pl-3")}>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="font-semibold">{row.ingredient.name}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {getCategoryLabel(row.ingredient.category, language)} · {getUnitLabel(row.ingredient.unit, language)}
+                            </div>
+                          </div>
+                          {categoryMermaCell(row)}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {typeButton(row)}
+                          {configCell(row)}
+                        </div>
+                        <dl className="grid grid-cols-3 gap-2 text-xs">
+                          <div className="min-w-0">
+                            <dt className="text-muted-foreground">{t("ingredientes_merma_col_original_content")}</dt>
+                            <dd className="font-medium">{contentText(row.ingredient, row.originalContent)}</dd>
+                          </div>
+                          <div className="min-w-0">
+                            <dt className="text-muted-foreground">{t("ingredientes_merma_col_current_content")}</dt>
+                            <dd className={cn("font-medium", row.isAdjusted && "text-success")}>{contentText(row.ingredient, row.currentContent)}</dd>
+                          </div>
+                          <div className="min-w-0">
+                            <dt className="text-muted-foreground">{t("ingredientes_merma_col_price_unit")}</dt>
+                            <dd className="font-medium">{formatUnitPrice(row.ingredient.pricing.pricePerUnit)}</dd>
+                          </div>
+                        </dl>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
                 <Table data-journey="merma-table">
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t("ingredientes_merma_col_ingredient")}</TableHead>
-                      <TableHead className="text-center">{t("ingredientes_col_category")}</TableHead>
-                      <TableHead className="text-center">{t("ingredientes_merma_col_category_merma")}</TableHead>
-                      <TableHead className="text-center">{t("ingredientes_merma_col_type")}</TableHead>
-                      <TableHead className="text-center">{t("ingredientes_merma_col_config")}</TableHead>
-                      <TableHead className="text-center">{t("ingredientes_merma_col_original_content")}</TableHead>
-                      <TableHead className="text-center">{t("ingredientes_merma_col_current_content")}</TableHead>
-                      <TableHead className="text-center">{t("ingredientes_merma_col_price_unit")}</TableHead>
+                      <TableHead>{t("ingredientes_col_category")}</TableHead>
+                      <TableHead>{t("ingredientes_merma_col_category_merma")}</TableHead>
+                      <TableHead>{t("ingredientes_merma_col_type")}</TableHead>
+                      <TableHead>{t("ingredientes_merma_col_config")}</TableHead>
+                      <TableHead className="text-right">{t("ingredientes_merma_col_original_content")}</TableHead>
+                      <TableHead className="text-right">{t("ingredientes_merma_col_current_content")}</TableHead>
+                      <TableHead className="text-right">{t("ingredientes_merma_col_price_unit")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {ingredients.map((ingredient, rowIndex) => {
-                      const originalContent =
-                        ingredient.originalNetContent ||
-                        originalValues[ingredient.id]?.netContent ||
-                        ingredient.pricing.netContent
-                      const currentContent = ingredient.pricing.netContent
-                      const isAdjusted = Math.abs(currentContent - originalContent) > 0.001
-                      const categoryMerma = getCategoryMermaPercentage(ingredient.category)
-                      const mermaLevel = getMermaLevel(categoryMerma)
-
-                      return (
-                        <TableRow key={ingredient.id} className={isAdjusted ? "bg-success-soft" : ""}>
-                          <TableCell className="font-medium">
-                            <div>
-                              <div className="font-medium">{ingredient.name}</div>
-                              <div className="text-sm text-muted-foreground">
-                                {getUnitLabel(ingredient.unit, language)}
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <Badge variant="outline">{getCategoryLabel(ingredient.category, language)}</Badge>
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <div className="flex flex-col items-center gap-1">
-                              <Badge
-                                variant={categoryMerma > 0 ? "default" : "secondary"}
-                                className={`text-xs ${
-                                  categoryMerma === 0
-                                    ? "bg-gray-100 dark:bg-gray-800/40 text-gray-600 dark:text-gray-300"
-                                    : categoryMerma <= 10
-                                      ? "bg-success-soft text-success"
-                                      : categoryMerma <= 25
-                                        ? "bg-yellow-100 dark:bg-yellow-950/40 text-yellow-700 dark:text-yellow-300"
-                                        : categoryMerma <= 40
-                                          ? "bg-warning-soft text-warning"
-                                          : "bg-danger-soft text-destructive"
-                                }`}
-                              >
-                                {categoryMerma}%
-                              </Badge>
-                              <span className="text-xs text-muted-foreground">{getMermaLevelLabel(mermaLevel, language)}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <Button
-                              data-journey={rowIndex === 0 ? "merma-custom" : undefined}
-                              variant={ingredient.merma?.useGlobal === false ? "default" : "outline"}
-                              size="sm"
-                              onClick={() => toggleCustomization(ingredient.id)}
-                              disabled={!mermaSystemActive}
-                              className={
-                                ingredient.merma?.useGlobal === false
-                                  ? "bg-primary hover:bg-primary/90 text-primary-foreground"
-                                  : "bg-success-soft hover:bg-success-soft text-success"
-                              }
-                            >
-                              {!canCustom && ingredient.merma?.useGlobal !== false && <Lock className="h-3.5 w-3.5 mr-1 opacity-70" />}
-                              {ingredient.merma?.useGlobal === false
-                                ? t("ingredientes_merma_custom_button")
-                                : t("ingredientes_merma_global_button")}
-                            </Button>
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {ingredient.merma?.useGlobal === false ? (
-                              <div className="flex items-center justify-center gap-2" data-journey={rowIndex === 0 ? "merma-value" : undefined}>
-                                <Select
-                                  value={ingredient.merma?.customType || "percentage"}
-                                  onValueChange={(value) =>
-                                    updateMermaType(ingredient.id, value as "quantity" | "percentage")
-                                  }
-                                  disabled={!mermaSystemActive || !canCustom}
-                                >
-                                  <SelectTrigger className="w-24">
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="percentage">%</SelectItem>
-                                    <SelectItem value="quantity">{t("ingredientes_merma_type_quantity")}</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                                <Input
-                                  type="number"
-                                  value={
-                                    ingredient.merma?.customType === "percentage"
-                                      ? (ingredient.merma?.customPercentage || 0).toString()
-                                      : (ingredient.merma?.customValue || 0).toString()
-                                  }
-                                  onChange={(e) =>
-                                    updateMermaValue(ingredient.id, Number.parseFloat(e.target.value) || 0)
-                                  }
-                                  disabled={!mermaSystemActive || !canCustom}
-                                  className="w-20"
-                                  min="0"
-                                  step={ingredient.merma?.customType === "percentage" ? "0.1" : "1"}
-                                />
-                                {/* Prueba de rendimiento por cortes (docs/322): calcula la merma pesando cada parte. */}
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-9 w-9 shrink-0"
-                                  onClick={() => setYieldTestFor(ingredient)}
-                                  disabled={!mermaSystemActive || !canCustom}
-                                  aria-label={t("yield_test_open")}
-                                  title={t("yield_test_open")}
-                                  data-testid="yield-test-open"
-                                >
-                                  <Scissors className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            ) : (
-                              <Badge variant="secondary">{t("ingredientes_merma_auto_badge")}</Badge>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <div className="font-medium">
-                              {Number(originalContent.toFixed(2))} {getUnitLabelFor(ingredient.unit, language, originalContent)}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <div className={`font-medium ${isAdjusted ? "text-success" : ""}`}>
-                              {Number(currentContent.toFixed(2))} {getUnitLabelFor(ingredient.unit, language, currentContent)}
-                            </div>
-                            {isAdjusted && (
-                              <div className="text-xs text-success">
-                                {t("ingredientes_merma_adjusted_label")}
-                              </div>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <div className="font-medium">{formatUnitPrice(ingredient.pricing.pricePerUnit)}</div>
-                          </TableCell>
-                        </TableRow>
-                      )
-                    })}
+                    {rows.map((row) => (
+                      <TableRow key={row.ingredient.id} className={cn(row.isAdjusted && "shadow-[inset_3px_0_0_hsl(var(--success))]")}>
+                        <TableCell>
+                          <div className="font-medium">{row.ingredient.name}</div>
+                          <div className="text-xs text-muted-foreground">{getUnitLabel(row.ingredient.unit, language)}</div>
+                        </TableCell>
+                        <TableCell className="text-sm">{getCategoryLabel(row.ingredient.category, language)}</TableCell>
+                        <TableCell>{categoryMermaCell(row)}</TableCell>
+                        <TableCell>{typeButton(row)}</TableCell>
+                        <TableCell>{configCell(row)}</TableCell>
+                        <TableCell className="text-right font-medium">{contentText(row.ingredient, row.originalContent)}</TableCell>
+                        <TableCell className="text-right">
+                          <div className={cn("font-medium", row.isAdjusted && "text-success")}>{contentText(row.ingredient, row.currentContent)}</div>
+                          {row.isAdjusted && <div className="text-xs text-success">{t("ingredientes_merma_adjusted_label")}</div>}
+                        </TableCell>
+                        <TableCell className="text-right font-medium">{formatUnitPrice(row.ingredient.pricing.pricePerUnit)}</TableCell>
+                      </TableRow>
+                    ))}
                   </TableBody>
                 </Table>
+                )}
               </div>
             </div>
           </div>

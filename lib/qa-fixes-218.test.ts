@@ -50,7 +50,7 @@ describe("sub-recetas en pantalla (docs/218)", () => {
     const { getCategoryLabel } = await import("@/lib/ingredient-labels")
     expect(getCategoryLabel("Sub Receta / produccion (Mise en place)", "es")).toBe("Subreceta") // RAE: prefijo unido (docs/225)
     expect(getCategoryLabel("Sub Receta / produccion (Mise en place)", "en")).toBe("Sub-recipe")
-    expect(getCategoryLabel("VEGETAL", "es")).toBe("VEGETAL")
+    expect(getCategoryLabel("VEGETAL", "es")).toBe("Vegetal")
   })
   it("el rendimiento usa su unidad, en singular cuando es 1", async () => {
     const { getYieldUnitLabelFor } = await import("@/lib/ingredient-labels")
