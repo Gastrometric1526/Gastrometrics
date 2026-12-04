@@ -21,6 +21,9 @@ module.exports = {
         // Inter (identidad «Oficio de cocina», docs/371; antes DM Sans, docs/79). Respaldo
         // Helvetica/Arial; zh resuelve al respaldo del sistema, igual que antes.
         sans: ["var(--font-sans)", "Helvetica", "Arial", "sans-serif"],
+        // Las cifras y fórmulas que usaban letra monoespaciada van en Inter con números
+        // alineados (tnum, en el body): una sola letra en toda la app (docs/371).
+        mono: ["var(--font-sans)", "Helvetica", "Arial", "sans-serif"],
       },
       colors: {
         chart: {

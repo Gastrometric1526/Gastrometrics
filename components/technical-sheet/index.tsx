@@ -2095,7 +2095,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
       <Card className="w-full mx-auto border-2">
         <CardContent className="px-3 pt-6 sm:px-6">
           <div className="space-y-2">
-            <h3 className="text-lg font-semibold">{t("ficha_tecnica_total_production_cost")}</h3>
+            <h3 className="text-xl font-bold leading-tight">{t("ficha_tecnica_total_production_cost")}</h3>
             <p className="text-3xl font-bold">
               {calculations.productionCost > 0 ? formatCurrency(calculations.productionCost) : ""}
             </p>
@@ -2170,12 +2170,11 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
               onClick={togglePricing}
               aria-expanded={pricingOpen}
               aria-controls="ficha-pricing-body"
-              className="flex min-h-[44px] min-w-0 flex-1 items-start gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-[44px] min-w-0 flex-1 items-start justify-between gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <ChevronDown className={cn("mt-1 h-5 w-5 shrink-0 text-muted-foreground", !pricingOpen && "-rotate-90")} aria-hidden />
               <span className="min-w-0 space-y-1">
                 {/* Mismo estilo que CardTitle, pero <span>: un <div> no va dentro de un botón. */}
-                <span className="block text-2xl font-semibold leading-none tracking-tight">{t("tour_ficha_pricing_title")}</span>
+                <span className="block text-xl font-bold leading-tight">{t("tour_ficha_pricing_title")}</span>
                 {!pricingOpen && (
                   <span className="block text-sm text-muted-foreground">
                     {pricingMethod === "food_cost" ? t("ficha_tecnica_pricing_method_food_cost") : t("ficha_tecnica_pricing_method_gastrometrics")}
@@ -2185,9 +2184,12 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                         <span className="font-semibold text-foreground tabular-nums">{formatCurrency(calculations.finalPrice)}</span>
                       </>
                     )}
-                    <span className="ml-2 text-xs font-medium text-primary">{t("ficha_pricing_show")}</span>
                   </span>
                 )}
+              </span>
+              <span className="flex shrink-0 items-center gap-1 pt-1 text-xs font-medium text-primary">
+                {pricingOpen ? t("dish_labels_hide") : t("ficha_pricing_show")}
+                <ChevronDown className={cn("h-4 w-4", pricingOpen && "rotate-180")} aria-hidden />
               </span>
             </button>
             <div className="flex items-center gap-1">

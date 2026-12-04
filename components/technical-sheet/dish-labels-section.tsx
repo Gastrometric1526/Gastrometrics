@@ -131,7 +131,7 @@ export function DishLabelsSection({
           className="flex w-full min-h-[44px] items-start justify-between gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="min-w-0 space-y-1">
-            <span className="block text-base font-semibold">{t("dish_labels_title")}</span>
+            <span className="block text-xl font-bold leading-tight">{t("dish_labels_title")}</span>
             {open ? (
               <span className="block text-xs text-muted-foreground">{t("dish_labels_recommended")}</span>
             ) : preview.length > 0 ? (
@@ -147,7 +147,7 @@ export function DishLabelsSection({
               <span className="block text-xs text-muted-foreground">{t("dish_labels_collapsed_empty")}</span>
             )}
           </span>
-          <span className="flex shrink-0 items-center gap-1 pt-0.5 text-xs font-medium text-primary">
+          <span className="flex shrink-0 items-center gap-1 pt-1 text-xs font-medium text-primary">
             {open ? t("dish_labels_hide") : t("dish_labels_show")}
             <ChevronDown className={cn("h-4 w-4", open && "rotate-180")} aria-hidden />
           </span>
