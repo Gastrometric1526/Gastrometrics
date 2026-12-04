@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input"
 import { NumericInput } from "@/components/ui/numeric-input"
 import { Card, CardContent } from "@/components/ui/card"
 import { StatAmount, STAT_AMOUNT_BOX } from "@/components/stat-amount"
+import { StatStrip, StatStripItem } from "@/components/stat-strip"
 import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -1605,82 +1606,14 @@ export default function IngredientesPage() {
               </div>
             </div>
 
-            {/* Statistics Dashboard */}
-            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 md:gap-4">
-              <Card className="border-border transition-all duration-300 bg-card">
-                <CardContent className="p-3 md:p-4">
-                  <div className="flex items-center gap-2 md:gap-3">
-                    <div className="p-2 bg-info-soft rounded-lg shrink-0">
-                      <Package className="h-5 w-5 text-info" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold text-foreground">{stats.totalIngredients}</p>
-                      <p className="text-sm text-muted-foreground">{t("ingredientes_stat_total")}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="border-border transition-all duration-300 bg-card">
-                <CardContent className="p-3 md:p-4">
-                  <div className="flex items-center gap-2 md:gap-3">
-                    <div className="p-2 bg-success-soft rounded-lg shrink-0">
-                      <CheckCircle className="h-5 w-5 text-success" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold text-foreground">{stats.subRecipes}</p>
-                      <p className="text-sm text-muted-foreground">{t("ingredientes_stat_subrecipes")}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {seeCosts && (
-              <Card className="border-border transition-all duration-300 bg-card">
-                <CardContent className="p-3 md:p-4">
-                  <div className="flex items-center gap-2 md:gap-3">
-                    <div className="p-2 bg-warning-soft rounded-lg shrink-0">
-                      <DollarSign className="h-5 w-5 text-warning" />
-                    </div>
-                    <div className={STAT_AMOUNT_BOX}>
-                      <StatAmount value={formatCurrency(stats.avgCost)} />
-                      <p className="text-sm text-muted-foreground">{t("ingredientes_stat_avg_cost")}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              )}
-
-              <Card className="border-border transition-all duration-300 bg-card">
-                <CardContent className="p-3 md:p-4">
-                  <div className="flex items-center gap-2 md:gap-3">
-                    <div className="p-2 bg-primary-soft rounded-lg shrink-0">
-                      <Tag className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold text-foreground">{stats.categories}</p>
-                      <p className="text-sm text-muted-foreground">{t("ingredientes_stat_categories")}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {seeCosts && (
-              <Card className="col-span-2 xl:col-span-1 border-border transition-all duration-300 bg-card">
-                <CardContent className="p-3 md:p-4">
-                  <div className="flex items-center gap-2 md:gap-3">
-                    <div className="p-2 bg-danger-soft rounded-lg shrink-0">
-                      <TrendingUp className="h-5 w-5 text-destructive" />
-                    </div>
-                    <div className={STAT_AMOUNT_BOX}>
-                      <StatAmount value={formatCurrency(stats.totalValue)} />
-                      <p className="text-sm text-muted-foreground">{t("ingredientes_stat_total_value")}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              )}
-            </div>
+            {/* Cifras en una franja (identidad «Oficio de cocina», docs/371). */}
+            <StatStrip>
+              <StatStripItem value={stats.totalIngredients} label={t("ingredientes_stat_total")} />
+              <StatStripItem value={stats.subRecipes} label={t("ingredientes_stat_subrecipes")} />
+              {seeCosts && <StatStripItem value={<StatAmount value={formatCurrency(stats.avgCost)} />} label={t("ingredientes_stat_avg_cost")} />}
+              <StatStripItem value={stats.categories} label={t("ingredientes_stat_categories")} />
+              {seeCosts && <StatStripItem wide value={<StatAmount value={formatCurrency(stats.totalValue)} />} label={t("ingredientes_stat_total_value")} />}
+            </StatStrip>
 
             {/* Filters and Search */}
             <Card className="border-border bg-card" data-tour="ing-search">
