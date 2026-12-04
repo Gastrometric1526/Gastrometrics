@@ -18,6 +18,11 @@ export interface PlanStatus {
   renewal: { status: "scheduled" | "payment_failed"; planSlug: string; startsAt: string } | null
   /** Días de Chef de Partie ganados con referidos que empiezan al vencer el plan actual (docs/179). */
   referralBankDays: number
+  /** Suscripción de Stripe cancelada que sigue hasta el fin del período pagado (docs/370). */
+  cancelAtPeriodEnd: boolean
+  currentPeriodEnd: string | null
+  /** Todavía puede ganar meses con «Regala un mes, gana un mes» este año (docs/370). */
+  referralCanEarn: boolean
 }
 
 /** Abre la ventana de vencimiento desde cualquier parte (el indicador del menú lateral). */
@@ -50,6 +55,9 @@ export async function refreshPlanStatus(userId: string): Promise<void> {
           hasSubscription: Boolean(data.hasSubscription),
           renewal: data.renewal,
           referralBankDays: Number(data.referralBankDays) || 0,
+          cancelAtPeriodEnd: Boolean(data.cancelAtPeriodEnd),
+          currentPeriodEnd: data.currentPeriodEnd ?? null,
+          referralCanEarn: data.referralCanEarn !== false,
         },
       }
       emit()
@@ -80,9 +88,27 @@ export function usePlanStatus(): PlanStatus | null {
   return current && current.userId === userId ? current.status : null
 }
 
-/** Vencimiento relevante para avisar: solo planes asignados (sin suscripción de Stripe) que no son Foodie. */
+/**
+ * Cuándo se acaba el plan, si se acaba (docs/165, docs/370):
+ * - plan asignado (sin suscripción de Stripe: /admin, fundadoras, referidos): su vencimiento;
+ * - suscripción de Stripe cancelada: el fin del período ya pagado.
+ * Una suscripción activa que se renueva sola no se acaba. Foodie tampoco.
+ */
+export function planEndsAt(status: PlanStatus | null): string | null {
+  if (!status || status.planSlug === "foodie") return null
+  if (!status.hasSubscription) return status.planExpiresAt
+  return status.cancelAtPeriodEnd ? status.currentPeriodEnd : null
+}
+
+/** El plan se acaba porque la persona canceló su suscripción (no es un plan asignado). */
+export function planEndsByCancellation(status: PlanStatus | null): boolean {
+  return Boolean(status?.hasSubscription && status.cancelAtPeriodEnd && status.currentPeriodEnd && status.planSlug !== "foodie")
+}
+
+/** Vencimiento relevante para avisar (ventana, cuenta regresiva del menú y Dashboard). */
 export function planExpiryOf(status: PlanStatus | null): ExpiryInfo | null {
-  if (!status?.planExpiresAt || status.hasSubscription || status.planSlug === "foodie") return null
-  const info = expiryInfo(status.planExpiresAt)
+  const endsAt = planEndsAt(status)
+  if (!endsAt) return null
+  const info = expiryInfo(endsAt)
   return info.urgency === "expired" ? null : info
 }

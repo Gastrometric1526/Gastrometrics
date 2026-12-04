@@ -184,6 +184,12 @@ export type EmailLabelKeys =
   | "e09_cta2"
   | "e09_footnote"
   | "e09_footer2"
+  | "e09c_subject"
+  | "e09c_preheader"
+  | "e09c_heading"
+  | "e09c_body"
+  | "e09c_cta1"
+  | "e09c_cta2"
   | "e09t_subject"
   | "e09t_preheader"
   | "e09t_heading"
@@ -359,6 +365,12 @@ export const EMAIL_LABELS: Record<EmailLang, Record<EmailLabelKeys, string>> = {
     e09_cta2: "Cancelar y volver al plan gratis",
     e09_footnote: "Este es un aviso automático — no hace falta responder este correo.",
     e09_footer2: "Recordatorio automático de vencimiento de plan de tu cuenta Gastrometrics.",
+    e09c_subject: "Tu plan {plan} termina en 3 días",
+    e09c_preheader: "Cancelaste tu suscripción: {plan} sigue activo hasta el {date}.",
+    e09c_heading: "Tu plan {plan} termina el {date}",
+    e09c_body: "Cancelaste tu suscripción a {plan}. Sigue activa hasta el {date}; ese día tu cuenta pasa sola al plan gratis (Foodie) y dejas de tener sus funciones. No se borra nada de lo que guardaste. Si cambiaste de idea, la mantienes en Mi Plan con un toque.",
+    e09c_cta1: "Mantener mi suscripción",
+    e09c_cta2: "Ver los planes",
     e09t_subject: "Tu plan {plan} vence hoy",
     e09t_preheader: "Invita a un colega y sigue con Chef Ejecutivo un mes más, sin pagar.",
     e09t_heading: "Tu plan {plan} vence hoy",
@@ -551,6 +563,12 @@ export const EMAIL_LABELS: Record<EmailLang, Record<EmailLabelKeys, string>> = {
     e09_cta2: "Cancel and switch to the free plan",
     e09_footnote: "This is an automatic notice — no need to reply to this email.",
     e09_footer2: "Automatic plan-expiration reminder for your Gastrometrics account.",
+    e09c_subject: "Your {plan} plan ends in 3 days",
+    e09c_preheader: "You cancelled your subscription: {plan} stays active until {date}.",
+    e09c_heading: "Your {plan} plan ends on {date}",
+    e09c_body: "You cancelled your {plan} subscription. It stays active until {date}; that day your account moves to the free plan (Foodie) on its own and you lose its features. Nothing you saved is deleted. If you changed your mind, keep it from My Plan with one tap.",
+    e09c_cta1: "Keep my subscription",
+    e09c_cta2: "See the plans",
     e09t_subject: "Your {plan} plan expires today",
     e09t_preheader: "Invite a colleague and keep Chef Ejecutivo for another month, free.",
     e09t_heading: "Your {plan} plan expires today",
@@ -743,6 +761,12 @@ export const EMAIL_LABELS: Record<EmailLang, Record<EmailLabelKeys, string>> = {
     e09_cta2: "Annuller og skift til den gratis plan",
     e09_footnote: "Dette er en automatisk besked — du behøver ikke svare på denne e-mail.",
     e09_footer2: "Automatisk påmindelse om planudløb for din Gastrometrics-konto.",
+    e09c_subject: "Dit {plan}-abonnement slutter om 3 dage",
+    e09c_preheader: "Du har opsagt dit abonnement: {plan} er aktivt indtil {date}.",
+    e09c_heading: "Dit {plan}-abonnement slutter den {date}",
+    e09c_body: "Du har opsagt dit {plan}-abonnement. Det er aktivt indtil {date}; den dag skifter din konto selv til den gratis plan (Foodie), og du mister funktionerne. Intet af det, du har gemt, bliver slettet. Har du fortrudt, beholder du det i Min plan med ét tryk.",
+    e09c_cta1: "Behold mit abonnement",
+    e09c_cta2: "Se abonnementerne",
     e09t_subject: "Din {plan}-plan udløber i dag",
     e09t_preheader: "Inviter en kollega, og behold Chef Ejecutivo en måned mere, gratis.",
     e09t_heading: "Din {plan}-plan udløber i dag",
@@ -935,6 +959,12 @@ export const EMAIL_LABELS: Record<EmailLang, Record<EmailLabelKeys, string>> = {
     e09_cta2: "Annuler et repasser au forfait gratuit",
     e09_footnote: "Ceci est un avis automatique : inutile de répondre à cet e-mail.",
     e09_footer2: "Rappel automatique d'expiration de forfait pour votre compte Gastrometrics.",
+    e09c_subject: "Votre forfait {plan} se termine dans 3 jours",
+    e09c_preheader: "Vous avez annulé votre abonnement : {plan} reste actif jusqu'au {date}.",
+    e09c_heading: "Votre forfait {plan} se termine le {date}",
+    e09c_body: "Vous avez annulé votre abonnement {plan}. Il reste actif jusqu'au {date} ; ce jour-là, votre compte passe automatiquement au forfait gratuit (Foodie) et vous perdez ses fonctions. Rien de ce que vous avez enregistré n'est supprimé. Si vous avez changé d'avis, gardez-le depuis Mon forfait en un geste.",
+    e09c_cta1: "Garder mon abonnement",
+    e09c_cta2: "Voir les forfaits",
     e09t_subject: "Votre forfait {plan} expire aujourd’hui",
     e09t_preheader: "Invitez un collègue et gardez Chef Ejecutivo un mois de plus, gratuitement.",
     e09t_heading: "Votre forfait {plan} expire aujourd’hui",
@@ -1127,6 +1157,12 @@ export const EMAIL_LABELS: Record<EmailLang, Record<EmailLabelKeys, string>> = {
     e09_cta2: "Cancelar e voltar ao plano gratuito",
     e09_footnote: "Este é um aviso automático — não é necessário responder a este e-mail.",
     e09_footer2: "Lembrete automático de vencimento de plano da sua conta Gastrometrics.",
+    e09c_subject: "Seu plano {plan} termina em 3 dias",
+    e09c_preheader: "Você cancelou sua assinatura: {plan} continua ativo até {date}.",
+    e09c_heading: "Seu plano {plan} termina em {date}",
+    e09c_body: "Você cancelou sua assinatura do {plan}. Ela continua ativa até {date}; nesse dia sua conta passa sozinha para o plano grátis (Foodie) e você deixa de ter as funções dele. Nada do que você salvou é apagado. Se mudou de ideia, mantenha-a em Meu plano com um toque.",
+    e09c_cta1: "Manter minha assinatura",
+    e09c_cta2: "Ver os planos",
     e09t_subject: "Seu plano {plan} vence hoje",
     e09t_preheader: "Convide um colega e continue com o Chef Ejecutivo por mais um mês, de graça.",
     e09t_heading: "Seu plano {plan} vence hoje",
@@ -1315,6 +1351,12 @@ export const EMAIL_LABELS: Record<EmailLang, Record<EmailLabelKeys, string>> = {
     e09_cta2: "取消并改回免费套餐",
     e09_footnote: "这是一封自动提醒邮件——无需回复。",
     e09_footer2: "这是你的 Gastrometrics 账户自动发送的套餐到期提醒。",
+    e09c_subject: "你的 {plan} 套餐将在 3 天后结束",
+    e09c_preheader: "你已取消订阅：{plan} 在 {date} 前仍然有效。",
+    e09c_heading: "你的 {plan} 套餐将于 {date} 结束",
+    e09c_body: "你已取消 {plan} 订阅。订阅在 {date} 前仍然有效；届时你的账户会自动转为免费套餐（Foodie），并失去该套餐的功能。你保存的内容都不会被删除。如果改变主意，可以在“我的套餐”中一键保留。",
+    e09c_cta1: "保留我的订阅",
+    e09c_cta2: "查看套餐",
     e09t_subject: "你的 {plan} 套餐今天到期",
     e09t_preheader: "邀请一位同行，免费再用一个月 Chef Ejecutivo。",
     e09t_heading: "你的 {plan} 套餐今天到期",

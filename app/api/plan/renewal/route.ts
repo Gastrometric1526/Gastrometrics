@@ -12,6 +12,7 @@ import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { verifyScheduledRenewal, cancelScheduledRenewal } from "@/lib/services/scheduled-renewal"
 import { applyDueReferralBank } from "@/lib/services/referrals"
+import { REFERRAL, rewardsInLastYear, type RewardRecord } from "@/lib/referrals"
 
 export const dynamic = "force-dynamic"
 
@@ -31,10 +32,13 @@ export async function GET() {
     // Meses ganados con referidos (docs/179): si el plan gratis ya venció, empiezan ahora.
     const bankApplied = await applyDueReferralBank(userId).catch(() => false)
     const { data: authData } = await getSupabaseAdminClient().auth.admin.getUserById(userId)
-    const referralBankDays = Number((authData?.user?.app_metadata as Record<string, unknown> | undefined)?.referral_bank_days) || 0
+    const meta = (authData?.user?.app_metadata as Record<string, unknown> | undefined) ?? {}
+    const referralBankDays = Number(meta.referral_bank_days) || 0
+    // «Regala un mes, gana un mes» en la ventana de vencimiento (docs/370): solo si no llegó al tope del año.
+    const referralCanEarn = rewardsInLastYear((meta.referral_rewards as RewardRecord[] | undefined) || [], Date.now()) < REFERRAL.maxRewardsPerYear
     const { data: planRow } = await getSupabaseAdminClient()
       .from("account_plans")
-      .select("plan_slug, plan_expires_at, stripe_subscription_id")
+      .select("plan_slug, plan_expires_at, stripe_subscription_id, cancel_at_period_end, current_period_end")
       .eq("account_id", userId)
       .maybeSingle()
 
@@ -48,6 +52,10 @@ export async function GET() {
           : null,
       justApplied: renewal.status === "applied" ? renewal.planSlug : bankApplied ? planRow?.plan_slug ?? null : null,
       referralBankDays,
+      // Suscripción cancelada que termina al fin del período pagado (docs/370).
+      cancelAtPeriodEnd: Boolean(planRow?.cancel_at_period_end),
+      currentPeriodEnd: planRow?.current_period_end ?? null,
+      referralCanEarn,
     })
   } catch (error) {
     console.error("[api/plan/renewal GET] Error:", error)

@@ -50,4 +50,15 @@ describe("textos de los correos de vencimiento", () => {
     }
     expect(EMAIL_LABELS.es.e09_body).not.toMatch(/administrador/i)
   })
+
+  it("suscripción cancelada (docs/370): textos propios en los 6 idiomas, con plan y fecha", () => {
+    for (const labels of Object.values(EMAIL_LABELS)) {
+      for (const k of ["e09c_subject", "e09c_preheader", "e09c_heading", "e09c_body", "e09c_cta1", "e09c_cta2"] as const) expect(labels[k].trim().length).toBeGreaterThan(1)
+      expect(labels.e09c_body).toContain("{plan}")
+      expect(labels.e09c_body).toContain("{date}")
+      expect(labels.e09c_heading).toContain("{date}")
+    }
+    // A quien ya paga no se le ofrece «agregar método de pago»: se le ofrece mantener la suscripción.
+    expect(EMAIL_LABELS.es.e09c_cta1).toBe("Mantener mi suscripción")
+  })
 })

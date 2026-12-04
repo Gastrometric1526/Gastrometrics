@@ -20,6 +20,9 @@ export interface BoardRow {
   waiting_since?: string | null
 }
 
+/** sessionStorage: conversación que hay que abrir al llegar al Chat desde la ficha de una cuenta (docs/370). */
+export const ADMIN_OPEN_CHAT_KEY = "gm_admin_open_chat"
+
 export type BoardColumn = "waiting" | "answered" | "closed"
 export const BOARD_COLUMNS: BoardColumn[] = ["waiting", "answered", "closed"]
 

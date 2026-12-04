@@ -48,6 +48,7 @@ import { formatDate, formatDateTime, formatDayMonth } from "@/lib/date-format"
 import { useAdminTick } from "@/components/admin/live"
 import { AccountLink } from "@/components/admin/account-link"
 import { KIND_KEY } from "@/components/admin/usage-events-panel"
+import { AccountMessageHistory } from "@/components/admin/account-message-history"
 
 const DAY_MS = 86_400_000
 
@@ -1089,56 +1090,9 @@ export function AccountInsightsPanel({ userId, businesses }: { userId: string; b
             </p>
           )}
         </Section>
-        <Section
-          icon={MessageSquare}
-          title={`${t("admin_insights_section_feedback")} (${feedback.length})`}
-        >
-          {feedback.length ? (
-            <ul className="max-h-48 space-y-2 overflow-y-auto text-sm">
-              {feedback.map((f: any, i: number) => (
-                <li key={i}>
-                  <span className="text-xs text-muted-foreground">
-                    {date(f.created_at)} · {f.type} · {f.status}
-                  </span>
-                  <p className="line-clamp-2 text-foreground">{f.message}</p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {t("admin_insights_none")}
-            </p>
-          )}
-        </Section>
       </div>
-      <Section icon={LifeBuoy} title={`${t("admin_insights_section_support")} (${support.length})`}>
-        {support.length ? (
-          <div className="space-y-3">
-            {support.map((c) => (
-              <details key={c.id} className="rounded-md border border-border p-3" open={support.length === 1}>
-                <summary className="cursor-pointer text-sm text-foreground">
-                  {t(`support_cat_${c.category}` as TranslationKey)} · {t(`admin_insights_support_status_${c.status}` as TranslationKey)} · {t("admin_insights_support_messages").replace("{n}", String(c.messages.length))} · {dateTime(c.lastMessageAt)}
-                </summary>
-                <ul className="mt-2 max-h-72 space-y-1.5 overflow-y-auto text-sm">
-                  {c.messages.map((m, i) => (
-                    <li key={i}>
-                      <span className="text-xs font-medium text-muted-foreground">
-                        {t(`admin_insights_support_sender_${m.sender}` as TranslationKey)} · {dateTime(m.at)}
-                      </span>
-                      <p className="whitespace-pre-wrap text-foreground">
-                        {m.body}
-                        {m.attachments ? ` 📎 ${m.attachments}` : ""}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ))}
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t("admin_insights_none")}</p>
-        )}
-      </Section>
+      {/* Todo lo hablado con esta persona: chats y tickets con su respuesta (docs/370). */}
+      <AccountMessageHistory chats={support} tickets={feedback} />
       {surveyAnswers.length > 0 && (
         <Section icon={MessageSquare} title={t("admin_insights_section_survey")}>
           <ul className="space-y-1.5 text-sm">

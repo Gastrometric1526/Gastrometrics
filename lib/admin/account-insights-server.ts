@@ -155,10 +155,11 @@ export async function getAccountInsights(userId: string) {
     authUser.email
       ? admin
           .from("feedback")
-          .select("type, message, status, created_at, page")
+          // Historial de mensajes de la ficha (docs/370): todos los tickets, con la respuesta del dueño.
+          .select("id, type, message, status, created_at, page, admin_reply, replied_at")
           .eq("user_email", authUser.email)
           .order("created_at", { ascending: false })
-          .limit(20)
+          .limit(500)
       : Promise.resolve({ data: [] as never[] }),
   ]);
 

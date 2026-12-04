@@ -33,6 +33,19 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Aviso de plan por vencer, también al cancelar la suscripción, con «Regala un mes» (docs/370).
+    version: "2026-12-04",
+    tutorialHref: tourHref("mi-plan"),
+    content: {
+      es: { title: "Te avisamos antes de que se acabe tu plan", items: ["3 días antes y el día que se acaba tu plan te avisamos aquí y por correo, también si cancelaste tu suscripción: en ese caso puedes mantenerla con un toque.", "En el mismo aviso: «Regala un mes, gana un mes». Invita a otra cocina y sigue con Chef Ejecutivo sin pagar."] },
+      en: { title: "We let you know before your plan ends", items: ["3 days before and on the day your plan ends, we let you know here and by email, also if you cancelled your subscription: then you can keep it with one tap.", "In the same notice: “Give a month, get a month”. Invite another kitchen and keep Chef Ejecutivo without paying."] },
+      da: { title: "Vi giver dig besked, før din plan slutter", items: ["3 dage før og på dagen, hvor din plan slutter, giver vi dig besked her og på e-mail, også hvis du har opsagt dit abonnement: så kan du beholde det med ét tryk.", "I samme besked: »Giv en måned, få en måned«. Inviter et andet køkken og fortsæt med Chef Ejecutivo uden at betale."] },
+      fr: { title: "Nous vous prévenons avant la fin de votre forfait", items: ["3 jours avant et le jour où votre forfait se termine, nous vous prévenons ici et par e-mail, y compris si vous avez annulé votre abonnement : vous pouvez alors le garder en un geste.", "Dans le même avis : « Offrez un mois, gagnez un mois ». Invitez une autre cuisine et gardez Chef Ejecutivo sans payer."] },
+      pt: { title: "Avisamos antes que seu plano acabe", items: ["3 dias antes e no dia em que seu plano acaba, avisamos aqui e por e-mail, também se você cancelou sua assinatura: nesse caso você pode mantê-la com um toque.", "No mesmo aviso: «Dê um mês, ganhe um mês». Convide outra cozinha e continue com Chef Ejecutivo sem pagar."] },
+      zh: { title: "套餐结束前我们会提醒你", items: ["套餐结束前 3 天和当天，我们会在这里和邮件中提醒你；如果你已取消订阅也会提醒，届时可一键保留订阅。", "同一提醒中还有“送一个月，得一个月”：邀请另一家厨房，无需付费即可继续使用 Chef Ejecutivo。"] },
+    },
+  },
+  {
     // Ayuda según la pantalla y chat sin ticket aparte (docs/368). El tutorial de la Ficha
     // termina en el botón de ayuda (paso «support-chat»).
     version: "2026-12-03b",

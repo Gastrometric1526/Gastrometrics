@@ -100,7 +100,20 @@ function formatDate(iso: string, _language: string): string {
   return formatDMY(iso, { timeZone: "America/Tegucigalpa" })
 }
 
-export async function sendPlanExpiryReminder(accountId: string, planSlug: string, expiresAtIso: string, kind: ExpiryReminderKind = "soon"): Promise<void> {
+/**
+ * «assigned» = plan con fecha de vencimiento (sin Stripe); «cancelled» = suscripción de Stripe
+ * cancelada que termina al fin del período pagado (docs/370): el correo de 3 días ofrece
+ * «Mantener mi suscripción» en vez de «Agregar método de pago».
+ */
+export type ExpiryVariant = "assigned" | "cancelled"
+
+export async function sendPlanExpiryReminder(
+  accountId: string,
+  planSlug: string,
+  expiresAtIso: string,
+  kind: ExpiryReminderKind = "soon",
+  variant: ExpiryVariant = "assigned",
+): Promise<void> {
   if (!process.env.RESEND_API_KEY) return
 
   const account = await getAccountEmailAndLanguage(accountId)
@@ -132,14 +145,16 @@ export async function sendPlanExpiryReminder(accountId: string, planSlug: string
 
   // La plantilla usa {{actionUrl}} en sus dos botones: el correo del día lleva a invitar y a
   // los planes (Mi Plan tiene ambas cosas); el de 3 días, a Mi Plan.
+  // Suscripción cancelada: los textos de «termina» y «Mantener mi suscripción» (docs/370).
+  const c = variant === "cancelled"
   const html = renderEmailTemplate("09-vencimiento-plan.html", {
     htmlLang: normalizedLang,
     title: labels.e09_title,
-    preheader: invite ? labels.e09t_preheader : fillLabel(labels.e09_preheader, { plan: planName, date }),
-    heading: fillLabel(kind === "today" ? labels.e09t_heading : labels.e09_heading, { plan: planName, date }),
-    body: invite ? fillLabel(labels.e09t_body, { plan: planName }) : fillLabel(labels.e09_body, { plan: planName, date }),
-    cta1: invite ? labels.e09t_cta1 : labels.e09_cta1,
-    cta2: invite ? labels.e09t_cta2 : labels.e09_cta2,
+    preheader: invite ? labels.e09t_preheader : fillLabel(c ? labels.e09c_preheader : labels.e09_preheader, { plan: planName, date }),
+    heading: fillLabel(kind === "today" ? labels.e09t_heading : c ? labels.e09c_heading : labels.e09_heading, { plan: planName, date }),
+    body: invite ? fillLabel(labels.e09t_body, { plan: planName }) : fillLabel(c ? labels.e09c_body : labels.e09_body, { plan: planName, date }),
+    cta1: invite ? labels.e09t_cta1 : c ? labels.e09c_cta1 : labels.e09_cta1,
+    cta2: invite ? labels.e09t_cta2 : c ? labels.e09c_cta2 : labels.e09_cta2,
     referralBlock,
     footnote: labels.e09_footnote,
     footerAddress: labels.footer_address,
@@ -147,7 +162,7 @@ export async function sendPlanExpiryReminder(accountId: string, planSlug: string
     actionUrl: invite ? inviteUrl : withEmailTracking(`${siteUrl}/mi-plan`, kind === "today" ? "plan_expiry_today" : "plan_expiry"),
   })
 
-  const subject = fillLabel(kind === "today" ? labels.e09t_subject : labels.e09_subject, { plan: planName })
+  const subject = fillLabel(kind === "today" ? labels.e09t_subject : c ? labels.e09c_subject : labels.e09_subject, { plan: planName })
   const resend = new Resend(process.env.RESEND_API_KEY)
   const { error } = await sendWithRetry(resend, {
     from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
@@ -167,20 +182,40 @@ export async function sendPlanExpiryReminder(accountId: string, planSlug: string
  *   product_events (business_id = «cuenta|vencimiento»), sin migración, también antes de mandar.
  * El cron corre una vez al día, así que cada vencimiento cae una sola vez en «today». Un plan
  * asignado con menos de 24 h de margen recibe solo el del día.
+ *
+ * Desde docs/370 también las suscripciones de Stripe CANCELADAS (cancel_at_period_end) cuyo
+ * período pagado termina en 3 días o menos: mismas marcas, con current_period_end como fecha.
  */
 export async function runPlanExpiryReminders(): Promise<{ candidates: number; sent: number; sentToday: number }> {
   const admin = getSupabaseAdminClient()
   const now = Date.now()
+  const from = new Date(now).toISOString()
+  const to = new Date(now + 3 * DAY_MS).toISOString()
 
-  const { data: candidates, error } = await admin
-    .from("account_plans")
-    .select("account_id, plan_slug, plan_expires_at, expiry_reminder_sent_for")
-    .is("stripe_subscription_id", null)
-    .not("plan_expires_at", "is", null)
-    .neq("plan_slug", "foodie")
-    .gte("plan_expires_at", new Date(now).toISOString())
-    .lte("plan_expires_at", new Date(now + 3 * DAY_MS).toISOString())
-  if (error) throw error
+  const [assigned, cancelledSubs] = await Promise.all([
+    admin
+      .from("account_plans")
+      .select("account_id, plan_slug, plan_expires_at, expiry_reminder_sent_for")
+      .is("stripe_subscription_id", null)
+      .not("plan_expires_at", "is", null)
+      .neq("plan_slug", "foodie")
+      .gte("plan_expires_at", from)
+      .lte("plan_expires_at", to),
+    admin
+      .from("account_plans")
+      .select("account_id, plan_slug, current_period_end, expiry_reminder_sent_for")
+      .not("stripe_subscription_id", "is", null)
+      .eq("cancel_at_period_end", true)
+      .neq("plan_slug", "foodie")
+      .gte("current_period_end", from)
+      .lte("current_period_end", to),
+  ])
+  if (assigned.error) throw assigned.error
+  if (cancelledSubs.error) throw cancelledSubs.error
+  const candidates: { account_id: string; plan_slug: string; ends_at: string | null; expiry_reminder_sent_for: string | null; variant: ExpiryVariant }[] = [
+    ...(assigned.data ?? []).map((r) => ({ account_id: r.account_id, plan_slug: r.plan_slug, ends_at: r.plan_expires_at, expiry_reminder_sent_for: r.expiry_reminder_sent_for, variant: "assigned" as const })),
+    ...(cancelledSubs.data ?? []).map((r) => ({ account_id: r.account_id, plan_slug: r.plan_slug, ends_at: r.current_period_end, expiry_reminder_sent_for: r.expiry_reminder_sent_for, variant: "cancelled" as const })),
+  ]
 
   const { data: todayRows, error: todayError } = await admin
     .from("product_events")
@@ -192,38 +227,38 @@ export async function runPlanExpiryReminders(): Promise<{ candidates: number; se
 
   let sent = 0
   let sentToday = 0
-  for (const row of candidates ?? []) {
-    if (!row.plan_expires_at) continue
-    const kind = expiryReminderKind(row.plan_expires_at, now)
+  for (const row of candidates) {
+    if (!row.ends_at) continue
+    const kind = expiryReminderKind(row.ends_at, now)
     if (!kind) continue
 
     if (kind === "soon") {
-      if (row.expiry_reminder_sent_for === row.plan_expires_at) continue
+      if (row.expiry_reminder_sent_for === row.ends_at) continue
       const { error: updateError } = await admin
         .from("account_plans")
-        .update({ expiry_reminder_sent_for: row.plan_expires_at })
+        .update({ expiry_reminder_sent_for: row.ends_at })
         .eq("account_id", row.account_id)
       if (updateError) {
         console.error("[notify-plan-expiry] Error marcando recordatorio enviado:", updateError)
         continue
       }
-      await sendPlanExpiryReminder(row.account_id, row.plan_slug, row.plan_expires_at, "soon")
+      await sendPlanExpiryReminder(row.account_id, row.plan_slug, row.ends_at, "soon", row.variant)
       sent++
       continue
     }
 
-    const key = `${row.account_id}|${row.plan_expires_at}`
+    const key = `${row.account_id}|${row.ends_at}`
     if (todaySent.has(key)) continue
     const { error: markError } = await admin.from("product_events").insert({ event_name: PLAN_EXPIRY_TODAY_EVENT, business_id: key } as never) // product_events no está en types/database.ts
     if (markError) {
       console.error("[notify-plan-expiry] Error marcando el correo del día:", markError)
       continue
     }
-    await sendPlanExpiryReminder(row.account_id, row.plan_slug, row.plan_expires_at, "today")
+    await sendPlanExpiryReminder(row.account_id, row.plan_slug, row.ends_at, "today", row.variant)
     sentToday++
   }
 
-  return { candidates: candidates?.length ?? 0, sent, sentToday }
+  return { candidates: candidates.length, sent, sentToday }
 }
 
 /**

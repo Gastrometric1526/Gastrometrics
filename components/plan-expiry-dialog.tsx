@@ -8,6 +8,14 @@
  *
  * Sale sola una vez por etapa (3 días antes / el día) y si el cobro programado falló.
  * También se abre desde el indicador del menú lateral (OPEN_PLAN_EXPIRY_EVENT).
+ *
+ * Desde docs/370 (pedido del dueño: «cuando el usuario esté pronto de que se le acabe su plan,
+ * siempre le caiga el aviso y un correo… mencionándole también lo de regalar un mes y ganar un
+ * mes»):
+ * - también sale cuando la persona CANCELÓ su suscripción de Stripe y el período pagado está por
+ *   terminar; en vez de elegir plan, le ofrece «Mantener mi suscripción» (en Mi Plan);
+ * - las dos variantes llevan «Regala un mes, gana un mes» con el botón a Invita, mientras la
+ *   persona no haya llegado al tope de premios del año.
  */
 
 import { useEffect, useMemo, useState } from "react"
@@ -21,8 +29,9 @@ import { useLanguage } from "@/contexts/language-context"
 import { useToast } from "@/hooks/use-toast"
 import { getLocalizedPlans, getLocalizedPlan, getPlanBySlug } from "@/lib/plans"
 import { getDateLocale } from "@/lib/i18n/translations"
-import { usePlanStatus, planExpiryOf, refreshPlanStatus, OPEN_PLAN_EXPIRY_EVENT } from "@/lib/plan-status"
+import { usePlanStatus, planExpiryOf, planEndsAt, planEndsByCancellation, refreshPlanStatus, OPEN_PLAN_EXPIRY_EVENT } from "@/lib/plan-status"
 import { formatWeekdayDate } from "@/lib/date-format"
+import { GmInvite } from "@/components/icons/gm-icons"
 
 // Páginas públicas y de cuenta: ahí no se interrumpe con la ventana.
 const QUIET_PATHS = ["/", "/login", "/signup", "/forgot-password", "/reset-password", "/recuperar-cuenta", "/planes", "/about", "/contacto", "/admin"]
@@ -69,11 +78,17 @@ export function PlanExpiryDialog() {
   const formatDate = (iso: string) => formatWeekdayDate(iso, getDateLocale(language))
 
   // Apertura automática: una vez por etapa y fecha de vencimiento.
+  // Depende de valores (id, etapa, fecha), no de objetos: si el objeto de la persona o del estado
+  // se recrea en cada render, la espera de 1.2 s se cancelaba sin parar y la ventana nunca salía.
+  const userId = user?.id
+  const renewalStatus = status?.renewal?.status
+  const endsAt = planEndsAt(status)
+  const hasStatus = Boolean(status)
   useEffect(() => {
-    if (!user || !status || QUIET_PATHS.includes(pathname || "")) return
+    if (!userId || !hasStatus || QUIET_PATHS.includes(pathname || "")) return
     let key: string | null = null
-    if (status.renewal?.status === "payment_failed") key = seenKey(user.id, "failed", new Date().toDateString())
-    else if (expiry?.reminderStage && !status.renewal) key = seenKey(user.id, expiry.reminderStage, status.planExpiresAt || "")
+    if (renewalStatus === "payment_failed") key = seenKey(userId, "failed", new Date().toDateString())
+    else if (expiry?.reminderStage && !renewalStatus) key = seenKey(userId, expiry.reminderStage, endsAt || "")
     if (!key || wasSeen(key)) return
     // Espera a que se cierre cualquier otra ventana (novedades, cambio de plan, tutorial)
     // para no encimarse.
@@ -88,7 +103,7 @@ export function PlanExpiryDialog() {
     }
     timer = setTimeout(tryOpen, 1200)
     return () => clearTimeout(timer)
-  }, [user, status, expiry?.reminderStage, pathname])
+  }, [userId, hasStatus, renewalStatus, endsAt, expiry?.reminderStage, pathname])
 
   useEffect(() => {
     const handler = () => setOpen(true)
@@ -104,7 +119,9 @@ export function PlanExpiryDialog() {
   const lost = foodie.locked.slice(0, 5)
   const moreCount = foodie.locked.length - lost.length
   const selectedPlan = purchasable.find((plan) => plan.slug === selected)
-  const expiresLabel = status.planExpiresAt ? formatDate(status.planExpiresAt) : ""
+  const expiresLabel = endsAt ? formatDate(endsAt) : ""
+  // Suscripción cancelada (docs/370): se mantiene en Mi Plan, no se elige un plan nuevo.
+  const cancelled = planEndsByCancellation(status)
   const title = !expiry
     ? ""
     : expiry.daysLeft === 0
@@ -196,12 +213,12 @@ export function PlanExpiryDialog() {
           </div>
           <DialogTitle className="text-center">{failed ? t("plan_expiry_failed_title") : title}</DialogTitle>
           <DialogDescription className="text-center">
-            {failed ? t("plan_expiry_failed_desc") : t("plan_expiry_body").replace("{date}", expiresLabel)}
+            {failed ? t("plan_expiry_failed_desc") : (cancelled ? t("plan_expiry_cancelled_body") : t("plan_expiry_body")).replace("{date}", expiresLabel)}
           </DialogDescription>
         </DialogHeader>
 
         {!failed && status.referralBankDays > 0 && (
-          <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-foreground">
+          <p className="rounded-lg border border-success/30 bg-success-soft p-3 text-sm text-foreground">
             {t("plan_expiry_bank_note")
               .replace("{days}", String(status.referralBankDays))
               .replace("{date}", expiresLabel)}
@@ -222,6 +239,37 @@ export function PlanExpiryDialog() {
           </ul>
         )}
 
+        {/* Regala un mes, gana un mes (docs/370): la forma de seguir sin pagar. */}
+        {!failed && status.referralCanEarn && (
+          <div className="flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary-soft p-3 sm:flex-row sm:items-center">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+              <GmInvite className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-foreground">{t("plan_expiry_referral_title")}</p>
+              <p className="text-xs text-muted-foreground">{t("plan_expiry_referral_desc")}</p>
+            </div>
+            <Button asChild size="sm" className="h-9 shrink-0">
+              <Link href="/mi-plan#invita" onClick={() => setOpen(false)}>
+                {t("plan_expiry_referral_cta")}
+              </Link>
+            </Button>
+          </div>
+        )}
+
+        {cancelled && !failed ? (
+          <DialogFooter className="flex-col gap-2 sm:flex-col">
+            <Button asChild className="w-full">
+              <Link href="/mi-plan" onClick={() => setOpen(false)}>
+                {t("mi_plan_keep_subscription")}
+              </Link>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setOpen(false)} className="w-full text-muted-foreground">
+              {t("plan_expiry_later")}
+            </Button>
+          </DialogFooter>
+        ) : (
+          <>
         <div className="space-y-2">
           <p className="text-sm font-medium text-foreground">{t("plan_expiry_choose")}</p>
           {purchasable.map((plan) => {
@@ -282,6 +330,8 @@ export function PlanExpiryDialog() {
             </Link>
           </div>
         </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   )

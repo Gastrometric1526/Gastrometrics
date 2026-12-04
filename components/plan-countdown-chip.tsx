@@ -14,7 +14,7 @@
 import { CalendarClock, CheckCircle2, AlertTriangle } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/contexts/language-context"
-import { usePlanStatus, planExpiryOf, OPEN_PLAN_EXPIRY_EVENT } from "@/lib/plan-status"
+import { usePlanStatus, planExpiryOf, planEndsAt, OPEN_PLAN_EXPIRY_EVENT } from "@/lib/plan-status"
 import { formatDayMonth } from "@/lib/date-format"
 
 export type ChipTone = "calm" | "soon" | "urgent" | "ok"
@@ -33,8 +33,10 @@ export function usePlanCountdown(): { tone: ChipTone; label: string; tooltip: st
     const date = shortDate(status.renewal.startsAt)
     return { tone: "ok", label: t("plan_chip_renews").replace("{date}", date), tooltip: t("plan_expiry_scheduled_title") }
   }
-  if (!expiry || !status.planExpiresAt) return null
-  const tooltip = t("plan_chip_tooltip").replace("{date}", shortDate(status.planExpiresAt))
+  // También una suscripción cancelada que termina al fin del período pagado (docs/370).
+  const endsAt = planEndsAt(status)
+  if (!expiry || !endsAt) return null
+  const tooltip = t("plan_chip_tooltip").replace("{date}", shortDate(endsAt))
   if (expiry.urgency === "today") return { tone: "urgent", label: t("plan_chip_today"), tooltip }
   if (expiry.urgency === "urgent") return { tone: "urgent", label: t("plan_chip_days_short").replace("{count}", String(expiry.daysLeft)), tooltip }
   return {

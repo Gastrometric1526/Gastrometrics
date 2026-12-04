@@ -297,6 +297,15 @@ export async function adminConversationHistory(page: number, status?: "waiting" 
   return { conversations: await decorateConversations(rows.slice(0, HISTORY_PAGE_SIZE)), hasMore: rows.length > HISTORY_PAGE_SIZE }
 }
 
+/** Una conversación con sus datos del tablero, para abrirla desde la ficha de una cuenta (docs/370). */
+export async function adminConversationById(conversationId: string) {
+  const { data, error } = await db().from("support_conversations").select("*").eq("id", conversationId).maybeSingle()
+  if (error) throw error
+  if (!data) return null
+  const [row] = await decorateConversations([data as SupportConversation])
+  return row ?? null
+}
+
 async function decorateConversations(conversations: SupportConversation[]) {
   const admin = getSupabaseAdminClient()
   const ids = Array.from(new Set(conversations.map((c) => c.account_id)))
@@ -332,9 +341,12 @@ async function decorateConversations(conversations: SupportConversation[]) {
   }))
 }
 
-/** Todas las conversaciones de una cuenta con sus mensajes, para su ficha en /admin (docs/214). Solo lectura. */
+/**
+ * Todas las conversaciones de una cuenta con sus mensajes, para su ficha en /admin (docs/214).
+ * Solo lectura. Desde docs/370, sin el tope de 20 (historial completo de lo hablado).
+ */
 export async function adminConversationsOf(accountId: string) {
-  const { data, error } = await db().from("support_conversations").select("*").eq("account_id", accountId).order("last_message_at", { ascending: false }).limit(20)
+  const { data, error } = await db().from("support_conversations").select("*").eq("account_id", accountId).order("last_message_at", { ascending: false }).limit(500)
   if (error) throw error
   const conversations = (data as SupportConversation[]) ?? []
   return Promise.all(
@@ -342,6 +354,7 @@ export async function adminConversationsOf(accountId: string) {
       id: c.id,
       status: c.status,
       category: c.category,
+      page: c.page,
       createdAt: c.created_at,
       lastMessageAt: c.last_message_at,
       messages: (await messagesOf(c.id)).map((m) => ({ sender: m.sender, body: m.body, attachments: m.attachments?.length ?? 0, at: m.created_at })),

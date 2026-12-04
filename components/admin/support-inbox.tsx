@@ -32,7 +32,7 @@ import { compressImageToDataUrl } from "@/lib/utils/image-compress"
 import { formatDateTime } from "@/lib/date-format"
 import { cn } from "@/lib/utils"
 import { ATTACHMENT_ACCEPT, MAX_ATTACHMENTS, MAX_TOTAL_ATTACHMENT_BYTES, isAcceptedAttachment, searchHelp, type HelpEntry, type SupportAttachment, type SupportCategory } from "@/lib/support/core"
-import { BOARD_COLUMNS, boardColumns, focusQueue, initials, nextInQueue, shortName, type BoardColumn } from "@/lib/support/board"
+import { ADMIN_OPEN_CHAT_KEY, BOARD_COLUMNS, boardColumns, focusQueue, initials, nextInQueue, shortName, type BoardColumn } from "@/lib/support/board"
 import { helpContextFor } from "@/lib/support/help-context"
 import { getPlanBySlug } from "@/lib/plans"
 import type { TranslationKey } from "@/lib/i18n/translations"
@@ -209,6 +209,35 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
   useEffect(() => {
     onWaitingChange?.(rows?.filter((r) => r.status === "waiting").length ?? 0)
   }, [rows, onWaitingChange])
+
+  // «Abrir en el chat» desde la ficha de una cuenta (docs/370): abre esa conversación, aunque
+  // sea vieja y no esté en el tablero.
+  const openedFromAccount = useRef(false)
+  useEffect(() => {
+    if (!rows || openedFromAccount.current) return
+    openedFromAccount.current = true
+    let id: string | null = null
+    try {
+      id = window.sessionStorage.getItem(ADMIN_OPEN_CHAT_KEY)
+      window.sessionStorage.removeItem(ADMIN_OPEN_CHAT_KEY)
+    } catch {
+      id = null
+    }
+    if (!id) return
+    const open = (target: string) => {
+      setSelected(target)
+      loadThread(target)
+    }
+    if (rows.some((r) => r.id === id)) return open(id)
+    fetch(`/api/admin/support?id=${encodeURIComponent(id)}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data?.conversation) return
+        setHistoryRows((prev) => [data.conversation as Row, ...prev.filter((r) => r.id !== id)])
+        open(id as string)
+      })
+      .catch(() => {})
+  }, [rows, loadThread])
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" })
