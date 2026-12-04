@@ -1917,7 +1917,7 @@ const pt: Record<string, string> = {
   tour_miplan_expiry_title: "Seu plano e o vencimento",
   tour_miplan_expiry_desc: "Aqui você vê seu plano. Se ele tiver data de vencimento, ou se você cancelou sua assinatura, verá quantos dias faltam (cinza, âmbar ou vermelho); 3 dias antes e no dia avisamos aqui e por e-mail. Toque para escolher um plano e programar o pagamento, ou para manter sua assinatura. Prefere não pagar? Convide um colega: «Dê um mês, ganhe um mês».",
   tour_settings_tabs_title: "Seções de configurações",
-  tour_settings_tabs_desc: "Alterne entre Perfil, Aparência, Regional, Notificações e Desenvolvedor aqui. Em Notificações você ativa os avisos deste aparelho: só o importante.",
+  tour_settings_tabs_desc: "Alterne entre Perfil, Aparência, Regional, Notificações e Conta aqui. Em Notificações você ativa os avisos deste aparelho: só o importante.",
   tour_settings_profile_title: "Seu perfil",
   tour_settings_profile_desc: "Seu nome e e-mail — usados no restante do aplicativo.",
   tour_settings_appearance_title: "Tema do aplicativo",

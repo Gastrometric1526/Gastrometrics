@@ -1944,7 +1944,7 @@ const es = {
   tour_miplan_expiry_title: "Tu plan y su vencimiento",
   tour_miplan_expiry_desc: "Aquí ves tu plan. Si tiene fecha de vencimiento, o si cancelaste tu suscripción, verás cuántos días quedan (gris, ámbar o rojo); 3 días antes y el día te avisamos aquí y por correo. Tócalo para elegir un plan y programar el pago, o para mantener tu suscripción. ¿Prefieres no pagar? Invita a un colega: «Regala un mes, gana un mes».",
   tour_settings_tabs_title: "Secciones de configuración",
-  tour_settings_tabs_desc: "Cambia entre Perfil, Apariencia, Regional, Notificaciones y Developer desde aquí. En Notificaciones activas los avisos de este aparato: solo lo importante.",
+  tour_settings_tabs_desc: "Cambia entre Perfil, Apariencia, Regional, Notificaciones y Cuenta desde aquí. En Notificaciones activas los avisos de este aparato: solo lo importante.",
   tour_settings_profile_title: "Tu perfil",
   tour_settings_profile_desc: "Tu nombre y correo — se usan en el resto de la aplicación.",
   tour_settings_appearance_title: "Tema de la aplicación",

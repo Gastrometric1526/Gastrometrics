@@ -1930,7 +1930,7 @@ const en: Record<string, string> = {
   tour_miplan_expiry_title: "Your plan and its end date",
   tour_miplan_expiry_desc: "Here's your plan. If it has an end date, or you cancelled your subscription, you'll see how many days are left (gray, amber or red); 3 days before and on the day we let you know here and by email. Tap it to pick a plan and schedule the payment, or to keep your subscription. Rather not pay? Invite a colleague: “Give a month, get a month”.",
   tour_settings_tabs_title: "Settings sections",
-  tour_settings_tabs_desc: "Switch between Profile, Appearance, Regional, Notifications and Developer from here. In Notifications you turn on alerts for this device: only what matters.",
+  tour_settings_tabs_desc: "Switch between Profile, Appearance, Regional, Notifications and Account from here. In Notifications you turn on alerts for this device: only what matters.",
   tour_settings_profile_title: "Your profile",
   tour_settings_profile_desc: "Your name and email — used throughout the rest of the app.",
   tour_settings_appearance_title: "App theme",

@@ -1902,7 +1902,7 @@ const zh: Record<string, string> = {
   tour_miplan_expiry_title: "你的套餐及到期时间",
   tour_miplan_expiry_desc: "这里显示你的套餐。如果套餐有到期日，或你已取消订阅，你会看到剩余天数（灰色、琥珀色或红色）；到期前 3 天和当天，我们会在这里和邮件中提醒你。点按即可选择套餐并预约付款，或保留你的订阅。不想付费？邀请同行：“送一个月，得一个月”。",
   tour_settings_tabs_title: "设置分区",
-  tour_settings_tabs_desc: "在这里切换个人资料、外观、区域、通知和开发者选项。在「通知」中开启此设备的提醒：只提醒重要的事。",
+  tour_settings_tabs_desc: "在这里切换个人资料、外观、区域、通知和账户。在「通知」中开启此设备的提醒：只提醒重要的事。",
   tour_settings_profile_title: "你的个人资料",
   tour_settings_profile_desc: "你的姓名和邮箱 — 会在应用的其他部分使用。",
   tour_settings_appearance_title: "应用主题",

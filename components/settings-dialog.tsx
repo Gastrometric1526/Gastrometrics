@@ -470,16 +470,16 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
 
           <div className="flex-1 overflow-y-auto mt-4 pr-2">
             <TabsContent value="profile" className="space-y-4 mt-0">
-              <Card>
-                <CardHeader>
+              <Card className="rounded-none border-0 border-b border-border bg-transparent pb-2 shadow-none last:border-b-0">
+                <CardHeader className="px-0 pt-2">
                   <CardTitle className="flex items-center gap-2">
                     <User className="h-5 w-5" />
                     {t("settings_personal_info")}
                   </CardTitle>
                   <CardDescription>{t("settings_personal_info_desc")}</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="p-4 bg-muted/50 rounded-lg space-y-3">
+                <CardContent className="px-0 space-y-4">
+                  <div className="space-y-3 rounded-lg border border-border p-4">
                     <h4 className="text-sm font-semibold flex items-center gap-2">
                       <Badge variant="secondary">{t("settings_registration_data")}</Badge>
                     </h4>
@@ -590,15 +590,15 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
             </TabsContent>
 
             <TabsContent value="appearance" className="space-y-4 mt-0">
-              <Card>
-                <CardHeader>
+              <Card className="rounded-none border-0 border-b border-border bg-transparent pb-2 shadow-none last:border-b-0">
+                <CardHeader className="px-0 pt-2">
                   <CardTitle className="flex items-center gap-2">
                     <Palette className="h-5 w-5" />
                     {t("settings_themes_colors")}
                   </CardTitle>
                   <CardDescription>{t("settings_themes_colors_desc")}</CardDescription>
                 </CardHeader>
-                <CardContent data-tour="settings-appearance-theme">
+                <CardContent data-tour="settings-appearance-theme" className="px-0">
                   <ThemeSwitcher businessId={businessId} />
                 </CardContent>
               </Card>
@@ -606,15 +606,15 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
             </TabsContent>
 
             <TabsContent value="regional" className="space-y-4 mt-0">
-              <Card>
-                <CardHeader>
+              <Card className="rounded-none border-0 border-b border-border bg-transparent pb-2 shadow-none last:border-b-0">
+                <CardHeader className="px-0 pt-2">
                   <CardTitle className="flex items-center gap-2">
                     <Globe className="h-5 w-5" />
                     {t("settings_regional_config")}
                   </CardTitle>
                   <CardDescription>{t("settings_regional_config_desc")}</CardDescription>
                 </CardHeader>
-                <CardContent data-tour="settings-regional-fields" className="space-y-4">
+                <CardContent data-tour="settings-regional-fields" className="px-0 space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="country-regional">{t("settings_country")}</Label>
                     <Select
@@ -647,7 +647,7 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
                   </div>
 
                   {getSelectedCountry() && (
-                    <div className="p-4 bg-secondary rounded-xl space-y-3">
+                    <div className="space-y-3 rounded-lg border border-border p-4">
                       <div className="flex items-center gap-2 text-sm">
                         <DollarSign className="h-4 w-4 text-text-4" />
                         <span className="font-medium text-foreground">{t("settings_selected_currency")}</span>
@@ -701,15 +701,15 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
             </TabsContent>
 
             <TabsContent value="notifications" className="space-y-4 mt-0">
-              <Card>
-                <CardHeader>
+              <Card className="rounded-none border-0 border-b border-border bg-transparent pb-2 shadow-none last:border-b-0">
+                <CardHeader className="px-0 pt-2">
                   <CardTitle className="flex items-center gap-2">
                     <Bell className="h-5 w-5" />
                     {t("settings_notification_prefs")}
                   </CardTitle>
                   <CardDescription>{t("settings_notification_prefs_desc")}</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="px-0 space-y-4">
                   <div data-tour="settings-notifications-toggles" className="space-y-3">
                     <PushDeviceSetting />
                     {/* Único control de correo real, el mismo campo que la casilla del registro
@@ -735,15 +735,15 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
 
             {!isTeamPreview && (
             <TabsContent value="developer" className="space-y-4 mt-0">
-              <Card>
-                <CardHeader>
+              <Card className="rounded-none border-0 border-b border-border bg-transparent pb-2 shadow-none last:border-b-0">
+                <CardHeader className="px-0 pt-2">
                   <CardTitle className="flex items-center gap-2">
                     <FileText className="h-5 w-5 text-muted-foreground" />
                     {t("settings_legal_docs_title")}
                   </CardTitle>
                   <CardDescription>{t("settings_legal_docs_desc")}</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-2">
+                <CardContent className="px-0 space-y-2">
                   <a
                     href="/terminos-de-uso"
                     target="_blank"
@@ -774,15 +774,15 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
+              <Card className="rounded-none border-0 border-b border-border bg-transparent pb-2 shadow-none last:border-b-0">
+                <CardHeader className="px-0 pt-2">
                   <CardTitle className="flex items-center gap-2">
                     <Download className="h-5 w-5 text-muted-foreground" />
                     {t("settings_export_backup_title")}
                   </CardTitle>
                   <CardDescription>{t("settings_export_backup_desc")}</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-3">
+                <CardContent className="px-0 space-y-3">
                   <Button variant="outline" onClick={handleExportBackup} disabled={isExportingBackup} className="gap-2">
                     {isExportingBackup ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                     {isExportingBackup ? t("settings_export_backup_generating") : t("settings_export_backup_button")}

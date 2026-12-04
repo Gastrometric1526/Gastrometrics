@@ -1918,7 +1918,7 @@ const fr: Record<string, string> = {
   tour_miplan_expiry_title: "Votre forfait et son expiration",
   tour_miplan_expiry_desc: "Voici votre forfait. S'il a une date d'expiration, ou si vous avez annulé votre abonnement, vous verrez les jours restants (gris, ambre ou rouge) ; 3 jours avant et le jour même, nous vous prévenons ici et par e-mail. Touchez-le pour choisir un forfait et programmer le paiement, ou pour garder votre abonnement. Vous préférez ne pas payer ? Invitez un collègue : « Offrez un mois, gagnez un mois ».",
   tour_settings_tabs_title: "Sections des paramètres",
-  tour_settings_tabs_desc: "Passez entre Profil, Apparence, Régional, Notifications et Développeur ici. Dans Notifications, activez les alertes de cet appareil : seulement l’essentiel.",
+  tour_settings_tabs_desc: "Passez entre Profil, Apparence, Régional, Notifications et Compte ici. Dans Notifications, activez les alertes de cet appareil : seulement l’essentiel.",
   tour_settings_profile_title: "Votre profil",
   tour_settings_profile_desc: "Votre nom et votre e-mail — utilisés dans le reste de l'application.",
   tour_settings_appearance_title: "Thème de l'application",

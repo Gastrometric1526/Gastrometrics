@@ -1915,7 +1915,7 @@ const da: Record<string, string> = {
   tour_miplan_expiry_title: "Din plan og dens udløb",
   tour_miplan_expiry_desc: "Her ser du din plan. Hvis den har en udløbsdato, eller du har opsagt dit abonnement, kan du se, hvor mange dage der er tilbage (gråt, ravgult eller rødt); 3 dage før og på dagen giver vi dig besked her og på e-mail. Tryk for at vælge en plan og planlægge betalingen eller for at beholde dit abonnement. Vil du hellere ikke betale? Inviter en kollega: »Giv en måned, få en måned«.",
   tour_settings_tabs_title: "Indstillingssektioner",
-  tour_settings_tabs_desc: "Skift mellem Profil, Udseende, Regional, Notifikationer og Udvikler herfra. Under Notifikationer slår du beskeder til på denne enhed: kun det vigtige.",
+  tour_settings_tabs_desc: "Skift mellem Profil, Udseende, Regional, Notifikationer og Konto herfra. Under Notifikationer slår du beskeder til på denne enhed: kun det vigtige.",
   tour_settings_profile_title: "Din profil",
   tour_settings_profile_desc: "Dit navn og din e-mail — bruges i resten af appen.",
   tour_settings_appearance_title: "App-tema",
