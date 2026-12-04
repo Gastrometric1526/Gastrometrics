@@ -739,15 +739,12 @@ export default function MisRecetasPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
-                <Link href={`/ficha-tecnica${businessId ? `?business=${businessId}` : ""}`}>
-                  <Button
-                    data-tour="recetas-new"
-                    className="gap-1 md:gap-2 text-xs md:text-sm px-3 md:px-4 py-2"
-                  >
-                    <Plus className="h-3 w-3 md:h-4 md:w-4" />
-                    <span className="hidden sm:inline">{t("dashboard_new_recipe")}</span>
-                    <span className="sm:hidden">{t("misrecetas_new_short")}</span>
+              {/* En el teléfono, rejilla de 2 columnas con «Nueva receta» a todo el ancho (docs/371). */}
+              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end">
+                <Link href={`/ficha-tecnica${businessId ? `?business=${businessId}` : ""}`} className="col-span-2 sm:col-span-1">
+                  <Button data-tour="recetas-new" className="w-full gap-2">
+                    <Plus className="h-4 w-4" />
+                    {t("dashboard_new_recipe")}
                   </Button>
                 </Link>
 
@@ -758,9 +755,9 @@ export default function MisRecetasPage() {
                   variant="outline"
                   size="sm"
                   onClick={() => setShowRecipeImport(true)}
-                  className="gap-1 md:gap-2 border-primary/40 text-primary text-xs md:text-sm px-3 md:px-4 py-2"
+                  className="h-10 gap-2"
                 >
-                  <Upload className="h-3 w-3 md:h-4 md:w-4" />
+                  <Upload className="h-4 w-4" />
                   <span>{t("recipe_import_button")}</span>
                 </Button>
 
@@ -772,10 +769,10 @@ export default function MisRecetasPage() {
                   variant="outline"
                   size="sm"
                   onClick={openTrash}
-                  className="gap-1 md:gap-2 text-xs md:text-sm px-3 md:px-4 py-2"
+                  className="h-10 gap-2"
                 >
-                  <Trash2 className="h-3 w-3 md:h-4 md:w-4" />
-                  <span className="hidden sm:inline">{t("misrecetas_trash")}</span>
+                  <Trash2 className="h-4 w-4" />
+                  <span>{t("misrecetas_trash")}</span>
                 </Button>
 
                 {recipes.length > 0 && (
@@ -785,9 +782,9 @@ export default function MisRecetasPage() {
                     size="sm"
                     onClick={bulk.active ? bulk.stop : bulk.start}
                     aria-pressed={bulk.active}
-                    className="gap-1 md:gap-2 text-xs md:text-sm px-3 md:px-4 py-2"
+                    className="h-10 gap-2"
                   >
-                    <ListChecks className="h-3 w-3 md:h-4 md:w-4" />
+                    <ListChecks className="h-4 w-4" />
                     <span>{t("bulk_select")}</span>
                   </Button>
                 )}
@@ -798,10 +795,12 @@ export default function MisRecetasPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => setShowFilters(!showFilters)}
-                    className="gap-1 px-3 py-2"
+                    aria-expanded={showFilters}
+                    className="h-10 gap-2"
                   >
-                    <Filter className="h-3 w-3" />
-                    {showFilters ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                    <Filter className="h-4 w-4" />
+                    {t("misrecetas_filters_button")}
+                    {showFilters ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                   </Button>
                 )}
               </div>
@@ -817,11 +816,11 @@ export default function MisRecetasPage() {
               </StatStrip>
             </div>
 
-            {/* Filters and Search - Responsivo */}
-            <Card className="border-border bg-card">
-              <CardContent className="p-4 md:p-6">
+            {/* Búsqueda y filtros sin caja (identidad «Oficio de cocina», docs/371). */}
+            <div>
+              <div>
                 {/* Búsqueda siempre visible */}
-                <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-2">
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                     <Input
@@ -829,17 +828,17 @@ export default function MisRecetasPage() {
                       placeholder={t("misrecetas_search_placeholder")}
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-10 border-border focus:ring-2 focus:ring-primary text-sm md:text-base"
+                      className="pl-10"
                     />
                   </div>
 
                   {/* Filtros - Colapsables en móvil */}
                   <div
-                    className={`${isMobile && !showFilters ? "hidden" : "flex"} flex-col md:flex-row gap-3 md:gap-4`}
+                    className={`${isMobile && !showFilters ? "hidden" : "flex"} flex-col md:flex-row gap-2 md:gap-3`}
                   >
-                    <div className="flex flex-col sm:flex-row gap-3 flex-1">
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 flex-1">
                       <Select value={selectedKind} onValueChange={(v) => setSelectedKind(v as "all" | "food" | "drink")}>
-                        <SelectTrigger className="w-full sm:w-44 border-border focus:ring-2 focus:ring-primary" aria-label={t("bev_kind_title")} data-tour="recetas-kind-filter">
+                        <SelectTrigger className="w-full sm:w-44" aria-label={t("bev_kind_title")} data-tour="recetas-kind-filter">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -849,8 +848,8 @@ export default function MisRecetasPage() {
                         </SelectContent>
                       </Select>
                       <Select value={selectedClassification} onValueChange={setSelectedClassification}>
-                        <SelectTrigger className="w-full sm:w-48 border-border focus:ring-2 focus:ring-primary">
-                          <Filter className="h-4 w-4 mr-2" />
+                        <SelectTrigger className="w-full sm:w-48">
+                          <Filter className="h-4 w-4 shrink-0 text-muted-foreground" />
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -868,7 +867,7 @@ export default function MisRecetasPage() {
                       </Select>
 
                       <Select value={dietFilter} onValueChange={(v) => setDietFilter(v as DietFilter)}>
-                        <SelectTrigger className="w-full sm:w-52 border-border focus:ring-2 focus:ring-primary" aria-label={t("diet_filter_label")} data-tour="recetas-diet-filter">
+                        <SelectTrigger className="w-full sm:w-52" aria-label={t("diet_filter_label")} data-tour="recetas-diet-filter">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -890,8 +889,7 @@ export default function MisRecetasPage() {
                       </Select>
 
                       <Select value={sortBy} onValueChange={setSortBy}>
-                        <SelectTrigger className="w-full sm:w-48 border-border focus:ring-2 focus:ring-primary">
-                          <TrendingUp className="h-4 w-4 mr-2" />
+                        <SelectTrigger className="w-full sm:w-56">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -910,8 +908,9 @@ export default function MisRecetasPage() {
                     {/* View Mode Toggle - Solo en desktop */}
                     <div className="hidden md:flex items-center gap-2">
                       <Button
-                        variant={viewMode === "grid" ? "default" : "outline"}
+                        variant={viewMode === "grid" ? "outline" : "ghost"}
                         size="sm"
+                        aria-pressed={viewMode === "grid"}
                         onClick={() => setViewMode("grid")}
                         className="gap-2"
                       >
@@ -919,8 +918,9 @@ export default function MisRecetasPage() {
                         {t("misrecetas_view_grid")}
                       </Button>
                       <Button
-                        variant={viewMode === "list" ? "default" : "outline"}
+                        variant={viewMode === "list" ? "outline" : "ghost"}
                         size="sm"
+                        aria-pressed={viewMode === "list"}
                         onClick={() => setViewMode("list")}
                         className="gap-2"
                       >
@@ -930,22 +930,19 @@ export default function MisRecetasPage() {
                     </div>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
 
-            {/* Results Summary - Responsivo */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 md:p-4 bg-muted/30 rounded-xl border border-border">
+            {/* Conteo y filtros activos: una línea fina, sin caja (docs/371). */}
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-border pb-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge
-                  variant="secondary"
-                  className="rounded-lg px-2 md:px-3 py-1 bg-muted text-foreground font-medium text-xs md:text-sm"
-                >
+                <span className="text-sm font-semibold text-foreground">
                   {t("misrecetas_results_count").replace("{count}", String(filteredAndSortedRecipes.length))}
-                </Badge>
+                </span>
                 {selectedClassification !== "Todas" && (
                   <Badge
                     variant="outline"
-                    className="rounded-lg px-2 md:px-3 py-1 border-info/30 text-info bg-info-soft text-xs"
+                    className="text-xs"
                   >
                     {getClassificationLabel(selectedClassification as (typeof recipeClassifications)[number], language)}
                   </Badge>
@@ -953,7 +950,7 @@ export default function MisRecetasPage() {
                 {searchQuery && (
                   <Badge
                     variant="outline"
-                    className="rounded-lg px-2 md:px-3 py-1 text-success bg-success-soft text-xs"
+                    className="text-xs"
                   >
                     {t("misrecetas_search_badge").replace(
                       "{query}",

@@ -74,27 +74,10 @@ export function RecipeCard({
   }
 
   // Determinar el color del badge según la clasificación
-  const getClassificationColor = (classification: string) => {
-    const colors = {
-      Entrada: "bg-success-soft text-success",
-      "Plato Principal": "bg-info-soft text-info border-info/30",
-      Postre: "bg-pink-50 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300 border-pink-200 dark:border-pink-900",
-      Bebida: "bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300 border-cyan-200 dark:border-cyan-900",
-      "Sub Receta":
-        "bg-primary-soft text-primary border-primary/30",
-      Aperitivo:
-        "bg-warning-soft text-warning border-warning/30",
-      Guarnición:
-        "bg-yellow-50 dark:bg-yellow-950/40 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-900",
-      Salsa: "bg-danger-soft text-destructive",
-      Panadería: "bg-warning-soft text-warning border-warning/30",
-      Repostería: "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-900",
-    }
-    return (
-      colors[classification as keyof typeof colors] ||
-      "bg-gray-50 dark:bg-gray-800/40 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700"
-    )
-  }
+  // Clasificación en una etiqueta neutra (docs/371; antes un color distinto por clase, con rosas y
+  // cianes a mano fuera del tema, docs/229). Las subrecetas se distinguen con el tono del tema.
+  const getClassificationColor = (classification: string) =>
+    classification === "Sub Receta" ? "bg-primary-soft text-foreground border-primary/30" : "bg-card text-foreground border-border"
 
   // Vista de lista (móvil y desktop)
   if (viewMode === "list") {
@@ -149,7 +132,7 @@ export function RecipeCard({
                     {recipe.metadata?.migratedFrom && (
                       <Badge
                         variant="outline"
-                        className="text-xs bg-info-soft text-info border-info/30"
+                        className="text-xs"
                       >
                         <ArrowRightLeft className="h-2 w-2 mr-1" />
                         {t("recipecard_migrated_badge")}
@@ -164,34 +147,34 @@ export function RecipeCard({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs sm:text-sm">
 {seeCosts && (
                 <div className="flex items-center gap-1.5">
-                  <DollarSign className="h-3 w-3 sm:h-4 sm:w-4 text-success" />
+                  <DollarSign className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
                   <div>
-                    <p className="font-medium text-success">{formatCurrency(stats.totalCost)}</p>
+                    <p className="font-semibold text-foreground">{formatCurrency(stats.totalCost)}</p>
                     <p className="text-muted-foreground text-xs">{t("recipecard_total_cost")}</p>
                   </div>
                 </div>
 )}
 
                 <div className="flex items-center gap-1.5">
-                  <Users className="h-3 w-3 sm:h-4 sm:w-4 text-info" />
+                  <Users className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
                   <div>
-                    <p className="font-medium text-info">{stats.yield}</p>
+                    <p className="font-semibold text-foreground">{stats.yield}</p>
                     <p className="text-muted-foreground text-xs">{t("recipecard_servings")}</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <ChefHat className="h-3 w-3 sm:h-4 sm:w-4 text-primary" />
+                  <ChefHat className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
                   <div>
-                    <p className="font-medium text-primary">{stats.ingredientsCount}</p>
+                    <p className="font-semibold text-foreground">{stats.ingredientsCount}</p>
                     <p className="text-muted-foreground text-xs">{t("recipecard_ingredients")}</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <Calendar className="h-3 w-3 sm:h-4 sm:w-4 text-warning" />
+                  <Calendar className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
                   <div>
-                    <p className="font-medium text-warning">
+                    <p className="font-semibold text-foreground">
                       {recipe.metadata?.updatedAt
                         ? formatDayMonth(recipe.metadata.updatedAt)
                         : "N/A"}
@@ -236,7 +219,7 @@ export function RecipeCard({
                 </Badge>
               )}
               {recipe.metadata?.migratedFrom && (
-                <Badge variant="outline" className="text-xs bg-info-soft text-info border-info/30">
+                <Badge variant="outline" className="text-xs">
                   <ArrowRightLeft className="h-2 w-2 mr-1" />
                   {t("recipecard_migrated_badge")}
                 </Badge>
@@ -249,7 +232,7 @@ export function RecipeCard({
 
       <CardContent className="p-4 pt-0">
         {/* Imagen */}
-        <div className="w-full h-48 bg-muted rounded-lg overflow-hidden mb-4">
+        <div className={`mb-4 w-full overflow-hidden rounded-lg ${recipe.image ? "h-48 bg-muted" : "h-24 bg-canvas-alt"}`}>
           {recipe.image && !imageError ? (
             <img
               src={recipe.image || "/placeholder.svg"}
@@ -258,8 +241,8 @@ export function RecipeCard({
               onError={() => setImageError(true)}
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-muted">
-              <ChefHat className="h-12 w-12 text-muted-foreground" />
+            <div className="flex h-full w-full items-center justify-center">
+              <ChefHat className="h-8 w-8 text-muted-foreground/60" />
             </div>
           )}
         </div>
@@ -269,18 +252,18 @@ export function RecipeCard({
           <div className="grid grid-cols-2 gap-3 text-sm">
 {seeCosts && (
             <div className="flex items-center gap-2">
-              <DollarSign className="h-4 w-4 text-success" />
+              <DollarSign className="h-4 w-4 text-muted-foreground" />
               <div>
-                <p className="font-medium text-success">{formatCurrency(stats.totalCost)}</p>
+                <p className="font-semibold text-foreground">{formatCurrency(stats.totalCost)}</p>
                 <p className="text-muted-foreground text-xs">{t("recipecard_total_cost")}</p>
               </div>
             </div>
 )}
 
             <div className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-info" />
+              <Users className="h-4 w-4 text-muted-foreground" />
               <div>
-                <p className="font-medium text-info">{stats.yield} {recipe.yieldUnit && recipe.yieldUnit !== "porciones" ? getYieldUnitLabelFor(recipe.yieldUnit, language, stats.yield) : getYieldUnitLabelFor("porciones", language, stats.yield)}</p>
+                <p className="font-semibold text-foreground">{stats.yield} {recipe.yieldUnit && recipe.yieldUnit !== "porciones" ? getYieldUnitLabelFor(recipe.yieldUnit, language, stats.yield) : getYieldUnitLabelFor("porciones", language, stats.yield)}</p>
                 <p className="text-muted-foreground text-xs">{t("recipecard_yield_label")}</p>
               </div>
             </div>
@@ -288,17 +271,17 @@ export function RecipeCard({
 
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div className="flex items-center gap-2">
-              <ChefHat className="h-4 w-4 text-primary" />
+              <ChefHat className="h-4 w-4 text-muted-foreground" />
               <div>
-                <p className="font-medium text-primary">{stats.ingredientsCount}</p>
+                <p className="font-semibold text-foreground">{stats.ingredientsCount}</p>
                 <p className="text-muted-foreground text-xs">{t("recipecard_ingredients")}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-warning" />
+              <Clock className="h-4 w-4 text-muted-foreground" />
               <div>
-                <p className="font-medium text-warning">{stats.proceduresCount}</p>
+                <p className="font-semibold text-foreground">{stats.proceduresCount}</p>
                 <p className="text-muted-foreground text-xs">{t("recipecard_steps")}</p>
               </div>
             </div>
@@ -331,7 +314,7 @@ export function RecipeCard({
         {/* Botones de acción principales */}
         <div className="flex gap-2 mt-4">
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={() => onView(recipe)}
             className="flex-1"
@@ -340,7 +323,7 @@ export function RecipeCard({
             {t("recipecard_view_short")}
           </Button>
           <Button
-            variant="default"
+            variant="outline"
             size="sm"
             onClick={() => onEdit(recipe)}
             className="flex-1"

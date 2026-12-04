@@ -5,6 +5,7 @@ import { safeFilePart } from "@/lib/pdf/pdf-filename"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { StatStrip, StatStripItem } from "@/components/stat-strip"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import {
   Search,
@@ -323,7 +324,7 @@ export default function MenusPage() {
                 <div className="flex flex-col items-start sm:flex-row sm:items-center gap-2 md:gap-4">
                   <Link href={businessId ? `/business/${businessId}` : "/dashboard"}>
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
                       className="gap-2"
                     >
@@ -333,9 +334,7 @@ export default function MenusPage() {
                     </Button>
                   </Link>
                   <div className="flex items-center gap-3" data-tour="menus-header">
-                    <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-                      <GmMenus className="h-6 w-6 text-primary" />
-                    </div>
+                    <GmMenus className="h-8 w-8 shrink-0 text-primary" aria-hidden />
                     <div>
                       <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("menus_page_title")}</h1>
                       <p className="text-sm md:text-base text-muted-foreground">{t("menus_page_subtitle")}</p>
@@ -360,56 +359,25 @@ export default function MenusPage() {
 
               {/* Stats Overview */}
               {menus.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <Card className="border-2 border-border bg-chart-1/5">
-                    <CardContent className="p-4 text-center">
-                      <div className="text-2xl font-bold text-foreground mb-1">{menus.length}</div>
-                      <div className="text-sm font-medium text-muted-foreground">{t("menus_stat_created")}</div>
-                    </CardContent>
-                  </Card>
-                  <Card className="border-2 border-border bg-chart-2/5">
-                    <CardContent className="p-4 text-center">
-                      <div className="text-2xl font-bold text-foreground mb-1">
-                        {menus.reduce((sum, menu) => sum + getTotalDishes(menu), 0)}
-                      </div>
-                      <div className="text-sm font-medium text-muted-foreground">{t("menus_stat_total_dishes")}</div>
-                    </CardContent>
-                  </Card>
-                  <Card className="border-2 border-border bg-chart-6/5">
-                    <CardContent className="p-4 text-center">
-                      <div className="text-2xl font-bold text-foreground mb-1">
-                        {menus.reduce((sum, menu) => sum + getOverridesCount(menu), 0)}
-                      </div>
-                      <div className="text-sm font-medium text-muted-foreground">{t("menus_stat_custom_prices")}</div>
-                    </CardContent>
-                  </Card>
-                </div>
+                <StatStrip>
+                  <StatStripItem value={menus.length} label={t("menus_stat_created")} />
+                  <StatStripItem value={menus.reduce((sum, menu) => sum + getTotalDishes(menu), 0)} label={t("menus_stat_total_dishes")} />
+                  <StatStripItem wide value={menus.reduce((sum, menu) => sum + getOverridesCount(menu), 0)} label={t("menus_stat_custom_prices")} />
+                </StatStrip>
               )}
 
-              {/* Filters Card */}
-              <Card className="border-border bg-card">
-                <CardHeader className="bg-muted/20 border-b-2 border-border">
-                  <CardTitle className="flex items-center gap-2">
-                    <Search className="h-5 w-5 text-primary" />
-                    {t("menus_search_filters_title")}
-                  </CardTitle>
-                  <CardDescription>{t("menus_search_filters_desc")}</CardDescription>
-                </CardHeader>
-                <CardContent className="p-4">
-                  <div className="flex flex-col sm:flex-row gap-3">
-                    <div className="flex-1 relative">
-                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-                      <Input
-                        type="text"
-                        placeholder={t("menus_search_placeholder")}
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-10 border-2"
-                      />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              {/* Buscador sin caja (docs/371): un solo campo no necesita título ni tarjeta. */}
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  type="text"
+                  placeholder={t("menus_search_placeholder")}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
+                  aria-label={t("menus_search_filters_title")}
+                />
+              </div>
 
               {/* Menus List */}
               {isLoading ? (
@@ -460,9 +428,7 @@ export default function MenusPage() {
                           <div className="flex items-start justify-between">
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 mb-2">
-                                <div className="w-8 h-8 bg-chart-6/10 rounded-lg flex items-center justify-center shrink-0">
-                                  <UtensilsCrossed className="h-4 w-4 text-chart-6" />
-                                </div>
+                                <UtensilsCrossed className="h-5 w-5 shrink-0 text-primary" aria-hidden />
                                 <CardTitle className="text-lg font-bold text-foreground truncate">
                                   {menu.name}
                                 </CardTitle>
@@ -471,7 +437,7 @@ export default function MenusPage() {
                                 <Clock className="h-3 w-3" />
                                 <span>{formatTimeAgo(menu.updatedAt)}</span>
                                 {menu.menuType && (
-                                  <Badge variant="outline" className="text-[10px]">
+                                  <Badge variant="outline" className="text-xs font-normal">
                                     {getMenuTypeLabel(menu.menuType, language)}
                                   </Badge>
                                 )}
@@ -511,7 +477,7 @@ export default function MenusPage() {
                             </PopoverContent>
                           </Popover>
 
-                          <div className="bg-muted/20 p-3 rounded-lg border">
+                          <div className="border-y border-border py-3">
                             <div className="flex items-center gap-2 text-sm">
                               <ListChecks className="h-4 w-4 text-muted-foreground shrink-0" />
                               <span className="font-semibold text-foreground">
@@ -525,7 +491,7 @@ export default function MenusPage() {
                             {menu.steps.length > 0 && (
                               <div className="flex flex-wrap gap-1 mt-2">
                                 {menu.steps.map((step) => (
-                                  <Badge key={step.id} variant="secondary" className="text-[10px]">
+                                  <Badge key={step.id} variant="outline" className="text-xs font-normal">
                                     {getRecipeStepLabel(step.name, language)}
                                   </Badge>
                                 ))}
@@ -534,7 +500,7 @@ export default function MenusPage() {
                           </div>
 
                           {averagePrice > 0 && (
-                            <div className="bg-chart-2/10 p-3 rounded-lg border border-chart-2/30">
+                            <div className="border-l-2 border-primary pl-3">
                               <div className="flex items-center justify-between">
                                 <span className="text-sm font-medium text-foreground flex items-center gap-1.5">
                                   {t("menus_avg_price_label")}
@@ -565,7 +531,7 @@ export default function MenusPage() {
                                 <span>{t("menus_full_price_label")}</span>
                                 <span className="font-semibold tabular-nums text-foreground">{formatCurrency(averagePrice * getTotalDishes(menu))}</span>
                               </div>
-                              <p className="mt-1 text-[11px] text-muted-foreground">{t("menus_full_price_note")}</p>
+                              <p className="mt-1 text-xs text-muted-foreground">{t("menus_full_price_note")}</p>
                             </div>
                           )}
 
@@ -575,9 +541,9 @@ export default function MenusPage() {
                             </Badge>
                           )}
 
-                          <div className="flex gap-2 pt-2 border-t border-border/50">
+                          <div className="flex gap-2">
                             <Button
-                              variant="outline"
+                              variant="ghost"
                               size="sm"
                               className="flex-1 gap-2"
                               onClick={() => handlePreviewMenu(menu)}
@@ -585,14 +551,14 @@ export default function MenusPage() {
                               <Eye className="h-4 w-4" />
                               {t("menus_view_button")}
                             </Button>
-                            <Button size="sm" className="flex-1 gap-2" onClick={() => handleEditMenu(menu)}>
+                            <Button variant="outline" size="sm" className="flex-1 gap-2" onClick={() => handleEditMenu(menu)}>
                               <Edit className="h-4 w-4" />
                               {t("menus_action_edit")}
                             </Button>
                           </div>
                           {/* MEP — lo que hay que producir para este menú (docs/202). */}
                           <Button
-                            variant="secondary"
+                            variant="outline"
                             size="sm"
                             data-tour="menus-mep"
                             className="w-full gap-2"

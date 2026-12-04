@@ -725,9 +725,7 @@ export default function BusinessDashboard({ params }: { params: { id: string } }
             <Card className="border-border bg-card" data-tour="business-summary">
               <CardHeader className="bg-muted/20 border-b-2 border-border">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center shrink-0">
-                    <BarChart3 className="h-6 w-6 text-primary" />
-                  </div>
+                  <BarChart3 className="h-8 w-8 shrink-0 text-primary" aria-hidden />
                   <div>
                     <CardTitle className="text-xl font-bold">{t("business_summary_title")}</CardTitle>
                     <CardDescription>{t("business_summary_desc")}</CardDescription>

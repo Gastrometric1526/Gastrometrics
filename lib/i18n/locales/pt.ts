@@ -3389,6 +3389,7 @@ const pt: Record<string, string> = {
   menus_stat_total_dishes: "Pratos no total",
   menus_stat_custom_prices: "Preços personalizados",
   menus_search_filters_title: "Busca e filtros",
+  misrecetas_filters_button: "Filtros",
   menus_search_filters_desc: "Encontre e organize seus cardápios facilmente",
   menus_search_placeholder: "Buscar por nome do cardápio...",
   menus_empty_search_title: "Nenhum cardápio encontrado",

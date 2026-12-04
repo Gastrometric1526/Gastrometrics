@@ -3387,6 +3387,7 @@ const da: Record<string, string> = {
   menus_stat_total_dishes: "Retter i alt",
   menus_stat_custom_prices: "Tilpassede priser",
   menus_search_filters_title: "Søgning og filtre",
+  misrecetas_filters_button: "Filtre",
   menus_search_filters_desc: "Find og organiser dine menuer nemt",
   menus_search_placeholder: "Søg efter menunavn...",
   menus_empty_search_title: "Ingen menuer fundet",

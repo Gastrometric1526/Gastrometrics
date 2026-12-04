@@ -403,16 +403,14 @@ function MepContent() {
             {/* Encabezado */}
             <div className="flex items-center gap-2 md:gap-4 pr-12 md:pr-0" data-tour="mep-header">
               <Link href={businessId !== "main" ? `/business/${businessId}` : "/dashboard"}>
-                <Button variant="outline" size="sm" className="gap-2">
+                <Button variant="ghost" size="sm" className="gap-2">
                   <ArrowLeft className="h-4 w-4" />
                   <span className="hidden sm:inline">{t("mi_plan_back_to_dashboard")}</span>
                   <span className="sm:hidden">{t("common_back")}</span>
                 </Button>
               </Link>
               <div className="flex items-center gap-3 min-w-0">
-                <div className="hidden sm:flex w-12 h-12 bg-primary/10 rounded-lg items-center justify-center shrink-0">
-                  <GmMep className="h-6 w-6 text-primary" />
-                </div>
+                <GmMep className="hidden sm:block h-8 w-8 shrink-0 text-primary" aria-hidden />
                 <div className="min-w-0">
                   <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground leading-tight">{t("mep_page_title")}</h1>
                   <p className="hidden sm:block text-sm md:text-base text-muted-foreground">{t("mep_page_subtitle")}</p>

@@ -444,16 +444,14 @@ function EstadisticasContent() {
               {/* Header */}
               <div className="flex flex-col items-start sm:flex-row sm:items-center gap-2 md:gap-4">
                 <Link href={businessId !== "main" ? `/business/${businessId}` : "/dashboard"}>
-                  <Button variant="outline" size="sm" className="gap-2">
+                  <Button variant="ghost" size="sm" className="gap-2">
                     <ArrowLeft className="h-4 w-4" />
                     <span className="hidden sm:inline">{t("mi_plan_back_to_dashboard")}</span>
                     <span className="sm:hidden">{t("common_back")}</span>
                   </Button>
                 </Link>
                 <div className="flex items-center gap-3" data-tour="stats-header">
-                  <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-                    <GmReports className="h-6 w-6 text-primary" />
-                  </div>
+                  <GmReports className="h-8 w-8 shrink-0 text-primary" aria-hidden />
                   <div>
                     <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("estadisticas_title")}</h1>
                     <p className="text-sm md:text-base text-muted-foreground">{t("estadisticas_subtitle")}</p>

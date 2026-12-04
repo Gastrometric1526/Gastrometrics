@@ -110,15 +110,13 @@ function VentasPageInner() {
             <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8 space-y-6">
               <div className="flex items-center gap-2 md:gap-4" data-tour="ventas-header">
                 <Link href={businessId !== "main" ? `/business/${businessId}` : "/dashboard"}>
-                  <Button variant="outline" size="sm" className="gap-2">
+                  <Button variant="ghost" size="sm" className="gap-2">
                     <ArrowLeft className="h-4 w-4" />
                     <span className="hidden sm:inline">{t("mi_plan_back_to_dashboard")}</span>
                   </Button>
                 </Link>
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-                    <GmSales className="h-6 w-6 text-primary" />
-                  </div>
+                  <GmSales className="h-8 w-8 shrink-0 text-primary" aria-hidden />
                   <div>
                     <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("nav_ventas")}</h1>
                     <p className="text-sm md:text-base text-muted-foreground">{t("nav_ventas_desc")}</p>
@@ -149,7 +147,7 @@ function VentasPageInner() {
                             <CardDescription>{t("ventas_pos_own_desc")}</CardDescription>
                           </div>
                           <Link href={businessId !== "main" ? `/salon?business=${businessId}` : "/salon"} className="shrink-0">
-                            <Button variant={canAccessPos ? "default" : "outline"} className="gap-2">
+                            <Button variant="outline" className="gap-2">
                               <Armchair className="h-4 w-4" />
                               {t("ventas_pos_own_open")}
                             </Button>
@@ -164,7 +162,7 @@ function VentasPageInner() {
                               <CardTitle className="text-base">{t("ventas_pos_section_title")}</CardTitle>
                               <CardDescription>{t("ventas_pos_section_desc")}</CardDescription>
                             </div>
-                            <Button onClick={() => setIsImportOpen(true)} className="gap-2 shrink-0">
+                            <Button variant="outline" onClick={() => setIsImportOpen(true)} className="gap-2 shrink-0">
                               <UploadCloud className="h-4 w-4" />
                               {t("finanzas_import_button")}
                             </Button>

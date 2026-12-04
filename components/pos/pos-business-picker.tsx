@@ -69,7 +69,7 @@ export function PosBusinessPicker() {
         <div className="max-w-5xl mx-auto p-4 md:p-6 lg:p-8 space-y-6">
           <div className="flex items-center gap-2 md:gap-4" data-tour="salon-header">
             <Link href="/dashboard">
-              <Button variant="outline" size="sm" className="gap-2">
+              <Button variant="ghost" size="sm" className="gap-2">
                 <ArrowLeft className="h-4 w-4" />
                 <span className="hidden sm:inline">{t("mi_plan_back_to_dashboard")}</span>
               </Button>

@@ -3426,6 +3426,7 @@ const es = {
   menus_stat_total_dishes: "Platos totales",
   menus_stat_custom_prices: "Precios personalizados",
   menus_search_filters_title: "Búsqueda y filtros",
+  misrecetas_filters_button: "Filtros",
   menus_search_filters_desc: "Encuentra y organiza tus menús fácilmente",
   menus_search_placeholder: "Buscar por nombre de menú…",
   menus_empty_search_title: "No se encontraron menús",

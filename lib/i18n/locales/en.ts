@@ -3402,6 +3402,7 @@ const en: Record<string, string> = {
   menus_stat_total_dishes: "Total Dishes",
   menus_stat_custom_prices: "Custom Prices",
   menus_search_filters_title: "Search and Filters",
+  misrecetas_filters_button: "Filters",
   menus_search_filters_desc: "Find and organize your menus easily",
   menus_search_placeholder: "Search by menu name...",
   menus_empty_search_title: "No menus found",

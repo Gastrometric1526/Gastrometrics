@@ -3363,6 +3363,7 @@ const zh: Record<string, string> = {
   menus_stat_total_dishes: "菜品总数",
   menus_stat_custom_prices: "自定义价格",
   menus_search_filters_title: "搜索与筛选",
+  misrecetas_filters_button: "筛选",
   menus_search_filters_desc: "轻松查找和整理你的菜单",
   menus_search_placeholder: "按菜单名称搜索……",
   menus_empty_search_title: "未找到菜单",

@@ -228,6 +228,7 @@ const LABELS_BY_LANGUAGE: Partial<Record<LanguageCode, Record<RecipeStep, string
 }
 
 export function getRecipeStepLabel(step: string, language: LanguageCode): string {
-  if (language === "es") return step
+  if (language === "es") // Tipos de plato guardados en mayúsculas («INDIVIDUAL»): en pantalla, como frase (docs/371).
+  if (language === "es") return /[A-ZÁÉÍÓÚÑ]/.test(step) && step === step.toLocaleUpperCase("es") ? step.charAt(0) + step.slice(1).toLocaleLowerCase("es") : step
   return LABELS_BY_LANGUAGE[language]?.[step as RecipeStep] ?? step
 }
