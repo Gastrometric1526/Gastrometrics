@@ -262,11 +262,42 @@ export async function emailMyConversation(accountId: string, conversationId: str
 
 // ─── /admin ───
 
+/** Días de resueltas que trae el tablero; las más viejas, en el Historial (docs/369). */
+export const BOARD_RESOLVED_DAYS = 7
+export const HISTORY_PAGE_SIZE = 50
+
+/**
+ * Tablero de /admin (docs/368): TODAS las conversaciones abiertas (antes se cortaba en las 300
+ * más recientes, contando resueltas) y las resueltas de los últimos 7 días.
+ */
 export async function adminListConversations() {
   await autoCloseStale().catch((e) => console.error("[support] Cierre automático:", e))
-  const { data, error } = await db().from("support_conversations").select("*").order("last_message_at", { ascending: false }).limit(300)
+  const since = new Date(Date.now() - BOARD_RESOLVED_DAYS * 24 * 60 * 60 * 1000).toISOString()
+  const [open, closed] = await Promise.all([
+    db().from("support_conversations").select("*").neq("status", "closed").order("last_message_at", { ascending: false }).limit(2000),
+    db().from("support_conversations").select("*").eq("status", "closed").gte("last_message_at", since).order("last_message_at", { ascending: false }).limit(500),
+  ])
+  if (open.error) throw open.error
+  if (closed.error) throw closed.error
+  return decorateConversations([...((open.data as SupportConversation[]) ?? []), ...((closed.data as SupportConversation[]) ?? [])])
+}
+
+/**
+ * Historial de /admin (pedido del dueño, docs/369: «un historial donde pueda ver los tickets o
+ * conversaciones anteriores aunque ya se hayan movido a resuelto»): todas las conversaciones,
+ * de la más reciente a la más antigua, de a 50. `status` filtra (por defecto, todas).
+ */
+export async function adminConversationHistory(page: number, status?: "waiting" | "answered" | "closed") {
+  const from = Math.max(0, page) * HISTORY_PAGE_SIZE
+  let query = db().from("support_conversations").select("*").order("last_message_at", { ascending: false }).order("id")
+  if (status) query = query.eq("status", status)
+  const { data, error } = await query.range(from, from + HISTORY_PAGE_SIZE) // uno de más para saber si hay otra página
   if (error) throw error
-  const conversations = (data as SupportConversation[]) ?? []
+  const rows = (data as SupportConversation[]) ?? []
+  return { conversations: await decorateConversations(rows.slice(0, HISTORY_PAGE_SIZE)), hasMore: rows.length > HISTORY_PAGE_SIZE }
+}
+
+async function decorateConversations(conversations: SupportConversation[]) {
   const admin = getSupabaseAdminClient()
   const ids = Array.from(new Set(conversations.map((c) => c.account_id)))
   const emails = new Map<string, string>()

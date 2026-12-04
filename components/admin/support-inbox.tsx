@@ -12,12 +12,16 @@
  *   donde pidió ayuda) y respuestas rápidas del manual en su idioma. «Saltar», «Enviar y
  *   siguiente» y «Resuelto y siguiente» pasan a la siguiente sin responder; al vaciar la fila,
  *   «No queda nada sin responder».
+ * - Historial (docs/369, pedido del dueño): todas las conversaciones, también las resueltas de
+ *   hace más de 7 días, de la más reciente a la más antigua, de a 50 («Cargar más»), con filtro
+ *   por estado y búsqueda. Cada una se abre igual que en el tablero (y se puede reabrir). Los
+ *   tickets de /contacto (y los de antes de docs/368) siguen en «Mensajes de /contacto → Archivo».
  * Responder manda también un correo a la persona en su idioma. Se actualiza cada 20 s.
  * Orden y fila: lib/support/board.ts.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { ArrowLeft, BookOpen, CheckCircle2, ChevronRight, Inbox, LifeBuoy, Loader2, Paperclip, Send, SkipForward, X } from "lucide-react"
+import { ArrowLeft, BookOpen, CheckCircle2, ChevronRight, History, Inbox, LifeBuoy, Loader2, Paperclip, Send, SkipForward, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -124,6 +128,14 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
   const [files, setFiles] = useState<SupportAttachment[]>([])
   const [sending, setSending] = useState(false)
   const [helpIndex, setHelpIndex] = useState<{ lang: string; entries: HelpEntry[] } | null>(null)
+  // Historial (docs/369).
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [historyRows, setHistoryRows] = useState<Row[]>([])
+  const [historyPage, setHistoryPage] = useState(0)
+  const [historyHasMore, setHistoryHasMore] = useState(false)
+  const [historyStatus, setHistoryStatus] = useState<BoardColumn | "all">("all")
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [historySearch, setHistorySearch] = useState("")
   const fileInput = useRef<HTMLInputElement>(null)
   const bottom = useRef<HTMLDivElement>(null)
 
@@ -151,6 +163,23 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
       /* sin solicitudes: el tablero sigue igual */
     }
   }, [])
+
+  const loadHistory = useCallback(async (page: number, status: BoardColumn | "all") => {
+    setHistoryLoading(true)
+    try {
+      const res = await fetch(`/api/admin/support?history=${page}${status === "all" ? "" : `&status=${status}`}`, { cache: "no-store" })
+      if (!res.ok) throw new Error()
+      const data = await res.json()
+      const list: Row[] = data.conversations ?? []
+      setHistoryRows((prev) => (page === 0 ? list : [...prev, ...list.filter((r) => !prev.some((x) => x.id === r.id))]))
+      setHistoryPage(page)
+      setHistoryHasMore(!!data.hasMore)
+    } catch {
+      toast({ title: t("support_send_error"), variant: "destructive" })
+    } finally {
+      setHistoryLoading(false)
+    }
+  }, [t, toast])
 
   const loadThread = useCallback(async (id: string, quiet = false) => {
     if (!quiet) setLoadingThread(true)
@@ -185,7 +214,8 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
     bottom.current?.scrollIntoView({ block: "end" })
   }, [messages.length, selected])
 
-  const current = rows?.find((r) => r.id === selected) ?? null
+  // Una conversación vieja del Historial puede no estar en el tablero.
+  const current = rows?.find((r) => r.id === selected) ?? historyRows.find((r) => r.id === selected) ?? null
 
   // Manual en el idioma de la persona, para las respuestas rápidas.
   useEffect(() => {
@@ -206,6 +236,11 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
     const filtered = (rows ?? []).filter((r) => !q || (r.email ?? "").toLowerCase().includes(q) || r.last_message_preview.toLowerCase().includes(q))
     return boardColumns(filtered, Date.now())
   }, [rows, search])
+
+  const historyVisible = useMemo(() => {
+    const q = historySearch.trim().toLowerCase()
+    return historyRows.filter((r) => !q || (r.email ?? "").toLowerCase().includes(q) || r.last_message_preview.toLowerCase().includes(q))
+  }, [historyRows, historySearch])
 
   const quickReplies = useMemo(() => {
     if (!current || !helpIndex || helpIndex.lang !== current.language) return []
@@ -245,10 +280,24 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
     }
   }
 
+  // Desde una conversación abierta en el Historial se vuelve al Historial.
   const backToBoard = () => {
     setSelected(null)
     setDone(null)
     loadList()
+    if (historyOpen) loadHistory(0, historyStatus)
+  }
+
+  const openHistory = () => {
+    setHistoryOpen(true)
+    setSelected(null)
+    setDone(null)
+    loadHistory(0, historyStatus)
+  }
+
+  const setHistoryFilter = (status: BoardColumn | "all") => {
+    setHistoryStatus(status)
+    loadHistory(0, status)
   }
 
   const addFiles = async (list: FileList | null) => {
@@ -405,7 +454,7 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2.5">
           <Button variant="ghost" size="sm" className="h-9 gap-1.5 px-2" onClick={backToBoard}>
             <ArrowLeft className="h-4 w-4" />
-            {t("admin_support_back_board")}
+            {historyOpen ? t("admin_support_history") : t("admin_support_back_board")}
           </Button>
           {inQueue && (
             <span className="text-sm font-semibold">
@@ -421,9 +470,11 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
           )}
         </div>
 
-        <div className="grid md:grid-cols-[1fr_260px]" style={{ minHeight: "min(640px, 72vh)" }}>
+        {/* minmax(0, …): sin esto, un correo largo o una línea sin cortes ensanchaba la columna
+            en el celular y la conversación quedaba recortada a los lados. */}
+        <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_260px]" style={{ minHeight: "min(640px, 72vh)" }}>
           {/* Conversación */}
-          <div className="flex min-h-0 flex-col">
+          <div className="flex min-h-0 min-w-0 flex-col">
             <div className="flex items-center gap-3 border-b border-border px-4 py-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary">{initials(nameOf(current))}</span>
               <div className="min-w-0">
@@ -551,7 +602,7 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
           </div>
 
           {/* Ficha de la persona */}
-          <aside className="space-y-4 border-t border-border p-4 text-sm md:border-l md:border-t-0">
+          <aside className="min-w-0 space-y-4 border-t border-border p-4 text-sm md:border-l md:border-t-0">
             <div>
               <p className="font-semibold">{nameOf(current)}</p>
               <p className="text-xs text-muted-foreground">
@@ -590,8 +641,10 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
 
   // ─── Tablero ───
 
-  const Card = ({ r }: { r: Row }) => {
-    const where = pageLabel(r.page)
+  const Card = ({ r, showStatus }: { r: Row; showStatus?: boolean }) => {
+    // Sin repetir: si la pantalla se llama igual que el tema (Ficha Técnica · Ficha Técnica).
+    const page = pageLabel(r.page)
+    const where = page && page !== t(`support_cat_${r.category}` as TranslationKey) ? page : null
     return (
       <button
         type="button"
@@ -599,7 +652,7 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
         className={cn(
           "w-full rounded-xl border bg-card p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
           r.admin_unread > 0 ? "border-primary/50" : "border-border",
-          r.status === "closed" && "opacity-70",
+          r.status === "closed" && !showStatus && "opacity-70",
         )}
       >
         <span className="flex items-center gap-2">
@@ -619,6 +672,11 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
             {t(`support_cat_${r.category}` as TranslationKey)}
           </span>
           {where && <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{where}</span>}
+          {showStatus && (
+            <span className={cn("rounded-full px-2 py-0.5 text-xs", r.status === "waiting" ? "bg-primary-soft text-primary" : r.status === "answered" ? "bg-warning-soft text-warning" : "bg-success-soft text-success")}>
+              {t(COLUMN_LABEL[r.status])}
+            </span>
+          )}
         </span>
       </button>
     )
@@ -646,11 +704,78 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
 
   const columnCount = (c: BoardColumn) => columns[c].length + (c === "waiting" ? recovery.length : 0)
 
+  // ─── Historial (docs/369) ───
+
+  if (historyOpen) {
+    return (
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="ghost" size="sm" className="h-9 gap-1.5 px-2" onClick={() => setHistoryOpen(false)}>
+            <ArrowLeft className="h-4 w-4" />
+            {t("admin_support_back_board")}
+          </Button>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">{t("admin_support_history_title")}</p>
+            <p className="text-xs text-muted-foreground">{t("admin_support_history_desc")}</p>
+          </div>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Input value={historySearch} onChange={(e) => setHistorySearch(e.target.value)} placeholder={t("admin_support_history_search")} aria-label={t("admin_support_history_search")} className="h-9 w-full sm:max-w-xs" />
+          <div className="flex flex-wrap gap-1.5">
+            {(["all", ...BOARD_COLUMNS] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setHistoryFilter(f)}
+                aria-pressed={historyStatus === f}
+                className={cn("min-h-9 rounded-full border px-3 text-xs", historyStatus === f ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-muted")}
+              >
+                {f === "all" ? t("admin_support_filter_all") : t(COLUMN_LABEL[f])}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {historyVisible.map((r) => (
+            <Card key={r.id} r={r} showStatus />
+          ))}
+        </div>
+        {historyLoading ? (
+          <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />
+        ) : historyVisible.length === 0 ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">{t("admin_support_history_empty")}</p>
+        ) : null}
+        {historyHasMore && !historyLoading && (
+          <div className="flex justify-center">
+            <Button variant="outline" className="h-9" onClick={() => loadHistory(historyPage + 1, historyStatus)}>
+              {t("admin_support_history_more")}
+            </Button>
+          </div>
+        )}
+        <div className="flex flex-col gap-2 rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <span>{t("admin_support_history_tickets")}</span>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-9 shrink-0"
+            onClick={() => window.dispatchEvent(new CustomEvent(ADMIN_GO_EVENT, { detail: { tab: "buzon", sub: "mensajes" } }))}
+          >
+            {t("admin_support_history_tickets_go")}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("admin_support_search")} aria-label={t("admin_support_search")} className="h-9 w-full sm:max-w-xs" />
-        <Button className="h-9 gap-1.5 sm:ml-auto" onClick={() => startFocus()} disabled={waitingCount === 0}>
+        <Button variant="outline" className="h-9 gap-1.5 sm:ml-auto" onClick={openHistory}>
+          <History className="h-4 w-4" />
+          {t("admin_support_history")}
+        </Button>
+        <Button className="h-9 gap-1.5" onClick={() => startFocus()} disabled={waitingCount === 0}>
           <Inbox className="h-4 w-4" />
           {t("admin_support_start").replace("{n}", String(waitingCount))}
         </Button>
@@ -688,6 +813,12 @@ export function SupportInbox({ onWaitingChange }: { onWaitingChange?: (n: number
               ))}
               {columnCount(c) === 0 && <p className="px-1 py-6 text-center text-xs text-muted-foreground">{t("admin_support_empty")}</p>}
             </div>
+            {c === "closed" && (
+              <button type="button" onClick={openHistory} className="mt-auto flex min-h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-medium text-primary hover:bg-card">
+                <History className="h-3.5 w-3.5" />
+                {t("admin_support_history_all")}
+              </button>
+            )}
           </section>
         ))}
       </div>
