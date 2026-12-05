@@ -183,11 +183,11 @@ export function DishPicker({
               </div>
             </div>
             <div className="flex gap-2 overflow-x-auto pb-1">
-              <Button size="sm" variant={category === null ? "default" : "outline"} onClick={() => setCategory(null)} className="h-10 shrink-0">
+              <Button size="sm" variant={category === null ? "selected" : "outline"} onClick={() => setCategory(null)} className="h-10 shrink-0">
                 {t("pos_picker_all")}
               </Button>
               {categories.map((c) => (
-                <Button key={c} size="sm" variant={category === c ? "default" : "outline"} onClick={() => setCategory(c)} className="h-10 shrink-0">
+                <Button key={c} size="sm" variant={category === c ? "selected" : "outline"} onClick={() => setCategory(c)} className="h-10 shrink-0">
                   {c}
                 </Button>
               ))}
@@ -208,7 +208,7 @@ export function DishPicker({
                               <button
                                 type="button"
                                 onClick={() => setPicked(s)}
-                                className="w-full text-left rounded-xl border border-border bg-card hover:border-primary hover:shadow-sm transition overflow-hidden"
+                                className="w-full text-left rounded-lg border border-border bg-card hover:border-primary hover:shadow-sm transition overflow-hidden"
                               >
                                 <div className="aspect-[4/3] bg-muted overflow-hidden">
                                   {/* eslint-disable-next-line @next/next/no-img-element */}

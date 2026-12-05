@@ -778,7 +778,7 @@ export default function MisRecetasPage() {
                 {recipes.length > 0 && (
                   <Button
                     data-tour="recetas-select"
-                    variant={bulk.active ? "default" : "outline"}
+                    variant={bulk.active ? "selected" : "outline"}
                     size="sm"
                     onClick={bulk.active ? bulk.stop : bulk.start}
                     aria-pressed={bulk.active}

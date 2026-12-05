@@ -19,6 +19,9 @@ const buttonVariants = cva(
         outline: "border-[1.5px] border-foreground/75 bg-transparent text-foreground hover:border-foreground hover:bg-accent",
         secondary: "border border-border bg-secondary text-secondary-foreground hover:bg-secondary/70",
         ghost: "font-medium hover:bg-accent hover:text-accent-foreground",
+        // Opción elegida en un grupo de opciones (silla, forma de pago, categoría…), docs/371:
+        // tinta y fondo suave, para que el naranja quede solo en la acción principal.
+        selected: "border-2 border-foreground bg-secondary text-foreground hover:bg-secondary/70",
         link: "h-auto px-0 font-medium text-primary underline-offset-4 hover:underline",
       },
       size: {

@@ -72,7 +72,7 @@ export function FloorMap({
 
   return (
     <div className="space-y-2">
-      <div className="rounded-xl border border-border bg-muted/30 overflow-hidden">
+      <div className="rounded-lg border border-border bg-muted/30 overflow-hidden">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${FLOOR_W} ${FLOOR_H}`}

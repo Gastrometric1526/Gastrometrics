@@ -64,10 +64,10 @@ export function StockControlCard({
           </div>
           {summary.hasBar && (
             <div className="flex shrink-0 gap-1 rounded-lg border border-border p-1">
-              <Button size="sm" variant={onlyBar ? "ghost" : "default"} className="h-8" onClick={() => setOnlyBar(false)}>
+              <Button size="sm" variant={onlyBar ? "ghost" : "secondary"} className="h-8" onClick={() => setOnlyBar(false)}>
                 {t("stock_control_all")}
               </Button>
-              <Button size="sm" variant={onlyBar ? "default" : "ghost"} className="h-8 gap-1.5" onClick={() => setOnlyBar(true)}>
+              <Button size="sm" variant={onlyBar ? "secondary" : "ghost"} className="h-8 gap-1.5" onClick={() => setOnlyBar(true)}>
                 <Wine className="h-4 w-4" />
                 {t("stock_control_only_bar")}
               </Button>

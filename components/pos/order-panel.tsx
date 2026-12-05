@@ -134,7 +134,7 @@ export function OrderPanel({
           <p className="text-xs font-medium text-muted-foreground">{t("pos_order_for")}</p>
           <div className="flex flex-wrap gap-1.5" data-tour="salon-seats">
             {[0, ...Array.from({ length: seats }, (_, i) => i + 1)].map((s) => (
-              <Button key={s} size="sm" variant={seat === s ? "default" : "outline"} onClick={() => onSeat(s)} className="h-10 min-w-[2.75rem]">
+              <Button key={s} size="sm" variant={seat === s ? "selected" : "outline"} aria-pressed={seat === s} onClick={() => onSeat(s)} className="h-10 min-w-[2.75rem]">
                 {seatName(s)}
               </Button>
             ))}
@@ -177,7 +177,7 @@ export function OrderPanel({
                       </div>
                       <div className="text-right space-y-1">
                         <p className="text-sm tabular-nums">{formatCurrency(itemTotal(i))}</p>
-                        <span className={cn("inline-block rounded px-1.5 py-0.5 text-[11px] font-medium", STATUS_STYLE[i.status])}>{t(`pos_item_${i.status}` as "pos_item_new")}</span>
+                        <span className={cn("inline-block rounded px-1.5 py-0.5 text-xs font-medium", STATUS_STYLE[i.status])}>{t(`pos_item_${i.status}` as "pos_item_new")}</span>
                       </div>
                     </div>
                     {i.status === "new" && canOrder && (

@@ -363,7 +363,7 @@ export function ManualSalesEntryDialog({
                       key={ch}
                       type="button"
                       size="sm"
-                      variant={active.channel === ch ? "default" : "outline"}
+                      variant={active.channel === ch ? "selected" : "outline"}
                       onClick={() => updateActive({ channel: ch, table: ch === "takeaway" || ch === "delivery" ? null : active.table })}
                     >
                       {t(`ventas_channel_${ch}` as never)}

@@ -44,7 +44,7 @@ export function CashUpSummaryCard({ imports, onOpenDay }: { imports: SalesImport
         </div>
         <div className="flex gap-1.5">
           {(["7", "30", "90"] as Range[]).map((r) => (
-            <Button key={r} size="sm" variant={range === r ? "default" : "outline"} onClick={() => setRange(r)}>
+            <Button key={r} size="sm" variant={range === r ? "selected" : "outline"} onClick={() => setRange(r)}>
               {t("ventas_range_days").replace("{n}", r)}
             </Button>
           ))}

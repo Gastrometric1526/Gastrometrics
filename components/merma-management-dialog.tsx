@@ -411,7 +411,7 @@ export function MermaManagementDialog({
   const typeButton = (row: MermaRow) => (
     <Button
       data-journey={row.index === 0 ? "merma-custom" : undefined}
-      variant={row.ingredient.merma?.useGlobal === false ? "default" : "outline"}
+      variant={row.ingredient.merma?.useGlobal === false ? "selected" : "outline"}
       size="sm"
       onClick={() => toggleCustomization(row.ingredient.id)}
       disabled={!mermaSystemActive}

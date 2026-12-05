@@ -737,7 +737,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                       key={area}
                       type="button"
                       size="sm"
-                      variant={menuEngineeringArea === area ? "default" : "outline"}
+                      variant={menuEngineeringArea === area ? "selected" : "outline"}
                       aria-pressed={menuEngineeringArea === area}
                       onClick={() => setMenuEngineeringArea(area)}
                     >

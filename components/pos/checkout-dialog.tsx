@@ -85,11 +85,11 @@ export function CheckoutDialog({
             <div className="space-y-1.5">
               <p className="text-sm font-medium">{t("pos_checkout_what")}</p>
               <div className="flex flex-wrap gap-1.5">
-                <Button size="sm" variant={split === null ? "default" : "outline"} className="h-10" onClick={() => setSplit(null)}>
+                <Button size="sm" variant={split === null ? "selected" : "outline"} className="h-10" onClick={() => setSplit(null)}>
                   {t("pos_checkout_all")}
                 </Button>
                 {seats.map((s) => (
-                  <Button key={s} size="sm" variant={split?.includes(s) ? "default" : "outline"} className="h-10" onClick={() => toggleSeat(s)}>
+                  <Button key={s} size="sm" variant={split?.includes(s) ? "selected" : "outline"} className="h-10" onClick={() => toggleSeat(s)}>
                     {seatName(s)} · {formatCurrency(orderTotal(order, [s]))}
                   </Button>
                 ))}
@@ -101,7 +101,7 @@ export function CheckoutDialog({
             <p className="text-sm font-medium">{t("ventas_payment_label")}</p>
             <div className="grid grid-cols-2 gap-1.5">
               {PAYMENT_METHODS.map((m) => (
-                <Button key={m} variant={payment === m ? "default" : "outline"} className="h-11" onClick={() => setPayment(m)}>
+                <Button key={m} variant={payment === m ? "selected" : "outline"} className="h-11" onClick={() => setPayment(m)}>
                   {t(`ventas_payment_${m}` as "ventas_payment_cash")}
                 </Button>
               ))}
@@ -124,7 +124,7 @@ export function CheckoutDialog({
             {TIP_PERCENTS.map((p) => {
               const value = tipFromPercent(subtotal - disc, p)
               return (
-                <Button key={p} size="sm" variant={tip > 0 && tip === value ? "default" : "outline"} className="h-9" onClick={() => setTip(tip === value ? 0 : value)}>
+                <Button key={p} size="sm" variant={tip > 0 && tip === value ? "selected" : "outline"} className="h-9" onClick={() => setTip(tip === value ? 0 : value)}>
                   {t("pos_tip_percent").replace("{p}", String(p))}
                 </Button>
               )
@@ -136,7 +136,7 @@ export function CheckoutDialog({
               <p className="text-sm font-medium">{t("pos_cash_received")}</p>
               <div className="flex flex-wrap gap-1.5">
                 {quickCashAmounts(total).map((amount, i) => (
-                  <Button key={amount} size="sm" variant={received === amount ? "default" : "outline"} className="h-10 tabular-nums" onClick={() => setReceived(amount)}>
+                  <Button key={amount} size="sm" variant={received === amount ? "selected" : "outline"} className="h-10 tabular-nums" onClick={() => setReceived(amount)}>
                     {i === 0 ? t("pos_cash_exact") : formatCurrency(amount)}
                   </Button>
                 ))}

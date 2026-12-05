@@ -108,7 +108,8 @@ const WAITER_KEY = "gm_pos_waiter"
 const VIEW_KEY = "gm_pos_view"
 
 // Resumen del servicio (docs/273): mismos colores que el plano.
-const SUMMARY_STYLE = { free: "border-border bg-card", busy: "border-primary/30 bg-primary/5", ready: "border-success/40 bg-success-soft", bill: "border-warning/40 bg-warning-soft" } as const
+// Identidad «Oficio de cocina» (docs/371): la caja es neutra; el color del estado lo lleva solo la muestra.
+const SUMMARY_STYLE = { free: "border-border bg-card", busy: "border-border bg-card", ready: "border-border bg-card", bill: "border-border bg-card" } as const
 const SUMMARY_DOT = { free: "bg-card border-border", busy: "bg-primary/15 border-primary", ready: "bg-success/20 border-success", bill: "bg-warning/20 border-warning" } as const
 
 function TabBadge({ n, label, tone }: { n: number; label: string; tone: "success" | "info" }) {
@@ -716,19 +717,20 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                   <TabsContent value="salon" className="space-y-4 mt-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap gap-2">
-                        {floor.areas.map((a) => (
-                          <Button key={a.id} size="sm" variant={a.id === area?.id ? "default" : "outline"} onClick={() => setAreaId(a.id)}>
+                        {/* Con una sola área no hay nada que elegir (docs/371). */}
+                        {floor.areas.length > 1 && floor.areas.map((a) => (
+                          <Button key={a.id} size="sm" variant={a.id === area?.id ? "selected" : "outline"} aria-pressed={a.id === area?.id} className="h-10" onClick={() => setAreaId(a.id)}>
                             {a.name}
                           </Button>
                         ))}
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <div className="inline-flex rounded-md border border-border p-0.5" role="group" aria-label={t("pos_view_label")} data-tour="salon-view">
-                          <Button size="sm" variant={view === "grid" ? "default" : "ghost"} className="h-9 gap-1.5" onClick={() => chooseView("grid")} aria-pressed={view === "grid"}>
+                          <Button size="sm" variant={view === "grid" ? "secondary" : "ghost"} className="h-9 gap-1.5" onClick={() => chooseView("grid")} aria-pressed={view === "grid"}>
                             <Rows3 className="h-4 w-4" />
                             {t("pos_view_grid")}
                           </Button>
-                          <Button size="sm" variant={view === "map" ? "default" : "ghost"} className="h-9 gap-1.5" onClick={() => chooseView("map")} aria-pressed={view === "map"}>
+                          <Button size="sm" variant={view === "map" ? "secondary" : "ghost"} className="h-9 gap-1.5" onClick={() => chooseView("map")} aria-pressed={view === "map"}>
                             <MapIcon className="h-4 w-4" />
                             {t("pos_view_map")}
                           </Button>
@@ -767,7 +769,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                         {(["free", "busy", "ready", "bill"] as const).map((s) => (
                           <div key={s} className={`flex items-center gap-2 rounded-lg border px-3 py-2 ${SUMMARY_STYLE[s]}`}>
                             <span className={`h-3 w-3 shrink-0 rounded-sm border ${SUMMARY_DOT[s]}`} />
-                            <span className="min-w-0 flex-1 truncate text-xs">{t(`pos_status_${s}` as "pos_status_free")}</span>
+                            <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{t(`pos_status_${s}` as "pos_status_free")}</span>
                             <span className="text-base font-semibold tabular-nums">{summary[s]}</span>
                           </div>
                         ))}

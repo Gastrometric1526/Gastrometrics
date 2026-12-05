@@ -51,7 +51,7 @@ export function TableGrid({
             aria-label={t("pos_table_aria").replace("{label}", table.label)}
             data-table-status={info.status}
             className={cn(
-              "flex min-h-[112px] flex-col justify-between rounded-xl border-2 p-3 text-left transition active:scale-[0.98]",
+              "flex min-h-[112px] flex-col justify-between rounded-lg border-2 p-3 text-left transition active:scale-[0.98]",
               TILE[info.status],
               selectedId === table.id && "ring-2 ring-primary ring-offset-2 ring-offset-background",
             )}

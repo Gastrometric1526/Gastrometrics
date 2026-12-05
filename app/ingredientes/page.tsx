@@ -1594,7 +1594,7 @@ export default function IngredientesPage() {
                 {ingredients.length > 0 && (
                   <Button
                     data-tour="ing-select"
-                    variant={bulk.active ? "default" : "outline"}
+                    variant={bulk.active ? "selected" : "outline"}
                     onClick={bulk.active ? bulk.stop : bulk.start}
                     aria-pressed={bulk.active}
                     className="gap-2"

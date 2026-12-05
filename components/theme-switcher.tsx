@@ -54,7 +54,7 @@ export function ThemeSwitcher({ businessId, showLightDark = true, className }: T
           </h4>
           <div className="grid grid-cols-3 gap-2">
             <Button
-              variant={systemTheme === "light" ? "default" : "outline"}
+              variant={systemTheme === "light" ? "selected" : "outline"}
               size="sm"
               onClick={() => setSystemTheme("light")}
               className="justify-start"
@@ -63,7 +63,7 @@ export function ThemeSwitcher({ businessId, showLightDark = true, className }: T
               {t("business_menu_theme_light")}
             </Button>
             <Button
-              variant={systemTheme === "dark" ? "default" : "outline"}
+              variant={systemTheme === "dark" ? "selected" : "outline"}
               size="sm"
               onClick={() => setSystemTheme("dark")}
               className="justify-start"
@@ -72,7 +72,7 @@ export function ThemeSwitcher({ businessId, showLightDark = true, className }: T
               {t("business_menu_theme_dark")}
             </Button>
             <Button
-              variant={systemTheme === "system" ? "default" : "outline"}
+              variant={systemTheme === "system" ? "selected" : "outline"}
               size="sm"
               onClick={() => setSystemTheme("system")}
               className="justify-start"

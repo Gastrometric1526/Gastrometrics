@@ -48,7 +48,7 @@ export function TableSalesInsights({ imports }: { imports: SalesImport[] }) {
         </div>
         <div className="flex flex-wrap gap-1.5">
           {(["7", "30", "90", "all"] as Range[]).map((r) => (
-            <Button key={r} size="sm" variant={range === r ? "default" : "outline"} onClick={() => setRange(r)}>
+            <Button key={r} size="sm" variant={range === r ? "selected" : "outline"} onClick={() => setRange(r)}>
               {r === "all" ? t("ventas_range_all") : t("ventas_range_days").replace("{n}", r)}
             </Button>
           ))}

@@ -88,7 +88,7 @@ export function StockLossDialog({
                   aria-pressed={reason === r}
                   className={cn(
                     "rounded-md border px-3 py-1.5 text-sm transition-colors",
-                    reason === r ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary",
+                    reason === r ? "border-foreground bg-secondary font-semibold text-foreground ring-1 ring-foreground" : "border-border hover:border-primary",
                   )}
                 >
                   {t(`stock_loss_reason_${r}` as never)}

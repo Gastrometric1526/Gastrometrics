@@ -273,11 +273,11 @@ export function BeverageSourceCard({
             </div>
             {categories.length > 1 && (
               <div className="flex gap-2 overflow-x-auto pb-1">
-                <Button size="sm" variant={category === null ? "default" : "outline"} className="shrink-0" onClick={() => setCategory(null)}>
+                <Button size="sm" variant={category === null ? "selected" : "outline"} className="shrink-0" onClick={() => setCategory(null)}>
                   {t("pos_picker_all")}
                 </Button>
                 {categories.map((c) => (
-                  <Button key={c} size="sm" variant={category === c ? "default" : "outline"} className="shrink-0" onClick={() => setCategory(c)}>
+                  <Button key={c} size="sm" variant={category === c ? "selected" : "outline"} className="shrink-0" onClick={() => setCategory(c)}>
                     {getCategoryLabel(c, language)}
                   </Button>
                 ))}
@@ -317,11 +317,11 @@ export function BeverageSourceCard({
             <Label>{t("bev_source_serving")}</Label>
             <div className="flex flex-wrap gap-2">
               {presets.map((p) => (
-                <Button key={p.key} size="sm" variant={choice === p.key ? "default" : "outline"} disabled={disabled} onClick={() => apply(source, p.ml)}>
+                <Button key={p.key} size="sm" variant={choice === p.key ? "selected" : "outline"} disabled={disabled} onClick={() => apply(source, p.ml)}>
                   {t(p.labelKey as never)}
                 </Button>
               ))}
-              <Button size="sm" variant={choice === "custom" ? "default" : "outline"} disabled={disabled} onClick={() => apply(source, servingMl ?? servingUnitToMl(servingUnit === "oz" ? 2 : 60, servingUnit))}>
+              <Button size="sm" variant={choice === "custom" ? "selected" : "outline"} disabled={disabled} onClick={() => apply(source, servingMl ?? servingUnitToMl(servingUnit === "oz" ? 2 : 60, servingUnit))}>
                 {t("bebidas_serving_custom")}
               </Button>
               {choice === "custom" && (

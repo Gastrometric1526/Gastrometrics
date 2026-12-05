@@ -562,7 +562,7 @@ function MepContent() {
                             <button
                               type="button"
                               onClick={() => setArea("all")}
-                              className={`shrink-0 rounded-full border px-3 py-1.5 text-sm transition-colors ${area === "all" ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/40"}`}
+                              className={`shrink-0 rounded-md border px-3 py-1.5 text-sm transition-colors ${area === "all" ? "border-foreground bg-secondary font-semibold text-foreground ring-1 ring-foreground" : "border-border bg-card text-foreground hover:border-primary/40"}`}
                             >
                               {t("mep_area_all")} · {all.length}
                             </button>
@@ -571,7 +571,7 @@ function MepContent() {
                                 key={g.area || "none"}
                                 type="button"
                                 onClick={() => setArea(g.area)}
-                                className={`shrink-0 rounded-full border px-3 py-1.5 text-sm transition-colors ${area === g.area ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/40"}`}
+                                className={`shrink-0 rounded-md border px-3 py-1.5 text-sm transition-colors ${area === g.area ? "border-foreground bg-secondary font-semibold text-foreground ring-1 ring-foreground" : "border-border bg-card text-foreground hover:border-primary/40"}`}
                               >
                                 {areaShort(g.area)} · {g.entries.length}
                               </button>

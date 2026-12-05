@@ -208,10 +208,10 @@ export function PosSettings({
           <div className="space-y-3 pt-2" data-tour="salon-floor-base">
             {canSettings && (
               <div className="inline-flex rounded-md border border-border p-0.5" role="group" aria-label={t("pos_floor_mode_label")}>
-                <Button size="sm" variant={mode === "base" ? "default" : "ghost"} className="h-9" onClick={() => setMode("base")} aria-pressed={mode === "base"}>
+                <Button size="sm" variant={mode === "base" ? "secondary" : "ghost"} className="h-9" onClick={() => setMode("base")} aria-pressed={mode === "base"}>
                   {t("pos_floor_mode_base")}
                 </Button>
-                <Button size="sm" variant={mode === "today" ? "default" : "ghost"} className="h-9" onClick={() => setMode("today")} aria-pressed={mode === "today"}>
+                <Button size="sm" variant={mode === "today" ? "secondary" : "ghost"} className="h-9" onClick={() => setMode("today")} aria-pressed={mode === "today"}>
                   {t("pos_floor_mode_today")}
                 </Button>
               </div>
@@ -262,7 +262,7 @@ export function PosSettings({
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             {cur.areas.map((a) => (
-              <Button key={a.id} size="sm" variant={a.id === area?.id ? "default" : "outline"} onClick={() => onArea(a.id)}>
+              <Button key={a.id} size="sm" variant={a.id === area?.id ? "selected" : "outline"} onClick={() => onArea(a.id)}>
                 {a.name}
               </Button>
             ))}
@@ -297,7 +297,7 @@ export function PosSettings({
 
           <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
             <FloorMap tables={tables} orders={new Map()} mode="edit" selectedId={selectedId} onSelect={setSelectedId} onMove={putTable} />
-            <div className="rounded-xl border border-border p-4 space-y-3 h-fit">
+            <div className="rounded-lg border border-border p-4 space-y-3 h-fit">
               {!selected ? (
                 <p className="text-sm text-muted-foreground">{t("pos_settings_pick_table")}</p>
               ) : (
@@ -405,7 +405,7 @@ export function PosSettings({
               <div className="space-y-1">
                 <span className="text-xs text-muted-foreground">{t("pos_extra_where")}</span>
                 <div className="flex flex-wrap gap-1.5">
-                  <Button size="sm" variant={e.classifications.length === 0 ? "default" : "outline"} className="h-7" onClick={() => putExtra({ ...e, classifications: [] })}>
+                  <Button size="sm" variant={e.classifications.length === 0 ? "selected" : "outline"} className="h-7" onClick={() => putExtra({ ...e, classifications: [] })}>
                     {t("pos_extra_where_all")}
                   </Button>
                   {classifications.map((c) => {
@@ -414,7 +414,7 @@ export function PosSettings({
                       <Button
                         key={c}
                         size="sm"
-                        variant={on ? "default" : "outline"}
+                        variant={on ? "selected" : "outline"}
                         className="h-7"
                         onClick={() => putExtra({ ...e, classifications: on ? e.classifications.filter((x) => x !== c) : [...e.classifications, c] })}
                       >

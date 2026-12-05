@@ -73,7 +73,7 @@ export function QuestionCard({ question, onFinish }: { question: QuestionDef; on
                   aria-pressed={answer === opt}
                   onClick={() => setAnswer(opt)}
                   className={`rounded-full border px-3 py-1 text-xs transition-colors ${
-                    answer === opt ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-accent"
+                    answer === opt ? "border-foreground bg-secondary font-semibold text-foreground ring-1 ring-foreground" : "border-border hover:bg-accent"
                   }`}
                 >
                   {t(k(`opt_${opt}`))}
@@ -94,7 +94,7 @@ export function QuestionCard({ question, onFinish }: { question: QuestionDef; on
                     type="button"
                     aria-pressed={answer === String(n)}
                     onClick={() => setAnswer(String(n))}
-                    className={`h-8 rounded-md border text-sm font-semibold ${answer === String(n) ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent"}`}
+                    className={`h-8 rounded-md border text-sm font-semibold ${answer === String(n) ? "border-foreground bg-secondary font-semibold text-foreground ring-1 ring-foreground" : "hover:bg-accent"}`}
                   >
                     {n}
                   </button>
