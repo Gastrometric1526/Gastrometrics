@@ -5097,7 +5097,7 @@ const pt: Record<string, string> = {
   hint_businesses_panel_title: "O painel do negócio",
   hint_businesses_panel_desc: "Entre no negócio, desative sem perder nada ou exclua. Para entrar direto, use o botão do cartão.",
   tour_recetas_card_title: "Toque em uma receita",
-  tour_recetas_card_desc: "Abre o painel com os dados e todas as ações: ver, editar, exportar em PDF, duplicar ou excluir. Com “Migrar para outro negócio” você escolhe o que fazer com cada ingrediente que esse negócio não tem e se a cópia fica sincronizada com a original.",
+  tour_recetas_card_desc: "Cada cartão mostra o custo total, o rendimento, os ingredientes e os passos. Abre o painel com os dados e todas as ações: ver, editar, exportar em PDF, duplicar ou excluir. Com “Migrar para outro negócio” você escolhe o que fazer com cada ingrediente que esse negócio não tem e se a cópia fica sincronizada com a original.",
   tour_ing_merma_title: "Perda: o custo real",
   tour_ing_merma_desc: "Com «Gerenciar perdas» você desconta o que se perde ao limpar ou cozinhar (cascas, ossos, gordura). Por categoria está em todos os planos; por ingrediente, a partir do Home Cook. Ao salvar, você vê quais receitas mudam de custo antes de aplicar. Na perda por ingrediente, a tesoura abre o teste de rendimento: você pesa cada parte da peça e ele dá a perda exata.",
   bizwelcome_title: "«{name}» está pronto",

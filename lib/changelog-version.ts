@@ -6,4 +6,4 @@
  * Al agregar una novedad en lib/changelog.ts, cambiar también este valor a su versión;
  * lib/changelog.test.ts falla si no coinciden.
  */
-export const LATEST_CHANGELOG_VERSION = "2026-12-04"
+export const LATEST_CHANGELOG_VERSION = "2026-12-05"

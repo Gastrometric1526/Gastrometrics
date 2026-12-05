@@ -5134,7 +5134,7 @@ const es = {
   hint_businesses_panel_title: "El panel del negocio",
   hint_businesses_panel_desc: "Entra al negocio, desactívalo sin perder nada o elimínalo. Para entrar directo, usa el botón de la tarjeta.",
   tour_recetas_card_title: "Toca una receta",
-  tour_recetas_card_desc: "Se abre su panel con sus datos y todas sus acciones: ver, editar, exportar en PDF, duplicar o eliminar. Con «Migrar a otro negocio» eliges qué hacer con cada ingrediente que ese negocio no tenga y si la copia se mantiene sincronizada con la original.",
+  tour_recetas_card_desc: "Cada tarjeta muestra su costo total, rendimiento, ingredientes y pasos. Se abre su panel con sus datos y todas sus acciones: ver, editar, exportar en PDF, duplicar o eliminar. Con «Migrar a otro negocio» eliges qué hacer con cada ingrediente que ese negocio no tenga y si la copia se mantiene sincronizada con la original.",
   tour_ing_merma_title: "Merma: el costo real",
   tour_ing_merma_desc: "Con «Gestionar mermas» descuentas lo que se pierde al limpiar o cocinar (cáscaras, huesos, grasa). Por categoría está en todos los planes; por ingrediente, desde Home Cook. Al guardar, ves qué recetas cambian de costo antes de aplicarlo. En la merma por ingrediente, las tijeras abren la prueba de rendimiento: pesas cada parte de la pieza y te dice la merma exacta.",
   bizwelcome_title: "«{name}» está listo",

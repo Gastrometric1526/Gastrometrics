@@ -5110,7 +5110,7 @@ const en: Record<string, string> = {
   hint_businesses_panel_title: "The business panel",
   hint_businesses_panel_desc: "Open the business, deactivate it without losing anything or delete it. To go straight in, use the button on the card.",
   tour_recetas_card_title: "Tap a recipe",
-  tour_recetas_card_desc: "Its panel opens with its details and every action: view, edit, export to PDF, duplicate or delete. With “Migrate to another business” you choose what to do with each ingredient that business doesn't have, and whether the copy stays in sync with the original.",
+  tour_recetas_card_desc: "Each card shows its total cost, yield, ingredients and steps. Its panel opens with its details and every action: view, edit, export to PDF, duplicate or delete. With “Migrate to another business” you choose what to do with each ingredient that business doesn't have, and whether the copy stays in sync with the original.",
   tour_ing_merma_title: "Waste: the real cost",
   tour_ing_merma_desc: "With “Manage Waste” you discount what's lost when cleaning or cooking (peels, bones, fat). By category it's in every plan; per ingredient, from Home Cook. When you save, you see which recipes change cost before it's applied. In per-ingredient waste, the scissors open the yield test: weigh each part of the piece and it gives you the exact waste.",
   bizwelcome_title: "“{name}” is ready",

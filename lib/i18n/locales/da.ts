@@ -5094,7 +5094,7 @@ const da: Record<string, string> = {
   hint_businesses_panel_title: "Virksomhedspanelet",
   hint_businesses_panel_desc: "Åbn virksomheden, deaktivér den uden at miste noget, eller slet den. Brug knappen på kortet for at gå direkte ind.",
   tour_recetas_card_title: "Tryk på en opskrift",
-  tour_recetas_card_desc: "Dens panel åbner med detaljer og alle handlinger: se, redigér, eksportér som PDF, duplikér eller slet. Med »Flyt til anden virksomhed« vælger du, hvad der skal ske med hver ingrediens, som virksomheden ikke har, og om kopien holdes synkroniseret med originalen.",
+  tour_recetas_card_desc: "Hvert kort viser samlet omkostning, udbytte, ingredienser og trin. Dens panel åbner med detaljer og alle handlinger: se, redigér, eksportér som PDF, duplikér eller slet. Med »Flyt til anden virksomhed« vælger du, hvad der skal ske med hver ingrediens, som virksomheden ikke har, og om kopien holdes synkroniseret med originalen.",
   tour_ing_merma_title: "Svind: den reelle kostpris",
   tour_ing_merma_desc: "Med »Administrer svind« trækker du det fra, der går tabt ved rensning eller tilberedning (skræller, ben, fedt). Pr. kategori findes det i alle planer; pr. råvare fra Home Cook. Når du gemmer, ser du, hvilke opskrifter der ændrer kostpris, før det anvendes. I svind pr. ingrediens åbner saksen udbyttetesten: vej hver del af stykket, og du får det præcise svind.",
   bizwelcome_title: "»{name}« er klar",

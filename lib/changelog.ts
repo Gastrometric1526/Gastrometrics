@@ -33,6 +33,19 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Identidad visual «Oficio de cocina» (docs/371): menos adornos, la acción principal en el color del tema.
+    version: "2026-12-05",
+    tutorialHref: tourHref("mis-recetas"),
+    content: {
+      es: { title: "Un diseño más limpio", items: ["Quitamos adornos que no decían nada: íconos junto a montos y títulos, burbujas y tarjetas de colores. Las cifras se leen en una sola franja.", "El color de tu tema queda para lo importante: el botón principal de cada pantalla. Lo que eliges se marca en tinta, y los textos en color se leen bien en los 15 colores, en claro y en oscuro.", "Todo sigue en su lugar: tus datos, tus fotos y tus funciones no cambian."] },
+      en: { title: "A cleaner design", items: ["We removed decoration that said nothing: icons next to amounts and titles, bubbles and colored cards. Figures now read in a single strip.", "Your theme color is kept for what matters: the main button on each screen. What you pick is marked in ink, and colored text is easy to read in all 15 colors, light and dark.", "Everything is where it was: your data, your photos and your features don't change."] },
+      da: { title: "Et renere design", items: ["Vi har fjernet pynt, der ikke sagde noget: ikoner ved beløb og titler, bobler og farvede kort. Tallene læses nu i én stribe.", "Din temafarve bruges til det vigtige: hovedknappen på hver skærm. Det, du vælger, markeres med blæk, og farvet tekst er let at læse i alle 15 farver, lyst og mørkt.", "Alt er, hvor det var: dine data, dine billeder og dine funktioner ændres ikke."] },
+      fr: { title: "Un design plus épuré", items: ["Nous avons retiré les ornements qui n’apportaient rien : icônes à côté des montants et des titres, bulles et cartes colorées. Les chiffres se lisent sur une seule bande.", "La couleur de votre thème est réservée à l’essentiel : le bouton principal de chaque écran. Ce que vous choisissez est marqué à l’encre, et les textes en couleur restent lisibles dans les 15 couleurs, en clair et en sombre.", "Tout reste à sa place : vos données, vos photos et vos fonctions ne changent pas."] },
+      pt: { title: "Um design mais limpo", items: ["Tiramos enfeites que não diziam nada: ícones ao lado de valores e títulos, bolhas e cartões coloridos. Os números agora se leem em uma só faixa.", "A cor do seu tema fica para o importante: o botão principal de cada tela. O que você escolhe é marcado em tinta, e os textos em cor são fáceis de ler nas 15 cores, no claro e no escuro.", "Tudo continua no lugar: seus dados, suas fotos e suas funções não mudam."] },
+      zh: { title: "更简洁的设计", items: ["我们去掉了没有意义的装饰：金额和标题旁的图标、气泡和彩色卡片。数字现在在一条横栏里显示。", "主题颜色只用于重要的地方：每个页面的主要按钮。你选中的内容用深色标出，彩色文字在 15 种颜色的浅色和深色模式下都清晰易读。", "一切都在原来的位置：你的数据、照片和功能都没有变化。"] },
+    },
+  },
+  {
     // Aviso de plan por vencer, también al cancelar la suscripción, con «Regala un mes» (docs/370).
     version: "2026-12-04",
     tutorialHref: tourHref("mi-plan"),

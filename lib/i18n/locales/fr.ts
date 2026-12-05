@@ -5098,7 +5098,7 @@ const fr: Record<string, string> = {
   hint_businesses_panel_title: "Le panneau de l'établissement",
   hint_businesses_panel_desc: "Ouvrez l'établissement, désactivez-le sans rien perdre ou supprimez-le. Pour y entrer directement, utilisez le bouton de la carte.",
   tour_recetas_card_title: "Touchez une recette",
-  tour_recetas_card_desc: "Son panneau s'ouvre avec ses données et toutes ses actions : voir, modifier, exporter en PDF, dupliquer ou supprimer. Avec « Migrer vers un autre établissement », vous choisissez quoi faire de chaque ingrédient que cet établissement n'a pas, et si la copie reste synchronisée avec l'originale.",
+  tour_recetas_card_desc: "Chaque carte affiche son coût total, son rendement, ses ingrédients et ses étapes. Son panneau s'ouvre avec ses données et toutes ses actions : voir, modifier, exporter en PDF, dupliquer ou supprimer. Avec « Migrer vers un autre établissement », vous choisissez quoi faire de chaque ingrédient que cet établissement n'a pas, et si la copie reste synchronisée avec l'originale.",
   tour_ing_merma_title: "Perte : le coût réel",
   tour_ing_merma_desc: "Avec « Gérer les pertes », vous déduisez ce qui se perd au nettoyage ou à la cuisson (épluchures, os, gras). Par catégorie, c'est inclus dans tous les forfaits ; par ingrédient, à partir de Home Cook. À l'enregistrement, vous voyez quelles recettes changent de coût avant de l'appliquer. Dans la perte par ingrédient, les ciseaux ouvrent le test de rendement : pesez chaque partie de la pièce et vous obtenez la perte exacte.",
   bizwelcome_title: "« {name} » est prêt",

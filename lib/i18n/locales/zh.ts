@@ -5066,7 +5066,7 @@ const zh: Record<string, string> = {
   hint_businesses_panel_title: "商家面板",
   hint_businesses_panel_desc: "进入商家、停用（不会丢失数据）或删除。要直接进入，请使用卡片上的按钮。",
   tour_recetas_card_title: "点按配方",
-  tour_recetas_card_desc: "打开配方面板，显示详细信息和所有操作：查看、编辑、导出 PDF、复制或删除。使用“迁移到其他商户”时，可以为该商户没有的每种食材选择处理方式，并决定副本是否与原配方保持同步。",
+  tour_recetas_card_desc: "每张卡片显示总成本、产量、食材和步骤。打开配方面板，显示详细信息和所有操作：查看、编辑、导出 PDF、复制或删除。使用“迁移到其他商户”时，可以为该商户没有的每种食材选择处理方式，并决定副本是否与原配方保持同步。",
   tour_ing_merma_title: "损耗：真实成本",
   tour_ing_merma_desc: "使用「管理损耗」扣除清洗或烹饪时损失的部分（果皮、骨头、脂肪）。按类别的损耗所有套餐都有；按食材设置从 Home Cook 起。保存时，会先显示哪些配方的成本会改变，再应用。在按食材设置的损耗中，点剪刀图标可打开出成率测试：称出每个部分的重量，即可得到准确的损耗。",
   bizwelcome_title: "「{name}」已准备好",
