@@ -74,11 +74,13 @@ export async function GET(request: Request) {
     database = { ok: false, ms: null }
   }
 
-  // Migraciones que el dueño corre a mano (docs/377): si su tabla existe. Una consulta vacía.
+  // Migraciones que el dueño corre a mano (docs/377): si su tabla existe. Consulta GET normal:
+  // con `head: true`, PostgREST contesta 404 sin cuerpo a una tabla que no existe y
+  // supabase-js lo toma como «sin filas», así que toda migración salía como corrida.
   const migrations = await Promise.all(
     MIGRATION_TABLES.map(async (m) => {
       try {
-        const { error } = await admin.from(m.table as "account_plans").select("*", { head: true, count: "exact" }).limit(1)
+        const { error } = await admin.from(m.table as "account_plans").select("*").limit(1)
         return { ...m, ok: !error }
       } catch {
         return { ...m, ok: false }
