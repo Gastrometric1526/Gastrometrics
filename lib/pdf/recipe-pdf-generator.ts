@@ -81,6 +81,45 @@ const fitFontSize = (doc: jsPDF, text: string, maxWidth: number, baseFontSize: n
   return size
 }
 
+/**
+ * Celda «Etiqueta: valor» del bloque de datos de la copia administrativa (docs/373).
+ * El valor empieza en `minOffset` (la alineación de siempre) o, si la etiqueta es más
+ * larga, justo después de ella. La etiqueta se achica si ocupa más del 62 % de la celda;
+ * el valor se achica y, como último recurso, se corta con "..." para no pasar de `cellRight`.
+ */
+export const META_LABEL_GAP = 2
+export function drawMetaField(
+  doc: jsPDF,
+  label: string,
+  value: string,
+  x: number,
+  y: number,
+  minOffset: number,
+  cellRight: number,
+): { labelRight: number; valueX: number; valueRight: number } {
+  const cellWidth = cellRight - x
+  doc.setFont("helvetica", "bold")
+  doc.setTextColor(...COLORS.darkGray)
+  fitFontSize(doc, label, cellWidth * 0.62, 9, 6.5)
+  doc.text(label, x, y)
+  const labelRight = x + doc.getTextWidth(label)
+
+  doc.setFont("helvetica", "normal")
+  doc.setTextColor(...COLORS.text)
+  const valueX = Math.max(x + minOffset, labelRight + META_LABEL_GAP)
+  const maxValueWidth = Math.max(1, cellRight - valueX)
+  fitFontSize(doc, value, maxValueWidth, 9, 7)
+  let shown = value
+  if (doc.getTextWidth(shown) > maxValueWidth) {
+    while (shown.length > 1 && doc.getTextWidth(shown + "...") > maxValueWidth) shown = shown.slice(0, -1)
+    shown = shown.trimEnd() + "..."
+  }
+  doc.text(shown, valueX, y)
+  const valueRight = valueX + doc.getTextWidth(shown)
+  doc.setFontSize(9)
+  return { labelRight, valueX, valueRight }
+}
+
 // ============== COLORS ==============
 const COLORS = {
   primary: [41, 98, 255] as [number, number, number],
@@ -551,82 +590,39 @@ function generateAdministrativePDF(
   const col2X = margin + contentWidth * 0.35
   const col3X = margin + contentWidth * 0.65
 
-  doc.setFontSize(9)
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(...COLORS.darkGray)
+  // Cada celda «Etiqueta: valor» pone el valor según el ancho REAL de la etiqueta (docs/373):
+  // antes iba a una distancia fija (+18, +24, +35 mm) y en pt/fr la etiqueta larga
+  // («Rendimento em peso (est.):») quedaba montada sobre su valor. El valor también se
+  // ajusta al ancho de su celda (antes se cortaba por número de letras).
+  const cellRight1 = col2X - 2
+  const cellRight2 = col3X - 2
+  const cellRight3 = margin + contentWidth - 2
 
   // Column 1
-  doc.text(labels.nombre, col1X, metaY)
-  doc.setFont("helvetica", "normal")
-  doc.setTextColor(...COLORS.text)
-  // Se trunca igual que la clasificacion abajo: un nombre largo sin limite invadia
-  // el texto de la columna 2 (Etapa/Estacion), quedando un texto sobre el otro.
-  const nameText = sanitizeText(recipe.name)
-  const shortName = nameText.length > 32 ? nameText.substring(0, 32) + "..." : nameText
-  doc.text(shortName, col1X + 18, metaY)
-
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(...COLORS.darkGray)
-  doc.text(labels.clasificacion, col1X, metaY + 6)
-  doc.setFont("helvetica", "normal")
-  doc.setTextColor(...COLORS.text)
-  const classText = classificationLabel(recipe)
-  const shortClass = classText.length > 35 ? classText.substring(0, 35) + "..." : classText
-  doc.text(shortClass, col1X + 24, metaY + 6)
+  drawMetaField(doc, labels.nombre, sanitizeText(recipe.name), col1X, metaY, 18, cellRight1)
+  drawMetaField(doc, labels.clasificacion, classificationLabel(recipe), col1X, metaY + 6, 24, cellRight1)
 
   // BUG CORREGIDO (hallazgo de auditoria externa, ver docs/98/99): estas dos celdas
   // imprimian "N/A" cuando la receta no tenia plato/etapa cargados — el PDF quedaba
   // ensuciado con campos vacios etiquetados. Ahora, si no hay dato, no se imprime ni
   // la etiqueta ni el valor (la celda del grid queda en blanco en vez de "Plato: N/A").
   const platoText = sanitizeText(recipe.plate ? getRecipeStepLabel(recipe.plate, getCurrentPdfLanguage()) : "")
-  if (platoText) {
-    doc.setFont("helvetica", "bold")
-    doc.setTextColor(...COLORS.darkGray)
-    doc.text(labels.plato, col1X, metaY + 12)
-    doc.setFont("helvetica", "normal")
-    doc.setTextColor(...COLORS.text)
-    doc.text(platoText, col1X + 13, metaY + 12)
-  }
+  if (platoText) drawMetaField(doc, labels.plato, platoText, col1X, metaY + 12, 13, cellRight1)
 
   // Column 2
   // Etapa/Estación traducida (docs/204): antes salía el valor guardado en español en todos los idiomas.
   const stepText = sanitizeText(recipe.step ? getRecipeStepLabel(recipe.step, getCurrentPdfLanguage()) : "")
-  if (stepText) {
-    doc.setFont("helvetica", "bold")
-    doc.setTextColor(...COLORS.darkGray)
-    doc.text(labels.etapaEstacion, col2X, metaY)
-    doc.setFont("helvetica", "normal")
-    doc.setTextColor(...COLORS.text)
-    doc.text(stepText, col2X + 28, metaY)
-  }
-
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(...COLORS.darkGray)
-  doc.text(labels.porciones, col2X, metaY + 6)
-  doc.setFont("helvetica", "normal")
-  doc.setTextColor(...COLORS.text)
-  doc.text(String(recipe.servings || 1), col2X + 21, metaY + 6)
+  if (stepText) drawMetaField(doc, labels.etapaEstacion, stepText, col2X, metaY, 28, cellRight2)
+  drawMetaField(doc, labels.porciones, String(recipe.servings || 1), col2X, metaY + 6, 21, cellRight2)
 
   // Column 3
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(...COLORS.darkGray)
-  doc.text(labels.rendimiento, col3X, metaY)
-  doc.setFont("helvetica", "normal")
-  doc.setTextColor(...COLORS.text)
-  doc.text(`${recipe.yieldAmount} ${yieldUnitLabel(recipe)}`, col3X + 24, metaY)
+  drawMetaField(doc, labels.rendimiento, `${recipe.yieldAmount} ${yieldUnitLabel(recipe)}`, col3X, metaY, 24, cellRight3)
 
   // Calculate yield by weight if applicable
   // Mismo cálculo que la Ficha (docs/208): a gramos, sin mezclar unidades ni sumar piezas.
   const yieldByWeight = estimateYieldWeightGrams(recipe.ingredients)
-
   if (yieldByWeight && yieldByWeight > 0) {
-    doc.setFont("helvetica", "bold")
-    doc.setTextColor(...COLORS.darkGray)
-    doc.text(labels.rendPesoEstimado, col3X, metaY + 6)
-    doc.setFont("helvetica", "normal")
-    doc.setTextColor(...COLORS.text)
-    const weightDisplay = formatYieldWeight(yieldByWeight)
-    doc.text(weightDisplay, col3X + 35, metaY + 6)
+    drawMetaField(doc, labels.rendPesoEstimado, formatYieldWeight(yieldByWeight), col3X, metaY + 6, 35, cellRight3)
   }
 
   yPosition += 28
