@@ -188,7 +188,9 @@ export default function RootLayout({
                       // sigue visible, md:hidden recién oculta desde 768px) y el contenido
                       // vuelve a quedar tapado. Confirmado con getComputedStyle antes de este
                       // fix: paddingBottom daba 16px (de sm:p-4) en vez de 56px en ese rango.
-                      className="flex-1 p-2 sm:p-4 md:p-6 lg:p-8 overflow-y-auto !pb-[calc(env(safe-area-inset-bottom)+3.5rem)] md:!pb-[max(env(safe-area-inset-bottom),0.5rem)]"
+                      // Desde docs/371 reserva también el botón de ayuda flotante (48 px, a 68 px del borde en
+                      // móvil y a 20 px desde md): al final de cada pantalla nada queda debajo de él.
+                      className="flex-1 p-2 sm:p-4 md:p-6 lg:p-8 overflow-y-auto !pb-[calc(env(safe-area-inset-bottom)+7.75rem)] md:!pb-[calc(env(safe-area-inset-bottom)+4.75rem)]"
                       style={{
                         paddingLeft: "max(env(safe-area-inset-left), 0.5rem)",
                         paddingRight: "max(env(safe-area-inset-right), 0.5rem)",

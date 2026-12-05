@@ -88,11 +88,17 @@ export function BulkSelectBar({
   return (
     <div
       role="toolbar"
+      data-bulk-bar=""
       aria-label={t("bulk_toolbar_label")}
-      className="fixed inset-x-0 bottom-0 z-[45] border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85 shadow-lg"
+      className="fixed inset-x-0 bottom-0 z-[45] border-t border-border bg-card shadow-lg"
       style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
     >
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 pt-3">
+        {/* Cerrar primero, como toda barra de selección (docs/371): en el celular la «×» ya no queda sola en otra fila. */}
+        <Button type="button" variant="ghost" size="sm" className="min-h-9 gap-1" onClick={onDone} aria-label={t("bulk_done")}>
+          <X className="h-4 w-4" />
+          <span className="hidden sm:inline">{t("bulk_done")}</span>
+        </Button>
         <span className="mr-auto text-sm font-medium text-foreground">{t("bulk_selected_count").replace("{count}", String(count))}</span>
         <Button type="button" variant="ghost" size="sm" className="min-h-9" onClick={allChosen ? onClear : onSelectAll}>
           {allChosen ? t("bulk_clear") : t("bulk_select_all")}
@@ -109,10 +115,6 @@ export function BulkSelectBar({
             {deleteLabel ?? t("common_delete")}
           </Button>
         )}
-        <Button type="button" variant="ghost" size="sm" className="min-h-9 gap-1" onClick={onDone} aria-label={t("bulk_done")}>
-          <X className="h-4 w-4" />
-          <span className="hidden sm:inline">{t("bulk_done")}</span>
-        </Button>
       </div>
     </div>
   )

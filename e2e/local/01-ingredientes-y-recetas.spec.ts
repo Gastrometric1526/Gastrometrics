@@ -137,7 +137,7 @@ test("Mis Recetas: la receta aparece con su costo y precio", async ({ page, erro
   const main = page.locator("main")
   await expect(main).toContainText("1 recetas encontradas")
   await expect(main).toContainText("25.00") // costo
-  await expect(main).toContainText("2Ingredientes")
+  await expect(main).toContainText("Ingredientes2") // lista de la tarjeta: etiqueta y cifra (docs/371)
   // Abrirla: la Ficha guardada trae el mismo precio sugerido.
   await page.locator("main").getByRole("button", { name: "Ver", exact: true }).first().click()
   await expect(page).toHaveURL(/\/ficha-tecnica\/[^/]+/)

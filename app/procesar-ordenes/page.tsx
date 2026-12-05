@@ -37,10 +37,10 @@ export default function ProcesarOrdenesPage() {
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
-      <div className="flex-1 p-8">
+      <div className="min-w-0 flex-1 p-4 md:p-6 lg:p-8">
         <div className="max-w-[1200px] mx-auto">
           <ProcesarOrdenesTour />
-          <div className="flex items-center justify-between mb-8">
+          <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="flex flex-col items-start sm:flex-row sm:items-center gap-4">
               <Link href={businessId ? `/business/${businessId}` : "/dashboard"}>
                 <Button variant="ghost" size="sm" className="gap-2">
@@ -49,12 +49,12 @@ export default function ProcesarOrdenesPage() {
                 </Button>
               </Link>
               <div data-tour="procesar-header">
-                <h1 className="text-3xl font-bold">{t("procesar_title")}</h1>
+                <h1 className="text-2xl font-bold md:text-3xl">{t("procesar_title")}</h1>
                 <p className="text-muted-foreground">{t("procesar_subtitle")}</p>
               </div>
             </div>
-            <Link href={`/menu-y-compras?business=${businessId || ""}`}>
-              <Button variant="outline">{t("procesar_view_orders")}</Button>
+            <Link href={`/menu-y-compras?business=${businessId || ""}`} className="w-full md:w-auto">
+              <Button variant="outline" className="w-full md:w-auto">{t("procesar_view_orders")}</Button>
             </Link>
           </div>
 

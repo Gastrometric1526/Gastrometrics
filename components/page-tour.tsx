@@ -212,7 +212,11 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
     if (isHint && hintsOff()) return
     // Una pista nunca se abre encima de otro tutorial: espera a que se cierre (docs/219).
     const open = (attempts: number) => {
-      if (isHint && document.querySelector("[data-gm-page-tour]") && attempts > 0) {
+      // Tampoco encima de una ventana abierta que no contiene lo que señala: resaltaría algo tapado (docs/371).
+      const modal = isHint ? document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]') : null
+      const target = modal && steps[0]?.selector ? document.querySelector(steps[0].selector) : null
+      const blockedByModal = !!modal && !(target && modal.contains(target))
+      if (isHint && (document.querySelector("[data-gm-page-tour]") || blockedByModal) && attempts > 0) {
         startTimerRef.current = setTimeout(() => open(attempts - 1), 1000)
         return
       }
@@ -572,7 +576,7 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-2 border-t border-border p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border p-3">
           {isHint ? (
             <Button
               variant="ghost"

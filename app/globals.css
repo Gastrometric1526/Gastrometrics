@@ -839,3 +839,9 @@ html.dark[data-theme="azul-marino"] {
     padding-top: calc(env(safe-area-inset-top) + 4rem) !important;
   }
 }
+
+/* Mientras está abierta la barra de selección (components/bulk-actions.tsx), el botón de ayuda
+   se esconde: quedaba a medias sobre la barra (docs/371). */
+body:has([data-bulk-bar]) [data-support-fab] {
+  display: none;
+}

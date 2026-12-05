@@ -29,13 +29,6 @@ import { useNotification } from "@/hooks/use-notification"
 import {
   ArrowLeft,
   BarChart3,
-  ChefHat,
-  Database,
-  UtensilsCrossed,
-  ShoppingCart,
-  Package,
-  TrendingUp,
-  AlertTriangle,
   Wallet,
   Info,
 } from "lucide-react"
@@ -136,27 +129,24 @@ function CategoryPieChart({
 }
 
 function StatCard({
-  icon: Icon,
   label,
   value,
   sub,
   token,
 }: {
-  icon: React.ComponentType<{ className?: string }>
   label: string
   value: string
   sub?: string
   token: (typeof chartTokens)[number]
 }) {
   // Celda de la franja de cifras (identidad «Oficio de cocina», docs/371): sin tarjeta ni burbuja
-  // de color; el ícono queda chico y en gris junto a la etiqueta. `token` ya no pinta la cifra.
+  // de color; sin ícono junto a la etiqueta (ya dice qué es). `token` ya no pinta la cifra.
   void token
   void chartColorClasses
   return (
     <div className="min-w-0 border-b border-border py-3 pr-4 [container-type:inline-size]">
-      <p className="flex items-start gap-1.5 text-xs font-semibold text-muted-foreground">
-        <Icon className="mt-px h-3.5 w-3.5 shrink-0" />
-        <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+      <p className="text-xs font-semibold text-muted-foreground">
+        <span className="[overflow-wrap:anywhere]">{label}</span>
       </p>
       <p className="mt-0.5 truncate text-2xl font-bold tracking-tight text-foreground">{value || "—"}</p>
       {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
@@ -473,29 +463,29 @@ function EstadisticasContent() {
                 >
                   <TabsList className="max-w-full overflow-x-auto no-scrollbar">
                     <TabsTrigger id="stats-tab-panorama" value="panorama" className="gap-2">
-                      <BarChart3 className="h-4 w-4" />
+                      <BarChart3 className="hidden h-4 w-4 sm:block" />
                       {t("estadisticas_tab_panorama")}
                     </TabsTrigger>
                     <TabsTrigger id="stats-tab-finanzas" value="finanzas" className="gap-2">
-                      <Wallet className="h-4 w-4" />
+                      <Wallet className="hidden h-4 w-4 sm:block" />
                       {t("estadisticas_tab_finanzas")}
                     </TabsTrigger>
                     <TabsTrigger id="stats-tab-planear" value="planear" className="gap-2">
-                      <GmPlan className="h-4 w-4" />
+                      <GmPlan className="hidden h-4 w-4 sm:block" />
                       {t("estadisticas_tab_planear")}
                     </TabsTrigger>
                     {businessId !== "main" && (
                       <TabsTrigger id="stats-tab-personal" value="personal" className="gap-2">
-                        <GmShifts className="h-4 w-4" />
+                        <GmShifts className="hidden h-4 w-4 sm:block" />
                         {t("estadisticas_tab_personal")}
                       </TabsTrigger>
                     )}
                     <TabsTrigger id="stats-tab-proveedores" value="proveedores" className="gap-2">
-                      <Truck className="h-4 w-4" />
+                      <Truck className="hidden h-4 w-4 sm:block" />
                       {t("estadisticas_tab_proveedores")}
                     </TabsTrigger>
                     <TabsTrigger id="stats-tab-merma" value="merma" className="gap-2">
-                      <Scale className="h-4 w-4" />
+                      <Scale className="hidden h-4 w-4 sm:block" />
                       {t("estadisticas_tab_merma")}
                     </TabsTrigger>
                   </TabsList>
@@ -509,45 +499,39 @@ function EstadisticasContent() {
                   </div>
                   {/* Overview */}
                   <div className="grid grid-cols-2 gap-x-4 border-t-2 border-foreground lg:grid-cols-4" data-tour="stats-overview-cards">
-                    <StatCard icon={ChefHat} label={t("estadisticas_stat_recipes")} value={String(recipes.length)} token="chart-1" />
+                    <StatCard label={t("estadisticas_stat_recipes")} value={String(recipes.length)} token="chart-1" />
                     <StatCard
-                      icon={Database}
                       label={t("estadisticas_stat_ingredients")}
                       value={String(realIngredients.length)}
                       sub={subRecipeIngredientsCount > 0 ? t("estadisticas_stat_ingredients_subrecipes_note").replace("{count}", String(subRecipeIngredientsCount)) : undefined}
                       token="chart-2"
                     />
-                    <StatCard icon={UtensilsCrossed} label={t("estadisticas_stat_menus")} value={String(menuCount)} token="chart-6" />
+                    <StatCard label={t("estadisticas_stat_menus")} value={String(menuCount)} token="chart-6" />
                     <StatCard
-                      icon={ShoppingCart}
                       label={t("estadisticas_stat_purchase_orders")}
                       value={String(purchaseOrdersCount)}
                       sub={purchaseOrdersTotal > 0 ? `${formatCurrency(purchaseOrdersTotal)} ${t("estadisticas_stat_purchase_orders_total_suffix")}` : undefined}
                       token="chart-4"
                     />
                     <StatCard
-                      icon={Package}
                       label={t("estadisticas_stat_inventory_value")}
                       value={formatCurrency(inventoryStats.totalValue)}
                       sub={`${inventoryStats.totalItems} ${t("estadisticas_stat_inventory_items_suffix")}`}
                       token="chart-5"
                     />
                     <StatCard
-                      icon={AlertTriangle}
                       label={t("estadisticas_stat_low_critical_inventory")}
                       value={String(inventoryStats.lowItems + inventoryStats.criticalItems)}
                       sub={`${inventoryStats.criticalItems} ${t(inventoryStats.criticalItems !== 1 ? "estadisticas_critical_plural" : "estadisticas_critical_singular")}`}
                       token="chart-3"
                     />
                     <StatCard
-                      icon={TrendingUp}
                       label={t("estadisticas_stat_avg_cost_percent")}
                       value={recipesWithPricing.length > 0 ? `${avgCostPercent.toFixed(1)}%` : ""}
                       sub={t("estadisticas_avg_cost_percent_sub")}
                       token="chart-2"
                     />
                     <StatCard
-                      icon={TrendingUp}
                       label={t("estadisticas_stat_avg_margin")}
                       value={recipesWithPricing.length > 0 ? formatCurrency(avgMargin) : ""}
                       sub={t("estadisticas_avg_margin_sub")}

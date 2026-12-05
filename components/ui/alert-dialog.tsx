@@ -45,7 +45,9 @@ const AlertDialogContent = React.forwardRef<
         // Max height with safe margins
         "max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-4rem)]",
         // Layout and spacing
-        "grid gap-4",
+        // Una sola columna que puede encogerse (docs/371): sin minmax(0,1fr), la columna crece hasta el
+        // hijo más ancho que no se parte y el contenido se sale por la derecha en el celular.
+        "grid grid-cols-[minmax(0,1fr)] gap-4",
         // Styling
         "border bg-card p-6 shadow-overlay rounded-lg",
         // Overflow handling

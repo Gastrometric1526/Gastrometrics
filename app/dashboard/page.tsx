@@ -16,11 +16,8 @@ import { formatCurrency } from "@/lib/currency"
 import {
   PlusCircle,
   ChefHat,
-  Users,
-  DollarSign,
   Plus,
   ArrowRight,
-  Package,
   Settings,
   Clock,
   Bell,
@@ -218,28 +215,20 @@ export default function DashboardPage() {
       {
         title: t("stat_total_recipes"),
         value: allRecipes.length.toString(),
-        icon: ChefHat,
-        textColor: "text-chart-1",
       },
       {
         title: t("stat_ingredients"),
         // Sin las filas que reflejan subrecetas: ya cuentan como receta; igual que Reportes e
         // Ingredientes (docs/218). Antes el Dashboard decía 9 y Reportes 8.
         value: allIngredients.filter((ing) => ing.category !== SUBRECIPE_CLASSIFICATION).length.toString(),
-        icon: Package,
-        textColor: "text-chart-2",
       },
       {
         title: t("stat_businesses"),
         value: realBusinesses.length.toString(),
-        icon: Users,
-        textColor: "text-chart-3",
       },
       {
         title: t("stat_avg_cost"),
         value: formatCurrency(averageCost > 0 ? averageCost : 0),
-        icon: DollarSign,
-        textColor: "text-chart-4",
       },
     ]
   }, [t])
@@ -852,12 +841,7 @@ export default function DashboardPage() {
                   <StatStripItem
                     key={index}
                     value={<StatAmount value={String(stat.value)} />}
-                    label={
-                      <span className="inline-flex items-center gap-1.5">
-                        <stat.icon className="h-3.5 w-3.5 shrink-0" />
-                        {stat.title}
-                      </span>
-                    }
+                    label={stat.title}
                   />
                 ))}
               </StatStrip>

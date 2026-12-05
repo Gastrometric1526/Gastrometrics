@@ -448,6 +448,7 @@ export function SupportChat() {
           title={t("support_open")}
           className="fixed right-3 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-primary/15 transition hover:-translate-y-0.5 hover:shadow-xl md:bottom-5 md:right-5 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] print:hidden"
           data-tour="support-chat"
+          data-support-fab=""
         >
           <MessageCircleQuestion className="h-6 w-6" />
           {unread > 0 && (

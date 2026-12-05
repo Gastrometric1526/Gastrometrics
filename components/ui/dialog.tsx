@@ -50,7 +50,9 @@ const DialogContent = React.forwardRef<
         // Max height with safe margins for mobile
         "max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-4rem)]",
         // Layout and spacing
-        "grid gap-4",
+        // Una sola columna que puede encogerse (docs/371): sin minmax(0,1fr), la columna crece hasta el
+        // hijo más ancho que no se parte y el contenido se sale por la derecha en el celular.
+        "grid grid-cols-[minmax(0,1fr)] gap-4",
         // Styling
         // docs/371: ventana sobre superficie, esquina de 6 px (lo que flota sí lleva sombra).
         "border bg-card p-6 shadow-overlay rounded-lg",

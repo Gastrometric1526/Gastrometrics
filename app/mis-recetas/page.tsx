@@ -710,8 +710,8 @@ export default function MisRecetasPage() {
           )}
           {/* Header Section - Responsivo */}
           <div className="flex flex-col gap-4 md:gap-6 mb-6 md:mb-8">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 md:gap-4">
-              <div className="flex items-center gap-2 md:gap-4 w-full sm:w-auto">
+            <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 md:gap-4">
+              <div className="flex items-center gap-2 md:gap-4 w-full lg:w-auto">
                 <Link href={businessId !== "main" ? `/business/${businessId}` : "/dashboard"}>
                   <Button
                     variant="ghost"
@@ -722,7 +722,7 @@ export default function MisRecetasPage() {
                     <span className="hidden sm:inline">{t("common_back")}</span>
                   </Button>
                 </Link>
-                <div className="flex-1 sm:flex-none" data-tour="recetas-header">
+                <div className="flex-1 lg:flex-none" data-tour="recetas-header">
                   <h1 className="text-xl md:text-2xl lg:text-3xl font-bold text-foreground tracking-tight">
                     {t("nav_mis_recetas")}
                   </h1>
@@ -733,7 +733,7 @@ export default function MisRecetasPage() {
               </div>
 
               {/* En el teléfono, rejilla de 2 columnas con «Nueva receta» a todo el ancho (docs/371). */}
-              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end">
+              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center lg:w-auto lg:justify-end">
                 <Link href={`/ficha-tecnica${businessId ? `?business=${businessId}` : ""}`} className="col-span-2 sm:col-span-1">
                   <Button data-tour="recetas-new" className="w-full gap-2">
                     <Plus className="h-4 w-4" />

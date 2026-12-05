@@ -659,7 +659,7 @@ function EquipoContent() {
                   </div>
 
                   {!editingId && slotsUsed + 1 < MAX_TEAM_MEMBERS && (
-                    <Button type="button" variant="outline" size="sm" className="gap-2" onClick={addCurrentToQueue}>
+                    <Button type="button" variant="outline" size="sm" className="h-auto min-h-9 w-full gap-2 whitespace-normal py-2 sm:w-auto" onClick={addCurrentToQueue}>
                       <Mail className="h-4 w-4" />
                       {t("equipo_add_to_queue_button")}
                     </Button>
