@@ -49,6 +49,8 @@ export type QuestionKey =
   | "found_us"
   // docs/342
   | "open_feedback"
+  // docs/372
+  | "hours_saved"
 
 export type QuestionKind = "choice" | "scale" | "text"
 
@@ -80,6 +82,8 @@ export const QUESTIONS: QuestionDef[] = [
   { key: "pos_system", kind: "choice", options: ["loyverse", "square", "toast", "manual", "other"] },
   { key: "menu_purpose", kind: "choice", options: ["carta", "daily", "event", "catering", "other"] },
   { key: "team", kind: "choice", options: ["solo", "small", "team"] },
+  // docs/372: la cifra pública de horas ahorradas sale de estas respuestas (lib/hours-saved.ts).
+  { key: "hours_saved", kind: "choice", options: ["none", "1_2", "3_5", "6_10", "gt10"] },
   // docs/342–344 (pedido del dueño): opinión directa con campo para escribir, solo cuando la
   // persona ya usó la app de verdad (`openFeedbackReady`). Su turno depende del contexto
   // (`nextQuestion`): solo se le adelantan las urgentes y las de algo que acaba de pasar.
@@ -174,6 +178,8 @@ function questionApplies(key: QuestionKey, state: AskState, ctx: AskContext): bo
       return ctx.onboardingDone && age !== null && age <= 7
     case "team":
       return (recipes ?? 0) >= 5
+    case "hours_saved":
+      return age !== null && age >= 21 && (recipes ?? 0) >= 3
     case "price_reaction":
       return Boolean(state.moments.first_priced_recipe)
     case "pdf_use":

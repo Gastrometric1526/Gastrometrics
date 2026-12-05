@@ -42,6 +42,23 @@ describe("cuándo pedir la calificación (docs/173)", () => {
   })
 })
 
+// docs/372: solo a quien ya puede saber cuánto tiempo le ahorra (21 días de cuenta y 3 recetas).
+describe("horas ahorradas", () => {
+  const age = (days: number) => new Date(now - days * DAY).toISOString()
+  it("hours_saved no aplica antes de 21 días de cuenta", () => {
+    expect(nextQuestion(seenOpen(), ctx({ accountCreatedAt: age(20), recipeCount: 3 }))?.key).not.toBe("hours_saved")
+  })
+  it("hours_saved no aplica con menos de 3 recetas", () => {
+    expect(nextQuestion(seenOpen(), ctx({ accountCreatedAt: age(30), recipeCount: 2 }))?.key).not.toBe("hours_saved")
+  })
+  it("hours_saved aplica con 21 días y 3 recetas", () => {
+    expect(nextQuestion(seenOpen(), ctx({ accountCreatedAt: age(21), recipeCount: 3 }))?.key).toBe("hours_saved")
+  })
+  it("tiene las cinco opciones de horas", () => {
+    expect(QUESTIONS.find((q) => q.key === "hours_saved")?.options).toEqual(["none", "1_2", "3_5", "6_10", "gt10"])
+  })
+})
+
 describe("preguntas cortas", () => {
   it("la de mayor prioridad primero", () => {
     const s = recordMoment(recordMoment(seenOpen(), "first_ingredient", now), "first_ocr", now)
@@ -139,7 +156,7 @@ describe("opinión a lo largo de los meses (docs/265)", () => {
     const { reviewInviteDue } = await import("./ask-rules")
     let s = seenOpen()
     const old = now - 30 * DAY
-    for (const key of ["pain", "menu_size", "price_source", "team", "previous_tool", "found_us", "testimonial"] as const) s = recordAsk(s, key, "answered", old)
+    for (const key of ["pain", "menu_size", "price_source", "team", "previous_tool", "found_us", "testimonial", "hours_saved"] as const) s = recordAsk(s, key, "answered", old)
     // Sin preguntas pendientes que apliquen (contexto sin momentos ni condiciones nuevas).
     const c = ctx({ activeDays: 30, recipeCount: 6, accountCreatedAt: new Date(now - 60 * DAY).toISOString() })
     expect(reviewInviteDue(s, c)).toBe(true)
