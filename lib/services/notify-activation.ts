@@ -23,6 +23,7 @@ import { buildUnsubscribeUrl } from "@/lib/email-unsubscribe"
 import { TRUSTPILOT_REVIEW_URL } from "@/lib/site-links"
 import { ACTIVATION_VARIANTS, type ActivationVariant } from "@/lib/i18n/activation-email-variants"
 import { withEmailTracking } from "@/lib/email-tracking"
+import { emailFrom } from "@/lib/services/email-from"
 
 export type ActivationEmailType =
   | "first_recipe_reminder"
@@ -127,7 +128,7 @@ async function sendActivationEmail(input: {
 
   const resend = new Resend(process.env.RESEND_API_KEY)
   const { error } = await sendWithRetry(resend, {
-    from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+    from: emailFrom(),
     to: [email],
     subject: alt?.subject ?? labels[input.subjectKey],
     html,
@@ -223,7 +224,7 @@ export async function sendFourHourExperienceSurvey(accountId: string): Promise<v
 
   const resend = new Resend(process.env.RESEND_API_KEY)
   const { error } = await sendWithRetry(resend, {
-    from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+    from: emailFrom(),
     to: [email],
     subject: alt?.subject ?? labels.e10_subject,
     html,

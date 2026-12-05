@@ -19,6 +19,7 @@ import { withEmailTracking } from "@/lib/email-tracking"
 import { formatDate } from "@/lib/date-format"
 import { getPlanBySlug } from "@/lib/plans"
 import { pushPayment, type PaymentRecord } from "@/lib/payment-notice"
+import { emailFrom } from "@/lib/services/email-from"
 
 type Kind = "paid" | "failed"
 interface Copy {
@@ -174,7 +175,7 @@ export async function confirmPayment(accountId: string, record: PaymentRecord): 
         unsubscribeUrl: buildUnsubscribeUrl(accountId),
       })
       const { error: sendError } = await sendWithRetry(new Resend(process.env.RESEND_API_KEY), {
-        from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+        from: emailFrom(),
         to: [info.email],
         subject,
         html,

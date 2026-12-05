@@ -51,6 +51,7 @@ import {
 import { REENGAGEMENT_VARIANTS } from "@/lib/i18n/reengagement-email-variants"
 import { buildUnsubscribeUrl } from "@/lib/email-unsubscribe"
 import { withEmailTracking, isClickRow } from "@/lib/email-tracking"
+import { emailFrom } from "@/lib/services/email-from"
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
@@ -627,7 +628,7 @@ export async function runReengagementReminders(options: { dryRun?: boolean } = {
       variant,
     })
     const { error: sendError } = await sendWithRetry(resend, {
-      from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+      from: emailFrom(),
       to: [account.email],
       subject,
       html,

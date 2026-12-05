@@ -57,6 +57,7 @@
 import { recordCronRun } from "@/lib/services/cron-runs"
 import { purgeResolvedRecoveryRequests } from "@/lib/services/recovery-purge"
 import { pruneDurableRateLimits } from "@/lib/durable-rate-limit"
+import { pruneStripeEvents } from "@/lib/stripe/event-dedupe"
 import { NextResponse } from "next/server"
 import { isAuthorizedCronRequest } from "@/lib/cron-auth"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
@@ -76,7 +77,8 @@ import { runScheduledRenewalChecks } from "@/lib/services/scheduled-renewal"
 import { runReferralChecks } from "@/lib/services/referrals"
 import { autoCloseStale } from "@/lib/services/support"
 import { withEmailBudget } from "@/lib/services/send-email"
-import { emailCapFor } from "@/lib/email-step-caps"
+import { emailRunCap, stepCapWithinRun } from "@/lib/email-step-caps"
+import { createRunClock, type RunClock } from "@/lib/cron-time-budget"
 import { hondurasTime, sendOwnerNotification } from "@/lib/services/notify-owner"
 
 // Muchos correos en serie con pausa entre envíos (lib/services/send-email.ts): se pide
@@ -92,8 +94,25 @@ function isWithinWindow(dateIso: string, minDaysAgo: number, maxDaysAgo: number)
   return ageMs >= minDaysAgo * DAY_MS && ageMs < maxDaysAgo * DAY_MS
 }
 
-/** Corre un paso del cron sin dejar que su error cancele los demás. */
-async function step<T>(name: string, fn: () => Promise<T>): Promise<T | { error: string }> {
+/**
+ * Estado de una corrida (docs/377): reloj contra el corte de Vercel (punto L) y correos ya
+ * mandados contra el tope de toda la corrida (punto I).
+ */
+interface RunState {
+  clock: RunClock
+  runCap: number
+  sent: number
+}
+
+// 60 s de Vercel menos margen para registrar la corrida y responder.
+const RUN_TIME_BUDGET_MS = 45_000
+
+/** Corre un paso del cron sin dejar que su error cancele los demás. Sin tiempo, se salta. */
+async function step<T>(run: RunState, name: string, fn: () => Promise<T>): Promise<T | { error: string }> {
+  if (!run.clock.hasTime()) {
+    console.error(`[api/cron/activation-emails] Sin tiempo (${Math.round(run.clock.elapsedMs() / 1000)} s): se salta "${name}" hoy.`)
+    return { error: `Sin tiempo para ${name}; corre mañana.` }
+  }
   try {
     return await fn()
   } catch (error) {
@@ -103,10 +122,12 @@ async function step<T>(name: string, fn: () => Promise<T>): Promise<T | { error:
 }
 
 /** Un paso que manda correos a personas: con tope (docs/355, lib/email-step-caps.ts), y aviso al dueño si lo alcanza. */
-async function cappedStep<T>(name: string, fn: () => Promise<T>): Promise<T | { error: string }> {
-  return step(name, async () => {
-    const { result, budget } = await withEmailBudget(name, emailCapFor(name), fn)
+async function cappedStep<T>(run: RunState, name: string, fn: () => Promise<T>): Promise<T | { error: string }> {
+  return step(run, name, async () => {
+    const { result, budget } = await withEmailBudget(name, stepCapWithinRun(name, run.sent, run.runCap), fn)
+    run.sent += budget.sent
     if (budget.held > 0) {
+      const runFull = run.sent >= run.runCap
       // Fuera del tope (ya terminó withEmailBudget): este aviso siempre sale.
       await sendOwnerNotification({
         topic: "system",
@@ -116,9 +137,12 @@ async function cappedStep<T>(name: string, fn: () => Promise<T>): Promise<T | { 
           ["Mandados", String(budget.sent)],
           ["Retenidos (no se mandaron)", String(budget.held)],
           ["Tope", String(budget.max)],
+          ["Correos de toda la corrida", `${run.sent} de ${run.runCap}`],
           ["Hora", hondurasTime()],
         ],
-        footnote: "Más correos de lo normal en un paso suele ser un error. Revisa ese paso antes de subir el tope (EMAIL_STEP_CAP).",
+        footnote: runFull
+          ? "Se llegó al tope de toda la corrida (EMAIL_RUN_CAP), que deja lugar en el plan gratis de Resend para las confirmaciones de cuenta y de contraseña. Los retenidos salen otro día si les sigue tocando."
+          : "Más correos de lo normal en un paso suele ser un error. Revisa ese paso antes de subir el tope (EMAIL_STEP_CAP).",
         label: "tope de correos de la tarea diaria",
         url: "/admin?tab=sistema&sub=salud",
       }).catch((error) => console.error("[api/cron/activation-emails] No se pudo avisar del tope de correos:", error))
@@ -148,6 +172,7 @@ export async function GET(request: Request) {
   if (!(await isAuthorizedCronRequest(request, { dryRun }))) {
     return NextResponse.json({ ok: false, error: "No autorizado." }, { status: 401 })
   }
+  const run: RunState = { clock: createRunClock(RUN_TIME_BUDGET_MS), runCap: emailRunCap(), sent: 0 }
 
   // Modo de prueba: solo calcula a quién le tocaría qué recordatorio, sin mandar nada
   // ni correr el resto del cron. Con CRON_SECRET o sesión de /admin (lib/cron-auth.ts).
@@ -161,17 +186,29 @@ export async function GET(request: Request) {
   }
   // Modo de prueba de los correos de valor (docs/144): qué recibiría cada cuenta, sin mandar.
   if (params.get("engagementDryRun") === "1") {
-    return NextResponse.json({ ok: true, engagement: await step("correos de valor", () => runEngagementEmails({ dryRun: true })) })
+    return NextResponse.json({ ok: true, engagement: await step(run, "correos de valor", () => runEngagementEmails({ dryRun: true })) })
   }
   // Modo de prueba del resumen diario: cuenta las cuentas nuevas de 24 h sin mandar nada.
   if (params.get("digestDryRun") === "1") {
-    return NextResponse.json({ ok: true, signupDigest: await step("resumen de cuentas nuevas", () => sendDailySignupDigest({ dryRun: true })) })
+    return NextResponse.json({ ok: true, signupDigest: await step(run, "resumen de cuentas nuevas", () => sendDailySignupDigest({ dryRun: true })) })
   }
 
   // 1. Lo más importante para el dueño, primero y aislado.
-  const signupDigest = await step("resumen de cuentas nuevas", () => sendDailySignupDigest())
+  const signupDigest = await step(run, "resumen de cuentas nuevas", () => sendDailySignupDigest())
 
-  const activation = await cappedStep("correos de activación", async () => {
+  // 2. Lo que prometen los Términos y la Privacidad (borrar a tiempo), antes de los correos:
+  // si la corrida se queda sin tiempo, lo que se salta son correos, nunca un borrado (docs/377).
+  const deletionPurge = await step(run, "purga de cuentas eliminadas", () => runAccountDeletionPurge())
+  // Solicitudes de recuperación resueltas hace más de 12 meses (Privacidad 1.7, docs/286).
+  const recoveryPurge = await step(run, "purga de solicitudes de recuperación", () => purgeResolvedRecoveryRequests())
+  // Intentos de entrada viejos (docs/312, migración 0042).
+  const rateLimitPrune = await step(run, "limpieza de límites de intentos", () => pruneDurableRateLimits())
+  // Avisos de Stripe ya procesados de hace más de 30 días (docs/377, migración 0043).
+  const stripeEventsPrune = await step(run, "limpieza de avisos de Stripe", () =>
+    pruneStripeEvents(getSupabaseAdminClient() as unknown as Parameters<typeof pruneStripeEvents>[0]),
+  )
+
+  const activation = await cappedStep(run, "correos de activación", async () => {
     const admin = getSupabaseAdminClient()
 
     let allUsers: { id: string; createdAt: string }[] = []
@@ -233,23 +270,23 @@ export async function GET(request: Request) {
 
   // Respaldo del programa automático de 100 cocinas fundadoras (docs/158): cuentas que no abrieron la app después del minuto.
   // Fundadoras que terminaron sus 30 días: anota si conservan su lugar y avisa al dueño si lo liberaron (docs/296).
-  const founderSeats = await step("lugares de fundadoras", () => runFounderSeatReviews())
-  const founderGrants = await cappedStep("cocinas fundadoras pendientes", () => runPendingFounderGrants())
-  const planExpiry = await cappedStep("aviso de vencimiento de plan", () => runPlanExpiryReminders())
+  const founderSeats = await step(run, "lugares de fundadoras", () => runFounderSeatReviews())
+  const founderGrants = await cappedStep(run, "cocinas fundadoras pendientes", () => runPendingFounderGrants())
+  const planExpiry = await cappedStep(run, "aviso de vencimiento de plan", () => runPlanExpiryReminders())
   // Pagos programados al vencer (docs/165): se aplican si Stripe ya cobró, antes de bajar a Foodie.
-  const scheduledRenewals = await cappedStep("pagos programados", () => runScheduledRenewalChecks())
+  const scheduledRenewals = await cappedStep(run, "pagos programados", () => runScheduledRenewalChecks())
   // Planes asignados que ya vencieron: pasan a Foodie con correo y aviso (docs/139).
-  const expiredDowngrades = await cappedStep("planes vencidos a Foodie", () => runExpiredPlanDowngrades())
+  const expiredDowngrades = await cappedStep(run, "planes vencidos a Foodie", () => runExpiredPlanDowngrades())
   // Referidos (docs/179): regalos pendientes, activaciones (premio), recordatorios y vencimientos.
-  const referrals = await cappedStep("referidos", () => runReferralChecks())
+  const referrals = await cappedStep(run, "referidos", () => runReferralChecks())
   // Chat de soporte (docs/349): casos respondidos sin respuesta de la persona en 24 h → cerrados
   // con la conversación por correo. Respaldo diario; también se cierran al abrir el chat o /admin.
-  const supportAutoClose = await cappedStep("chat de soporte sin respuesta", () => autoCloseStale())
+  const supportAutoClose = await cappedStep(run, "chat de soporte sin respuesta", () => autoCloseStale())
 
   // Encuesta de experiencia (docs/145): antes solo a las 4 h de uso real, y el 75 % de las
   // cuentas no llega a 2 h — nadie la recibía. Ahora también con 3 recetas propias o 3
   // días distintos de uso, lo que pase primero. Sigue saliendo una sola vez por cuenta.
-  const experienceSurvey = await cappedStep("encuesta de experiencia", async () => {
+  const experienceSurvey = await cappedStep(run, "encuesta de experiencia", async () => {
     const admin = getSupabaseAdminClient()
     // Paginado: recetas y actividad pasan de 1000 filas y PostgREST cortaría en silencio.
     const [presenceRows, recipeRows, dayRows] = await Promise.all([
@@ -278,17 +315,12 @@ export async function GET(request: Request) {
     return { candidates: ids.length, sent: await sendEach(ids, sendFourHourExperienceSurvey, "encuesta de experiencia") }
   })
 
-  const deletionPurge = await step("purga de cuentas eliminadas", () => runAccountDeletionPurge())
-  // Solicitudes de recuperación resueltas hace más de 12 meses (Privacidad 1.7, docs/286).
-  const recoveryPurge = await step("purga de solicitudes de recuperación", () => purgeResolvedRecoveryRequests())
-  // Intentos de entrada viejos (docs/312, migración 0042).
-  const rateLimitPrune = await step("limpieza de límites de intentos", () => pruneDurableRateLimits())
   // Correos de valor antes que los recordatorios: comparten la pausa global y, si a una
   // cuenta le toca uno útil (stock bajo, resumen, margen…), ese gana.
-  const engagement = await cappedStep("correos de valor", () => runEngagementEmails())
-  const reengagement = await cappedStep("recordatorios", () => runReengagementReminders())
+  const engagement = await cappedStep(run, "correos de valor", () => runEngagementEmails())
+  const reengagement = await cappedStep(run, "recordatorios", () => runReengagementReminders())
 
-  const steps = { signupDigest, activation, founderSeats, founderGrants, planExpiry, scheduledRenewals, expiredDowngrades, referrals, supportAutoClose, experienceSurvey, deletionPurge, recoveryPurge, rateLimitPrune, engagement, reengagement }
+  const steps = { signupDigest, activation, founderSeats, founderGrants, planExpiry, scheduledRenewals, expiredDowngrades, referrals, supportAutoClose, experienceSurvey, deletionPurge, recoveryPurge, rateLimitPrune, stripeEventsPrune, engagement, reengagement }
   const failed = Object.entries(steps)
     .filter(([, v]) => v && typeof v === "object" && "error" in v)
     .map(([k]) => k)

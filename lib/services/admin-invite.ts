@@ -17,6 +17,7 @@ import { sendWithRetry } from "@/lib/services/send-email"
 import { renderEmailTemplate, escapeHtml } from "@/lib/services/email-templates"
 import { getEmailLabels } from "@/lib/i18n/email-labels"
 import { canonicalSiteUrl } from "@/lib/site-url"
+import { emailFrom } from "@/lib/services/email-from"
 
 export type AdminInviteResult = { ok: true; newAccount: boolean } | { ok: false; error: "email_not_configured" | "link_failed" | "send_failed" }
 
@@ -69,7 +70,7 @@ export async function sendAdminInvite(input: { email: string; invitedBy: string 
   const { error } = await sendWithRetry(
     resend,
     {
-      from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+      from: emailFrom(),
       to: [input.email],
       subject: "Tienes acceso al panel de administración de GastroMetrics",
       html,

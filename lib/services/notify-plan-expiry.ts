@@ -36,6 +36,7 @@ import { withEmailTracking } from "@/lib/email-tracking"
 import { formatDate as formatDMY } from "@/lib/date-format"
 import { applyDueReferralBank, myReferralLink } from "./referrals"
 import { REFERRAL, rewardsInLastYear, type RewardRecord } from "@/lib/referrals"
+import { emailFrom } from "@/lib/services/email-from"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -165,7 +166,7 @@ export async function sendPlanExpiryReminder(
   const subject = fillLabel(kind === "today" ? labels.e09t_subject : c ? labels.e09c_subject : labels.e09_subject, { plan: planName })
   const resend = new Resend(process.env.RESEND_API_KEY)
   const { error } = await sendWithRetry(resend, {
-    from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+    from: emailFrom(),
     to: [email],
     subject,
     html,

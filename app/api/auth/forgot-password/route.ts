@@ -21,6 +21,7 @@ import { renderEmailTemplate, escapeHtml } from "@/lib/services/email-templates"
 import { getEmailLabels, fillLabel, normalizeEmailLang, type EmailLabelKeys } from "@/lib/i18n/email-labels"
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit"
 import { formatDateTime } from "@/lib/date-format"
+import { emailFrom } from "@/lib/services/email-from"
 
 function describeDevice(userAgent: string | null, labels: Record<EmailLabelKeys, string>): string {
   if (!userAgent) return labels.device_unknown
@@ -128,7 +129,7 @@ export async function POST(request: Request) {
     })
 
     const { error: sendError } = await sendWithRetry(resend, {
-      from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+      from: emailFrom(),
       to: [email],
       subject: labels.e03_subject,
       html,

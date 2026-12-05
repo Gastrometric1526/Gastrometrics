@@ -17,6 +17,7 @@ import { getEmailLabels, fillLabel, normalizeEmailLang, type EmailLang } from "@
 import { withEmailTracking } from "@/lib/email-tracking"
 import { buildUnsubscribeUrl } from "@/lib/email-unsubscribe"
 import { formatDate } from "@/lib/date-format"
+import { emailFrom } from "@/lib/services/email-from"
 
 export type ReferralEmailType = "reward_grant" | "reward_extend" | "reward_bank" | "reward_credit" | "gift_bank" | "gift_credit" | "nudge"
 
@@ -221,7 +222,7 @@ export async function sendReferralEmail(input: {
     unsubscribeUrl: buildUnsubscribeUrl(input.accountId),
   })
   const { error } = await sendWithRetry(new Resend(process.env.RESEND_API_KEY), {
-    from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+    from: emailFrom(),
     to: [account.email],
     subject,
     html,

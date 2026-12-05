@@ -34,6 +34,7 @@ import { checkRateLimit } from "@/lib/rate-limit"
 import { getPlanBySlug, getTeamInviteLimit } from "@/lib/plans"
 import { resolveTeamOwnerId } from "@/lib/team/resolve-owner"
 import { adminAccountUrl } from "@/lib/admin/open-account"
+import { emailFrom } from "@/lib/services/email-from"
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null)
@@ -240,7 +241,7 @@ export async function POST(request: Request) {
     })
 
     const { error: sendError } = await sendWithRetry(resend, {
-      from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+      from: emailFrom(),
       to: [email],
       subject: fillLabel(labels.e04_subject, { ownerName }),
       html,

@@ -1,6 +1,7 @@
 /**
  * Salud del sistema para /admin → Sistema (docs/195), SOLO LEYENDO:
  *  - configuración: qué variables están puestas (sí/no, nunca su valor) y si Stripe es real o de prueba;
+ *  - migraciones recientes: si su tabla existe en la base (docs/377);
  *  - base de datos: responde y en cuánto tiempo;
  *  - webhook de Stripe: dirección y eventos (lib/services/stripe-webhook-health.ts, docs/176);
  *  - tareas programadas: última ejecución de cada una y pasos fallidos (lib/services/cron-runs.ts);
@@ -26,6 +27,11 @@ const JOBS = [
   { job: "activation-emails", schedule: "14:00 UTC", maxGapHours: 26 },
   { job: "keep-alive", schedule: "08:00 UTC", maxGapHours: 26 },
 ]
+// Migraciones recientes y una tabla que crea cada una (supabase/migrations/).
+const MIGRATION_TABLES = [
+  { id: "0042", table: "security_rate_limits" },
+  { id: "0043", table: "stripe_events" },
+]
 const PROBLEM_EVENTS = new Set(["bounced", "failed", "complained", "suppressed", "delivery_delayed"])
 
 let cache: { at: number; data: unknown } | null = null
@@ -48,6 +54,8 @@ export async function GET(request: Request) {
       { key: "STRIPE_WEBHOOK_SECRET", set: Boolean(process.env.STRIPE_WEBHOOK_SECRET) },
       { key: "RESEND_API_KEY", set: Boolean(process.env.RESEND_API_KEY) },
       { key: "FEEDBACK_NOTIFY_TO", set: Boolean(process.env.FEEDBACK_NOTIFY_TO) },
+      { key: "FEEDBACK_NOTIFY_FROM", set: Boolean(process.env.FEEDBACK_NOTIFY_FROM) },
+      { key: "ADMIN_PASSCODE", set: Boolean(process.env.ADMIN_PASSCODE) },
       { key: "CRON_SECRET", set: Boolean(process.env.CRON_SECRET) },
       { key: "SUPABASE_SERVICE_ROLE_KEY", set: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY) },
       { key: "UNSUBSCRIBE_SECRET", set: Boolean(process.env.UNSUBSCRIBE_SECRET) },
@@ -65,6 +73,18 @@ export async function GET(request: Request) {
   } catch {
     database = { ok: false, ms: null }
   }
+
+  // Migraciones que el dueño corre a mano (docs/377): si su tabla existe. Una consulta vacía.
+  const migrations = await Promise.all(
+    MIGRATION_TABLES.map(async (m) => {
+      try {
+        const { error } = await admin.from(m.table as "account_plans").select("*", { head: true, count: "exact" }).limit(1)
+        return { ...m, ok: !error }
+      } catch {
+        return { ...m, ok: false }
+      }
+    }),
+  )
 
   // Webhook de Stripe (como mucho una consulta cada 10 minutos)
   let webhook: (WebhookHealthResult & { checkedAt: string }) | { error: string } = { error: "" }
@@ -158,11 +178,13 @@ export async function GET(request: Request) {
   for (const c of crons) if (c.ok === false || c.late) problems.push(`cron:${c.job}`)
   if (provider.available && provider.problems.length > 0) problems.push("emails")
   for (const i of config.items) if (!i.set) problems.push(`config:${i.key}`)
+  for (const m of migrations) if (!m.ok) problems.push(`migration:${m.id}`)
 
   const data = {
     checkedAt: new Date(now).toISOString(),
     problems,
     config,
+    migrations,
     database,
     webhook,
     crons,

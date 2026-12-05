@@ -17,6 +17,7 @@ import { renderEmailTemplate, escapeHtml } from "./email-templates"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { getEmailLabels, fillLabel, normalizeEmailLang } from "@/lib/i18n/email-labels"
 import { getPlanBySlug } from "@/lib/plans"
+import { emailFrom } from "@/lib/services/email-from"
 
 export const RESEND_COOLDOWN_MS = 60_000
 
@@ -41,7 +42,7 @@ export async function sendConfirmationEmail(input: { email: string; actionLink: 
     })
     const resend = new Resend(process.env.RESEND_API_KEY)
     const { error } = await sendWithRetry(resend, {
-      from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+      from: emailFrom(),
       to: [input.email],
       subject: labels.e01_subject,
       html,

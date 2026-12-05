@@ -29,6 +29,7 @@ import { sendPlanChangedEmail, sendSubscriptionCancelledEmail, sendOwnerBillingN
 import { confirmPayment } from "@/lib/services/payment-notice"
 import { isNewPaymentFailure, paidRecordFromInvoice, type InvoiceLike } from "@/lib/payment-notice"
 import { logPlanHistory, recordPlanChangeNotice } from "@/lib/services/plan-change-notice"
+import { claimStripeEvent, releaseStripeEvent } from "@/lib/stripe/event-dedupe"
 import {
   getScheduledRenewal,
   saveScheduledRenewal,
@@ -121,6 +122,13 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("[api/webhooks/stripe] Firma inválida:", error)
     return NextResponse.json({ error: "Firma inválida." }, { status: 400 })
+  }
+
+  // docs/377 (punto D): un aviso repetido (Stripe a veces entrega el mismo dos veces) no se
+  // vuelve a procesar. Sin la migración 0043, todo sigue como antes.
+  const eventsDb = getSupabaseAdminClient() as unknown as Parameters<typeof claimStripeEvent>[0]
+  if ((await claimStripeEvent(eventsDb, event)) === "duplicate") {
+    return NextResponse.json({ received: true, duplicate: true })
   }
 
   // Todo error al procesar el aviso responde 500 para que Stripe lo vuelva a mandar (hasta
@@ -448,6 +456,7 @@ export async function POST(request: Request) {
   }
   } catch (error) {
     console.error(`[api/webhooks/stripe] Error procesando ${event.type}; Stripe lo reintentará:`, error)
+    await releaseStripeEvent(eventsDb, event.id)
     return NextResponse.json({ error: "No se pudo procesar el aviso." }, { status: 500 })
   }
 

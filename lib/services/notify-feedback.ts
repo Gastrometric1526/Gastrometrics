@@ -22,6 +22,7 @@ import { renderEmailTemplate, escapeHtml, escapeHtmlWithLineBreaks } from "./ema
 import { getEmailLabels, normalizeEmailLang, EMAIL_LABELS } from "@/lib/i18n/email-labels"
 import { formatDate } from "@/lib/date-format"
 import { adminAccountUrl } from "@/lib/admin/open-account"
+import { emailFrom } from "@/lib/services/email-from"
 
 export function isFeedbackNotifyConfigured(): boolean {
   return Boolean(process.env.RESEND_API_KEY && process.env.FEEDBACK_NOTIFY_TO)
@@ -98,7 +99,7 @@ export async function sendFeedbackReplyEmail(input: {
   })
 
   const { error } = await sendWithRetry(resend, {
-    from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+    from: emailFrom(),
     to: [input.toEmail],
     subject: chat ? labels.e02c_subject : labels.e02_subject,
     html,
@@ -135,7 +136,7 @@ export async function sendFeedbackNotification(input: {
     // como remitente (funciona igual para recibir, solo se ve distinto en el "De:").
     // Con gastrometrics.org ya verificado (ver docs/53), FEEDBACK_NOTIFY_FROM usa un
     // remitente propio.
-    from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+    from: emailFrom(),
     to: [process.env.FEEDBACK_NOTIFY_TO as string],
     subject: `[GastroMetrics] Nuevo mensaje: ${typeLabel}`,
     html: `

@@ -31,6 +31,7 @@ import { getEmailLabels, normalizeEmailLang } from "@/lib/i18n/email-labels"
 import { sendFeedbackReplyEmail } from "./notify-feedback"
 import { googleLanguage, supportAdminLanguage, translateText, type MessageTranslation } from "./translate"
 import { adminAccountUrl } from "@/lib/admin/open-account"
+import { emailFrom } from "@/lib/services/email-from"
 
 export interface SupportConversation {
   id: string
@@ -499,7 +500,7 @@ export async function sendTranscriptEmail(conversationId: string, reason: "auto"
     appUrl: withEmailTracking(`${siteUrl}/dashboard?soporte=chat`, "support_transcript"),
   })
   const { error } = await sendWithRetry(new Resend(process.env.RESEND_API_KEY), {
-    from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+    from: emailFrom(),
     to: [to],
     subject: reason === "auto" ? labels.e02t_subject_auto : reason === "closed" ? labels.e02t_subject_closed : labels.e02t_subject_copy,
     html,

@@ -15,6 +15,7 @@
 
 import { AsyncLocalStorage } from "node:async_hooks"
 import type { Resend } from "resend"
+import { CONTACT_EMAIL } from "@/lib/site-links"
 
 type SendPayload = Parameters<Resend["emails"]["send"]>[0]
 type SendResult = Awaited<ReturnType<Resend["emails"]["send"]>>
@@ -98,11 +99,14 @@ export async function sendWithRetry(resend: Resend, payload: SendPayload, label 
       error: { name: EMAIL_BUDGET_ERROR, message: "Tope de correos de esta tarea alcanzado; no se mandó.", statusCode: null },
     } as unknown as SendResult
   }
+  // docs/377 (punto J): gastrometrics.org no recibe correo, así que una respuesta a un
+  // correo de la app rebotaba. Sin una dirección propia, se responde al correo de contacto.
+  const toSend = { ...payload, replyTo: payload.replyTo ?? CONTACT_EMAIL } as SendPayload
   let last: SendResult = { data: null, error: null } as unknown as SendResult
   for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
     await waitTurn()
     try {
-      last = await resend.emails.send(payload)
+      last = await resend.emails.send(toSend)
       if (!last.error) return last
       if (!isRetryable(last.error)) return last
     } catch (thrown) {

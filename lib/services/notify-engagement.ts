@@ -39,6 +39,7 @@ import { getUnitLabel } from "@/lib/ingredient-labels"
 import { fetchAllByIds, isMissingTableError, loadOptedInAccounts, maxTime } from "./notify-reengagement"
 import { hashString } from "./hash-string"
 import { withEmailTracking, isClickRow } from "@/lib/email-tracking"
+import { emailFrom } from "@/lib/services/email-from"
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
@@ -604,7 +605,7 @@ export async function runEngagementEmails(options: { dryRun?: boolean; now?: num
       const { error: sendError } = await sendWithRetry(
         resend,
         {
-          from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+          from: emailFrom(),
           to: [account.email],
           subject,
           html,

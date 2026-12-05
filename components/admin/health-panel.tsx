@@ -18,6 +18,7 @@ export interface HealthResponse {
   checkedAt: string
   problems: string[]
   config: { stripeMode: "live" | "test" | "missing"; items: { key: string; set: boolean }[]; siteUrl: string | null }
+  migrations: { id: string; table: string; ok: boolean }[]
   database: { ok: boolean; ms: number | null }
   webhook:
     | { configured: boolean; livemode: boolean | null; healthy: boolean; endpoints: { url: string; events: string[]; status: string; needs: { url?: string; enabled_events?: string[] } | null }[]; checkedAt: string }
@@ -52,6 +53,7 @@ export function HealthPanel() {
   const problemLabel = (p: string) => {
     if (p.startsWith("cron:")) return t("admin_health_problem_cron").replace("{job}", tt(`admin_health_job_${p.slice(5).replace(/-/g, "_")}`))
     if (p.startsWith("config:")) return t("admin_health_problem_config").replace("{key}", p.slice(7))
+    if (p.startsWith("migration:")) return t("admin_health_problem_migration").replace("{id}", p.slice(10))
     return tt(`admin_health_problem_${p}`)
   }
 
@@ -221,6 +223,20 @@ export function HealthPanel() {
               </li>
             ))}
           </ul>
+          {(data.migrations ?? []).length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-sm font-medium text-foreground">{t("admin_health_migrations")}</p>
+              <p className="text-xs text-muted-foreground">{t("admin_health_migrations_help")}</p>
+              <ul className="grid gap-1.5 sm:grid-cols-2">
+                {data.migrations.map((m) => (
+                  <li key={m.id} className="flex items-center justify-between gap-2 rounded-md border border-border px-2.5 py-1.5 text-xs">
+                    <span className="font-mono">{m.id} · {m.table}</span>
+                    <StatusPill status={m.ok ? "ok" : "bad"} label={m.ok ? t("admin_health_migration_ok") : t("admin_health_migration_missing")} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </AdminCard>
     </div>

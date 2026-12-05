@@ -33,6 +33,7 @@ import {
   type ChangelogEntry,
 } from "@/lib/changelog"
 import { renderProductUpdateEmail } from "@/lib/services/product-update-email"
+import { emailFrom } from "@/lib/services/email-from"
 
 // Envío en serie con pausa entre correos: se pide el máximo de Vercel Hobby.
 export const maxDuration = 60
@@ -122,7 +123,7 @@ async function sendChangelogEmail(
   return sendWithRetry(
     resend,
     {
-      from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+      from: emailFrom(),
       to: [recipient.email],
       subject,
       html,

@@ -51,6 +51,8 @@ export const EXPORT_TABLES: ExportTable[] = [
   byId("account_recovery_requests"),
   // Intentos fallidos de entrada, guardados como hash (docs/312, migración 0042).
   { name: "security_rate_limits", order: ["key"] },
+  // Avisos de Stripe ya procesados (docs/377, migración 0043).
+  byId("stripe_events"),
 ]
 
 /** Fuentes que no son tablas: cuentas de acceso, Stripe y archivos guardados. */

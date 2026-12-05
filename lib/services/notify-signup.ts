@@ -32,6 +32,7 @@ import { formatDateTime } from "@/lib/date-format"
 import { confirmedAt } from "@/lib/admin/confirmed-accounts"
 import { notifyOwnerReferralSignup } from "./referrals"
 import { adminAccountUrl } from "@/lib/admin/open-account"
+import { emailFrom } from "@/lib/services/email-from"
 
 const LANGUAGE_NAMES: Record<string, string> = {
   es: "Español",
@@ -67,7 +68,7 @@ export async function sendAccountCreatedNotification(input: {
   const { error } = await sendWithRetry(
     resend,
     {
-      from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+      from: emailFrom(),
       to: [process.env.FEEDBACK_NOTIFY_TO as string],
       subject: `[GastroMetrics] Nueva cuenta confirmada: ${input.email}`,
       html: `
@@ -303,7 +304,7 @@ export async function sendDailySignupDigest(
   const { error } = await sendWithRetry(
     resend,
     {
-      from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+      from: emailFrom(),
       to: [process.env.FEEDBACK_NOTIFY_TO as string],
       subject,
       html,

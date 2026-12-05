@@ -7,6 +7,8 @@ const state = vi.hoisted(() => ({
   liveStatus: "active",
   upserts: [] as any[],
   upsertError: null as null | { message: string },
+  eventIds: new Set<string>(),
+  eventId: null as string | null,
 }))
 
 vi.mock("@/lib/stripe/client", () => ({
@@ -24,6 +26,12 @@ vi.mock("@/lib/supabase/admin", () => ({
         select: () => query,
         eq: () => query,
         maybeSingle: async () => ({ data: state.row, error: null }),
+        insert: async (row: { id: string }) => {
+          if (state.eventIds.has(row.id)) return { error: { code: "23505" } }
+          state.eventIds.add(row.id)
+          return { error: null }
+        },
+        delete: () => ({ eq: async (_c: string, id: string) => (state.eventIds.delete(id), { error: null }) }),
         upsert: async (value: any) => {
           state.upserts.push(value)
           return { error: state.upsertError }
@@ -50,7 +58,7 @@ vi.mock("@/lib/services/scheduled-renewal", () => ({
 import { POST } from "./route"
 
 const send = (type: string, object: unknown) => {
-  state.event = { type, data: { object } }
+  state.event = { id: state.eventId ?? `evt_${Math.random()}`, type, data: { object } }
   return POST(new Request("http://localhost/api/webhooks/stripe", { method: "POST", headers: { "stripe-signature": "x" }, body: "{}" }))
 }
 
@@ -60,6 +68,29 @@ beforeEach(() => {
   state.liveStatus = "active"
   state.upserts = []
   state.upsertError = null
+  state.eventIds = new Set()
+  state.eventId = null
+})
+
+describe("aviso repetido (docs/377, D)", () => {
+  it("el mismo aviso entregado dos veces se procesa una sola vez", async () => {
+    state.eventId = "evt_same"
+    await send("customer.subscription.deleted", { id: "sub_new", customer: "cus", metadata: {} })
+    const second = await send("customer.subscription.deleted", { id: "sub_new", customer: "cus", metadata: {} })
+    expect(state.upserts).toHaveLength(1)
+    expect(await second.json()).toMatchObject({ received: true, duplicate: true })
+  })
+
+  it("si el proceso falla, el reintento de Stripe sí se procesa", async () => {
+    state.eventId = "evt_retry"
+    state.upsertError = { message: "caído" }
+    const first = await send("customer.subscription.deleted", { id: "sub_new", customer: "cus", metadata: {} })
+    expect(first.status).toBe(500)
+    state.upsertError = null
+    const retry = await send("customer.subscription.deleted", { id: "sub_new", customer: "cus", metadata: {} })
+    expect(retry.status).toBe(200)
+    expect(state.upserts.at(-1)).toMatchObject({ plan_slug: "foodie" })
+  })
 })
 
 describe("avisos de Stripe fuera de orden", () => {

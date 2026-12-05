@@ -19,3 +19,21 @@ export function emailCapFor(name: string, envValue: string | undefined = process
   const fromEnv = Number(envValue)
   return Number.isFinite(fromEnv) && fromEnv > 0 ? Math.floor(fromEnv) : DEFAULT_EMAIL_STEP_CAP
 }
+
+/**
+ * Tope de toda la corrida (docs/377, punto I). El plan gratis de Resend manda 100 correos
+ * al día en total. Si la tarea diaria los gastaba todos, ese día no salían la confirmación
+ * de cuenta ni el correo de contraseña. Con 70, quedan 30 para esos. EMAIL_RUN_CAP lo cambia
+ * (por ejemplo, al pasar a Resend Pro).
+ */
+export const DEFAULT_EMAIL_RUN_CAP = 70
+
+export function emailRunCap(envValue: string | undefined = process.env.EMAIL_RUN_CAP): number {
+  const fromEnv = Number(envValue)
+  return Number.isFinite(fromEnv) && fromEnv > 0 ? Math.floor(fromEnv) : DEFAULT_EMAIL_RUN_CAP
+}
+
+/** Tope de un paso dentro de lo que le queda a la corrida. */
+export function stepCapWithinRun(name: string, sentSoFar: number, runCap: number, stepEnv: string | undefined = process.env.EMAIL_STEP_CAP): number {
+  return Math.max(0, Math.min(emailCapFor(name, stepEnv), runCap - sentSoFar))
+}

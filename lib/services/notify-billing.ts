@@ -18,6 +18,7 @@ import { getEmailLabels, fillLabel, normalizeEmailLang } from "@/lib/i18n/email-
 import { withEmailTracking } from "@/lib/email-tracking"
 import { formatDate as formatDMY, formatDateTime } from "@/lib/date-format"
 import { adminAccountUrl } from "@/lib/admin/open-account"
+import { emailFrom } from "@/lib/services/email-from"
 
 // Aviso al dueño del proyecto por cada evento REAL de dinero de Stripe (suscripción
 // nueva pagada, cambio de plan pagado, cancelación) — pedido explícito: "que me caigan
@@ -59,7 +60,7 @@ export async function sendOwnerBillingNotification(input: {
 
   const resend = new Resend(process.env.RESEND_API_KEY)
   const { error } = await sendWithRetry(resend, {
-    from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+    from: emailFrom(),
     to: [process.env.FEEDBACK_NOTIFY_TO as string],
     subject: `[GastroMetrics] ${eventLabel}: ${accountLabel}`,
     html: `
@@ -208,7 +209,7 @@ export async function sendPlanChangedEmail(input: PlanChangedEmailInput & { acco
 
   const resend = new Resend(process.env.RESEND_API_KEY)
   const { error } = await sendWithRetry(resend, {
-    from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+    from: emailFrom(),
     to: [email],
     subject,
     html,
@@ -257,7 +258,7 @@ export async function sendSubscriptionCancelledEmail(input: {
 
   const resend = new Resend(process.env.RESEND_API_KEY)
   const { error } = await sendWithRetry(resend, {
-    from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+    from: emailFrom(),
     to: [email],
     subject: labels.e05_subject,
     html,

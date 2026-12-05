@@ -13,6 +13,7 @@ import type { AdminTopic } from "@/lib/admin/notify-topics"
 import { sendWithRetry } from "./send-email"
 import { escapeHtml } from "./email-templates"
 import { formatDateTime } from "@/lib/date-format"
+import { emailFrom } from "@/lib/services/email-from"
 
 export function ownerAdminLink(): string {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://gastrometrics.org"
@@ -57,7 +58,7 @@ export async function sendOwnerNotification(input: {
   const { error } = await sendWithRetry(
     resend,
     {
-      from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+      from: emailFrom(),
       to: [process.env.FEEDBACK_NOTIFY_TO as string],
       subject: `[GastroMetrics] ${input.subject}`,
       html: renderOwnerNotification(input.rows, input.footnote, input.url),

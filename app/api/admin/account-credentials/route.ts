@@ -29,6 +29,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { renderEmailTemplate, escapeHtml } from "@/lib/services/email-templates"
 import { getEmailLabels, fillLabel, normalizeEmailLang } from "@/lib/i18n/email-labels"
 import { formatDateTime } from "@/lib/date-format"
+import { emailFrom } from "@/lib/services/email-from"
 
 export async function PATCH(request: Request) {
   if (!(await hasAdminSession())) {
@@ -141,7 +142,7 @@ export async function POST(request: Request) {
       })
 
       const { error: sendError } = await sendWithRetry(resend, {
-        from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+        from: emailFrom(),
         to: [email],
         subject: labels.e03_subject,
         html,

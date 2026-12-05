@@ -8,6 +8,7 @@ import { sendWithRetry } from "@/lib/services/send-email"
 import { renderEmailTemplate } from "@/lib/services/email-templates"
 import { getEmailLabels } from "@/lib/i18n/email-labels"
 import { canonicalSiteUrl } from "@/lib/site-url"
+import { emailFrom } from "@/lib/services/email-from"
 
 /**
  * Entrar a /admin con un enlace al correo, sin contraseña y sin abrir la sesión de la app
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
   const { error } = await sendWithRetry(
     resend,
     {
-      from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+      from: emailFrom(),
       to: [email],
       subject: "Tu enlace para entrar al panel de GastroMetrics",
       html,

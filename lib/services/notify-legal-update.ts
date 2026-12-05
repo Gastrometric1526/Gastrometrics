@@ -23,6 +23,7 @@ import { sendWithRetry } from "./send-email"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { renderEmailTemplate } from "./email-templates"
 import { getEmailLabels, normalizeEmailLang } from "@/lib/i18n/email-labels"
+import { emailFrom } from "@/lib/services/email-from"
 
 /** Mismo patrón que claimSend() en notify-activation.ts. */
 async function claimSend(accountId: string): Promise<boolean> {
@@ -72,7 +73,7 @@ export async function sendLegalUpdateNotice(accountId: string, email: string, la
 
   const resend = new Resend(process.env.RESEND_API_KEY)
   const { error } = await sendWithRetry(resend, {
-    from: process.env.FEEDBACK_NOTIFY_FROM || "GastroMetrics <onboarding@resend.dev>",
+    from: emailFrom(),
     to: [email],
     subject: labels.e11_subject,
     html,
