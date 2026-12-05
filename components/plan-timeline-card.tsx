@@ -13,6 +13,7 @@ import { getPlanBySlug } from "@/lib/plans"
 import type { PlanTimeline } from "@/lib/plan-timeline"
 import type { PaymentRecord } from "@/lib/payment-notice"
 import { formatMoney } from "@/components/payment-notice-dialog"
+import { HoursSavedLine, useHoursSaved } from "@/components/hours-saved-line"
 
 const price = (slug: string | null) => {
   const cents = getPlanBySlug(slug).priceUsdCents
@@ -42,6 +43,7 @@ export function PlanTimelineCard({
   const { t } = useLanguage()
   const plan = getPlanBySlug(planSlug)
   const month = t("plan_timeline_per_month")
+  const hoursSaved = useHoursSaved()
 
   return (
     <section data-tour="plan-timeline" className="rounded-lg border border-hairline p-4 md:p-5 space-y-2">
@@ -98,6 +100,7 @@ export function PlanTimelineCard({
           </>
         )}
       </ul>
+      <HoursSavedLine data={hoursSaved} />
       {/* Cobros confirmados (docs/183): hechos o fallidos, con la factura. */}
       {payments.length > 0 && (
         <div className="space-y-1.5 border-t border-hairline pt-3" data-tour="plan-payments">

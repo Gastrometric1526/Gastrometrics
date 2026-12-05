@@ -11,6 +11,7 @@ import { NextResponse } from "next/server"
 import { hasAdminSession } from "@/lib/admin-auth"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { summarizeSurveyAnswers, type SurveyAnswerRow } from "@/lib/feedback/survey-summary"
+import { summarizeHoursSaved, totalAccumulatedHours } from "@/lib/hours-saved"
 
 export const dynamic = "force-dynamic"
 
@@ -36,14 +37,22 @@ export async function GET() {
   })
   const admin = getSupabaseAdminClient()
   const emailById = new Map<string, string>()
+  const createdAtById = new Map<string, string>()
   if (rows.length) {
     for (let page = 1; ; page++) {
       const { data: users, error: usersError } = await admin.auth.admin.listUsers({ page, perPage: 200 })
       if (usersError) break
-      for (const u of users.users) if (u.email) emailById.set(u.id, u.email)
+      for (const u of users.users) {
+        if (u.email) emailById.set(u.id, u.email)
+        if (u.created_at) createdAtById.set(u.id, u.created_at)
+      }
       if (users.users.length < 200) break
     }
   }
   const answers = rows.slice(0, 500).map((r) => ({ ...r, email: emailById.get(r.userId) ?? null }))
-  return NextResponse.json({ summary: summarizeSurveyAnswers(rows), answers, total: rows.length })
+  // Horas ahorradas (docs/372): última respuesta de cada persona a «hours_saved».
+  const hoursRows = rows.filter((r) => r.question === "hours_saved").map((r) => ({ userId: r.userId, answer: r.answer ?? "", at: r.at }))
+  const hours = summarizeHoursSaved(hoursRows)
+  const hoursSaved = { answers: hours.answers, avgPerWeek: hours.avgPerWeek, totalHours: totalAccumulatedHours(hoursRows, createdAtById, new Date()) }
+  return NextResponse.json({ summary: summarizeSurveyAnswers(rows), answers, total: rows.length, hoursSaved })
 }

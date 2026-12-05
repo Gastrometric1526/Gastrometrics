@@ -13,6 +13,7 @@ import type { QuestionSummary, SurveyAnswerRow } from "@/lib/feedback/survey-sum
 import type { TranslationKey } from "@/lib/i18n/translations"
 import { useAdminTick } from "@/components/admin/live"
 import { AccountLink } from "@/components/admin/account-link"
+import { KpiCard } from "@/components/admin/ui"
 
 type AnswerRow = SurveyAnswerRow & { email: string | null }
 
@@ -27,6 +28,7 @@ export function SurveyPanel() {
   const [answers, setAnswers] = useState<AnswerRow[]>([])
   const [total, setTotal] = useState(0)
   const [filter, setFilter] = useState<string>("all")
+  const [hoursSaved, setHoursSaved] = useState<{ answers: number; avgPerWeek: number | null; totalHours: number } | null>(null)
 
   // En vivo (docs/192).
   const tick = useAdminTick()
@@ -37,6 +39,7 @@ export function SurveyPanel() {
         setSummary(Array.isArray(json.summary) ? json.summary : [])
         setAnswers(Array.isArray(json.answers) ? json.answers : [])
         setTotal(typeof json.total === "number" ? json.total : 0)
+        setHoursSaved(json.hoursSaved && typeof json.hoursSaved.answers === "number" ? json.hoursSaved : null)
       })
       .catch(() => setSummary([]))
   }, [tick])
@@ -65,6 +68,14 @@ export function SurveyPanel() {
           <CardDescription>{t("admin_survey_desc")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {/* Horas ahorradas (docs/372): la cifra pública de la portada sale de aquí, desde 10 personas. */}
+          {hoursSaved && hoursSaved.answers > 0 && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <KpiCard label={t("admin_hours_saved_answers")} value={hoursSaved.answers} />
+              <KpiCard label={t("admin_hours_saved_avg")} value={hoursSaved.avgPerWeek === null ? "—" : `${hoursSaved.avgPerWeek} h`} />
+              <KpiCard label={t("admin_hours_saved_total")} value={`${hoursSaved.totalHours} h`} help={t("admin_hours_saved_help")} />
+            </div>
+          )}
           {summary === null ? (
             <Skeleton className="h-24 w-full" />
           ) : answered.length === 0 ? (

@@ -33,6 +33,19 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Horas ahorradas según tu respuesta, en «Tu plan» (docs/372).
+    version: "2026-12-05c",
+    tutorialHref: tourHref("mi-plan"),
+    content: {
+      es: { title: "Mira cuántas horas llevas ahorradas", items: ["Si nos cuentas cuántas horas a la semana te ahorra GastroMetrics, en Mi Plan → «Tu plan» ves las horas que llevas ahorradas desde que creaste tu cuenta."] },
+      en: { title: "See how many hours you've saved", items: ["If you tell us how many hours a week GastroMetrics saves you, My Plan → “Your plan” shows the hours you've saved since you created your account."] },
+      da: { title: "Se, hvor mange timer du har sparet", items: ["Hvis du fortæller os, hvor mange timer om ugen GastroMetrics sparer dig, viser Min plan → »Din plan« de timer, du har sparet, siden du oprettede din konto."] },
+      fr: { title: "Voyez combien d’heures vous avez gagnées", items: ["Si vous nous dites combien d’heures par semaine GastroMetrics vous fait gagner, Mon forfait → « Votre forfait » affiche les heures gagnées depuis la création de votre compte."] },
+      pt: { title: "Veja quantas horas você já economizou", items: ["Se você nos contar quantas horas por semana o GastroMetrics economiza, em Meu Plano → «Seu plano» você vê as horas economizadas desde que criou sua conta."] },
+      zh: { title: "看看你已节省了多少小时", items: ["如果你告诉我们 GastroMetrics 每周为你节省多少小时，在“我的套餐”→“你的套餐”中可以看到自创建账户以来已节省的小时数。"] },
+    },
+  },
+  {
     // Cambiar y quitar la foto de una receta, también en el celular (docs/372).
     version: "2026-12-05b",
     tutorialHref: tourHref("ficha-tecnica"),
