@@ -7,7 +7,12 @@ import { BarChart, LineChart, DonutChart } from "@/components/ui/charts"
 import { Grid } from "@/components/ui/grid"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
-import { ChevronDown, AlertTriangle, Info, DollarSign, Package } from "lucide-react"
+import {
+  ChevronDown,
+  AlertTriangle,
+  Info,
+  Package,
+} from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { useLanguage } from "@/contexts/language-context"
 import { getCategoryLabel } from "@/lib/ingredient-labels"
@@ -198,7 +203,6 @@ export function InventoryDashboard({ inventoryItems, inventoryHistory, isLoading
                 <div className="text-sm font-medium text-muted-foreground">{t("inventario_stat_total_value")}</div>
                 <Metric>{formatCurrency(totalValue)}</Metric>
               </div>
-              <DollarSign className="h-8 w-8 text-success/50" />
             </div>
             <div className="mt-4 flex items-center">
               <BadgeDelta deltaType={valueChange >= 0 ? "increase" : "decrease"}>

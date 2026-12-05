@@ -160,7 +160,6 @@ export function AccountDangerZone() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Eraser className="h-5 w-5 text-destructive" />
             {t("settings_wipe_content_title")}
           </CardTitle>
           <CardDescription>{t("settings_wipe_content_desc")}</CardDescription>
@@ -204,7 +203,6 @@ export function AccountDangerZone() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Trash2 className="h-5 w-5 text-destructive" />
             {t("settings_delete_account_title")}
           </CardTitle>
           <CardDescription>{t("settings_delete_account_desc")}</CardDescription>

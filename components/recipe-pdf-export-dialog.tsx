@@ -133,7 +133,6 @@ export function RecipePDFExportDialog({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
-            <FileDown className="h-5 w-5" />
             {t("pdfexport_dialog_title")}
           </DialogTitle>
           <DialogDescription>

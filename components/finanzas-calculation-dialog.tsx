@@ -3,7 +3,10 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
-import { Calculator, Info, Percent, TrendingUp, Scale, Sparkles } from "lucide-react"
+import {
+  Info,
+  Sparkles,
+} from "lucide-react"
 import { formatCurrency } from "@/lib/currency"
 import { useLanguage } from "@/contexts/language-context"
 import type { COGSResult, SimplifiedPnL, SupplierPriceVarianceEntry } from "@/lib/sales-analytics"
@@ -88,7 +91,6 @@ export function FinanzasCalculationDialog({
       <DialogContent className="max-w-2xl h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Calculator className="h-5 w-5 text-primary" />
             {t("fcd_title")}
           </DialogTitle>
         </DialogHeader>
@@ -136,7 +138,6 @@ export function FinanzasCalculationDialog({
             {/* Food Cost Real vs Teorico */}
             <div>
               <h4 className="font-semibold mb-1 flex items-center gap-2">
-                <Percent className="h-4 w-4 text-warning" />
                 {t("fcd_realcost_title")}
               </h4>
               <p className="text-muted-foreground mb-2">{t("fcd_realcost_body")}</p>
@@ -189,7 +190,6 @@ export function FinanzasCalculationDialog({
             {/* Margen de contribucion */}
             <div>
               <h4 className="font-semibold mb-1 flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-success" />
                 {t("fcd_margin_title")}
               </h4>
               <p className="text-muted-foreground mb-2">{t("fcd_margin_body")}</p>
@@ -225,7 +225,6 @@ export function FinanzasCalculationDialog({
             {/* P&L */}
             <div>
               <h4 className="font-semibold mb-1 flex items-center gap-2">
-                <Scale className="h-4 w-4 text-chart-5" />
                 {t("fcd_pnl_title")}
               </h4>
               <p className="text-muted-foreground mb-2">

@@ -8,7 +8,9 @@
 
 import { useMemo, useState } from "react"
 import Link from "next/link"
-import { CalendarDays, PiggyBank, ShoppingCart } from "lucide-react"
+import {
+  ShoppingCart,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -99,7 +101,6 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
           <div className="flex items-start justify-between gap-2">
             <div>
               <CardTitle className="flex items-center gap-2 text-base">
-                <CalendarDays className="h-5 w-5 text-primary" />
                 {t("forecast_title")}
               </CardTitle>
               <p className="text-sm text-muted-foreground">{t("forecast_desc")}</p>
@@ -173,7 +174,6 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <PiggyBank className="h-5 w-5 text-primary" />
                   {t("budget_title").replace("{month}", formatMonthYear(noon(today)))}
                 </CardTitle>
                 <p className="text-sm text-muted-foreground">

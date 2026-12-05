@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { StatAmount } from "@/components/stat-amount"
+import { StatStrip, StatStripItem } from "@/components/stat-strip"
 import {
   Dialog,
   DialogContent,
@@ -23,9 +25,6 @@ import { Separator } from "@/components/ui/separator"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
   FileText,
-  Database,
-  ShoppingCart,
-  UtensilsCrossed,
   Settings,
   Palette,
   Monitor,
@@ -35,9 +34,6 @@ import {
   Store,
   BarChart3,
   Calculator,
-  TrendingUp,
-  Target,
-  DollarSign,
   Save,
   Eye,
   AlertCircle,
@@ -1190,65 +1186,17 @@ export default function BusinessDashboard({ params }: { params: { id: string } }
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                          <Card className="border-2 border-info/30 bg-info-soft">
-                            <CardContent className="p-4 text-center">
-                              <div className="flex items-center justify-center gap-2 mb-2">
-                                <DollarSign className="h-5 w-5 text-info" />
-                                <span className="text-sm font-semibold text-info">
-                                  {t("business_scenario_kpi_ticket_label")}
-                                </span>
-                              </div>
-                              <div className="text-2xl font-bold text-info">{formatCurrency(currentScenario.TP)}</div>
-                            </CardContent>
-                          </Card>
-
-                          <Card className="border border-hairline bg-success-soft">
-                            <CardContent className="p-4 text-center">
-                              <div className="flex items-center justify-center gap-2 mb-2">
-                                <TrendingUp className="h-5 w-5 text-success" />
-                                <span className="text-sm font-semibold text-success">
-                                  {t("business_scenario_kpi_cost_label")}
-                                </span>
-                              </div>
-                              <div className="text-2xl font-bold text-success">
-                                {formatCurrency(currentScenario.CVp)}
-                              </div>
-                            </CardContent>
-                          </Card>
-
-                          <Card className="border-2 border-primary/30 bg-primary-soft">
-                            <CardContent className="p-4 text-center">
-                              <div className="flex items-center justify-center gap-2 mb-2">
-                                <Target className="h-5 w-5 text-primary" />
-                                <span className="text-sm font-semibold text-primary">
-                                  {t("business_scenario_kpi_margin_label")}
-                                </span>
-                              </div>
-                              <div className="text-2xl font-bold text-primary">
-                                {formatCurrency(currentScenario.MC)}
-                              </div>
-                            </CardContent>
-                          </Card>
-
-                          <Card className="border-2 border-warning/30 bg-warning-soft">
-                            <CardContent className="p-4 text-center">
-                              <div className="flex items-center justify-center gap-2 mb-2">
-                                <BarChart3 className="h-5 w-5 text-warning" />
-                                <span className="text-sm font-semibold text-warning">
-                                  {t("business_scenario_kpi_breakeven_label")}
-                                </span>
-                              </div>
-                              <div className="text-lg font-bold text-warning">
-                                {currentScenario.PE_plates.toLocaleString("en-US")} {t("business_scenario_plates_suffix")}
-                              </div>
-                              <div className="text-sm text-warning">
-                                {formatCurrency(currentScenario.PE_revenue)}
-                                {t("business_scenario_per_month_suffix")}
-                              </div>
-                            </CardContent>
-                          </Card>
-                        </div>
+                        {/* Cifras del escenario en una franja, sin tarjetas de colores (docs/371). Miles sin coma (docs/225). */}
+                        <StatStrip>
+                          <StatStripItem value={<StatAmount value={formatCurrency(currentScenario.TP)} />} label={t("business_scenario_kpi_ticket_label")} />
+                          <StatStripItem value={<StatAmount value={formatCurrency(currentScenario.CVp)} />} label={t("business_scenario_kpi_cost_label")} />
+                          <StatStripItem value={<StatAmount value={formatCurrency(currentScenario.MC)} />} label={t("business_scenario_kpi_margin_label")} />
+                          <StatStripItem
+                            value={`${currentScenario.PE_plates >= 10000 ? currentScenario.PE_plates.toLocaleString("en-US").replace(/,/g, " ") : String(currentScenario.PE_plates)} ${t("business_scenario_plates_suffix")}`}
+                            label={t("business_scenario_kpi_breakeven_label")}
+                            sub={`${formatCurrency(currentScenario.PE_revenue)}${t("business_scenario_per_month_suffix")}`}
+                          />
+                        </StatStrip>
 
                         {/* Recommendation */}
                         <Card className="border-2 border-warning/30 bg-warning-soft">
@@ -1303,7 +1251,6 @@ export default function BusinessDashboard({ params }: { params: { id: string } }
               <Card className="border-border bg-card h-80 overflow-hidden" data-tour="business-activity">
                 <CardHeader className="border-b-2 border-border p-4">
                   <CardTitle className="text-lg font-bold text-foreground flex items-center gap-2">
-                    <Activity className="h-5 w-5 flex-shrink-0" />
                     <span className="truncate">{t("business_activity_heading")}</span>
                   </CardTitle>
                 </CardHeader>
@@ -1339,7 +1286,6 @@ export default function BusinessDashboard({ params }: { params: { id: string } }
               <Card className="border-border bg-card h-80 overflow-hidden" data-tour="business-notifications">
                 <CardHeader className="border-b-2 border-border p-4">
                   <CardTitle className="text-lg font-bold text-foreground flex items-center gap-2">
-                    <Bell className="h-5 w-5 flex-shrink-0" />
                     <span className="truncate">{t("business_notifications_heading")}</span>
                     {unreadNotifications > 0 && (
                       <Badge variant="destructive" className="text-xs">

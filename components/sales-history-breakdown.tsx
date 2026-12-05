@@ -11,7 +11,10 @@ import { DateField } from "@/components/ui/date-field"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { CalendarDays, Info, Download } from "lucide-react"
+import {
+  Info,
+  Download,
+} from "lucide-react"
 import { formatCurrency } from "@/lib/currency"
 import { useLanguage } from "@/contexts/language-context"
 import { useFeatureAccess } from "@/lib/plan-access"
@@ -136,7 +139,6 @@ export function SalesHistoryBreakdown({
       <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <CalendarDays className="h-4 w-4 text-chart-3" />
             {t("sales_history_title")}
           </CardTitle>
           <CardDescription>{t("sales_history_desc")}</CardDescription>
@@ -154,7 +156,6 @@ export function SalesHistoryBreakdown({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <CardTitle className="text-base flex items-center gap-2">
-              <CalendarDays className="h-4 w-4 text-chart-3" />
               {t("sales_history_title")}
             </CardTitle>
             <CardDescription>{t("sales_history_desc")}</CardDescription>

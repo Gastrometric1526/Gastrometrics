@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Wallet } from "lucide-react"
 import { useLanguage } from "@/contexts/language-context"
 import { formatCurrency } from "@/lib/currency"
 import { formatDate, toIsoDate } from "@/lib/date-format"
@@ -37,7 +36,6 @@ export function CashUpSummaryCard({ imports, onOpenDay }: { imports: SalesImport
       <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1.5">
           <CardTitle className="flex items-center gap-2 text-base">
-            <Wallet className="h-4 w-4 text-primary" />
             {t("cashup_summary_title")}
           </CardTitle>
           <CardDescription>{t("cashup_summary_desc")}</CardDescription>

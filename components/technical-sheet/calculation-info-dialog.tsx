@@ -4,7 +4,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { coverCommission, foodCostBasePrice } from "@/lib/food-cost-pricing"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
-import { Calculator, Info, Percent, TrendingUp } from "lucide-react"
+import {
+  Info,
+} from "lucide-react"
 import { formatCurrency } from "@/lib/currency"
 import type { PricingMethod } from "@/types/business"
 import { useLanguage } from "@/contexts/language-context"
@@ -101,7 +103,6 @@ export function CalculationInfoDialog({
       <DialogContent className="max-w-2xl h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Calculator className="h-5 w-5 text-primary" />
             {t("ficha_tecnica_calc_info_title")}
           </DialogTitle>
         </DialogHeader>
@@ -150,7 +151,6 @@ export function CalculationInfoDialog({
             {pricingMethod === "food_cost" ? (
               <div>
                 <h4 className="font-semibold mb-1 flex items-center gap-2">
-                  <Percent className="h-4 w-4 text-warning" />
                   {t("ficha_tecnica_calc_info_foodcost_title")}
                 </h4>
                 <p className="text-muted-foreground mb-2">{t("ficha_tecnica_calc_info_foodcost_desc")}</p>
@@ -167,7 +167,6 @@ export function CalculationInfoDialog({
             ) : (
               <div>
                 <h4 className="font-semibold mb-1 flex items-center gap-2">
-                  <Percent className="h-4 w-4 text-warning" />
                   {t("ficha_tecnica_calc_info_rubros_title")}
                 </h4>
                 <p className="text-muted-foreground mb-2">{t("ficha_tecnica_calc_info_rubros_desc")}</p>
@@ -215,7 +214,6 @@ export function CalculationInfoDialog({
 
             <div>
               <h4 className="font-semibold mb-1 flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-success" />
                 {t("ficha_tecnica_calc_info_totals_title")}
               </h4>
               <div className="space-y-2">

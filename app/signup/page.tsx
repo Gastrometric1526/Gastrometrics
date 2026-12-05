@@ -21,13 +21,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Mail,
-  Lock,
-  User,
-  Globe,
-  DollarSign,
-  Briefcase,
-  Users,
-  Award,
   Check,
   CheckCircle2,
   Eye,
@@ -341,7 +334,6 @@ function SignupPageInner() {
               <div className="space-y-4 animate-in fade-in-50 duration-300">
                 <div className="space-y-2">
                   <Label htmlFor="fullName" className="text-foreground font-medium flex items-center gap-2">
-                    <User className="h-4 w-4" />
                     {t("signup_field_full_name")}
                   </Label>
                   <Input
@@ -357,7 +349,6 @@ function SignupPageInner() {
 
                 <div className="space-y-2">
                   <Label htmlFor="email" className="text-foreground font-medium flex items-center gap-2">
-                    <Mail className="h-4 w-4" />
                     {t("login_email")}
                   </Label>
                   <Input
@@ -373,7 +364,6 @@ function SignupPageInner() {
 
                 <div className="space-y-2">
                   <Label htmlFor="password" className="text-foreground font-medium flex items-center gap-2">
-                    <Lock className="h-4 w-4" />
                     {t("login_password")}
                   </Label>
                   <div className="relative">
@@ -399,7 +389,6 @@ function SignupPageInner() {
 
                 <div className="space-y-2">
                   <Label htmlFor="confirmPassword" className="text-foreground font-medium flex items-center gap-2">
-                    <Lock className="h-4 w-4" />
                     {t("signup_field_confirm_password")}
                   </Label>
                   <div className="relative">
@@ -432,7 +421,6 @@ function SignupPageInner() {
               <div className="space-y-4 animate-in fade-in-50 duration-300">
                 <div className="space-y-2">
                   <Label htmlFor="nationality" className="text-foreground font-medium flex items-center gap-2">
-                    <Globe className="h-4 w-4" />
                     {t("settings_country")}
                   </Label>
                   <Select value={formData.nationality} onValueChange={handleCountryChange}>
@@ -452,7 +440,6 @@ function SignupPageInner() {
 
                 <div className="space-y-2">
                   <Label htmlFor="currency" className="text-foreground font-medium flex items-center gap-2">
-                    <DollarSign className="h-4 w-4" />
                     {t("signup_field_currency")}
                   </Label>
                   <Select value={formData.currency} onValueChange={(value) => updateFormData("currency", value)}>
@@ -503,7 +490,6 @@ function SignupPageInner() {
               <div className="space-y-6 animate-in fade-in-50 duration-300">
                 <div className="space-y-3">
                   <Label className="text-foreground font-medium flex items-center gap-2">
-                    <Briefcase className="h-4 w-4" />
                     {t("signup_field_business_type")}
                   </Label>
                   <RadioGroup
@@ -529,7 +515,6 @@ function SignupPageInner() {
 
                 <div className="space-y-3">
                   <Label className="text-foreground font-medium flex items-center gap-2">
-                    <Users className="h-4 w-4" />
                     {t("signup_field_business_size")}
                   </Label>
                   <RadioGroup
@@ -557,7 +542,6 @@ function SignupPageInner() {
 
                 <div className="space-y-3">
                   <Label className="text-foreground font-medium flex items-center gap-2">
-                    <Award className="h-4 w-4" />
                     {t("signup_field_experience")}
                   </Label>
                   <RadioGroup

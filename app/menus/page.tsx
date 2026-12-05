@@ -672,7 +672,6 @@ export default function MenusPage() {
                 <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                   <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                      <UtensilsCrossed className="h-5 w-5" />
                       {t("menus_preview_title_prefix")} {previewMenu?.name}
                     </DialogTitle>
                     <DialogDescription>{t("menus_preview_desc")}</DialogDescription>

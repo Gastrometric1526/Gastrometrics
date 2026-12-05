@@ -620,7 +620,6 @@ function EquipoContent() {
 
                   <div className="space-y-2">
                     <Label className="flex items-center gap-2">
-                      <FileText className="h-4 w-4" />
                       {t("equipo_field_pdf_label")}
                     </Label>
                     <RadioGroup

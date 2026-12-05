@@ -5,7 +5,12 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
-import { Check, Palette, Sun, Moon, Monitor } from "lucide-react"
+import {
+  Check,
+  Sun,
+  Moon,
+  Monitor,
+} from "lucide-react"
 import { useTheme } from "next-themes"
 import { CURATED_THEMES, FOLLOW_USER_THEME, businessOwnThemeSlug, userThemeSlug } from "@/lib/theme-colors"
 import { saveBusinessTheme, saveUserTheme } from "@/lib/theme-sync"
@@ -49,7 +54,6 @@ export function ThemeSwitcher({ businessId, showLightDark = true, className }: T
       {showLightDark && (
         <div className="space-y-2">
           <h4 className="text-sm font-medium text-foreground flex items-center gap-2">
-            <Monitor className="h-4 w-4" />
             {t("themeswitch_display_mode")}
           </h4>
           <div className="grid grid-cols-3 gap-2">
@@ -86,7 +90,6 @@ export function ThemeSwitcher({ businessId, showLightDark = true, className }: T
 
       <div className="space-y-3">
         <h4 className="text-sm font-medium text-foreground flex items-center gap-2">
-          <Palette className="h-4 w-4" />
           {businessId ? t("themeswitch_theme_colors_business") : t("themeswitch_theme_colors_main")}
         </h4>
 

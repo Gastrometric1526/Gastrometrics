@@ -14,10 +14,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from "recharts"
 import {
   UploadCloud,
-  TrendingUp,
-  TrendingDown,
-  Scale,
-  Percent,
   Trash2,
   Sparkles,
   Beef,
@@ -649,7 +645,6 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
             <Card className="border-border bg-card">
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-chart-1" />
                   {t("finanzas_best_contribution_margin_title")}
                 </CardTitle>
               </CardHeader>
@@ -688,7 +683,6 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
             <Card className="border-border bg-card">
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <TrendingDown className="h-4 w-4 text-chart-3" />
                   {t("finanzas_lowest_contribution_margin_title")}
                 </CardTitle>
               </CardHeader>
@@ -844,7 +838,6 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
             <Card className="border-border bg-card">
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Scale className="h-4 w-4 text-chart-5" />
                   {t("finanzas_pnl_title")}
                 </CardTitle>
                 <CardDescription>{t("finanzas_pnl_desc")}</CardDescription>
@@ -898,7 +891,6 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
             <Card className="border-border bg-card">
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Percent className="h-4 w-4 text-chart-3" />
                   {t("finanzas_supplier_variance_title")}
                 </CardTitle>
                 <CardDescription>{t("finanzas_supplier_variance_desc")}</CardDescription>
@@ -996,7 +988,6 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
         <DialogContent className="bg-card border-border max-w-md">
           <DialogHeader>
             <DialogTitle className="text-destructive flex items-center gap-2">
-              <Trash2 className="h-5 w-5" />
               {t("finanzas_delete_import_title")}
             </DialogTitle>
             <DialogDescription>

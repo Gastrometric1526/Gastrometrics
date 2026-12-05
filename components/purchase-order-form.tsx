@@ -335,7 +335,6 @@ export function PurchaseOrderForm({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Package className="h-5 w-5" />
             {initialData?.id ? t("pof_title_edit") : t("pof_title_new")}
           </CardTitle>
         </CardHeader>

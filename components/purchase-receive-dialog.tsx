@@ -8,7 +8,6 @@
  */
 
 import { useEffect, useMemo, useState } from "react"
-import { PackageCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -92,7 +91,6 @@ export function PurchaseReceiveDialog({
       <DialogContent className="max-w-2xl" data-testid="receive-dialog">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <PackageCheck className="h-5 w-5 text-primary" />
             {t("receive_title").replace("{name}", order.name)}
           </DialogTitle>
           <DialogDescription>{t("receive_desc")}</DialogDescription>

@@ -3,8 +3,16 @@
 import { useEffect, useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { StatStrip, StatStripItem } from "@/components/stat-strip"
+import { StatAmount } from "@/components/stat-amount"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
-import { Trash2, Receipt, Plus, Pencil, DollarSign, Package, ListOrdered, Wallet } from "lucide-react"
+import {
+  Trash2,
+  Receipt,
+  Plus,
+  Pencil,
+  Wallet,
+} from "lucide-react"
 import { DetailPanel, openOnActivate } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
 import { useToast } from "@/hooks/use-toast"
@@ -196,47 +204,11 @@ export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true
   return (
     <div className="space-y-6">
       {showInsights && manualEntries.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <Card className="border-border bg-card">
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="p-2.5 rounded-lg bg-success-soft shrink-0">
-                <DollarSign className="h-5 w-5 text-success" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-muted-foreground truncate">
-                  {t("manual_sales_overview_revenue")}
-                </p>
-                <p className="text-xl font-bold text-foreground tabular-nums truncate">{formatCurrency(summary.totalRevenue)}</p>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="border-border bg-card">
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="p-2.5 rounded-lg bg-info-soft shrink-0">
-                <Package className="h-5 w-5 text-info" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-muted-foreground truncate">
-                  {t("manual_sales_overview_units")}
-                </p>
-                <p className="text-xl font-bold text-foreground tabular-nums truncate">{summary.totalUnits}</p>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="border-border bg-card">
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className="p-2.5 rounded-lg bg-primary-soft shrink-0">
-                <ListOrdered className="h-5 w-5 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-muted-foreground truncate">
-                  {t("manual_sales_overview_entries")}
-                </p>
-                <p className="text-xl font-bold text-foreground tabular-nums truncate">{summary.count}</p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+        <StatStrip>
+          <StatStripItem value={<StatAmount value={formatCurrency(summary.totalRevenue)} />} label={t("manual_sales_overview_revenue")} />
+          <StatStripItem value={summary.totalUnits} label={t("manual_sales_overview_units")} />
+          <StatStripItem value={summary.count} label={t("manual_sales_overview_entries")} />
+        </StatStrip>
       )}
 
       <Card data-tour="ventas-register-card">
@@ -397,7 +369,6 @@ export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true
         <DialogContent className="bg-card border-border max-w-md">
           <DialogHeader>
             <DialogTitle className="text-destructive flex items-center gap-2">
-              <Trash2 className="h-5 w-5" />
               {t("manual_sales_delete_dialog_title")}
             </DialogTitle>
           </DialogHeader>

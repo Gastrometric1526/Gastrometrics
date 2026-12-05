@@ -14,13 +14,7 @@ import type { Business } from "@/types/business"
 import { calculateTotalMonthlyExpenses } from "@/types/business"
 import { formatCurrency } from "@/lib/currency"
 import {
-  FileText,
-  Database,
-  ShoppingCart,
-  UtensilsCrossed,
-  Store,
   PlusCircle,
-  BarChart,
   ChefHat,
   Users,
   DollarSign,
@@ -33,7 +27,6 @@ import {
   Activity,
   Building2,
   Pencil,
-  Receipt,
   Loader2,
   AlertTriangle,
   Tag,
@@ -764,9 +757,7 @@ export default function DashboardPage() {
             {stats.length > 0 && Number(stats[0]?.value || 0) === 0 && Number(stats[1]?.value || 0) === 0 && (
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-6 md:p-8">
                 <div className="flex flex-col md:flex-row md:items-center gap-5">
-                  <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                    <ChefHat className="h-6 w-6 text-primary" />
-                  </div>
+                  <ChefHat className="h-7 w-7 shrink-0 text-primary" aria-hidden />
                   <div className="flex-1 min-w-0 space-y-1.5">
                     <h2 className="text-xl md:text-2xl font-semibold tracking-[-0.02em] text-foreground">
                       {t("dashboard_empty_state_title")}
@@ -1011,8 +1002,7 @@ export default function DashboardPage() {
               <Card className="border-hairline bg-card h-80 overflow-hidden" data-tour="dash-recent-activity">
                 <CardHeader className="border-b border-hairline p-4">
                   <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
-                    <Activity className="h-4 w-4 flex-shrink-0 text-text-4" />
-                    <span className="truncate">{t("dashboard_recent_activity")}</span>
+                                        <span className="truncate">{t("dashboard_recent_activity")}</span>
                   </CardTitle>
                   <p className="text-xs text-text-4">{t("dashboard_activity_card_desc")}</p>
                 </CardHeader>
@@ -1048,8 +1038,7 @@ export default function DashboardPage() {
               <Card className="border-hairline bg-card h-80 overflow-hidden" data-tour="dash-notifications">
                 <CardHeader className="border-b border-hairline p-4">
                   <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
-                    <Bell className="h-4 w-4 flex-shrink-0 text-text-4" />
-                    <span className="truncate">{t("dashboard_notifications")}</span>
+                                        <span className="truncate">{t("dashboard_notifications")}</span>
                     {unreadNotifications + liveAlerts.length > 0 && (
                       <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-danger-soft text-destructive">
                         {unreadNotifications + liveAlerts.length}

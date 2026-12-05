@@ -6,7 +6,6 @@
  */
 
 import { useState } from "react"
-import { Calculator, Scale } from "lucide-react"
 import { CtaBand, MarketingPage, PageHero } from "@/components/marketing-ui"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -65,7 +64,6 @@ export function FoodCostCalculatorContent() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
-                  <Calculator className="h-5 w-5 text-primary" />
                   {t("calc_price_heading")}
                 </CardTitle>
               </CardHeader>
@@ -145,7 +143,6 @@ export function FoodCostCalculatorContent() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
-                  <Scale className="h-5 w-5 text-primary" />
                   {t("calc_waste_heading")}
                 </CardTitle>
               </CardHeader>

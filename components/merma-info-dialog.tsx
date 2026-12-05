@@ -2,7 +2,10 @@
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { AlertTriangle, Info, Percent, Scale } from "lucide-react"
+import {
+  AlertTriangle,
+  Info,
+} from "lucide-react"
 import { MermaDot } from "@/components/merma-level"
 import { MERMA_CATEGORIES, getMermaLevel } from "@/lib/merma-categories"
 import { getCategoryLabel, getMermaLevelLabel } from "@/lib/ingredient-labels"
@@ -57,7 +60,6 @@ export function MermaInfoDialog({ open, onOpenChange }: MermaInfoDialogProps) {
             <section className="grid grid-cols-1 border-t-2 border-foreground md:grid-cols-2">
               <div className="space-y-2 border-b border-border py-4 md:border-b-0 md:border-r md:pr-6">
                 <h4 className="flex items-center gap-2 font-bold text-foreground">
-                  <Percent className="h-4 w-4 text-primary" />
                   {t("merma_info_global_title")}
                 </h4>
                 <p className="text-muted-foreground">{t("merma_info_global_body")}</p>
@@ -70,7 +72,6 @@ export function MermaInfoDialog({ open, onOpenChange }: MermaInfoDialogProps) {
               </div>
               <div className="space-y-2 py-4 md:pl-6">
                 <h4 className="flex items-center gap-2 font-bold text-foreground">
-                  <Scale className="h-4 w-4 text-primary" />
                   {t("merma_info_custom_title")}
                 </h4>
                 <p className="text-muted-foreground">{t("merma_info_custom_body")}</p>

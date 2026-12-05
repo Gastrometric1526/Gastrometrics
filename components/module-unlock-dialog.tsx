@@ -9,7 +9,9 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowRight, PartyPopper } from "lucide-react"
+import {
+  ArrowRight,
+} from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/contexts/language-context"
@@ -47,7 +49,6 @@ export function ModuleUnlockDialog({ open, items, onClose }: { open: boolean; it
       <DialogContent className="sm:max-w-[460px]" data-module-unlock="">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <PartyPopper className="h-5 w-5 text-primary" />
             {t("module_unlock_title")}
           </DialogTitle>
           <DialogDescription>{t("module_unlock_desc")}</DialogDescription>

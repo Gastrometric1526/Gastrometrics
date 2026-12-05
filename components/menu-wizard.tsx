@@ -18,7 +18,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/contexts/auth-context"
 import { logActivity } from "@/lib/services/activity-log"
-import { ArrowLeft, ArrowRight, Calendar, ChefHat, Plus, Trash2, UtensilsCrossed, Check } from "lucide-react"
+import {
+  ArrowLeft,
+  ArrowRight,
+  Calendar,
+  Plus,
+  Trash2,
+  UtensilsCrossed,
+  Check,
+} from "lucide-react"
 import { getRecipes } from "@/lib/storage/recipes"
 import { createMenu, updateMenu, getRecipeSection } from "@/lib/menus"
 import { ActivityTracker } from "@/lib/activity-tracker"
@@ -363,8 +371,7 @@ export function MenuWizard({ open, onOpenChange, menu, businessId, onMenuSaved }
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ChefHat className="h-5 w-5 text-primary" />
-            {menu ? t("mw_dialog_title_edit") : t("mw_dialog_title_new")}
+                        {menu ? t("mw_dialog_title_edit") : t("mw_dialog_title_new")}
           </DialogTitle>
         </DialogHeader>
 
@@ -447,7 +454,6 @@ export function MenuWizard({ open, onOpenChange, menu, businessId, onMenuSaved }
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="serviceDate" className="flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5" />
                     {t("mw_service_date_label")}
                   </Label>
                   <DateField

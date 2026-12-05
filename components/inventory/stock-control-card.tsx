@@ -8,7 +8,12 @@
  */
 
 import { useEffect, useMemo, useState } from "react"
-import { AlertTriangle, CheckCircle2, Info, PackageMinus, Wine } from "lucide-react"
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Info,
+  Wine,
+} from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/contexts/language-context"
@@ -57,8 +62,7 @@ export function StockControlCard({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
             <CardTitle className="flex items-center gap-2 text-lg">
-              <PackageMinus className="h-5 w-5 text-primary" />
-              {t("stock_control_title")}
+                            {t("stock_control_title")}
             </CardTitle>
             <CardDescription>{t("stock_control_desc")}</CardDescription>
           </div>

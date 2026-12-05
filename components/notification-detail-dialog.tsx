@@ -58,7 +58,6 @@ export function NotificationDetailDialog({ entry, onClose }: { entry: ActivityLo
       <DialogContent className="sm:max-w-[460px]">
         <DialogHeader>
           <DialogTitle className="flex items-start gap-2 text-left">
-            <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
             <span>{formatActivityEntry(entry, t)}</span>
           </DialogTitle>
           <DialogDescription className="text-left">{formatDateTime(entry.createdAt)}</DialogDescription>

@@ -8,7 +8,10 @@
  */
 
 import { useEffect, useMemo, useState } from "react"
-import { Plus, Scissors, Trash2 } from "lucide-react"
+import {
+  Plus,
+  Trash2,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -68,7 +71,6 @@ export function YieldTestDialog({
       <DialogContent className="max-w-2xl" data-testid="yield-test-dialog">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Scissors className="h-5 w-5 text-primary" />
             {t("yield_test_title").replace("{name}", ingredient.name)}
           </DialogTitle>
           <DialogDescription>{t("yield_test_desc")}</DialogDescription>

@@ -168,7 +168,6 @@ export function BulkMigrateDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ArrowRightLeft className="h-5 w-5 text-primary" />
             {t("bulk_migrate_title").replace("{count}", String(shownCount))}
           </DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -256,7 +255,6 @@ export function BulkDeleteDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-destructive">
-            <Trash2 className="h-5 w-5" />
             {title}
           </DialogTitle>
           <DialogDescription>{description}</DialogDescription>

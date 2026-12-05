@@ -7,7 +7,6 @@
  */
 
 import { useEffect, useMemo, useState } from "react"
-import { Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -73,7 +72,6 @@ export function PurchaseReturnDialog({
       <DialogContent className="max-w-2xl" data-testid="return-dialog">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Undo2 className="h-5 w-5 text-primary" />
             {t("return_title").replace("{name}", order.name)}
           </DialogTitle>
           <DialogDescription>{t("return_desc")}</DialogDescription>

@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { Globe } from "lucide-react"
+
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -100,7 +100,6 @@ export default function CompleteProfilePage() {
             </div>
             <div className="space-y-2">
               <Label className="text-foreground font-medium flex items-center gap-2">
-                <Globe className="h-4 w-4" />
                 {t("settings_country")}
               </Label>
               <Select value={nationality} onValueChange={chooseCountry}>

@@ -17,7 +17,13 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
-import { Building2, DollarSign, Calculator, Percent, Lock, ArrowRight, Lightbulb } from "lucide-react"
+import {
+  Calculator,
+  Percent,
+  Lock,
+  ArrowRight,
+  Lightbulb,
+} from "lucide-react"
 import type { Business, PricingMethod } from "@/types/business"
 import { DEFAULT_PRICING_METHOD, DEFAULT_TARGET_FOOD_COST_PERCENT } from "@/types/business"
 import { cn } from "@/lib/utils"
@@ -248,7 +254,6 @@ export function AddBusinessDialog({ open, onOpenChange, onBusinessAdded }: AddBu
         <DialogContent className="sm:max-w-[440px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Building2 className="h-5 w-5 text-primary" />
               {t("addbiz_limit_reached_title")}
             </DialogTitle>
           </DialogHeader>
@@ -292,7 +297,6 @@ export function AddBusinessDialog({ open, onOpenChange, onBusinessAdded }: AddBu
       <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Building2 className="h-5 w-5 text-primary" />
             {t("addbiz_dialog_title")}
           </DialogTitle>
           <DialogDescription>
@@ -405,7 +409,6 @@ export function AddBusinessDialog({ open, onOpenChange, onBusinessAdded }: AddBu
               <Card className="border border-border bg-card">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
-                    <DollarSign className="h-5 w-5 text-primary" />
                     {t("addbiz_expenses_card_title")}
                   </CardTitle>
                   <CardDescription>{t("addbiz_expenses_card_desc")}</CardDescription>

@@ -234,6 +234,7 @@ export default function FichaTecnicaEditPage({
                 )}
               </Button>
               <Button
+                variant="outline"
                 data-tour="ficha-ingredientes-btn"
                 onClick={() => router.push(`/ingredientes${businessId !== "main" ? `?business=${businessId}` : ""}`)}
               >

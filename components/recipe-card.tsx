@@ -10,14 +10,7 @@ import { Button } from "@/components/ui/button"
 import {
   Eye,
   Edit,
-  Trash2,
-  Copy,
-  Clock,
-  Users,
-  DollarSign,
-  ChefHat,
   Utensils,
-  Calendar,
   ArrowRightLeft,
 } from "lucide-react"
 import { formatCurrency } from "@/lib/utils/consolidated-utils"
@@ -90,23 +83,12 @@ export function RecipeCard({
       >
         <CardContent className="p-4">
           <div className="flex flex-col sm:flex-row gap-4">
-            {/* Imagen - Más pequeña en móvil */}
-            <div className="flex-shrink-0">
-              <div className="w-full sm:w-24 h-20 sm:h-24 bg-muted rounded-lg overflow-hidden">
-                {recipe.image && !imageError ? (
-                  <img
-                    src={recipe.image || "/placeholder.svg"}
-                    alt={recipe.name}
-                    className="w-full h-full object-cover"
-                    onError={() => setImageError(true)}
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-muted">
-                    <ChefHat className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground" />
-                  </div>
-                )}
+            {/* Foto solo si la receta la tiene (docs/371). */}
+            {recipe.image && !imageError && (
+              <div className="h-20 w-full flex-shrink-0 overflow-hidden rounded-lg bg-muted sm:h-24 sm:w-24">
+                <img src={recipe.image} alt={recipe.name} className="w-full h-full object-cover" onError={() => setImageError(true)} />
               </div>
-            </div>
+            )}
 
             {/* Contenido principal */}
             <div className="flex-1 min-w-0">
@@ -143,46 +125,29 @@ export function RecipeCard({
 
               </div>
 
-              {/* Estadísticas en grid compacto para móvil */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs sm:text-sm">
+              {/* Cifras sin íconos (docs/371): el monto ya lleva el símbolo de la moneda. */}
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4 sm:text-sm">
 {seeCosts && (
-                <div className="flex items-center gap-1.5">
-                  <DollarSign className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
-                  <div>
-                    <p className="font-semibold text-foreground">{formatCurrency(stats.totalCost)}</p>
-                    <p className="text-muted-foreground text-xs">{t("recipecard_total_cost")}</p>
-                  </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">{t("recipecard_total_cost")}</dt>
+                  <dd className="font-semibold tabular-nums text-foreground">{formatCurrency(stats.totalCost)}</dd>
                 </div>
 )}
-
-                <div className="flex items-center gap-1.5">
-                  <Users className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
-                  <div>
-                    <p className="font-semibold text-foreground">{stats.yield}</p>
-                    <p className="text-muted-foreground text-xs">{t("recipecard_servings")}</p>
-                  </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">{t("recipecard_servings")}</dt>
+                  <dd className="font-semibold tabular-nums text-foreground">{stats.yield}</dd>
                 </div>
-
-                <div className="flex items-center gap-1.5">
-                  <ChefHat className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
-                  <div>
-                    <p className="font-semibold text-foreground">{stats.ingredientsCount}</p>
-                    <p className="text-muted-foreground text-xs">{t("recipecard_ingredients")}</p>
-                  </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">{t("recipecard_ingredients")}</dt>
+                  <dd className="font-semibold tabular-nums text-foreground">{stats.ingredientsCount}</dd>
                 </div>
-
-                <div className="flex items-center gap-1.5">
-                  <Calendar className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
-                  <div>
-                    <p className="font-semibold text-foreground">
-                      {recipe.metadata?.updatedAt
-                        ? formatDayMonth(recipe.metadata.updatedAt)
-                        : "N/A"}
-                    </p>
-                    <p className="text-muted-foreground text-xs">{t("recipecard_updated")}</p>
-                  </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">{t("recipecard_updated")}</dt>
+                  <dd className="font-semibold tabular-nums text-foreground">
+                    {recipe.metadata?.updatedAt ? formatDayMonth(recipe.metadata.updatedAt) : "—"}
+                  </dd>
                 </div>
-              </div>
+              </dl>
             </div>
           </div>
         </CardContent>
@@ -231,61 +196,41 @@ export function RecipeCard({
       </CardHeader>
 
       <CardContent className="p-4 pt-0">
-        {/* Imagen */}
-        <div className={`mb-4 w-full overflow-hidden rounded-lg ${recipe.image ? "h-48 bg-muted" : "h-24 bg-canvas-alt"}`}>
-          {recipe.image && !imageError ? (
+        {/* Imagen: solo cuando la receta tiene foto; sin foto no se dibuja un relleno (docs/371). */}
+        {recipe.image && !imageError && (
+          <div className="mb-4 h-48 w-full overflow-hidden rounded-lg bg-muted">
             <img
-              src={recipe.image || "/placeholder.svg"}
+              src={recipe.image}
               alt={recipe.name}
               className="w-full h-full object-cover"
               onError={() => setImageError(true)}
             />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <ChefHat className="h-8 w-8 text-muted-foreground/60" />
-            </div>
-          )}
-        </div>
+          </div>
+        )}
 
-        {/* Estadísticas */}
+        {/* Cifras como una lista de cocina: etiqueta a la izquierda, valor a la derecha, sin íconos
+            (el monto ya lleva el símbolo de la moneda), docs/371. */}
         <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3 text-sm">
+          <dl className="divide-y divide-border border-y border-border text-sm">
 {seeCosts && (
-            <div className="flex items-center gap-2">
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
-              <div>
-                <p className="font-semibold text-foreground">{formatCurrency(stats.totalCost)}</p>
-                <p className="text-muted-foreground text-xs">{t("recipecard_total_cost")}</p>
-              </div>
+            <div className="flex items-baseline justify-between gap-3 py-1.5">
+              <dt className="text-muted-foreground">{t("recipecard_total_cost")}</dt>
+              <dd className="font-semibold tabular-nums text-foreground">{formatCurrency(stats.totalCost)}</dd>
             </div>
 )}
-
-            <div className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-muted-foreground" />
-              <div>
-                <p className="font-semibold text-foreground">{stats.yield} {recipe.yieldUnit && recipe.yieldUnit !== "porciones" ? getYieldUnitLabelFor(recipe.yieldUnit, language, stats.yield) : getYieldUnitLabelFor("porciones", language, stats.yield)}</p>
-                <p className="text-muted-foreground text-xs">{t("recipecard_yield_label")}</p>
-              </div>
+            <div className="flex items-baseline justify-between gap-3 py-1.5">
+              <dt className="text-muted-foreground">{t("recipecard_yield_label")}</dt>
+              <dd className="font-semibold tabular-nums text-foreground">{stats.yield} {recipe.yieldUnit && recipe.yieldUnit !== "porciones" ? getYieldUnitLabelFor(recipe.yieldUnit, language, stats.yield) : getYieldUnitLabelFor("porciones", language, stats.yield)}</dd>
             </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <div className="flex items-center gap-2">
-              <ChefHat className="h-4 w-4 text-muted-foreground" />
-              <div>
-                <p className="font-semibold text-foreground">{stats.ingredientsCount}</p>
-                <p className="text-muted-foreground text-xs">{t("recipecard_ingredients")}</p>
-              </div>
+            <div className="flex items-baseline justify-between gap-3 py-1.5">
+              <dt className="text-muted-foreground">{t("recipecard_ingredients")}</dt>
+              <dd className="font-semibold tabular-nums text-foreground">{stats.ingredientsCount}</dd>
             </div>
-
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-muted-foreground" />
-              <div>
-                <p className="font-semibold text-foreground">{stats.proceduresCount}</p>
-                <p className="text-muted-foreground text-xs">{t("recipecard_steps")}</p>
-              </div>
+            <div className="flex items-baseline justify-between gap-3 py-1.5">
+              <dt className="text-muted-foreground">{t("recipecard_steps")}</dt>
+              <dd className="font-semibold tabular-nums text-foreground">{stats.proceduresCount}</dd>
             </div>
-          </div>
+          </dl>
 
           {/* Fecha de actualización */}
           {recipe.metadata?.updatedAt && (

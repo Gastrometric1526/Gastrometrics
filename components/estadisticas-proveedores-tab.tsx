@@ -10,7 +10,14 @@
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
-import { BadgePercent, History, PiggyBank, Store, TrendingDown, TrendingUp, Truck } from "lucide-react"
+import {
+  History,
+  PiggyBank,
+  Store,
+  TrendingDown,
+  TrendingUp,
+  Truck,
+} from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -89,8 +96,7 @@ export function EstadisticasProveedoresTab({
       <Card className="border-border bg-card" data-tour="stats-price-history">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <History className="h-4 w-4 text-chart-1" />
-            {t("estadisticas_price_history_title")}
+                        {t("estadisticas_price_history_title")}
           </CardTitle>
           <CardDescription>{t("prov_history_desc")}</CardDescription>
         </CardHeader>
@@ -185,8 +191,7 @@ export function EstadisticasProveedoresTab({
         <Card className="border-border bg-card">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <BadgePercent className="h-4 w-4 text-chart-2" />
-              {t("prov_saving_title")}
+                            {t("prov_saving_title")}
             </CardTitle>
             <CardDescription>{t("prov_saving_desc")}</CardDescription>
           </CardHeader>
@@ -221,8 +226,7 @@ export function EstadisticasProveedoresTab({
         <Card className="border-border bg-card">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-destructive" />
-              {t("prov_risers_title")}
+                            {t("prov_risers_title")}
             </CardTitle>
             <CardDescription>{t("prov_risers_desc")}</CardDescription>
           </CardHeader>
@@ -254,8 +258,7 @@ export function EstadisticasProveedoresTab({
       <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <Store className="h-4 w-4 text-chart-3" />
-            {t("prov_suppliers_title")}
+                        {t("prov_suppliers_title")}
           </CardTitle>
           <CardDescription>{t("prov_suppliers_desc")}</CardDescription>
         </CardHeader>

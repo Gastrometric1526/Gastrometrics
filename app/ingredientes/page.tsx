@@ -41,7 +41,6 @@ import {
   TrendingUp,
   AlertTriangle,
   CheckCircle,
-  Tag,
   Upload,
   Download,
   FileSpreadsheet,
@@ -1754,7 +1753,6 @@ export default function IngredientesPage() {
                   <Button
                     variant={ingredients.length === 0 ? "outline" : "default"}
                     onClick={() => setShowAddDialog(true)}
-                    className={ingredients.length === 0 ? "border-border hover:bg-accent" : "bg-primary text-primary-foreground hover:bg-primary/90"}
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     {ingredients.length === 0
@@ -1764,7 +1762,6 @@ export default function IngredientesPage() {
                   <Button
                     variant={ingredients.length === 0 ? "default" : "outline"}
                     onClick={() => setShowImportDialog(true)}
-                    className={ingredients.length === 0 ? "bg-primary text-primary-foreground hover:bg-primary/90" : "border-border hover:bg-accent"}
                   >
                     <Upload className="h-4 w-4 mr-2" />
                     {t("ingredientes_import_from_excel_button")}
@@ -2055,7 +2052,6 @@ export default function IngredientesPage() {
             {currentStep === 1 && (
               <div className="space-y-4">
                 <div className="flex items-center gap-2 mb-4">
-                  <DollarSign className="h-5 w-5 text-primary" />
                   <h3 className="text-lg font-semibold">{t("ingredientes_step_pricing_title")}</h3>
                 </div>
 
@@ -2286,8 +2282,7 @@ export default function IngredientesPage() {
         <DialogContent className="sm:max-w-4xl bg-card border-border max-h-[90vh] overflow-y-auto" data-journey="ing-import-dialog">
           <DialogHeader>
             <DialogTitle className="text-foreground flex items-center gap-2">
-              <Upload className="h-5 w-5" />
-              {t("ingredientes_import_dialog_title")}
+                            {t("ingredientes_import_dialog_title")}
             </DialogTitle>
             <DialogDescription className="text-muted-foreground">
               {t("ingredientes_import_dialog_desc")}

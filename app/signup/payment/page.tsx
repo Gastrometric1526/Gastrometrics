@@ -5,7 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ArrowLeft, CreditCard, Lock, ShieldCheck, CheckCircle2, XCircle } from "lucide-react"
+import {
+  ArrowLeft,
+  Lock,
+  ShieldCheck,
+  CheckCircle2,
+  XCircle,
+} from "lucide-react"
 import { plans, getLocalizedPlan } from "@/lib/plans"
 import { setCurrentPlanSlug } from "@/lib/plan-access"
 import { useLanguage } from "@/contexts/language-context"
@@ -141,7 +147,6 @@ function PaymentPageInner() {
           <Card className="border-border shadow-2xl bg-card/95 backdrop-blur">
             <CardHeader>
               <CardTitle className="text-2xl font-bold text-foreground flex items-center gap-2">
-                <CreditCard className="h-6 w-6 text-primary" />
                 {t("signup_payment_method_title")}
               </CardTitle>
               <CardDescription>

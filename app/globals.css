@@ -188,31 +188,110 @@
   --primary-foreground: 340 45% 20%;
 }
 
-/* docs/310 y docs/311: texto e íconos con el color del tema (text-primary) en modo claro.
-   Algunos colores, usados como TEXTO sobre blanco, no llegaban a 4.5 de contraste:
-   Rosa Pastel 1.8, Amarillo 3.1, Ámbar Miel 3.2, Naranja Brasa 3.5, Teal Especia 3.7.
-   Esos temas definen --primary-text, el mismo tono más hondo (≥ 4.6); los botones, fondos,
-   logo y PDF siguen con --primary, así que el color de marca no cambia. En oscuro todos se leen. */
-:root:not(.dark),
+/* docs/310, docs/311 y docs/371: texto e íconos con el color del tema (text-primary).
+   Cada color tiene su tono de TEXTO, del mismo matiz, que llega a ≥ 4.6 de contraste sobre todos
+   los fondos donde se lee (papel, tarjeta, gris), en claro y en oscuro. Calculado, no a ojo: en
+   oscuro, antes Carbón quedaba en 1.2, Vino Borgoña y Azul Marino en 1.7 y Morado en 2.7 (texto
+   oscuro sobre fondo oscuro); en claro, Naranja Brasa, Ámbar Miel y Amarillo quedaban en 4.3–4.4
+   sobre el papel nuevo. Los botones, fondos, logo y PDF siguen con --primary: el color de marca
+   no cambia. Si se agrega un color a CURATED_THEMES, agregar aquí sus dos tonos. */
+:root:not(.dark) {
+  --primary-text: 14 87% 40.5%;
+}
+.dark {
+  --primary-text: 14 75% 58%;
+}
 html[data-theme="naranja-brasa"]:not(.dark) {
-  --primary-text: 14 87% 45%;
+  --primary-text: 14 87% 40.5%;
 }
-html[data-theme="teal-especia"]:not(.dark) {
-  --primary-text: 175 84% 28%;
+html.dark[data-theme="naranja-brasa"] {
+  --primary-text: 14 75% 58%;
 }
-html[data-theme="ambar-miel"]:not(.dark) {
-  --primary-text: 32 95% 35%;
-}
-html[data-theme="amarillo"]:not(.dark) {
-  --primary-text: 45 90% 30%;
-}
-html[data-theme="rosa-pastel"]:not(.dark) {
-  --primary-text: 340 55% 45%;
-}
-html[data-theme]:not([data-theme="naranja-brasa"]):not([data-theme="teal-especia"]):not([data-theme="ambar-miel"]):not([data-theme="amarillo"]):not([data-theme="rosa-pastel"]) {
+html[data-theme="carbon"]:not(.dark) {
   --primary-text: var(--primary);
 }
-html:not(.dark) .text-primary {
+html.dark[data-theme="carbon"] {
+  --primary-text: var(--primary);
+}
+html[data-theme="azul-acero"]:not(.dark) {
+  --primary-text: 221.2 83.2% 51.8%;
+}
+html.dark[data-theme="azul-acero"] {
+  --primary-text: 221.2 75% 64.8%;
+}
+html[data-theme="verde-albahaca"]:not(.dark) {
+  --primary-text: 142 72% 27.5%;
+}
+html.dark[data-theme="verde-albahaca"] {
+  --primary-text: 142 72% 50%;
+}
+html[data-theme="vino-borgona"]:not(.dark) {
+  --primary-text: var(--primary);
+}
+html.dark[data-theme="vino-borgona"] {
+  --primary-text: 345 75% 64.5%;
+}
+html[data-theme="teal-especia"]:not(.dark) {
+  --primary-text: 175 84% 25%;
+}
+html.dark[data-theme="teal-especia"] {
+  --primary-text: 175 75% 50%;
+}
+html[data-theme="ambar-miel"]:not(.dark) {
+  --primary-text: 32 95% 32%;
+}
+html.dark[data-theme="ambar-miel"] {
+  --primary-text: var(--primary);
+}
+html[data-theme="morado"]:not(.dark) {
+  --primary-text: var(--primary);
+}
+html.dark[data-theme="morado"] {
+  --primary-text: 271 65% 67.5%;
+}
+html[data-theme="lavanda"]:not(.dark) {
+  --primary-text: 258 55% 56%;
+}
+html.dark[data-theme="lavanda"] {
+  --primary-text: 258 55% 68%;
+}
+html[data-theme="rosa"]:not(.dark) {
+  --primary-text: 340 75% 45.5%;
+}
+html.dark[data-theme="rosa"] {
+  --primary-text: 340 75% 64%;
+}
+html[data-theme="amarillo"]:not(.dark) {
+  --primary-text: 45 90% 27%;
+}
+html.dark[data-theme="amarillo"] {
+  --primary-text: var(--primary);
+}
+html[data-theme="rosa-pastel"]:not(.dark) {
+  --primary-text: 340 70% 46%;
+}
+html.dark[data-theme="rosa-pastel"] {
+  --primary-text: var(--primary);
+}
+html[data-theme="terracota"]:not(.dark) {
+  --primary-text: 12 62% 43.5%;
+}
+html.dark[data-theme="terracota"] {
+  --primary-text: 12 62% 59.5%;
+}
+html[data-theme="oliva"]:not(.dark) {
+  --primary-text: 78 42% 31%;
+}
+html.dark[data-theme="oliva"] {
+  --primary-text: 78 42% 50%;
+}
+html[data-theme="azul-marino"]:not(.dark) {
+  --primary-text: var(--primary);
+}
+html.dark[data-theme="azul-marino"] {
+  --primary-text: 222 58% 64%;
+}
+html .text-primary {
   color: hsl(var(--primary-text, var(--primary)));
 }
 /* El sitio público (portada, planes, entrar…) conserva el naranja exacto de la marca: sus
@@ -653,7 +732,12 @@ html[data-theme="carbon"] {
   --sidebar-accent: 240 25% 90%;
   --primary-soft: 240 4% 95.5%;
 }
+/* Carbón en oscuro (docs/371): un color casi negro sobre un fondo casi negro no se ve (botón
+   principal a 1.3 del fondo). En oscuro se invierte: tinta clara con texto oscuro. */
 html.dark[data-theme="carbon"] {
+  --primary: 40 14% 90%;
+  --primary-foreground: 24 16% 8%;
+  --ring: 40 14% 90%;
   --primary-soft: 240 4% 14%;
 }
 html[data-theme="azul-acero"] {

@@ -142,6 +142,7 @@ export default function FichaTecnicaPage() {
               </p>
             </div>
             <Button
+              variant="outline"
               data-tour="ficha-ingredientes-btn"
               onClick={() => router.push(`/ingredientes${businessId !== "main" ? `?business=${businessId}` : ""}`)}
             >

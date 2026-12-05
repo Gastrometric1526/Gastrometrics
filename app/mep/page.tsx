@@ -17,15 +17,12 @@ import { useRouter, useSearchParams } from "next/navigation"
 import {
   AlertTriangle,
   ArrowLeft,
-  CalendarDays,
   ChevronDown,
   ChevronsDownUp,
   ChevronsUpDown,
   ExternalLink,
-  Layers,
   RotateCcw,
   ShoppingCart,
-  Users,
   UtensilsCrossed,
 } from "lucide-react"
 import { GmMep } from "@/components/icons/gm-icons" // ícono propio del módulo (docs/307)
@@ -518,18 +515,15 @@ function MepContent() {
                     </div>
 
                     <div className="flex flex-wrap gap-2 text-sm">
-                      <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-3 py-1 text-foreground">
-                        <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="inline-flex items-center rounded-md bg-muted px-3 py-1 text-foreground">
                         {dateLabel || t("mep_no_date")}
                       </span>
                       {menu.plannedServings ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-3 py-1 text-foreground">
-                          <Users className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span className="inline-flex items-center rounded-md bg-muted px-3 py-1 text-foreground">
                           {t("mep_people").replace("{count}", String(menu.plannedServings))}
                         </span>
                       ) : null}
-                      <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-3 py-1 text-foreground">
-                        <Layers className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="inline-flex items-center rounded-md bg-muted px-3 py-1 text-foreground">
                         {`${t(mep?.preps.length === 1 ? "mep_count_preps_one" : "mep_count_preps").replace("{n}", String(mep?.preps.length ?? 0))} · ${t(mep?.dishes.length === 1 ? "mep_count_dishes_one" : "mep_count_dishes").replace("{n}", String(mep?.dishes.length ?? 0))}`}
                       </span>
                       <Link

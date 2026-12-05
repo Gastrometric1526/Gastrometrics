@@ -8,7 +8,9 @@
 import { useEffect, useMemo } from "react"
 import Link from "next/link"
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
-import { Lightbulb, Scale } from "lucide-react"
+import {
+  Scale,
+} from "lucide-react"
 import { StatStrip, StatStripItem } from "@/components/stat-strip"
 import { StatAmount } from "@/components/stat-amount"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -153,7 +155,6 @@ export function EstadisticasMermaTab({
         <Card className="border-border bg-card">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <Lightbulb className="h-4 w-4 text-warning" />
               {t("merma_suggest_title")}
             </CardTitle>
             <CardDescription>{t("merma_suggest_desc")}</CardDescription>

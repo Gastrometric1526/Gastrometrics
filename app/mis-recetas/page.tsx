@@ -31,20 +31,13 @@ import {
   Filter,
   Grid3X3,
   List,
-  SortAsc,
-  SortDesc,
   ChefHat,
-  DollarSign,
-  Clock,
-  Users,
-  TrendingUp,
   Trash2,
   ListChecks,
   Check,
   ChevronDown,
   ChevronUp,
   ArrowRightLeft,
-  Building2,
   CheckCircle,
   AlertTriangle,
   Eye,
@@ -111,15 +104,15 @@ const classificationFilterOptions = ["Todas", ...recipeClassifications]
 
 // Opciones de ordenamiento
 const sortOptions = [
-  { value: "name-asc", labelKey: "ingredientes_sort_name_asc", icon: SortAsc },
-  { value: "name-desc", labelKey: "ingredientes_sort_name_desc", icon: SortDesc },
-  { value: "cost-asc", labelKey: "ingredientes_sort_cost_asc", icon: TrendingUp },
-  { value: "cost-desc", labelKey: "ingredientes_sort_cost_desc", icon: TrendingUp },
-  { value: "recent", labelKey: "ingredientes_sort_recent", icon: Clock },
-  { value: "oldest", labelKey: "misrecetas_sort_oldest", icon: Clock },
+  { value: "name-asc", labelKey: "ingredientes_sort_name_asc" },
+  { value: "name-desc", labelKey: "ingredientes_sort_name_desc" },
+  { value: "cost-asc", labelKey: "ingredientes_sort_cost_asc" },
+  { value: "cost-desc", labelKey: "ingredientes_sort_cost_desc" },
+  { value: "recent", labelKey: "ingredientes_sort_recent" },
+  { value: "oldest", labelKey: "misrecetas_sort_oldest" },
   // Margen como en la Ficha (sin ISV y menos comisión, docs/190).
-  { value: "margin-desc", labelKey: "misrecetas_sort_margin_desc", icon: TrendingUp },
-  { value: "margin-asc", labelKey: "misrecetas_sort_margin_asc", icon: TrendingUp },
+  { value: "margin-desc", labelKey: "misrecetas_sort_margin_desc" },
+  { value: "margin-asc", labelKey: "misrecetas_sort_margin_asc" },
 ] as const
 
 const marginOf = (r: Recipe) => {
@@ -895,10 +888,7 @@ export default function MisRecetasPage() {
                         <SelectContent>
                           {sortOptions.filter((o) => seeCosts || !/cost|margin/.test(o.value)).map((option) => (
                             <SelectItem key={option.value} value={option.value}>
-                              <div className="flex items-center gap-2">
-                                <option.icon className="h-4 w-4" />
-                                {t(option.labelKey)}
-                              </div>
+                              {t(option.labelKey)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -1001,11 +991,7 @@ export default function MisRecetasPage() {
                   <Link href={`/ficha-tecnica${businessId ? `?business=${businessId}` : ""}`}>
                     <Button
                       variant={recipes.length === 0 ? "outline" : "default"}
-                      className={
-                        recipes.length === 0
-                          ? "border-border w-full sm:w-auto"
-                          : "bg-primary text-primary-foreground hover:bg-primary/90 w-full sm:w-auto"
-                      }
+                      className="w-full sm:w-auto"
                     >
                       <Plus className="h-4 w-4 mr-2" />
                       {recipes.length === 0 ? t("misrecetas_create_first") : t("dashboard_new_recipe")}
@@ -1170,8 +1156,7 @@ export default function MisRecetasPage() {
         <DialogContent className="bg-card border-border max-w-md">
           <DialogHeader>
             <DialogTitle className="text-destructive flex items-center gap-2">
-              <Trash2 className="h-5 w-5" />
-              {t("ingredientes_delete_dialog_title")}
+                            {t("ingredientes_delete_dialog_title")}
             </DialogTitle>
           </DialogHeader>
           <div className="py-4">
@@ -1216,8 +1201,7 @@ export default function MisRecetasPage() {
         <DialogContent className="bg-card border-border max-w-md">
           <DialogHeader>
             <DialogTitle className="text-foreground flex items-center gap-2">
-              <ArrowRightLeft className="h-5 w-5 text-primary" />
-              {t("misrecetas_migration_dialog_title")}
+                            {t("misrecetas_migration_dialog_title")}
             </DialogTitle>
             <DialogDescription>
               <p className="text-base text-foreground mt-2">
@@ -1269,7 +1253,6 @@ export default function MisRecetasPage() {
             </fieldset>
             <div className="space-y-2">
               <Label htmlFor="target-business" className="flex items-center gap-2">
-                <Building2 className="h-4 w-4" />
                 {t("misrecetas_migration_target_label")}
               </Label>
               <Select value={selectedTargetBusiness} onValueChange={setSelectedTargetBusiness}>
@@ -1380,8 +1363,7 @@ export default function MisRecetasPage() {
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Trash2 className="h-5 w-5" />
-              {t("tour_recetas_trash_title")}
+                            {t("tour_recetas_trash_title")}
             </DialogTitle>
             <DialogDescription>{t("misrecetas_trash_dialog_desc")}</DialogDescription>
           </DialogHeader>

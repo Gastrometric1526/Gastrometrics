@@ -28,7 +28,6 @@ import {
   User,
   Palette,
   Globe,
-  DollarSign,
   Save,
   Bell,
   AlertTriangle,
@@ -38,7 +37,6 @@ import {
   Eye,
   EyeOff,
   ShieldAlert,
-  FileText,
   ExternalLink,
   Download,
 } from "lucide-react"
@@ -473,8 +471,7 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
               <Card className="rounded-none border-0 border-b border-border bg-transparent pb-2 shadow-none last:border-b-0">
                 <CardHeader className="px-0 pt-2">
                   <CardTitle className="flex items-center gap-2">
-                    <User className="h-5 w-5" />
-                    {t("settings_personal_info")}
+                                        {t("settings_personal_info")}
                   </CardTitle>
                   <CardDescription>{t("settings_personal_info_desc")}</CardDescription>
                 </CardHeader>
@@ -593,8 +590,7 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
               <Card className="rounded-none border-0 border-b border-border bg-transparent pb-2 shadow-none last:border-b-0">
                 <CardHeader className="px-0 pt-2">
                   <CardTitle className="flex items-center gap-2">
-                    <Palette className="h-5 w-5" />
-                    {t("settings_themes_colors")}
+                                        {t("settings_themes_colors")}
                   </CardTitle>
                   <CardDescription>{t("settings_themes_colors_desc")}</CardDescription>
                 </CardHeader>
@@ -609,8 +605,7 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
               <Card className="rounded-none border-0 border-b border-border bg-transparent pb-2 shadow-none last:border-b-0">
                 <CardHeader className="px-0 pt-2">
                   <CardTitle className="flex items-center gap-2">
-                    <Globe className="h-5 w-5" />
-                    {t("settings_regional_config")}
+                                        {t("settings_regional_config")}
                   </CardTitle>
                   <CardDescription>{t("settings_regional_config_desc")}</CardDescription>
                 </CardHeader>
@@ -649,7 +644,6 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
                   {getSelectedCountry() && (
                     <div className="space-y-3 rounded-lg border border-border p-4">
                       <div className="flex items-center gap-2 text-sm">
-                        <DollarSign className="h-4 w-4 text-text-4" />
                         <span className="font-medium text-foreground">{t("settings_selected_currency")}</span>
                         <span className="text-[11.5px] font-medium px-2.5 py-1 rounded-md bg-card text-foreground">
                           {getSelectedCountry()?.currency} ({getSelectedCountry()?.symbol})
@@ -704,8 +698,7 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
               <Card className="rounded-none border-0 border-b border-border bg-transparent pb-2 shadow-none last:border-b-0">
                 <CardHeader className="px-0 pt-2">
                   <CardTitle className="flex items-center gap-2">
-                    <Bell className="h-5 w-5" />
-                    {t("settings_notification_prefs")}
+                                        {t("settings_notification_prefs")}
                   </CardTitle>
                   <CardDescription>{t("settings_notification_prefs_desc")}</CardDescription>
                 </CardHeader>
@@ -738,8 +731,7 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
               <Card className="rounded-none border-0 border-b border-border bg-transparent pb-2 shadow-none last:border-b-0">
                 <CardHeader className="px-0 pt-2">
                   <CardTitle className="flex items-center gap-2">
-                    <FileText className="h-5 w-5 text-muted-foreground" />
-                    {t("settings_legal_docs_title")}
+                                        {t("settings_legal_docs_title")}
                   </CardTitle>
                   <CardDescription>{t("settings_legal_docs_desc")}</CardDescription>
                 </CardHeader>
@@ -777,8 +769,7 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
               <Card className="rounded-none border-0 border-b border-border bg-transparent pb-2 shadow-none last:border-b-0">
                 <CardHeader className="px-0 pt-2">
                   <CardTitle className="flex items-center gap-2">
-                    <Download className="h-5 w-5 text-muted-foreground" />
-                    {t("settings_export_backup_title")}
+                                        {t("settings_export_backup_title")}
                   </CardTitle>
                   <CardDescription>{t("settings_export_backup_desc")}</CardDescription>
                 </CardHeader>

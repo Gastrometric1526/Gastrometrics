@@ -29,10 +29,14 @@ import { logActivity } from "@/lib/services/activity-log"
 import { useLanguage } from "@/contexts/language-context"
 import { formatCurrency } from "@/lib/utils"
 import { PurchaseOrderForm, type PurchaseOrderFormData, type PurchaseOrderFormItem } from "./purchase-order-form"
-import { PackageSearch, ChefHat, Info, FileUp } from "lucide-react"
+import {
+  PackageSearch,
+  Info,
+  FileUp,
+} from "lucide-react"
 import { OrdenesCompraTour } from "@/components/page-tours"
 import { Sidebar } from "@/components/sidebar"
-import { Flame, DollarSign, Boxes } from "lucide-react"
+
 import { getIngredients, updateIngredient, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
 import { getInventory, ensureInventoryLoaded, receivePurchaseOrderIntoInventory } from "@/lib/storage/inventory"
 import { getRecipes, ensureRecipesLoaded } from "@/lib/storage/recipes"
@@ -965,7 +969,6 @@ export function PurchaseOrderPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm flex items-center gap-2">
-                <Flame className="h-4 w-4 text-chart-4" />
                 {t("ordenes_insight_most_used_title")}
               </CardTitle>
             </CardHeader>
@@ -986,7 +989,6 @@ export function PurchaseOrderPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm flex items-center gap-2">
-                <Boxes className="h-4 w-4 text-chart-5" />
                 {t("ordenes_insight_most_spent_title")}
               </CardTitle>
             </CardHeader>
@@ -1007,7 +1009,6 @@ export function PurchaseOrderPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm flex items-center gap-2">
-                <DollarSign className="h-4 w-4 text-chart-1" />
                 {t("ordenes_insight_most_expensive_title")}
               </CardTitle>
             </CardHeader>

@@ -4,7 +4,6 @@ import { useMemo, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
-import { LayoutGrid } from "lucide-react"
 import { useLanguage } from "@/contexts/language-context"
 import { formatCurrency } from "@/lib/currency"
 import { toIsoDate } from "@/lib/date-format"
@@ -41,7 +40,6 @@ export function TableSalesInsights({ imports }: { imports: SalesImport[] }) {
       <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1.5">
           <CardTitle className="flex items-center gap-2 text-base">
-            <LayoutGrid className="h-4 w-4 text-primary" />
             {t("ventas_tables_title")}
           </CardTitle>
           <CardDescription>{t("ventas_tables_desc")}</CardDescription>

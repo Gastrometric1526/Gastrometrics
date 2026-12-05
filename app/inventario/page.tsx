@@ -49,7 +49,6 @@ import {
   Search,
   Package,
   AlertTriangle,
-  DollarSign,
   ClipboardList,
   BarChart3,
   Calendar,
@@ -865,9 +864,7 @@ export default function InventoryPage() {
             <DialogDescription>{t("inventario_no_ingredients_desc")}</DialogDescription>
           </DialogHeader>
           <div className="flex items-center justify-center p-4">
-            <div className="rounded-full bg-warning-soft p-3">
-              <Package className="h-10 w-10 text-warning" />
-            </div>
+            <Package className="h-10 w-10 text-muted-foreground" aria-hidden />
           </div>
           <p className="text-center text-sm text-muted-foreground px-4">{t("inventario_no_ingredients_body")}</p>
           <DialogFooter className="flex flex-col sm:flex-row sm:justify-center gap-2 mt-2">

@@ -35,13 +35,8 @@ import {
   ShoppingCart,
   Package,
   TrendingUp,
-  TrendingDown,
   AlertTriangle,
-  Flame,
-  DollarSign,
-  Boxes,
   Wallet,
-  History,
   Info,
 } from "lucide-react"
 import { EstadisticasPanoramaInfoDialog } from "@/components/estadisticas-panorama-info-dialog"
@@ -639,8 +634,7 @@ function EstadisticasContent() {
                     <Card className="border-border bg-card">
                       <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
-                          <TrendingUp className="h-4 w-4 text-chart-2" />
-                          {t("estadisticas_best_margin_title")}
+                                                    {t("estadisticas_best_margin_title")}
                         </CardTitle>
                         <CardDescription>{t("estadisticas_best_margin_desc")}</CardDescription>
                       </CardHeader>
@@ -664,8 +658,7 @@ function EstadisticasContent() {
                     <Card className="border-border bg-card">
                       <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
-                          <TrendingDown className="h-4 w-4 text-chart-3" />
-                          {t("estadisticas_lowest_margin_title")}
+                                                    {t("estadisticas_lowest_margin_title")}
                         </CardTitle>
                         <CardDescription>{t("estadisticas_lowest_margin_desc")}</CardDescription>
                       </CardHeader>
@@ -697,8 +690,7 @@ function EstadisticasContent() {
                     <Card className="border-border bg-card">
                       <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
-                          <Flame className="h-4 w-4 text-chart-4" />
-                          {t("estadisticas_most_used_ingredients_title")}
+                                                    {t("estadisticas_most_used_ingredients_title")}
                         </CardTitle>
                         <CardDescription>{t("estadisticas_most_used_ingredients_desc")}</CardDescription>
                       </CardHeader>
@@ -751,8 +743,7 @@ function EstadisticasContent() {
                       <Card className="border-border bg-card">
                         <CardHeader>
                           <CardTitle className="text-base flex items-center gap-2">
-                            <ChefHat className="h-4 w-4 text-chart-3" />
-                            {t("estadisticas_subrecipe_usage_title")}
+                                                        {t("estadisticas_subrecipe_usage_title")}
                           </CardTitle>
                           <CardDescription>{t("estadisticas_subrecipe_usage_desc")}</CardDescription>
                         </CardHeader>
@@ -783,8 +774,7 @@ function EstadisticasContent() {
                     <Card className="border-border bg-card">
                       <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
-                          <Boxes className="h-4 w-4 text-chart-5" />
-                          {t("estadisticas_most_spent_ingredients_title")}
+                                                    {t("estadisticas_most_spent_ingredients_title")}
                         </CardTitle>
                         <CardDescription>{t("estadisticas_most_spent_ingredients_desc")}</CardDescription>
                       </CardHeader>
@@ -808,8 +798,7 @@ function EstadisticasContent() {
                     <Card className="border-border bg-card">
                       <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
-                          <DollarSign className="h-4 w-4 text-chart-1" />
-                          {t("estadisticas_most_expensive_ingredients_title")}
+                                                    {t("estadisticas_most_expensive_ingredients_title")}
                         </CardTitle>
                         <CardDescription>{t("estadisticas_most_expensive_ingredients_desc")}</CardDescription>
                       </CardHeader>
@@ -833,8 +822,7 @@ function EstadisticasContent() {
                     <Card className="border-border bg-card">
                       <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
-                          <Boxes className="h-4 w-4 text-chart-6" />
-                          {t("estadisticas_inventory_value_by_category_title")}
+                                                    {t("estadisticas_inventory_value_by_category_title")}
                         </CardTitle>
                         <CardDescription>{t("estadisticas_inventory_value_by_category_desc")}</CardDescription>
                       </CardHeader>

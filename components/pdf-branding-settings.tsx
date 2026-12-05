@@ -7,7 +7,9 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { FileText, Lock } from "lucide-react"
+import {
+  Lock,
+} from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -74,7 +76,6 @@ export function PdfBrandingSettings({ businessId }: { businessId?: string | null
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <FileText className="h-5 w-5" />
           {t("pdf_branding_title")}
         </CardTitle>
         <CardDescription>{unlocked ? t("pdf_branding_desc") : t("pdf_branding_locked_desc")}</CardDescription>
