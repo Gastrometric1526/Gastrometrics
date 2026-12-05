@@ -170,6 +170,8 @@ export function buildDemo(lang, ownerId) {
     const id = `demo-recipe-${key}`
     const data = {
       unitPrice: price,
+      // Foto real del plato (Unsplash, public/landing/photos/recipes/CREDITOS.md).
+      image: `/landing/photos/recipes/${key}.webp`,
       plate: "INDIVIDUAL",
       step,
       servings,
