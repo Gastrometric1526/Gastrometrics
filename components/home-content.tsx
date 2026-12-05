@@ -1,7 +1,7 @@
 "use client"
 
 import { LandingStage } from "@/components/landing-stage"
-import { LandingTimeCalculator } from "@/components/landing-time-calculator"
+import dynamic from "next/dynamic"
 import { LandingHoursSaved } from "@/components/landing-hours-saved"
 import Link from "next/link"
 import { MarketingHeader } from "@/components/marketing-header"
@@ -19,6 +19,10 @@ import { LandingHeroDemo } from "@/components/landing-hero-demo"
 import { LandingTrustStrip, LandingProblem, LandingHowItWorks, LandingCompare, LandingRiskAndFounder, LandingClosing } from "@/components/landing-sections"
 import { ArrowRight, CheckCircle2, Upload } from "lucide-react"
 import { PublicReviews } from "@/components/public-reviews"
+
+// La calculadora va en su propio paquete (sigue saliendo en el HTML del servidor): así la portada
+// no pesa más que en la tabla de docs/359.
+const LandingTimeCalculator = dynamic(() => import("@/components/landing-time-calculator").then((m) => m.LandingTimeCalculator))
 
 // Portada con escenario fijo (docs/372, pedido del dueño: «que sepan cómo se ve y qué hace la
 // app realmente, tanto en computadora como celular» y «venderlo con cuánto tiempo se ahorraría»).

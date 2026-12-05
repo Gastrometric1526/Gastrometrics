@@ -6,6 +6,14 @@
  * Uso (con `next dev` corriendo y la cuenta de tester en TESTER_ALLOWLIST_EMAILS):
  *   cd manual && node scripts/landing-media.mjs http://localhost:3000 es,en,da,fr,pt,zh
  *
+ * Sin tocar la base real (docs/372): con el servidor de ejemplo local (Supabase falso) y
+ * LANDING_LOGIN_URL apuntando a su entrada sin formulario, p. ej.
+ *   LANDING_LOGIN_URL=http://localhost:54321/entrar node scripts/landing-media.mjs http://localhost:3300
+ *
+ * Nunca sale un tutorial, una pista ni el recorrido guiado en las capturas (pedido del dueño,
+ * docs/372): toda bandera de tutorial se lee como «visto» y, por si acaso, se ocultan; si aun así
+ * aparece uno, el script lo avisa. El color es siempre el base, Naranja Brasa.
+ *
  * Red de seguridad (igual que marketing/instagram/tools/phone-shots.mjs): ninguna escritura sale
  * del navegador — todo POST/PATCH/DELETE a Supabase o a /api se responde en el navegador, salvo
  * el login de desarrollo. Así cambiar el idioma no toca el perfil de la cuenta real.
@@ -34,6 +42,7 @@ const PHONE_MAX_H = 1700 // alto máximo (px CSS) de cada captura de celular
 const SCREENS = [
   { id: "dashboard", route: "/dashboard" },
   { id: "ingredientes", route: "/ingredientes" },
+  { id: "mis-recetas", route: "/mis-recetas" }, // tarjetas con foto del plato (docs/372)
   { id: "ficha", route: RECIPE },
   { id: "precio", route: RECIPE, anchor: '[data-tour="ficha-pricing"]' },
   { id: "inventario", route: "/inventario" },
@@ -53,6 +62,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: "new", args: ["--window-size=1440,900"] })
 const page = await browser.newPage()
+page.setDefaultNavigationTimeout(180000) // next dev compila cada ruta la primera vez
 
 // Restaurante de demostración (scripts/landing-demo-data.mjs): las lecturas de estas tablas
 // se responden con él; el resto de lecturas va a la base real (perfil, plan) sin cambios,
@@ -82,10 +92,10 @@ page.on("request", async (req) => {
   const isWrite = !["GET", "HEAD", "OPTIONS"].includes(method)
   if (isWrite && url.includes("/api/auth/dev-login")) return req.continue()
   // Lecturas de Supabase por POST (rpc) sí pasan; escrituras no.
-  if (isWrite && url.includes(".supabase.co/rest/v1/rpc/")) return req.continue()
-  if (isWrite && (url.includes(".supabase.co/rest/") || url.includes(".supabase.co/storage/") || url.includes("/api/")))
+  if (isWrite && url.includes("/rest/v1/rpc/")) return req.continue()
+  if (isWrite && (url.includes("/rest/v1/") || url.includes("/storage/v1/") || url.includes("/api/")))
     return req.respond({ status: 200, contentType: "application/json", body: url.includes("/rest/") ? "[]" : "{}" })
-  const table = url.includes(".supabase.co/rest/v1/") ? tableOf(url) : null
+  const table = url.includes("/rest/v1/") ? tableOf(url) : null
   if (table && DEMO_TABLES.has(table) && (method === "GET" || method === "HEAD")) {
     const rows = demoRows(table, url)
     const single = (req.headers()["accept"] || "").includes("vnd.pgrst.object")
@@ -124,6 +134,12 @@ await page.evaluateOnNewDocument((tours) => {
     const cur = sessionStorage.getItem("__landing_cur")
     if (cur) localStorage.setItem("currency_code", cur)
     for (const k of tours) localStorage.setItem(k, "true")
+    // Cualquier tutorial de página (también los que se agreguen después) se lee como visto.
+    const getItem = Storage.prototype.getItem
+    Storage.prototype.getItem = function (k) {
+      if (typeof k === "string" && (k.startsWith("tour_completed_") || k.startsWith("gm_plan_tour_done") || k === "onboarding_completed")) return "true"
+      return getItem.call(this, k)
+    }
     // Color de la marca en todas las capturas (docs/331): la cuenta de prueba puede tener otro
     // color guardado. Y sin el tutorial guiado encima.
     localStorage.setItem("main_color_theme", "naranja-brasa")
@@ -142,20 +158,24 @@ await page.evaluateOnNewDocument((tours) => {
   document.addEventListener("DOMContentLoaded", () => {
     const st = document.createElement("style")
     // Botón flotante de feedback / instalar, botón de ayuda (docs/204) y avisos que tapan la pantalla.
-    st.textContent = 'div.fixed[class*="bottom-4"][class*="right-4"]{display:none!important}[data-sonner-toaster],[role=status],[data-feedback-card],[data-tour=support-chat],[data-journey-card],[data-guided-journey]{display:none!important}'
+    st.textContent = 'div.fixed[class*="bottom-4"][class*="right-4"]{display:none!important}[data-sonner-toaster],[role=status],[data-feedback-card],[data-tour=support-chat],[data-journey-card],[data-guided-journey],[data-gm-page-tour],[data-tour-overlay]{display:none!important}'
     // Respaldo: las variables del naranja de la marca, por si algún contenedor pone otro color.
-    st.textContent += 'html,html *{--primary:14 87% 54%!important;--primary-foreground:60 9.1% 97.8%!important;--primary-text:14 87% 45%!important}'
+    st.textContent += 'html,html *{--primary:14 87% 54%!important;--primary-foreground:60 9.1% 97.8%!important}'
     document.head.appendChild(st)
   })
 }, TOURS)
 
 await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 })
-await page.goto(`${BASE}/login`, { waitUntil: "networkidle2", timeout: 120000 })
-const st = await page.evaluate(
-  async (email) => (await fetch("/api/auth/dev-login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) })).status,
-  TESTER,
-)
-if (st !== 200) throw new Error("dev-login falló " + st)
+if (process.env.LANDING_LOGIN_URL) {
+  await page.goto(process.env.LANDING_LOGIN_URL, { waitUntil: "load", timeout: 180000 })
+} else {
+  await page.goto(`${BASE}/login`, { waitUntil: "networkidle2", timeout: 120000 })
+  const st = await page.evaluate(
+    async (email) => (await fetch("/api/auth/dev-login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) })).status,
+    TESTER,
+  )
+  if (st !== 200) throw new Error("dev-login falló " + st)
+}
 
 const scrub = () =>
   page.evaluate(() => {
@@ -177,7 +197,7 @@ const closeDialogs = async () => {
 }
 
 const load = async (route, opts = {}) => {
-  await page.goto(`${BASE}${route}`, { waitUntil: "networkidle2", timeout: 120000 })
+  await page.goto(`${BASE}${route}`, { waitUntil: "load", timeout: 180000 }) // no «networkidle»: alguna ruta de /api tarda contra el servidor de ejemplo
   await page.waitForFunction(() => (document.querySelector("main")?.innerText || document.body.innerText).trim().length > 300, { timeout: 45000 }).catch(() => {})
   // Una pantalla puede cambiar su dirección al abrir (p. ej. ?import=1): se espera y se sigue (docs/331).
   await page
@@ -199,6 +219,18 @@ const load = async (route, opts = {}) => {
     await sleep(1500)
   }
   await scrub().catch(() => {})
+  // Fotos de los platos (docs/372): las imágenes diferidas se cargan antes de la captura.
+  await page
+    .evaluate(async () => {
+      for (const img of document.querySelectorAll("img[loading=lazy]")) img.loading = "eager"
+      await Promise.all(
+        [...document.images].map((img) => (img.complete && img.naturalWidth > 0 ? null : new Promise((r) => { img.addEventListener("load", r, { once: true }); img.addEventListener("error", r, { once: true }); setTimeout(r, 8000) }))),
+      )
+    })
+    .catch(() => {})
+  await sleep(300)
+  const tour = await page.evaluate(() => [...document.querySelectorAll("[data-gm-page-tour],[data-tour-overlay],[data-journey-card]")].some((e) => e.getClientRects().length > 0)).catch(() => false)
+  if (tour) console.log("  ! hay un tutorial visible en", route)
 }
 
 const checkSize = (file) => {
@@ -319,6 +351,75 @@ for (const lang of LANGS) {
   }
 
   if (!ONLY || ONLY.includes("pdf-ficha.webp")) await capturePdf(dir).catch((e) => console.log("  ! PDF:", e.message))
+
+  // ── Panel de ayuda y manual (docs/368, docs/372) ── las mismas 14 pantallas que antes tomaba
+  // take-screenshots.mjs con la cuenta real, ahora con el restaurante de ejemplo, el color base
+  // y sin tutoriales. Van a manual/shots/<idioma>/; `node scripts/build-help-shots.mjs` (en la
+  // raíz) las reduce a public/help/shots/.
+  const helpDir = path.join(__dirname, "..", "shots", lang)
+  mkdirSync(helpDir, { recursive: true })
+  await page.setViewport({ width: 1400, height: 860, deviceScaleFactor: 1.5 })
+  const DRAFT_NAME = { es: "Salsa de tomate de la casa", en: "House tomato sauce", da: "Husets tomatsauce", fr: "Sauce tomate maison", pt: "Molho de tomate da casa", zh: "招牌番茄酱" }
+  const help = async (route, file, prep) => {
+    if (ONLY && !ONLY.includes(file)) return
+    const out = path.join(helpDir, file)
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      await load(route)
+      if (prep) await prep()
+      await page.screenshot({ path: out, type: "jpeg", quality: 84 })
+      if (statSync(out).size >= 40000) break // una página en blanco pesa ~17 KB
+      await sleep(2500)
+    }
+    console.log("  ✓", file)
+  }
+  await help("/dashboard", "01-dashboard.jpg")
+  await help("/ingredientes", "02-ingredientes.jpg")
+  await help(RECIPE, "03-ficha-tecnica.jpg")
+  await help(RECIPE, "04-ficha-tecnica-precio.jpg", async () => {
+    await page.evaluate(() => {
+      const el = document.querySelector('[data-tour="ficha-pricing"]')
+      if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 28)
+    })
+    await sleep(700)
+  })
+  if (!ONLY || ONLY.includes("05-borrador.jpg")) {
+    // Borrador restaurado: uno de ejemplo con la clave real de la sesión (docs/131).
+    await load("/dashboard")
+    const uid = await page.evaluate(() => {
+      const key = Object.keys(localStorage).find((k) => k.startsWith("changelog_seen_"))
+      return key ? key.slice("changelog_seen_".length) : null
+    })
+    if (uid) {
+      await page.evaluate(
+        (uid, name) => {
+          const now = new Date(Date.now() - 25 * 60 * 1000).toISOString()
+          const recipe = { id: `recipe-${Date.now()}`, name, classification: "", plate: "", servings: 1, yieldAmount: 0, yieldUnit: "g", ingredients: [{ id: "ing-1", ingredientId: null, name: "", category: "", quantity: 0, unit: "", measure: "", cost: 0, unitCost: 0, costPerMeasure: 0, extension: 0 }], procedure: [""], totalCost: 0, costPerServing: 0, businessId: "main", metadata: { createdAt: now, updatedAt: now, version: 1 } }
+          const pricing = { contributionMargin: 30, publicServices: 10, marketing: 10, operationalCosts: 30, laborCosts: 25, isv: 0, customUnitProfitInput: "", customPriceInput: "", paxModifier: 0, pricingMethod: "food_cost", targetFoodCostPercent: 30 }
+          localStorage.setItem(`gm_recipe_draft:${uid}:main`, JSON.stringify({ recipe, pricing, savedAt: now }))
+        },
+        uid,
+        DRAFT_NAME[lang] || DRAFT_NAME.en,
+      )
+      await help("/ficha-tecnica", "05-borrador.jpg")
+      await page.evaluate((uid) => localStorage.removeItem(`gm_recipe_draft:${uid}:main`), uid)
+    } else console.log("  ! sin id de usuario, se omite 05-borrador")
+  }
+  await help("/mis-recetas", "06-mis-recetas.jpg")
+  await help("/inventario", "07-inventario.jpg")
+  await help("/menus", "08-menus.jpg")
+  await help("/mep?menu=demo-menu-lunch", "08b-mep.jpg")
+  await help("/menu-y-compras", "09-ordenes-compra.jpg")
+  await help("/ventas", "10-ventas.jpg")
+  await help("/estadisticas", "11-reportes.jpg")
+  await help("/mi-plan", "12-mi-plan.jpg")
+  await help("/dashboard", "13-configuracion.jpg", async () => {
+    await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.querySelector("svg.lucide-settings"))?.click())
+    await sleep(900)
+    // Pestaña Notificaciones (Radix abre con pointerdown); no muestra el correo de la cuenta.
+    await page.click("#settings-tab-notifications").catch(() => {})
+    await sleep(800)
+  })
+  await page.keyboard.press("Escape").catch(() => {})
 
   // ── Celular ── (se salta si LANDING_ONLY no pide capturas de celular)
   if (ONLY && !ONLY.some((f) => f.startsWith("phone-"))) continue

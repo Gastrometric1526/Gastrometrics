@@ -1,6 +1,10 @@
 /**
  * Capturas de pantalla reales de la app para el manual, en los 6 idiomas.
  *
+ * Desde docs/372 las mismas 14 capturas las toma manual/scripts/landing-media.mjs con el
+ * restaurante de ejemplo, el color base y sin tutoriales (y sin tocar la cuenta real). Este
+ * script queda solo como respaldo: usa la cuenta de prueba real y sus datos.
+ *
  * Uso (con un `next dev` local corriendo y la cuenta de tester en TESTER_ALLOWLIST_EMAILS):
  *   node manual/scripts/take-screenshots.mjs http://localhost:3001 es,da,fr,pt,zh,en
  *
