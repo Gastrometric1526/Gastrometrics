@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   event: null as any,
   liveStatus: "active",
   upserts: [] as any[],
+  upsertError: null as null | { message: string },
 }))
 
 vi.mock("@/lib/stripe/client", () => ({
@@ -25,7 +26,7 @@ vi.mock("@/lib/supabase/admin", () => ({
         maybeSingle: async () => ({ data: state.row, error: null }),
         upsert: async (value: any) => {
           state.upserts.push(value)
-          return { error: null }
+          return { error: state.upsertError }
         },
       }
       return query
@@ -58,6 +59,7 @@ beforeEach(() => {
   state.row = { account_id: "acc", plan_slug: "sous-chef", stripe_subscription_id: "sub_new" }
   state.liveStatus = "active"
   state.upserts = []
+  state.upsertError = null
 })
 
 describe("avisos de Stripe fuera de orden", () => {
@@ -94,5 +96,31 @@ describe("avisos de Stripe fuera de orden", () => {
       metadata: { planSlug: "sous-chef", accountId: "acc" },
     })
     expect(state.upserts).toEqual([])
+  })
+})
+
+// docs/375: si la base falla al guardar el plan, Stripe tiene que volver a intentar.
+describe("si falla guardar el plan", () => {
+  it("responde con error para que Stripe reintente el aviso", async () => {
+    state.upsertError = { message: "base pausada" }
+    const res = await send("checkout.session.completed", {
+      id: "cs",
+      payment_status: "paid",
+      subscription: "sub_new",
+      customer: "cus",
+      metadata: { planSlug: "chef-ejecutivo", accountId: "acc" },
+    })
+    expect(res.status).toBe(500)
+  })
+
+  it("con la base bien, responde 200", async () => {
+    const res = await send("checkout.session.completed", {
+      id: "cs",
+      payment_status: "paid",
+      subscription: "sub_new",
+      customer: "cus",
+      metadata: { planSlug: "chef-ejecutivo", accountId: "acc" },
+    })
+    expect(res.status).toBe(200)
   })
 })

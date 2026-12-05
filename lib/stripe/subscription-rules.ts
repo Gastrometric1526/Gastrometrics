@@ -28,6 +28,22 @@ export function subscriptionEventApplies(input: {
   return input.accountSubscriptionId === input.subscriptionId || LIVE_SUBSCRIPTION_STATUSES.includes(input.status)
 }
 
+/**
+ * ¿Volver de Stripe Checkout (`/api/checkout/session`) puede aplicar el plan pagado? Solo si la
+ * suscripción de ese pago sigue viva en Stripe (`liveStatus`, leído en ese momento) y la cuenta
+ * no tiene otra suscripción guardada. Así un enlace viejo de «pago exitoso» que quedó en el
+ * historial no devuelve un plan cancelado ni pisa otra suscripción (docs/375).
+ */
+export function checkoutReturnApplies(input: {
+  sessionSubscriptionId: string | null
+  accountSubscriptionId: string | null | undefined
+  liveStatus: string | null
+}): boolean {
+  if (!input.sessionSubscriptionId || !input.liveStatus) return false
+  if (!LIVE_SUBSCRIPTION_STATUSES.includes(input.liveStatus)) return false
+  return !input.accountSubscriptionId || input.accountSubscriptionId === input.sessionSubscriptionId
+}
+
 /** Lo que una cuenta tiene de más para un plan. Solo informa: no se bloquea ni se borra nada. */
 export function planExcess(input: { businesses: number; maxBusinesses: number; teamMembers: number; maxTeamMembers: number }) {
   return {

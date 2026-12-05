@@ -20,6 +20,7 @@ import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { checkRateLimit } from "@/lib/rate-limit"
 import { MIN_SCHEDULE_MS } from "@/lib/plan-expiry"
+import { checkoutCustomerParams } from "@/lib/stripe/checkout-customer"
 
 // Cuántas veces puede una cuenta intentar iniciar un pago en poco tiempo — pedido
 // explícito del dueño del proyecto (ver docs/61). No hay forma legítima de necesitar
@@ -100,7 +101,7 @@ export async function POST(request: Request) {
     // desde el Portal de Cliente.
     const { data: accountPlan } = await getSupabaseAdminClient()
       .from("account_plans")
-      .select("stripe_subscription_id, plan_expires_at")
+      .select("stripe_subscription_id, stripe_customer_id, plan_expires_at")
       .eq("account_id", user.id)
       .maybeSingle()
 
@@ -189,7 +190,8 @@ export async function POST(request: Request) {
       mode: "subscription",
       payment_method_types: ["card"],
       client_reference_id: user.id,
-      customer_email: user.email,
+      // docs/375: el mismo cliente de Stripe de la cuenta (saldo de referidos e historial).
+      ...(await checkoutCustomerParams(stripe, accountPlan?.stripe_customer_id, user.email)),
       line_items: [
         {
           price_data: {

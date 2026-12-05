@@ -20,6 +20,7 @@ import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { getPlanBySlug } from "@/lib/plans"
 import { saveScheduledRenewal, cancelScheduledRenewal } from "@/lib/services/scheduled-renewal"
+import { checkoutReturnApplies } from "@/lib/stripe/subscription-rules"
 
 export async function GET(request: Request) {
   if (!isStripeConfigured()) {
@@ -85,6 +86,21 @@ export async function GET(request: Request) {
 
     if (planSlug && getPlanBySlug(planSlug).slug === planSlug) {
       const admin = getSupabaseAdminClient()
+      // docs/375: un enlace viejo de «pago exitoso» (historial del navegador) no puede
+      // devolver un plan ya cancelado ni pisar otra suscripción. Se mira el estado real en
+      // Stripe, igual que el webhook.
+      const live = stripeSubscriptionId ? await stripe.subscriptions.retrieve(stripeSubscriptionId) : null
+      const { data: current } = await admin
+        .from("account_plans")
+        .select("stripe_subscription_id")
+        .eq("account_id", user.id)
+        .maybeSingle()
+      const applies = checkoutReturnApplies({
+        sessionSubscriptionId: stripeSubscriptionId,
+        accountSubscriptionId: current?.stripe_subscription_id ?? null,
+        liveStatus: live?.status ?? null,
+      })
+      if (!applies) return NextResponse.json({ customerId, planSlug: null })
       // Pagó un plan de inmediato: un pago programado anterior ya no hace falta.
       await cancelScheduledRenewal(user.id)
       const { error: planError } = await admin.from("account_plans").upsert({

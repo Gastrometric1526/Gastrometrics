@@ -74,7 +74,12 @@ async function setPlanForAccount(accountId: string, planSlug: string, extra: Rec
     error = fallback.error
   }
 
-  if (error) console.error("[api/webhooks/stripe] Error guardando el plan:", error)
+  if (error) {
+    console.error("[api/webhooks/stripe] Error guardando el plan:", error)
+    // docs/375: sin esto la ruta respondía 200 y Stripe daba el aviso por entregado, con el
+    // pago cobrado y el plan sin aplicar. Con el error, responde 500 y Stripe reintenta.
+    throw new Error("No se pudo guardar el plan de la cuenta")
+  }
 }
 
 async function getAccountSubscriptionId(accountId: string): Promise<string | null> {
@@ -118,6 +123,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Firma inválida." }, { status: 400 })
   }
 
+  // Todo error al procesar el aviso responde 500 para que Stripe lo vuelva a mandar (hasta
+  // 3 días). Los pasos ya hechos son idempotentes: aplicar el mismo plan otra vez no cambia
+  // nada ni manda correos repetidos (docs/375).
+  try {
   switch (event.type) {
     case "checkout.session.completed": {
       const session = event.data.object as {
@@ -436,6 +445,10 @@ export async function POST(request: Request) {
     }
     default:
       break
+  }
+  } catch (error) {
+    console.error(`[api/webhooks/stripe] Error procesando ${event.type}; Stripe lo reintentará:`, error)
+    return NextResponse.json({ error: "No se pudo procesar el aviso." }, { status: 500 })
   }
 
   return NextResponse.json({ received: true })
