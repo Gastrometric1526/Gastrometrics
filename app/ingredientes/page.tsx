@@ -80,7 +80,7 @@ import { detectReceiptSupplier, matchImportRow, supplierKey, withReceiptAlias, t
 import { SUPPORTED_LANGUAGES } from "@/lib/i18n/translations"
 import { DEFAULT_SUPPLIER_NAMES } from "@/lib/i18n/default-supplier"
 import { useOcrUsage } from "@/lib/ocr-usage"
-import { OCR_LANG } from "@/lib/recipe-import/ocr"
+import { OCR_LANG } from "@/lib/recipe-import/ocr-constants"
 import { IngredientsTable } from "@/components/ingredients/ingredients-table"
 import { IngredientesTour } from "@/components/page-tours"
 import { convertAllIngredientsToSystem } from "@/lib/utils/calculations"

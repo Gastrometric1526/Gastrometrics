@@ -22,15 +22,8 @@ import { parseRecipeText, type ParsedRecipe } from "@/lib/recipe-import/parse-re
 import { convertToUnit, defaultUnitFor, findBestMatch } from "@/lib/recipe-import/match-ingredients"
 import { guessCategory } from "@/lib/recipe-import/guess-category"
 import { setPendingImport } from "@/lib/recipe-import/pending-import"
-import {
-  recognizeRecipeImage,
-  recognizeWithLanguageCheck,
-  detectRecipeLanguage,
-  OCR_AVAILABLE,
-  OCR_LANG,
-  LOW_CONFIDENCE,
-  type OcrLine,
-} from "@/lib/recipe-import/ocr"
+// Lo liviano del OCR; el motor (`@/lib/recipe-import/ocr`) se carga al leer (docs/374).
+import { detectRecipeLanguage, OCR_AVAILABLE, OCR_LANG, LOW_CONFIDENCE, type OcrLine } from "@/lib/recipe-import/ocr-constants"
 import { spreadsheetToRecipeText, hasRecipeTable } from "@/lib/recipe-import/spreadsheet"
 import { useOcrUsage } from "@/lib/ocr-usage"
 import type { PdfDocumentInfo } from "@/lib/recipe-import/pdf"
@@ -206,6 +199,7 @@ export function RecipeImportDialog({
     setBusy("ocr")
     setOcrProgress(0)
     try {
+      const { recognizeRecipeImage, recognizeWithLanguageCheck } = await import("@/lib/recipe-import/ocr")
       const result = checkLanguage
         ? await recognizeWithLanguageCheck(file, lang, latinFallback, setOcrProgress)
         : { ...(await recognizeRecipeImage(file, lang, setOcrProgress)), lang }

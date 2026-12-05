@@ -18,7 +18,7 @@ import { getBusinessById } from "@/lib/storage/businesses"
 import { useFeatureAccess } from "@/lib/plan-access"
 import { hasPdfAccess, usePdfAccess } from "@/lib/plan-access" // PDF por tipo (docs/303)
 import { useOcrUsage } from "@/lib/ocr-usage"
-import { OCR_LANG, recognizeRecipeImage } from "@/lib/recipe-import/ocr"
+import { OCR_LANG } from "@/lib/recipe-import/ocr-constants"
 import { CASH_UP_TOLERANCE, computeCashUp, emptyCashUp, parseTerminalTotal, type CashUpMethod } from "@/lib/cash-up"
 import { generateCashUpPDF, generateCashUpPDFFilename } from "@/lib/pdf/cash-up-pdf-generator"
 import { ShareDocumentMenu } from "@/components/share-document-menu"
@@ -80,6 +80,8 @@ export function CashUpDialog({ open, onOpenChange, businessId, salesImport, onSa
   const readVoucher = async (file: File) => {
     setReading(0)
     try {
+      // El motor del OCR se carga solo al leer (docs/374).
+      const { recognizeRecipeImage } = await import("@/lib/recipe-import/ocr")
       const ocr = await recognizeRecipeImage(file, OCR_LANG[language] ?? "spa", (p) => setReading(Math.round(p * 100)), { layout: "receipt" })
       recordOcr("receipt")
       const total = parseTerminalTotal(ocr.text)

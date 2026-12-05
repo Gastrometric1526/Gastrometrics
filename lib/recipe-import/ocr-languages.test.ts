@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { parseRecipeText } from "./parse-recipe"
 import { findBestMatch } from "./match-ingredients"
-import { detectRecipeLanguage } from "./ocr"
+import { detectRecipeLanguage } from "./ocr-constants"
 import type { Ingredient } from "@/types/ingredient"
 
 /**

@@ -11,7 +11,8 @@
  *     OCR de las fotos, con detección de idioma, solo cuando se elige.
  */
 
-import { recognizeWithLanguageCheck, type OcrLine, type OcrOptions } from "./ocr"
+import { recognizeWithLanguageCheck } from "./ocr"
+import type { OcrLine, OcrOptions } from "./ocr-constants"
 import { parseRecipeText } from "./parse-recipe"
 
 const MAX_TEXT_PAGES = 120

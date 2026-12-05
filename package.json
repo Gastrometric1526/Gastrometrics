@@ -96,6 +96,7 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^22",
     "@types/react": "^18",

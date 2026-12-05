@@ -1,0 +1,57 @@
+{
+  "textos": {
+    "receta": "Arroz con pollo\nPorciones: 8\nIngredientes\n1.5 kg de arroz\n800 g de pechuga de pollo\n2 cebollas medianas\n4 dientes de ajo\n250 ml de caldo de pollo\n1 cucharada de achiote\nSal y pimienta al gusto\nPreparación\nSofreír la cebolla y el ajo durante 5 minutos.",
+    "ticket": "SUPERMERCADO LA COLONIA\nARROZ PROGRESO 2LB      38.50\nACEITE MAZOLA 750ML     72.00\nTOMATE 1.250KG X 18.00  22.50\nPOLLO ENTERO KG         95.75\nCEBOLLA BLANCA          15.00\nLECHE SULA 1L           29.90\nSUBTOTAL               273.65\nISV 15%                 41.05\nTOTAL                  314.70",
+    "conteo": "Harina 25 kg\nAzúcar 12 kg\nAceite 8 L\nArroz 40 lb\nHuevos 90 un\nMantequilla 3.5 kg"
+  },
+  "imagenes": {
+    "receta-limpia.jpg": {
+      "doc": "receta",
+      "layout": "page"
+    },
+    "receta-torcida-8.jpg": {
+      "doc": "receta",
+      "layout": "page"
+    },
+    "receta-torcida-15.jpg": {
+      "doc": "receta",
+      "layout": "page"
+    },
+    "receta-poca-luz.jpg": {
+      "doc": "receta",
+      "layout": "page"
+    },
+    "ticket-limpio.jpg": {
+      "doc": "ticket",
+      "layout": "receipt"
+    },
+    "ticket-torcido-15.jpg": {
+      "doc": "ticket",
+      "layout": "receipt"
+    },
+    "ticket-perspectiva.jpg": {
+      "doc": "ticket",
+      "layout": "receipt"
+    },
+    "ticket-poca-luz.jpg": {
+      "doc": "ticket",
+      "layout": "receipt"
+    },
+    "ticket-termico.jpg": {
+      "doc": "ticket",
+      "layout": "receipt"
+    },
+    "conteo-limpio.jpg": {
+      "doc": "conteo",
+      "layout": "receipt"
+    },
+    "conteo-torcido-15.jpg": {
+      "doc": "conteo",
+      "layout": "receipt"
+    },
+    "conteo-poca-luz.jpg": {
+      "doc": "conteo",
+      "layout": "receipt"
+    }
+  }
+}
