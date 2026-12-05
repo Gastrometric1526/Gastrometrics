@@ -24,7 +24,7 @@ import { parseLocaleNumber } from "./ingredient-import"
 
 const SKIP_WORDS = [
   // es / pt
-  "total", "subtotal", "suma", "iva", "impuesto", "impuestos", "descuento", "cambio", "efectivo", "tarjeta", "pago", "pagado", "propina",
+  "total", "subtotal", "suma", "iva", "isv", "itbms", "igv", "impuesto", "impuestos", "descuento", "cambio", "efectivo", "tarjeta", "pago", "pagado", "propina",
   "factura", "ticket", "nif", "cif", "rfc", "redondeo", "saldo", "recibido", "vuelto", "troco", "desconto", "dinheiro", "cartao", "imposto",
   // en
   "subtotal", "tax", "vat", "change", "cash", "card", "visa", "mastercard", "debit", "credit", "payment", "paid", "tip", "discount", "balance", "tel", "fax", "phone",
@@ -115,6 +115,14 @@ export function parseReceiptText(text: string, options: { currency?: string } = 
     const isPerKg = /\/\s*k/i.test(line) || /\bx\b/i.test(line) || /^\s*\d+[.,]\d+\s*kg\b/i.test(line)
 
     if (weight && isPerKg) {
+      // Todo en una línea: "TOMATE 1.250KG X 18.00  22.50" (nombre, peso y total al final).
+      const before = line.slice(0, weight.index).trim()
+      if (priceMatch && hasLetters(before) && !isSkipLine(line)) {
+        push(before, parseLocaleNumber(priceMatch[1], options.currency), parseLocaleNumber(weight[1]))
+        nameOnly = null
+        pendingWeight = null
+        continue
+      }
       // Línea de peso: con total al final (y un nombre justo antes) es el producto anterior;
       // sin total, es el peso del producto que viene en la línea siguiente.
       const perKgAt = line.toLowerCase().lastIndexOf("/k")

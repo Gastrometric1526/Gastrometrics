@@ -66,3 +66,29 @@ describe("texto del OCR en el navegador (ticket de Italia)", () => {
     expect(rows[1]).toMatchObject({ unit: "kilogramos", content: 0.5484, price: 1.53 })
   })
 })
+
+// Ticket de supermercado de Honduras (prueba en el navegador del OCR, docs/374).
+describe("ticket de Honduras", () => {
+  const text = [
+    "SUPERMERCADO LA COLONIA",
+    "ARROZ PROGRESO 2LB      38.50",
+    "TOMATE 1.250KG X 18.00  22.50",
+    "POLLO ENTERO KG         95.75",
+    "SUBTOTAL               156.75",
+    "ISV 15%                 23.51",
+    "ITBMS 7%                 1.00",
+    "TOTAL                  180.26",
+  ].join("\n")
+
+  it("el impuesto (ISV, ITBMS) no entra como ingrediente", () => {
+    const names = parseReceiptText(text).map((r) => r.name)
+    expect(names.some((n) => /isv|itbms/i.test(n))).toBe(false)
+  })
+
+  it("nombre, peso y total en la misma línea es un producto pesado, sin pasar el peso al siguiente", () => {
+    const rows = parseReceiptText(text)
+    expect(rows.map((r) => r.name)).toEqual(["Arroz Progreso 2lb", "Tomate", "Pollo Entero Kg"])
+    expect(rows[1]).toMatchObject({ unit: "kilogramos", content: 1.25, price: 22.5 })
+    expect(rows[2]).toMatchObject({ unit: "unidad", content: 1, price: 95.75 })
+  })
+})
