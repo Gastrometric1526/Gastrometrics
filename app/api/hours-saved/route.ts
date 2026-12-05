@@ -6,7 +6,7 @@
 
 import { NextResponse } from "next/server"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
-import { summarizeHoursSaved } from "@/lib/hours-saved"
+import { publicHoursSaved, summarizeHoursSaved } from "@/lib/hours-saved"
 
 export const dynamic = "force-dynamic"
 
@@ -23,7 +23,7 @@ export async function GET() {
       (data ?? []).map((r) => ({ userId: r.user_id, answer: String((r.metadata as Record<string, unknown> | null)?.answer ?? ""), at: r.created_at })),
     )
     return NextResponse.json(
-      { answers: summary.answers, avgPerWeek: summary.publicAvgPerWeek },
+      publicHoursSaved(summary),
       { headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" } },
     )
   } catch {

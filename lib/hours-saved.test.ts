@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { HOURS_MIDPOINT, PUBLIC_MIN_ANSWERS, accumulatedHoursSaved, summarizeHoursSaved, totalAccumulatedHours } from "./hours-saved"
+import { HOURS_MIDPOINT, PUBLIC_MIN_ANSWERS, accumulatedHoursSaved, publicHoursSaved, summarizeHoursSaved, totalAccumulatedHours } from "./hours-saved"
 
 // docs/372: las horas ahorradas salen de lo que cada persona contestó; calculado a mano.
 describe("horas ahorradas", () => {
@@ -68,5 +68,11 @@ describe("horas ahorradas", () => {
   it("las respuestas desconocidas no cuentan y sin respuestas no hay promedio", () => {
     expect(summarizeHoursSaved([{ userId: "a", answer: "xyz", at: "2026-11-01" }])).toEqual({ answers: 0, avgPerWeek: null, publicAvgPerWeek: null })
     expect(summarizeHoursSaved([])).toEqual({ answers: 0, avgPerWeek: null, publicAvgPerWeek: null })
+  })
+
+  it("lo público no dice cuántas personas respondieron hasta llegar a 10", () => {
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ userId: `u${i}`, answer: "3_5", at: "2026-11-01" }))
+    expect(publicHoursSaved(summarizeHoursSaved(rows(PUBLIC_MIN_ANSWERS - 1)))).toEqual({ answers: 0, avgPerWeek: null })
+    expect(publicHoursSaved(summarizeHoursSaved(rows(PUBLIC_MIN_ANSWERS)))).toEqual({ answers: PUBLIC_MIN_ANSWERS, avgPerWeek: 4 })
   })
 })

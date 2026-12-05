@@ -74,3 +74,9 @@ export function summarizeHoursSaved(rows: HoursSavedRow[]): HoursSavedSummary {
   const avg = Math.round((values.reduce((s, v) => s + v, 0) / values.length) * 10) / 10
   return { answers: values.length, avgPerWeek: avg, publicAvgPerWeek: values.length >= PUBLIC_MIN_ANSWERS ? avg : null }
 }
+
+/** Lo que la portada puede publicar: nada (ni cuántas personas respondieron) hasta PUBLIC_MIN_ANSWERS. */
+export function publicHoursSaved(summary: HoursSavedSummary): { answers: number; avgPerWeek: number | null } {
+  if (summary.publicAvgPerWeek === null) return { answers: 0, avgPerWeek: null }
+  return { answers: summary.answers, avgPerWeek: summary.publicAvgPerWeek }
+}

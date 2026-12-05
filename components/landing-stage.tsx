@@ -71,7 +71,7 @@ function StopText({ stop, active }: { stop: Stop; active: boolean }) {
   const { t } = useLanguage()
   const Icon = stop.icon
   return (
-    <div className={"space-y-4 transition-opacity duration-500 gm-anim " + (active ? "lg:opacity-100" : "lg:opacity-45")}>
+    <div className={"space-y-4 transition-opacity duration-500 gm-anim " + (active ? "lg:opacity-100" : "lg:opacity-70")}>
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
           <Icon className="h-5 w-5" aria-hidden="true" />
@@ -201,7 +201,7 @@ export function LandingStage() {
           </ol>
 
           {/* Escenario fijo (solo computadora). */}
-          <div className="hidden lg:block" aria-live="polite">
+          <div className="hidden lg:block">
             <div className="sticky top-24 flex h-[calc(100vh-8rem)] max-h-[720px] items-center">
               <div className="relative w-full pr-10 pb-10">
                 <LaptopFrame url={`gastrometrics.org/${current.path}`}>

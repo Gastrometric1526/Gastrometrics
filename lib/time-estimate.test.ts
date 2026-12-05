@@ -38,6 +38,12 @@ describe("estimateRecalcTime", () => {
     expect(r.hoursPerMonth).toBe(500000) // 500 × 500 × 120 ÷ 60
   })
 
+  it("el valor de la hora tiene tope (nunca infinito)", () => {
+    const r = estimateRecalcTime({ recipes: 40, priceChangesPerMonth: 8, minutesPerSheet: 6, hourlyValue: 1e306 })
+    expect(Number.isFinite(r.valuePerMonth)).toBe(true)
+    expect(r.valuePerMonth).toBe(8 * 100000)
+  })
+
   it("la parte de recetas por insumo se puede cambiar", () => {
     expect(estimateRecalcTime({ recipes: 40, priceChangesPerMonth: 1, minutesPerSheet: 6, shareOfRecipesPerIngredient: 0.5 }).sheetsPerChange).toBe(20)
   })

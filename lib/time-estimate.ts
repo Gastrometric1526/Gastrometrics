@@ -6,7 +6,7 @@
  * insumo aparece en 1 de cada 4 recetas (`shareOfRecipesPerIngredient`).
  */
 
-export const TIME_ESTIMATE_CAPS = { recipes: 2000, priceChangesPerMonth: 500, minutesPerSheet: 120 } as const
+export const TIME_ESTIMATE_CAPS = { recipes: 2000, priceChangesPerMonth: 500, minutesPerSheet: 120, hourlyValue: 100000 } as const
 export const DEFAULT_SHARE_OF_RECIPES = 0.25
 
 export interface TimeEstimateInput {
@@ -46,7 +46,7 @@ export function estimateRecalcTime({
 
   const sheetsPerChange = r >= 1 ? Math.max(1, Math.ceil(r * share)) : 0
   const hoursPerMonth = round((changes * sheetsPerChange * minutes) / 60, 1)
-  const hour = clean(hourlyValue)
+  const hour = clean(hourlyValue, TIME_ESTIMATE_CAPS.hourlyValue)
   const valuePerMonth = hour > 0 ? round(hoursPerMonth * hour, 2) : null
   return { sheetsPerChange, hoursPerMonth, valuePerMonth }
 }
