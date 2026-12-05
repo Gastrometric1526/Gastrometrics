@@ -1804,7 +1804,7 @@ const pt: Record<string, string> = {
   tour_ficha_kind_desc: "Escolha o que você prepara. Em “Bebida”, escolha como ela é vendida: preparada (um coquetel com sua receita), por medida (taça de vinho, dose) ou por embalagem (uma lata). Na preparada, com o método, você vê quanto líquido leva e quanto é servido com o gelo, para escolher o copo. Usa o mesmo custo, estoque e relatórios da comida.",
   tour_ficha_name_title: "Nome e classificação",
   tour_ficha_name_desc:
-    "Escreva o nome da receita no primeiro campo. \"Classificação\" é obrigatória: escolha \"Sub-receita\" se este preparo (um molho base, uma massa etc.) for algo que você vai usar como ingrediente em outras receitas. Depois de salva, ela aparece sozinha na busca de ingredientes de qualquer outra ficha técnica — e se o preço de algum dos seus ingredientes mudar depois, o custo da subreceita e de todas as receitas que a usam são recalculados sozinhos, sem você precisar tocar em nada.",
+    "Escreva o nome da receita no primeiro campo. \"Classificação\" é obrigatória: escolha \"Sub-receita\" se este preparo (um molho base, uma massa etc.) for algo que você vai usar como ingrediente em outras receitas. Depois de salva, ela aparece sozinha na busca de ingredientes de qualquer outra ficha técnica — e se o preço de algum dos seus ingredientes mudar depois, o custo da subreceita e de todas as receitas que a usam são recalculados sozinhos, sem você precisar tocar em nada. Ao lado fica a foto do prato: arraste ou escolha um arquivo, e com «Trocar foto» ou «Remover foto» você troca ou remove, também pelo celular.",
   tour_ficha_paso_title: "Etapa e rendimento",
   tour_ficha_paso_desc: "\"Etapa\" é o momento do cardápio em que é servida (Entrada, Prato Principal, Sobremesa, etc.). \"Rendimento\" é quantas porções a receita produz do jeito que está escrita. Esse número é a base sobre a qual tudo o mais é calculado, incluindo o Modificador de PAX. Se o rendimento não fizer sentido em relação à quantidade de algum ingrediente, a gente avisa antes de você salvar. Uma receita nova rende unidades: se você deixar o número vazio, a receita inteira conta como 1 unidade. Para molhos, massas e bases, escolha kg ou L.",
   tour_ficha_pax_title: "Modificador de PAX",
@@ -2252,6 +2252,8 @@ const pt: Record<string, string> = {
   ficha_tecnica_image_drag_hint: "Arraste uma imagem aqui, ou",
   ficha_tecnica_no_image: "Sem imagem",
   ficha_tecnica_select_file: "Selecionar arquivo",
+  ficha_tecnica_photo_change: "Trocar foto",
+  ficha_tecnica_photo_remove: "Remover foto",
   ficha_tecnica_add_ingredient_button: "Adicionar ingrediente",
   ficha_tecnica_col_category: "Categoria",
   ficha_tecnica_col_quantity: "Quantidade",

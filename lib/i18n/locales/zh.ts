@@ -1790,7 +1790,7 @@ const zh: Record<string, string> = {
   tour_ficha_kind_desc: "选择你要制作的内容。选“饮品”后再选销售方式：调制（有配方的鸡尾酒）、按量（一杯葡萄酒、一份烈酒）或按瓶罐（一罐饮料）。调制饮品选择调制方法后，会显示液体量和加冰后的出品量，方便选择杯子。成本、库存和报表与菜品通用。",
   tour_ficha_name_title: "名称与分类",
   tour_ficha_name_desc:
-    "在第一个字段中填写配方名称。“分类”为必填项：如果这道菜（例如基础酱汁、面团等）将来要作为食材用于其他配方中，请选择“子配方”。保存后，它会自动出现在任何其他技术配方表的食材搜索中——以后如果它所用食材的价格发生变化，子配方的成本以及所有使用它的配方都会自动重新计算，无需你手动操作。",
+    "在第一个字段中填写配方名称。“分类”为必填项：如果这道菜（例如基础酱汁、面团等）将来要作为食材用于其他配方中，请选择“子配方”。保存后，它会自动出现在任何其他技术配方表的食材搜索中——以后如果它所用食材的价格发生变化，子配方的成本以及所有使用它的配方都会自动重新计算，无需你手动操作。旁边是菜品照片：拖入或选择文件，用“更换照片”或“移除照片”即可更换或移除，手机上也可以。",
   tour_ficha_paso_title: "阶段与产量",
   tour_ficha_paso_desc: "“阶段”指该菜品在菜单中上桌的时机（前菜、主菜、甜点等）。“产量”指按当前配方制作出的份数，此数字是所有其他计算（包括人数调整器）的基础。如果产量与某个食材的用量明显不符，保存前我们会提醒你。新配方默认按“个”计产量：如果不填数字，整份配方算作 1 个。酱汁、面团和底料请选择 kg 或 L。",
   tour_ficha_pax_title: "人数调整器",
@@ -2237,6 +2237,8 @@ const zh: Record<string, string> = {
   ficha_tecnica_image_drag_hint: "拖拽图片到此处，或",
   ficha_tecnica_no_image: "无图片",
   ficha_tecnica_select_file: "选择文件",
+  ficha_tecnica_photo_change: "更换照片",
+  ficha_tecnica_photo_remove: "移除照片",
   ficha_tecnica_add_ingredient_button: "添加食材",
   ficha_tecnica_col_category: "类别",
   ficha_tecnica_col_quantity: "数量",

@@ -1804,7 +1804,7 @@ const da: Record<string, string> = {
   tour_ficha_kind_desc: "Vælg, hvad du laver. Under »Drik« vælger du, hvordan den sælges: tilberedt (en cocktail med opskrift), pr. mål (et glas vin, en shot) eller pr. emballage (en dåse). Ved en tilberedt drik viser metoden, hvor meget væske den har, og hvor meget der serveres med isen, så du kan vælge glas. Den bruger samme omkostning, lager og rapporter som mad.",
   tour_ficha_name_title: "Navn og klassifikation",
   tour_ficha_name_desc:
-    "Skriv opskriftens navn i det første felt. \"Klassifikation\" er obligatorisk: vælg \"Underopskrift\", hvis denne tilberedning (en grundsauce, en dej osv.) skal bruges som ingrediens i andre opskrifter. Når den er gemt, dukker den automatisk op i ingredienssøgningen i enhver anden opskrift — og hvis prisen på en af dens ingredienser ændrer sig senere, genberegnes underopskriftens omkostning og alle opskrifter, der bruger den, automatisk, uden at du skal røre ved noget.",
+    "Skriv opskriftens navn i det første felt. \"Klassifikation\" er obligatorisk: vælg \"Underopskrift\", hvis denne tilberedning (en grundsauce, en dej osv.) skal bruges som ingrediens i andre opskrifter. Når den er gemt, dukker den automatisk op i ingredienssøgningen i enhver anden opskrift — og hvis prisen på en af dens ingredienser ændrer sig senere, genberegnes underopskriftens omkostning og alle opskrifter, der bruger den, automatisk, uden at du skal røre ved noget. Ved siden af er rettens foto: træk det ind eller vælg en fil, og brug »Skift foto« eller »Fjern foto« for at udskifte eller fjerne det, også fra telefonen.",
   tour_ficha_paso_title: "Trin og udbytte",
   tour_ficha_paso_desc: "\"Trin\" er det tidspunkt i menuen, hvor retten serveres (forret, hovedret, dessert osv.). \"Udbytte\" er hvor mange portioner opskriften giver, som den er skrevet. Dette tal er grundlaget for alle andre beregninger, inklusive PAX-modifikatoren. Hvis udbyttet ikke giver mening i forhold til mængden af en ingrediens, advarer vi dig, før du gemmer. En ny opskrift giver stykker: lader du tallet stå tomt, tæller hele opskriften som 1 stk. Til saucer, deje og baser vælger du kg eller L.",
   tour_ficha_pax_title: "PAX-modifikator",
@@ -2250,6 +2250,8 @@ const da: Record<string, string> = {
   ficha_tecnica_image_drag_hint: "Træk et billede hertil, eller",
   ficha_tecnica_no_image: "Intet billede",
   ficha_tecnica_select_file: "Vælg fil",
+  ficha_tecnica_photo_change: "Skift foto",
+  ficha_tecnica_photo_remove: "Fjern foto",
   ficha_tecnica_add_ingredient_button: "Tilføj ingrediens",
   ficha_tecnica_col_category: "Kategori",
   ficha_tecnica_col_quantity: "Mængde",

@@ -1813,7 +1813,7 @@ const es = {
   tour_ficha_kind_desc: "Elige qué preparas. En «Bebida» eliges cómo se vende: preparada (un cóctel con su receta), por medida (copa de vino, shot) o por envase (una lata). En la preparada, con el método, ves cuánto líquido lleva y cuánto se sirve con el hielo, para elegir el vaso. Usa el mismo costo, inventario y reportes que la comida.",
   tour_ficha_name_title: "Nombre y clasificación",
   tour_ficha_name_desc:
-    "Escribe el nombre de la receta en el primer campo. \"Clasificación\" es obligatoria: elige \"Subreceta\" si esta preparación (una salsa base, una masa, etc.) la vas a usar como ingrediente dentro de otras recetas. Al guardarla, aparece sola en el buscador de ingredientes de cualquier otra ficha técnica — y si más adelante cambia el precio de alguno de sus ingredientes, el costo de la subreceta y el de todas las recetas que la usan se recalculan solos, sin que tengas que tocar nada.",
+    "Escribe el nombre de la receta en el primer campo. \"Clasificación\" es obligatoria: elige \"Subreceta\" si esta preparación (una salsa base, una masa, etc.) la vas a usar como ingrediente dentro de otras recetas. Al guardarla, aparece sola en el buscador de ingredientes de cualquier otra ficha técnica — y si más adelante cambia el precio de alguno de sus ingredientes, el costo de la subreceta y el de todas las recetas que la usan se recalculan solos, sin que tengas que tocar nada. Al lado va la foto del plato: arrástrala o elígela, y con «Cambiar foto» o «Quitar foto» la cambias o la quitas, también desde el celular.",
   tour_ficha_paso_title: "Paso y rendimiento",
   tour_ficha_paso_desc:
     "\"Paso\" es el momento del menú en que se sirve (Entrada, Plato Fuerte, Postre, etc.). \"Rendimiento\" es cuántas porciones produce la receta tal como está escrita. Este número es la base sobre la que se calcula todo lo demás, incluido el Modificador de PAX. Si el rendimiento no tiene sentido frente a la cantidad de algún ingrediente, te avisamos antes de que guardes. Una receta nueva rinde en unidades: si dejas el número vacío, la receta completa cuenta como 1 unidad. Para salsas, masas y bases elige kg o L.",
@@ -2281,6 +2281,8 @@ const es = {
   ficha_tecnica_image_drag_hint: "Arrastra una imagen aquí, o",
   ficha_tecnica_no_image: "Sin imagen",
   ficha_tecnica_select_file: "Seleccionar archivo",
+  ficha_tecnica_photo_change: "Cambiar foto",
+  ficha_tecnica_photo_remove: "Quitar foto",
   ficha_tecnica_add_ingredient_button: "Agregar ingrediente",
   ficha_tecnica_col_category: "Categoría",
   ficha_tecnica_col_quantity: "Cantidad",

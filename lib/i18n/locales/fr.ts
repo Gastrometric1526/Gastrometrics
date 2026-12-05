@@ -1805,7 +1805,7 @@ const fr: Record<string, string> = {
   tour_ficha_kind_desc: "Choisissez ce que vous préparez. Avec « Boisson », choisissez comment elle se vend : préparée (un cocktail avec sa recette), à la mesure (un verre de vin, un shot) ou à l'unité (une canette). Pour une boisson préparée, la méthode indique la quantité de liquide et ce qui est servi avec la glace, pour choisir le verre. Elle utilise les mêmes coûts, inventaire et rapports que les plats.",
   tour_ficha_name_title: "Nom et classification",
   tour_ficha_name_desc:
-    "Écrivez le nom de la recette dans le premier champ. « Classification » est obligatoire : choisissez « Sous-recette » si cette préparation (une sauce de base, une pâte, etc.) sera utilisée comme ingrédient dans d'autres recettes. Une fois enregistrée, elle apparaît automatiquement dans la recherche d'ingrédients de n'importe quelle autre fiche technique — et si le prix de l'un de ses ingrédients change plus tard, le coût de la sous-recette et de toutes les recettes qui l'utilisent se recalculent automatiquement, sans rien à faire de votre part.",
+    "Écrivez le nom de la recette dans le premier champ. « Classification » est obligatoire : choisissez « Sous-recette » si cette préparation (une sauce de base, une pâte, etc.) sera utilisée comme ingrédient dans d'autres recettes. Une fois enregistrée, elle apparaît automatiquement dans la recherche d'ingrédients de n'importe quelle autre fiche technique — et si le prix de l'un de ses ingrédients change plus tard, le coût de la sous-recette et de toutes les recettes qui l'utilisent se recalculent automatiquement, sans rien à faire de votre part. À côté se trouve la photo du plat : glissez-la ou choisissez un fichier, et avec « Changer la photo » ou « Retirer la photo » vous la remplacez ou la retirez, aussi depuis votre téléphone.",
   tour_ficha_paso_title: "Étape et rendement",
   tour_ficha_paso_desc: "« Étape » est le moment du menu où le plat est servi (Entrée, Plat principal, Dessert, etc.). « Rendement » correspond au nombre de portions produites par la recette telle qu'écrite. Ce nombre est la base de tous les autres calculs, y compris le modificateur de PAX. Si le rendement n'a pas de sens par rapport à la quantité d'un ingrédient, nous vous prévenons avant l'enregistrement. Une nouvelle recette rend des unités : si vous laissez le nombre vide, la recette entière compte pour 1 unité. Pour les sauces, pâtes et bases, choisissez kg ou L.",
   tour_ficha_pax_title: "Modificateur de PAX",
@@ -2253,6 +2253,8 @@ const fr: Record<string, string> = {
   ficha_tecnica_image_drag_hint: "Glissez une image ici, ou",
   ficha_tecnica_no_image: "Aucune image",
   ficha_tecnica_select_file: "Sélectionner un fichier",
+  ficha_tecnica_photo_change: "Changer la photo",
+  ficha_tecnica_photo_remove: "Retirer la photo",
   ficha_tecnica_add_ingredient_button: "Ajouter un ingrédient",
   ficha_tecnica_col_category: "Catégorie",
   ficha_tecnica_col_quantity: "Quantité",

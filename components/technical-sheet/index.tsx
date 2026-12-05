@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { Check, ChevronDown, ChevronsUpDown, Upload, Settings, RotateCcw, Calculator, Info, AlertTriangle, Eraser, History, X } from "lucide-react"
+import { Check, ChevronDown, ChevronsUpDown, Settings, RotateCcw, Calculator, Info, AlertTriangle, Eraser, History, X } from "lucide-react"
 import { CalculationInfoDialog } from "./calculation-info-dialog"
 import { PercentageSettingsDialog } from "./percentage-settings-dialog"
 import {
@@ -66,6 +66,7 @@ import { useCanSeeCosts } from "@/components/cost-gate"
 import { roundSalePrice, roundUpToStep } from "@/lib/price-rounding"
 import { coverCommission, foodCostBasePrice, taxIncludedIn } from "@/lib/food-cost-pricing"
 import { normalizeUploadedPhoto } from "@/lib/pdf/pdf-image"
+import { RecipePhoto } from "./recipe-photo"
 import {
   BAR_CLASSIFICATIONS,
   BAR_KIND_MENU_STEP,
@@ -1186,19 +1187,6 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
     })
   }, [])
 
-  const [isDraggingImage, setIsDraggingImage] = useState(false)
-
-  const handleImageDrop = useCallback(
-    (e: React.DragEvent<HTMLDivElement>) => {
-      e.preventDefault()
-      setIsDraggingImage(false)
-      const file = e.dataTransfer.files?.[0]
-      if (file && file.type.startsWith("image/")) {
-        handleImageUpload(file)
-      }
-    },
-    [handleImageUpload],
-  )
 
   // Contiene el guardado real (construir recipeToSave, persistir, actividad,
   // navegar) — separado de handleSaveRecipe para que el modificador de PAX pueda
@@ -1833,57 +1821,13 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
             </div>
 
             <div className="flex items-start">
-              <div
-                className={cn(
-                  "border-2 border-dashed rounded-lg w-48 h-48 flex items-center justify-center bg-muted/50 transition-colors",
-                  isEditMode && isDraggingImage && "border-primary bg-primary/10",
-                )}
-                onDragOver={
-                  isEditMode
-                    ? (e) => {
-                        e.preventDefault()
-                        setIsDraggingImage(true)
-                      }
-                    : undefined
-                }
-                onDragLeave={isEditMode ? () => setIsDraggingImage(false) : undefined}
-                onDrop={isEditMode ? handleImageDrop : undefined}
-              >
-                {recipe.image ? (
-                  <img
-                    src={recipe.image || "/placeholder.svg"}
-                    alt={recipe.name || t("nav_ficha_tecnica")}
-                    className="w-full h-full object-cover rounded-lg"
-                  />
-                ) : (
-                  <div className="text-center p-4">
-                    <Upload className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
-                    <p className="text-sm text-muted-foreground">
-                      {isEditMode ? t("ficha_tecnica_image_drag_hint") : t("ficha_tecnica_no_image")}
-                    </p>
-                    {isEditMode && (
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        id="image-upload"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0]
-                          if (file) handleImageUpload(file)
-                        }}
-                      />
-                    )}
-                    {isEditMode && (
-                      <label
-                        htmlFor="image-upload"
-                        className="mt-2 inline-block cursor-pointer text-xs text-primary hover:underline"
-                      >
-                        {t("ficha_tecnica_select_file")}
-                      </label>
-                    )}
-                  </div>
-                )}
-              </div>
+              <RecipePhoto
+                image={recipe.image}
+                name={recipe.name}
+                editable={isEditMode}
+                onUpload={handleImageUpload}
+                onRemove={() => setRecipe((prev) => ({ ...prev, image: undefined }))}
+              />
             </div>
           </div>
         </CardContent>

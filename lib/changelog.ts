@@ -33,6 +33,19 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Cambiar y quitar la foto de una receta, también en el celular (docs/372).
+    version: "2026-12-05b",
+    tutorialHref: tourHref("ficha-tecnica"),
+    content: {
+      es: { title: "Cambia o quita la foto de una receta", items: ["En la Ficha Técnica, al editar una receta con foto, ahora tienes «Cambiar foto» y «Quitar foto». Antes solo se podía arrastrando otra imagen, y en el celular no había cómo."] },
+      en: { title: "Change or remove a recipe photo", items: ["In the Recipe Sheet, when you edit a recipe with a photo, you now have “Change photo” and “Remove photo”. Before, you could only drag another image in, and on a phone there was no way."] },
+      da: { title: "Skift eller fjern billedet af en opskrift", items: ["I opskriftsarket har du nu »Skift foto« og »Fjern foto«, når du redigerer en opskrift med billede. Før kunne du kun trække et andet billede ind, og på telefonen var det ikke muligt."] },
+      fr: { title: "Changez ou retirez la photo d’une recette", items: ["Dans la fiche technique, quand vous modifiez une recette avec photo, vous avez maintenant « Changer la photo » et « Retirer la photo ». Avant, il fallait glisser une autre image, et sur téléphone c’était impossible."] },
+      pt: { title: "Troque ou remova a foto de uma receita", items: ["Na Ficha Técnica, ao editar uma receita com foto, agora você tem «Trocar foto» e «Remover foto». Antes só dava para arrastar outra imagem, e no celular não havia como."] },
+      zh: { title: "更换或移除配方照片", items: ["在技术配方表中编辑带照片的配方时，现在有“更换照片”和“移除照片”。以前只能拖入另一张图片，在手机上则无法操作。"] },
+    },
+  },
+  {
     // Identidad visual «Oficio de cocina» (docs/371): menos adornos, la acción principal en el color del tema.
     version: "2026-12-05",
     tutorialHref: tourHref("mis-recetas"),

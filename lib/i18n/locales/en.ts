@@ -1806,7 +1806,7 @@ const en: Record<string, string> = {
   tour_ficha_kind_desc: "Choose what you're making. With “Drink”, choose how it's sold: prepared (a cocktail with its recipe), by measure (a glass of wine, a shot) or by package (a can). For a prepared drink, the method shows how much liquid it has and how much is served with the ice, so you can choose the glass. It uses the same cost, inventory and reports as food.",
   tour_ficha_name_title: "Name and Classification",
   tour_ficha_name_desc:
-    "Type the recipe's name in the first field. \"Classification\" is required: choose \"Sub-recipe\" if this preparation (a base sauce, a dough, etc.) is something you'll use as an ingredient inside other recipes. Once saved, it shows up on its own in the ingredient search of any other recipe sheet — and if the price of any of its ingredients changes later, the sub-recipe's cost and every recipe that uses it recalculate automatically, with nothing for you to touch.",
+    "Type the recipe's name in the first field. \"Classification\" is required: choose \"Sub-recipe\" if this preparation (a base sauce, a dough, etc.) is something you'll use as an ingredient inside other recipes. Once saved, it shows up on its own in the ingredient search of any other recipe sheet — and if the price of any of its ingredients changes later, the sub-recipe's cost and every recipe that uses it recalculate automatically, with nothing for you to touch. Next to it goes the dish photo: drag it in or pick a file, and use “Change photo” or “Remove photo” to replace or remove it, also from your phone.",
   tour_ficha_paso_title: "Course and Yield",
   tour_ficha_paso_desc:
     "\"Course\" is when it's served in the menu (Starter, Main Course, Dessert, etc.). \"Yield\" is how many portions the recipe produces as written. This number is the base everything else is calculated from, including the PAX modifier. If the yield doesn't make sense against the quantity of some ingredient, we'll warn you before you save. A new recipe yields units: if you leave the number empty, the whole recipe counts as 1 unit. For sauces, doughs and bases choose kg or L.",
@@ -2265,6 +2265,8 @@ const en: Record<string, string> = {
   ficha_tecnica_image_drag_hint: "Drag an image here, or",
   ficha_tecnica_no_image: "No image",
   ficha_tecnica_select_file: "Select file",
+  ficha_tecnica_photo_change: "Change photo",
+  ficha_tecnica_photo_remove: "Remove photo",
   ficha_tecnica_add_ingredient_button: "Add Ingredient",
   ficha_tecnica_col_category: "Category",
   ficha_tecnica_col_quantity: "Quantity",
