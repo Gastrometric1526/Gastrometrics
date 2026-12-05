@@ -17,7 +17,7 @@ export function ReviewsPageContent() {
         <PublicReviews
           variant="page"
           fallback={
-            <div className="max-w-2xl mx-auto rounded-2xl border border-hairline bg-canvas-alt p-8 text-center space-y-4">
+            <div className="max-w-2xl mx-auto rounded-lg border border-hairline bg-canvas-alt p-8 text-center space-y-4">
               <p className="text-foreground">{t("reviews_empty")}</p>
               <div className="flex flex-wrap justify-center gap-2">
                 <Button asChild>

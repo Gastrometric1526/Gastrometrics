@@ -84,7 +84,7 @@ export function GettingStartedPath() {
   }
 
   return (
-    <section className="rounded-2xl border border-hairline bg-card p-5 space-y-4" aria-label={t("path_title")}>
+    <section className="rounded-lg border border-hairline bg-card p-5 space-y-4" aria-label={t("path_title")}>
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
           <p className="text-xs font-semibold text-primary">{t("path_kicker")}</p>
@@ -98,7 +98,7 @@ export function GettingStartedPath() {
         {steps.map((step, i) => (
           <li
             key={i}
-            className={`rounded-xl border p-3 space-y-1.5 ${i === current ? "border-primary bg-primary-soft/40" : "border-hairline"}`}
+            className={`rounded-lg border p-3 space-y-1.5 ${i === current ? "border-primary bg-primary-soft/40" : "border-hairline"}`}
           >
             <p className="flex items-center gap-2 text-sm font-medium text-foreground">
               {step.done ? (

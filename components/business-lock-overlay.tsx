@@ -87,7 +87,7 @@ export function BusinessLockedNotice() {
   if (own.length === 0) return null
 
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning-soft p-4">
+    <div className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning-soft p-4">
       <Lock className="h-5 w-5 text-warning shrink-0 mt-0.5" />
       <div className="space-y-2">
         <p className="text-sm font-medium text-foreground">{t("plan_lock_notice").replace("{names}", own.map((b) => b.name).join(", "))}</p>

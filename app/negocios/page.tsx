@@ -370,7 +370,7 @@ export default function NegociosPage() {
                         {/* Header */}
                         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
                           <div className="flex items-center gap-4 flex-1">
-                            <div className="p-3 bg-primary-soft rounded-xl">
+                            <div className="p-3 bg-primary-soft rounded-lg">
                               <Building2 className="h-8 w-8 text-primary" />
                             </div>
                             <div className="flex-1">
@@ -482,7 +482,7 @@ export default function NegociosPage() {
 
                           {/* Financial Summary */}
                           {business.hasFinancialData && business.expenses ? (
-                            <div className="bg-info-soft p-4 rounded-xl">
+                            <div className="bg-info-soft p-4 rounded-lg">
                               <div className="flex items-center gap-2 mb-3">
                                 <h4 className="text-sm font-semibold text-info">{t("negocios_financial_summary_title")}</h4>
                               </div>
@@ -541,7 +541,7 @@ export default function NegociosPage() {
                               </div>
                             </div>
                           ) : (
-                            <div className="bg-warning-soft p-4 rounded-xl">
+                            <div className="bg-warning-soft p-4 rounded-lg">
                               <div className="flex items-center gap-2 mb-2">
                                 <AlertTriangle className="h-5 w-5 text-warning" />
                                 <h4 className="text-sm font-semibold text-warning">{t("negocios_config_pending_title")}</h4>

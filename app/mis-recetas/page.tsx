@@ -693,7 +693,7 @@ export default function MisRecetasPage() {
           <MisRecetasTour onOpenImport={() => setShowRecipeImport(true)} hasRecipes={!isLoading && recipes.length > 0} />
           <RecipeImportDialog open={showRecipeImport} onOpenChange={setShowRecipeImport} businessId={businessId} />
           {justImported && (
-            <div className="mb-4 rounded-xl border border-primary/40 bg-primary-soft/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="mb-4 rounded-lg border border-primary/40 bg-primary-soft/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold text-foreground">{t("misrecetas_imported_title")}</p>
                 <p className="text-xs text-text-3">{t("misrecetas_imported_desc")}</p>
@@ -1062,7 +1062,7 @@ export default function MisRecetasPage() {
                     onClick={() => bulk.toggle(recipe.id)}
                     aria-pressed={bulk.ids.has(recipe.id)}
                     aria-label={t("bulk_select_item").replace("{name}", recipe.name)}
-                    className={`absolute inset-0 z-10 flex items-start justify-start rounded-xl p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    className={`absolute inset-0 z-10 flex items-start justify-start rounded-lg p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       bulk.ids.has(recipe.id) ? "bg-primary/10 ring-2 ring-primary" : "bg-background/30 hover:bg-primary/5"
                     }`}
                   >

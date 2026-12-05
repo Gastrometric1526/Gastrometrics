@@ -681,7 +681,7 @@ function EstadisticasContent() {
                                 <span className="flex items-center gap-1.5 shrink-0">
                                   <span className="font-semibold text-foreground tabular-nums">{formatCurrency(margin)}</span>
                                   {margin <= 0 && (
-                                    <Badge variant="destructive" className="text-[10px]">
+                                    <Badge variant="destructive" className="text-xs">
                                       {t("estadisticas_no_margin_badge")}
                                     </Badge>
                                   )}

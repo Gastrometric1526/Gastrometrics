@@ -1488,7 +1488,7 @@ export default function IngredientesPage() {
           {/* Drag overlay */}
           {isDragOver && (
             <div className="fixed inset-0 bg-primary/20 backdrop-blur-sm z-50 flex items-center justify-center">
-              <div className="bg-card p-8 rounded-xl border-2 border-dashed border-primary">
+              <div className="bg-card p-8 rounded-lg border-2 border-dashed border-primary">
                 <div className="text-center">
                   <Upload className="h-16 w-16 text-primary mx-auto mb-4" />
                   <h3 className="text-xl font-semibold mb-2">{t("ingredientes_drag_drop_title")}</h3>
@@ -1501,7 +1501,7 @@ export default function IngredientesPage() {
           {/* Header Section */}
           <div className="flex flex-col gap-6 mb-8">
             {importedCount > 0 && (
-              <div className="rounded-xl border border-primary/40 bg-primary-soft/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="rounded-lg border border-primary/40 bg-primary-soft/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold text-foreground">
                     {t("ingredientes_next_recipes_title").replace("{count}", String(importedCount))}

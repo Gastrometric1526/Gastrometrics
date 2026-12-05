@@ -117,7 +117,7 @@ function TabBadge({ n, label, tone }: { n: number; label: string; tone: "success
     <span
       aria-label={label}
       title={label}
-      className={`ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${tone === "success" ? "bg-success-soft text-success" : "bg-info-soft text-info"}`}
+      className={`ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums ${tone === "success" ? "bg-success-soft text-success" : "bg-info-soft text-info"}`}
     >
       {n}
     </span>

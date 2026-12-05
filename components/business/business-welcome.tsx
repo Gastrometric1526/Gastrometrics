@@ -67,14 +67,14 @@ export function BusinessWelcomeDialog({
       <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Building2 className="h-6 w-6" />
             </div>
             <DialogTitle>{t("bizwelcome_title").replace("{name}", business?.name ?? "")}</DialogTitle>
             <DialogDescription>{t("bizwelcome_desc")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
+            <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
               <p className="font-medium text-foreground">{t("bizwelcome_bring_title")}</p>
               <p className="mt-1 text-muted-foreground">
                 {hasSomething
@@ -229,7 +229,7 @@ export function BringFromMainDialog({
                   <span className="text-xs text-muted-foreground">{t("bizbring_selected").replace("{count}", String(selected.length))}</span>
                 </div>
                 {sorted.length > 8 && <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("bizbring_search")} maxLength={60} className="h-9" />}
-                <ul className="max-h-64 divide-y divide-border overflow-y-auto rounded-xl border border-border">
+                <ul className="max-h-64 divide-y divide-border overflow-y-auto rounded-lg border border-border">
                   {visible.map((r) => {
                     const there = alreadyIds.has(r.id)
                     return (
@@ -242,12 +242,12 @@ export function BringFromMainDialog({
                           />
                           <span className="min-w-0 flex-1 truncate">{r.name}</span>
                           {isSubRecipe(r) && (
-                            <span className="flex shrink-0 items-center gap-1 rounded-md bg-muted px-2 text-[11px] text-muted-foreground">
+                            <span className="flex shrink-0 items-center gap-1 rounded-md bg-muted px-2 text-xs text-muted-foreground">
                               <Layers className="h-3 w-3" />
                               {t("bizbring_subrecipe")}
                             </span>
                           )}
-                          {there && <span className="shrink-0 rounded-md bg-success/10 px-2 text-[11px] text-success">{t("bizbring_already")}</span>}
+                          {there && <span className="shrink-0 rounded-md bg-success/10 px-2 text-xs text-success">{t("bizbring_already")}</span>}
                         </label>
                       </li>
                     )
@@ -258,7 +258,7 @@ export function BringFromMainDialog({
               <p className="text-sm text-muted-foreground">{t("bizbring_no_recipes")}</p>
             )}
             {loose.length > 0 && (
-              <label className="flex items-start gap-2 rounded-xl bg-muted/40 p-3 text-sm">
+              <label className="flex items-start gap-2 rounded-lg bg-muted/40 p-3 text-sm">
                 <Checkbox checked={includeLoose} onCheckedChange={(v) => setIncludeLoose(!!v)} className="mt-0.5" />
                 <span>{t("bizbring_loose").replace("{count}", String(loose.length))}</span>
               </label>

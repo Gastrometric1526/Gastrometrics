@@ -53,7 +53,7 @@ const DialogContent = React.forwardRef<
         "grid gap-4",
         // Styling
         // docs/371: ventana sobre superficie, esquina de 6 px (lo que flota sí lleva sombra).
-        "border bg-card p-6 shadow-overlay rounded-xl",
+        "border bg-card p-6 shadow-overlay rounded-lg",
         // Overflow handling (docs/352): en el celular, si el contenido es más alto que la pantalla,
         // se desplaza dentro de la ventana en vez de quedar cortado. Las que manejan su propio
         // desplazamiento (flex con una zona que se desplaza) siguen pasando overflow-hidden.

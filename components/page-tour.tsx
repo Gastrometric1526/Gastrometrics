@@ -494,7 +494,7 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
         // terminara de asentarse, y el transform de "translate(-50%,-50%)" del paso central
         // se quedaba pegado (offset de más de 150px) aunque el top/left calculado fuera
         // correcto. La posición tiene que aplicarse de inmediato, sin animar.
-        className="fixed z-[1000] w-[336px] max-w-[calc(100vw-32px)] max-h-[calc(100vh-32px)] overflow-y-auto rounded-2xl border border-border bg-popover text-popover-foreground shadow-2xl"
+        className="fixed z-[1000] w-[336px] max-w-[calc(100vw-32px)] max-h-[calc(100vh-32px)] overflow-y-auto rounded-lg border border-border bg-popover text-popover-foreground shadow-2xl"
         style={
           placement === "center"
             ? { top: "50%", left: "50%", transform: "translate(-50%, -50%)" }

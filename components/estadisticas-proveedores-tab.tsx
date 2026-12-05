@@ -160,8 +160,8 @@ export function EstadisticasProveedoresTab({
                             <td className="px-3 py-2">
                               <span className="font-medium text-foreground">{s.supplier}</span>
                               <span className="ml-2 inline-flex gap-1">
-                                {i === 0 && selected.suppliers.length > 1 && <Badge className="h-5 px-1.5 text-[10px] bg-chart-2 hover:bg-chart-2">{t("prov_badge_cheapest")}</Badge>}
-                                {s.supplier === selected.currentSupplier && <Badge variant="outline" className="h-5 px-1.5 text-[10px]">{t("prov_badge_current")}</Badge>}
+                                {i === 0 && selected.suppliers.length > 1 && <Badge variant="outline" className="h-5 px-1.5 text-xs border-success/40 bg-success-soft text-success">{t("prov_badge_cheapest")}</Badge>}
+                                {s.supplier === selected.currentSupplier && <Badge variant="outline" className="h-5 px-1.5 text-xs">{t("prov_badge_current")}</Badge>}
                               </span>
                             </td>
                             <td className="px-3 py-2 text-right tabular-nums font-semibold">{formatUnitPrice(s.lastPrice)}</td>
@@ -200,7 +200,7 @@ export function EstadisticasProveedoresTab({
                     <button type="button" onClick={() => setSelectedKey(o.key)} className="w-full text-left rounded-lg bg-muted/20 hover:bg-muted/40 px-3 py-2.5 transition-colors">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium text-foreground truncate">{o.name}</span>
-                        <Badge className="bg-chart-2 hover:bg-chart-2 shrink-0">−{o.savingPercent.toFixed(0)}%</Badge>
+                        <Badge variant="outline" className="shrink-0 border-success/40 bg-success-soft text-success">−{o.savingPercent.toFixed(0)}%</Badge>
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5">
                         {t("prov_saving_line")
@@ -287,7 +287,7 @@ export function EstadisticasProveedoresTab({
                       <td className="px-3 py-2 text-right tabular-nums">{s.ingredients}</td>
                       <td className="px-3 py-2 text-right tabular-nums">
                         {formatCurrency(s.spend)}
-                        {s.orders > 0 && <span className="block text-[11px] text-muted-foreground">{t("prov_orders_count").replace("{count}", String(s.orders))}</span>}
+                        {s.orders > 0 && <span className="block text-xs text-muted-foreground">{t("prov_orders_count").replace("{count}", String(s.orders))}</span>}
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums hidden md:table-cell">{s.cheapestFor}</td>
                       <td className={`px-3 py-2 text-right tabular-nums hidden md:table-cell ${s.avgChangePercent > 0.05 ? "text-destructive" : s.avgChangePercent < -0.05 ? "text-chart-2" : ""}`}>{pct(s.avgChangePercent)}</td>

@@ -41,7 +41,7 @@ export function AccountDeletionNotice() {
     } else toast({ title: t("reactivate_error"), variant: "destructive" })
   }
   return (
-    <div className="mb-6 flex flex-col gap-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4 sm:flex-row sm:items-center" role="alert" data-account-deletion-notice>
+    <div className="mb-6 flex flex-col gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-4 sm:flex-row sm:items-center" role="alert" data-account-deletion-notice>
       <AlertTriangle className="h-5 w-5 shrink-0 text-destructive" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-foreground">
@@ -73,7 +73,7 @@ export function RestoreContentRequest() {
     else setError(res?.status === 429 ? t("recover_error_rate") : t("recover_error_generic"))
   }
   return (
-    <div className="space-y-3 rounded-xl border border-border p-4" data-restore-request>
+    <div className="space-y-3 rounded-lg border border-border p-4" data-restore-request>
       <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <History className="h-4 w-4 text-primary" />
         {t("restore_request_title")}

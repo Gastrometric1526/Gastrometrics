@@ -481,7 +481,7 @@ export function IngredientsTable({
                                   />
                                 </div>
                                 <span
-                                  className={`text-[10px] font-medium tabular-nums shrink-0 ${isUp ? "text-destructive" : "text-success"}`}
+                                  className={`text-xs font-medium tabular-nums shrink-0 ${isUp ? "text-destructive" : "text-success"}`}
                                 >
                                   {isUp ? "+" : ""}
                                   {trend.pct.toFixed(0)}%

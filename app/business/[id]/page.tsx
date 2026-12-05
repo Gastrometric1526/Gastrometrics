@@ -671,7 +671,7 @@ export default function BusinessDashboard({ params }: { params: { id: string } }
             {/* Traer lo del dashboard principal (docs/284): el negocio empieza vacío; el dueño
                 lleva sus recetas e ingredientes de una vez. El invitado no lo ve. */}
             {!previewActive && business && (
-              <div className="mb-6 flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center" data-tour="business-bring">
+              <div className="mb-6 flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center" data-tour="business-bring">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-foreground">{t("bizbring_banner_title")}</p>
                   <p className="text-sm text-muted-foreground">{t("bizbring_banner_desc")}</p>
@@ -784,7 +784,7 @@ export default function BusinessDashboard({ params }: { params: { id: string } }
                           return (
                             <div
                               key={category.key}
-                              className="group relative overflow-hidden rounded-xl border transition-all duration-300 hover:shadow-md"
+                              className="group relative overflow-hidden rounded-lg border transition-all duration-300 hover:shadow-md"
                               style={{
                                 borderColor: `${category.color}55`,
                                 backgroundColor: `${category.color}0D`,
@@ -818,7 +818,7 @@ export default function BusinessDashboard({ params }: { params: { id: string } }
                             </div>
                           )
                         })}
-                      <div className="mt-6 p-4 bg-muted/30 rounded-xl border border-border">
+                      <div className="mt-6 p-4 bg-muted/30 rounded-lg border border-border">
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-bold text-foreground">
                             {t("business_summary_total_monthly_label")}
@@ -834,7 +834,7 @@ export default function BusinessDashboard({ params }: { params: { id: string } }
                   {/* Right Column - Pie Chart */}
                   <div className="lg:col-span-2 flex flex-col items-center justify-center min-w-0">
                     {chartData.length === 0 ? (
-                      <div className="w-full max-w-2xl flex flex-col items-center justify-center text-center py-16 border-2 border-dashed border-border rounded-xl">
+                      <div className="w-full max-w-2xl flex flex-col items-center justify-center text-center py-16 border-2 border-dashed border-border rounded-lg">
                         <PieChartIcon className="h-10 w-10 text-muted-foreground mb-3" />
                         <p className="font-semibold text-foreground mb-1">{t("business_chart_empty_title")}</p>
                         <p className="text-sm text-muted-foreground max-w-sm">{t("business_chart_empty_desc")}</p>
@@ -916,7 +916,7 @@ export default function BusinessDashboard({ params }: { params: { id: string } }
 
                         {/* Info Box */}
                         <div className="mt-6 w-full max-w-2xl">
-                          <div className="rounded-xl border border-primary/20 bg-primary/5 p-5">
+                          <div className="rounded-lg border border-primary/20 bg-primary/5 p-5">
                             <div className="flex items-start gap-3">
                               <div className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
                                 <Info className="h-4.5 w-4.5 text-primary" />

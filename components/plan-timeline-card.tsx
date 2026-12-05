@@ -44,7 +44,7 @@ export function PlanTimelineCard({
   const month = t("plan_timeline_per_month")
 
   return (
-    <section data-tour="plan-timeline" className="rounded-xl border border-hairline p-4 md:p-5 space-y-2">
+    <section data-tour="plan-timeline" className="rounded-lg border border-hairline p-4 md:p-5 space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-semibold text-foreground">{t("plan_timeline_title")}</p>
         <p className="text-sm text-text-3">{plan.name}</p>

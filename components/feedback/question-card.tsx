@@ -47,7 +47,7 @@ export function QuestionCard({ question, onFinish }: { question: QuestionDef; on
       role="dialog"
       aria-label={t(k("title"))}
       data-feedback-card
-      className="fixed bottom-[calc(7.75rem+env(safe-area-inset-bottom))] right-4 z-50 w-[calc(100vw-2rem)] max-w-sm rounded-xl border border-border bg-card p-4 shadow-lg md:bottom-20"
+      className="fixed bottom-[calc(7.75rem+env(safe-area-inset-bottom))] right-4 z-50 w-[calc(100vw-2rem)] max-w-sm rounded-lg border border-border bg-card p-4 shadow-lg md:bottom-20"
     >
       {done ? (
         <p className="text-sm font-medium text-foreground">{t("feedback_thanks")}</p>
@@ -100,7 +100,7 @@ export function QuestionCard({ question, onFinish }: { question: QuestionDef; on
                   </button>
                 ))}
               </div>
-              <div className="flex justify-between text-[11px] text-muted-foreground">
+              <div className="flex justify-between text-xs text-muted-foreground">
                 <span>{t(k("low"))}</span>
                 <span>{t(k("high"))}</span>
               </div>

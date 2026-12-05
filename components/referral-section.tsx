@@ -85,17 +85,17 @@ export function ReferralSection({ data, failed }: { data: ReferralOverview | nul
 
       {/* Los dos lados del trato, en una línea cada uno. */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-border p-4">
+        <div className="rounded-lg border border-border p-4">
           <p className="text-sm font-semibold text-foreground">{t("invita_you_get_title")}</p>
           <p className="text-sm text-muted-foreground">{t("invita_you_get_desc")}</p>
         </div>
-        <div className="rounded-xl border border-border p-4">
+        <div className="rounded-lg border border-border p-4">
           <p className="text-sm font-semibold text-foreground">{t("invita_they_get_title")}</p>
           <p className="text-sm text-muted-foreground">{t("invita_they_get_desc")}</p>
         </div>
       </div>
 
-      <div data-tour="invita-link" className="space-y-3 rounded-xl border border-border bg-canvas-alt p-4 md:p-5">
+      <div data-tour="invita-link" className="space-y-3 rounded-lg border border-border bg-canvas-alt p-4 md:p-5">
         <p className="font-semibold text-foreground">{t("invita_link_label")}</p>
         {failed ? (
           <p className="text-sm text-destructive">{t("invita_load_error")}</p>

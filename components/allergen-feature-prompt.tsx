@@ -46,7 +46,7 @@ export function AllergenFeaturePrompt() {
     } catch {}
   }
   return (
-    <div className="mb-6 flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-6 flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
         <span className="flex gap-1 text-primary">
           <DietIcon k="gluten" className="h-6 w-6" />

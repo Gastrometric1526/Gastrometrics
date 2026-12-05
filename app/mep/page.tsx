@@ -113,7 +113,7 @@ function MepRow({
   const scaled = Math.abs(entry.multiplier - 1) > 0.0005
   const isSub = level > 0
   return (
-    <div className={`rounded-xl border bg-card transition-colors ${done ? "border-primary/30 bg-primary/[0.03]" : "border-border"}`}>
+    <div className={`rounded-lg border bg-card transition-colors ${done ? "border-primary/30 bg-primary/[0.03]" : "border-border"}`}>
       <div className={`flex items-center gap-3 ${isSub ? "px-3 py-2" : "p-3 sm:p-4"}`}>
         <Checkbox
           checked={done}
@@ -124,7 +124,7 @@ function MepRow({
         />
         <button type="button" onClick={onToggleOpen} className="flex-1 min-w-0 text-left" aria-expanded={open} data-mep-toggle={entry.key}>
           <p className={`${isSub ? "text-sm font-medium" : "font-semibold"} text-foreground leading-snug line-clamp-2 break-words ${done ? "line-through text-muted-foreground" : ""}`}>{entry.name}</p>
-          {tag && <p className="text-[11px] font-semibold text-primary/80 truncate">{tag}</p>}
+          {tag && <p className="text-xs font-semibold text-primary/80 truncate">{tag}</p>}
           {entry.kind === "prep" && entry.usedBy.length > 0 && (
             <p className="text-xs text-muted-foreground truncate">
               {t("mep_used_in")}: {entry.usedBy.join(", ")}
@@ -421,7 +421,7 @@ function MepContent() {
             {!loaded ? (
               <div className="space-y-3">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="h-16 rounded-xl bg-muted/50 animate-pulse" />
+                  <div key={i} className="h-16 rounded-lg bg-muted/50 animate-pulse" />
                 ))}
               </div>
             ) : !menu ? (
@@ -676,7 +676,7 @@ function MepContent() {
                     )}
 
                     {visiblePreps.length > 0 && (
-                      <section className="space-y-3 rounded-xl border border-dashed border-border p-3 sm:p-4" data-tour="mep-preps">
+                      <section className="space-y-3 rounded-lg border border-dashed border-border p-3 sm:p-4" data-tour="mep-preps">
                         <button type="button" onClick={() => setShowTotals((v) => !v)} className="flex w-full items-start justify-between gap-3 text-left" aria-expanded={showTotals}>
                           <span className="min-w-0">
                             <span className="block font-semibold text-foreground">

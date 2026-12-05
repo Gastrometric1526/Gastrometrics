@@ -1373,7 +1373,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                                         )}
                                       </div>
                                       {hasPresentation && netContent > 0 && (ingredient.quantity || 0) > 0 && (
-                                        <span className="text-[11px] text-muted-foreground tabular-nums">
+                                        <span className="text-xs text-muted-foreground tabular-nums">
                                           {t("inventario_packages_approx")
                                             .replace("{count}", String(Math.round(((ingredient.quantity || 0) / netContent) * 100) / 100))
                                             .replace("{presentation}", getPresentationLabel(ingredient.presentation || "", language))}
@@ -1398,7 +1398,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                                       {ingredient.pricing?.purchasePrice > 0 &&
                                         ingredient.price > 0 &&
                                         ingredient.price !== ingredient.pricing.purchasePrice && (
-                                          <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                                          <span className="text-xs text-muted-foreground whitespace-nowrap">
                                             {t("inventario_register_previous_price").replace(
                                               "{price}",
                                               ingredient.pricing.purchasePrice.toFixed(2),

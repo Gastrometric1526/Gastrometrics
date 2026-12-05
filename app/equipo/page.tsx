@@ -733,7 +733,7 @@ function EquipoContent() {
                           <CardTitle className="text-base flex items-center gap-2 flex-wrap">
                             {member.name || member.email}
                             <span
-                              className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                              className={`text-xs font-medium px-2 py-0.5 rounded-full ${
                                 member.status === "activo"
                                   ? "bg-success-soft text-success"
                                   : "bg-secondary text-muted-foreground"

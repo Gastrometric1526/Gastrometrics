@@ -226,7 +226,6 @@ export default function DashboardPage() {
         title: t("stat_total_recipes"),
         value: allRecipes.length.toString(),
         icon: ChefHat,
-        bgColor: "bg-chart-1/10",
         textColor: "text-chart-1",
       },
       {
@@ -235,21 +234,18 @@ export default function DashboardPage() {
         // Ingredientes (docs/218). Antes el Dashboard decía 9 y Reportes 8.
         value: allIngredients.filter((ing) => ing.category !== SUBRECIPE_CLASSIFICATION).length.toString(),
         icon: Package,
-        bgColor: "bg-chart-2/10",
         textColor: "text-chart-2",
       },
       {
         title: t("stat_businesses"),
         value: realBusinesses.length.toString(),
         icon: Users,
-        bgColor: "bg-chart-3/10",
         textColor: "text-chart-3",
       },
       {
         title: t("stat_avg_cost"),
         value: formatCurrency(averageCost > 0 ? averageCost : 0),
         icon: DollarSign,
-        bgColor: "bg-chart-4/10",
         textColor: "text-chart-4",
       },
     ]
@@ -766,9 +762,9 @@ export default function DashboardPage() {
                 cargado desde Supabase) en vez de sobre datos crudos, así no hay
                 parpadeo mientras stats sigue vacío en el primer render. */}
             {stats.length > 0 && Number(stats[0]?.value || 0) === 0 && Number(stats[1]?.value || 0) === 0 && (
-              <div className="rounded-2xl border border-primary/20 bg-primary/5 p-6 md:p-8">
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-6 md:p-8">
                 <div className="flex flex-col md:flex-row md:items-center gap-5">
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                     <ChefHat className="h-6 w-6 text-primary" />
                   </div>
                   <div className="flex-1 min-w-0 space-y-1.5">
@@ -1055,7 +1051,7 @@ export default function DashboardPage() {
                     <Bell className="h-4 w-4 flex-shrink-0 text-text-4" />
                     <span className="truncate">{t("dashboard_notifications")}</span>
                     {unreadNotifications + liveAlerts.length > 0 && (
-                      <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-danger-soft text-destructive">
+                      <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-danger-soft text-destructive">
                         {unreadNotifications + liveAlerts.length}
                       </span>
                     )}

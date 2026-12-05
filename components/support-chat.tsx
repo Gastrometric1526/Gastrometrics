@@ -410,12 +410,12 @@ export function SupportChat() {
       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
         <MessageCircleQuestion className="h-4 w-4" />
       </span>
-      <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-muted px-3 py-2">{children}</div>
+      <div className="max-w-[85%] rounded-lg rounded-bl-md bg-muted px-3 py-2">{children}</div>
     </div>
   )
   const MyBubble = ({ children }: { children: ReactNode }) => (
     <div className="flex justify-end">
-      <div className="max-w-[85%] rounded-2xl rounded-br-md bg-primary px-3 py-2 text-primary-foreground">{children}</div>
+      <div className="max-w-[85%] rounded-lg rounded-br-md bg-primary px-3 py-2 text-primary-foreground">{children}</div>
     </div>
   )
 
@@ -423,10 +423,10 @@ export function SupportChat() {
     const key = `${entry.chapterId}-${entry.section}`
     const isOpen = expanded === key
     return (
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="overflow-hidden rounded-lg border border-border bg-card">
         <button type="button" className="flex min-h-11 w-full items-start gap-2 px-3 py-2.5 text-left hover:bg-muted/50" onClick={() => setExpanded(isOpen ? null : key)} aria-expanded={isOpen}>
           <span className="min-w-0 flex-1">
-            {showChapter && <span className="block text-[11px] text-muted-foreground">{entry.chapter}</span>}
+            {showChapter && <span className="block text-xs text-muted-foreground">{entry.chapter}</span>}
             <span className="block text-sm font-medium leading-snug">{entry.section}</span>
           </span>
           <ChevronDown className={cn("mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} />
@@ -451,7 +451,7 @@ export function SupportChat() {
         >
           <MessageCircleQuestion className="h-6 w-6" />
           {unread > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-background bg-destructive px-1 text-[11px] font-semibold text-destructive-foreground">{unread}</span>
+            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-background bg-destructive px-1 text-xs font-semibold text-destructive-foreground">{unread}</span>
           )}
         </button>
       )}
@@ -460,7 +460,7 @@ export function SupportChat() {
         <div
           role="dialog"
           aria-label={t("support_title")}
-          className="fixed right-3 z-50 flex h-[min(640px,calc(100dvh-7rem))] w-[calc(100vw-1.5rem)] max-w-[400px] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-200 md:bottom-5 md:right-5 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] print:hidden"
+          className="fixed right-3 z-50 flex h-[min(640px,calc(100dvh-7rem))] w-[calc(100vw-1.5rem)] max-w-[400px] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-200 md:bottom-5 md:right-5 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] print:hidden"
         >
           {/* Encabezado */}
           <div className="bg-primary px-4 pb-4 pt-3.5 text-primary-foreground">
@@ -506,7 +506,7 @@ export function SupportChat() {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={t("help_search_placeholder")}
                   aria-label={t("help_search_placeholder")}
-                  className="h-10 rounded-xl border-0 bg-card pl-9 text-sm text-foreground shadow-sm"
+                  className="h-10 rounded-lg border-0 bg-card pl-9 text-sm text-foreground shadow-sm"
                 />
               </div>
             )}
@@ -517,7 +517,7 @@ export function SupportChat() {
               <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 text-sm">
                 {/* Captura real de la pantalla (las del manual) */}
                 {!searching && shot && !shotFailed && (
-                  <a href={shotUrl(shot, language)} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl border border-border bg-muted" title={t("help_shot_open")}>
+                  <a href={shotUrl(shot, language)} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-lg border border-border bg-muted" title={t("help_shot_open")}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={shotUrl(shot, language)}
@@ -536,7 +536,7 @@ export function SupportChat() {
                       <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                     </div>
                   ) : helpItems.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-border px-3 py-3 text-xs text-muted-foreground">{t("help_no_results")}</p>
+                    <p className="rounded-lg border border-dashed border-border px-3 py-3 text-xs text-muted-foreground">{t("help_no_results")}</p>
                   ) : (
                     helpItems.map((e) => <HelpItem key={`${e.chapterId}-${e.section}`} entry={e} showChapter={searching} />)
                   )}
@@ -544,7 +544,7 @@ export function SupportChat() {
 
                 <div className="space-y-2">
                   {context?.tour && (
-                    <button type="button" onClick={replayTour} className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-left hover:bg-muted/50">
+                    <button type="button" onClick={replayTour} className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left hover:bg-muted/50">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
                         <Compass className="h-4 w-4" />
                       </span>
@@ -552,7 +552,7 @@ export function SupportChat() {
                       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                     </button>
                   )}
-                  <a href={manualHref} target="_blank" rel="noopener noreferrer" className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 hover:bg-muted/50">
+                  <a href={manualHref} target="_blank" rel="noopener noreferrer" className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 hover:bg-muted/50">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
                       <BookOpen className="h-4 w-4" />
                     </span>
@@ -564,7 +564,7 @@ export function SupportChat() {
 
               {/* ¿Sigues con dudas? */}
               <div className="border-t border-border bg-muted/40 p-3">
-                <button type="button" onClick={goToChat} className="flex w-full items-center gap-3 rounded-xl bg-card px-3 py-2.5 text-left shadow-sm ring-1 ring-border hover:ring-primary/40">
+                <button type="button" onClick={goToChat} className="flex w-full items-center gap-3 rounded-lg bg-card px-3 py-2.5 text-left shadow-sm ring-1 ring-border hover:ring-primary/40">
                   <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
                     <MessageCircleQuestion className="h-5 w-5" />
                     {unread > 0 && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-card bg-destructive" />}
@@ -584,7 +584,7 @@ export function SupportChat() {
                 <div className="flex items-center gap-2 border-b border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
                   {conversation.status === "waiting" ? <Clock className="h-3.5 w-3.5 shrink-0" /> : <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
                   <span className="min-w-0 flex-1">{conversationStatus(conversation)}</span>
-                  <span className="shrink-0 rounded-md bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">{t(`support_cat_${conversation.category}` as TranslationKey)}</span>
+                  <span className="shrink-0 rounded-md bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">{t(`support_cat_${conversation.category}` as TranslationKey)}</span>
                 </div>
               )}
 
@@ -611,7 +611,7 @@ export function SupportChat() {
                         key={h.id}
                         type="button"
                         onClick={() => openHistoryThread(h.id)}
-                        className="w-full rounded-xl border border-border bg-card px-3 py-2 text-left hover:bg-muted/50"
+                        className="w-full rounded-lg border border-border bg-card px-3 py-2 text-left hover:bg-muted/50"
                       >
                         <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                           <span>{formatDate(h.createdAt)} · {t(`support_cat_${h.category}` as TranslationKey)}</span>
@@ -632,14 +632,14 @@ export function SupportChat() {
                         <MyBubble key={m.id}>
                           {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
                           <Attachments items={m.attachments} />
-                          <p className="mt-1 text-right text-[11px] opacity-75">{formatDateTime(m.created_at)}</p>
+                          <p className="mt-1 text-right text-xs opacity-75">{formatDateTime(m.created_at)}</p>
                         </MyBubble>
                       ) : (
                         <TeamBubble key={m.id}>
-                          <p className="mb-0.5 text-[11px] font-medium text-muted-foreground">{m.sender === "admin" ? t("support_from_team") : t("support_bot_name")}</p>
+                          <p className="mb-0.5 text-xs font-medium text-muted-foreground">{m.sender === "admin" ? t("support_from_team") : t("support_bot_name")}</p>
                           {m.body && <TranslatedBody body={m.body} translation={m.translation} />}
                           <Attachments items={m.attachments} />
-                          <p className="mt-1 text-[11px] text-muted-foreground">{formatDateTime(m.created_at)}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(m.created_at)}</p>
                         </TeamBubble>
                       ),
                     )}
@@ -667,19 +667,19 @@ export function SupportChat() {
                       const mine = m.sender === "user"
                       return (
                         <div key={m.id} className="space-y-3">
-                          {newDay && <p className="text-center text-[11px] text-muted-foreground">{day}</p>}
+                          {newDay && <p className="text-center text-xs text-muted-foreground">{day}</p>}
                           {mine ? (
                             <MyBubble>
                               {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
                               <Attachments items={m.attachments} />
-                              <p className="mt-1 text-right text-[11px] opacity-75">{formatDateTime(m.created_at).split(" ").pop()}</p>
+                              <p className="mt-1 text-right text-xs opacity-75">{formatDateTime(m.created_at).split(" ").pop()}</p>
                             </MyBubble>
                           ) : (
                             <TeamBubble>
-                              <p className="mb-0.5 text-[11px] font-medium text-muted-foreground">{t("support_from_team")}</p>
+                              <p className="mb-0.5 text-xs font-medium text-muted-foreground">{t("support_from_team")}</p>
                               {m.body && <TranslatedBody body={m.body} translation={m.translation} />}
                               <Attachments items={m.attachments} />
-                              <p className="mt-1 text-[11px] text-muted-foreground">{formatDateTime(m.created_at).split(" ").pop()}</p>
+                              <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(m.created_at).split(" ").pop()}</p>
                             </TeamBubble>
                           )}
                         </div>
@@ -700,7 +700,7 @@ export function SupportChat() {
                 ) : (
                   <>
                     <TeamBubble>
-                      <p className="mb-0.5 text-[11px] font-medium text-muted-foreground">{t("support_bot_name")}</p>
+                      <p className="mb-0.5 text-xs font-medium text-muted-foreground">{t("support_bot_name")}</p>
                       <p>{t("support_bot_greeting")}</p>
                     </TeamBubble>
                     <div className="flex flex-wrap gap-1.5 pl-9">
@@ -793,7 +793,7 @@ export function SupportChat() {
                       </span>
                     </div>
                   )}
-                  <div className="flex items-end gap-1.5 rounded-2xl border border-border bg-background px-1.5 py-1.5 focus-within:ring-2 focus-within:ring-primary/30">
+                  <div className="flex items-end gap-1.5 rounded-lg border border-border bg-background px-1.5 py-1.5 focus-within:ring-2 focus-within:ring-primary/30">
                     <input ref={fileInput} type="file" accept={ATTACHMENT_ACCEPT} multiple className="hidden" onChange={(e) => addFiles(e.target.files)} />
                     <Button type="button" variant="ghost" size="sm" className="h-9 w-9 shrink-0 p-0" onClick={() => fileInput.current?.click()} aria-label={t("support_attach")} title={t("support_attach_hint")}>
                       <Paperclip className="h-4 w-4" />
@@ -826,7 +826,7 @@ export function SupportChat() {
                       {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                     </Button>
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                  <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
                     <span className="truncate">{showThread ? t("support_attach_hint") : t("support_send_hint")}</span>
                     {showThread && conversation && conversation.status !== "closed" && (
                       <button type="button" className="shrink-0 underline hover:text-foreground" onClick={closeConversation}>
@@ -873,7 +873,7 @@ function TranslatedBody({ body, translation }: { body: string; translation?: { t
   return (
     <>
       <p className="whitespace-pre-wrap break-words">{original ? body : translation.text}</p>
-      <button type="button" className="mt-1 text-[11px] text-muted-foreground underline underline-offset-2" onClick={() => setOriginal((v) => !v)}>
+      <button type="button" className="mt-1 text-xs text-muted-foreground underline underline-offset-2" onClick={() => setOriginal((v) => !v)}>
         {original ? t("support_show_translation") : t("support_show_original")}
       </button>
     </>

@@ -62,7 +62,7 @@ export function ResourceArticleContent({ article }: { article: ResourceArticleDe
             <Reveal>
               <Link
                 href={`/caracteristicas/${relatedFeature.slug}`}
-                className="group flex flex-col sm:flex-row sm:items-center gap-4 justify-between rounded-2xl border border-hairline bg-canvas-alt p-5 hover:border-primary/40 transition-colors"
+                className="group flex flex-col sm:flex-row sm:items-center gap-4 justify-between rounded-lg border border-hairline bg-canvas-alt p-5 hover:border-primary/40 transition-colors"
               >
                 <span className="text-sm text-foreground">
                   {t("resource_related_feature_prefix")} <span className="font-semibold">{t(relatedFeature.titleKey)}</span>

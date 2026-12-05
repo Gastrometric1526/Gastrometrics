@@ -631,7 +631,7 @@ export function GuidedJourney() {
         {...keepDialogsOpen}
         role="dialog"
         aria-label={t("journey_label")}
-        className="pointer-events-auto fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-1/2 z-[1001] w-[min(380px,calc(100vw-1.5rem))] -translate-x-1/2 rounded-2xl border border-border bg-card p-4 shadow-2xl md:bottom-6 print:hidden"
+        className="pointer-events-auto fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-1/2 z-[1001] w-[min(380px,calc(100vw-1.5rem))] -translate-x-1/2 rounded-lg border border-border bg-card p-4 shadow-2xl md:bottom-6 print:hidden"
       >
         {content}
       </div>,
@@ -734,7 +734,7 @@ export function GuidedJourney() {
         />
         <div
           aria-hidden
-          className="pointer-events-none fixed z-[1000] animate-pulse rounded-xl"
+          className="pointer-events-none fixed z-[1000] animate-pulse rounded-lg"
           style={{ top: r.top - 8, left: r.left - 8, width: r.width + 16, height: r.height + 16, boxShadow: "0 0 0 3px hsl(var(--primary) / 0.5)" }}
         />
         <div
@@ -744,7 +744,7 @@ export function GuidedJourney() {
           aria-label={t("journey_label")}
           ref={cardRef}
           style={style}
-          className="pointer-events-auto fixed z-[1001] w-[min(340px,calc(100vw-2rem))] rounded-2xl border border-border bg-card p-4 shadow-2xl"
+          className="pointer-events-auto fixed z-[1001] w-[min(340px,calc(100vw-2rem))] rounded-lg border border-border bg-card p-4 shadow-2xl"
         >
           {content}
         </div>
@@ -872,7 +872,7 @@ export function GuidedJourney() {
           {rect && waitingForAction && !popperOpen && (
             <div
               aria-hidden
-              className="pointer-events-none fixed z-[1000] animate-pulse rounded-xl"
+              className="pointer-events-none fixed z-[1000] animate-pulse rounded-lg"
               style={{ top: rect.top - 10, left: rect.left - 10, width: rect.width + 20, height: rect.height + 20, boxShadow: "0 0 0 3px hsl(var(--primary) / 0.5)" }}
             />
           )}
@@ -881,7 +881,7 @@ export function GuidedJourney() {
             {...keepDialogsOpen}
             role="dialog"
             aria-label={t("journey_label")}
-            className={`fixed z-[1001] w-[min(340px,calc(100vw-2rem))] rounded-2xl border border-border bg-card shadow-2xl transition-opacity ${
+            className={`fixed z-[1001] w-[min(340px,calc(100vw-2rem))] rounded-lg border border-border bg-card shadow-2xl transition-opacity ${
               popperOpen ? "pointer-events-none opacity-0" : "pointer-events-auto opacity-100"
             }`}
             ref={cardRef}

@@ -113,7 +113,7 @@ export function Notification({ notification, onClose }: NotificationProps) {
         className={`
  notification-container group
  bg-card border border-border text-card-foreground
- rounded-xl p-4 max-w-sm backdrop-blur-sm
+ rounded-lg p-4 max-w-sm backdrop-blur-sm
  transition-all duration-300
  relative overflow-hidden
  `}

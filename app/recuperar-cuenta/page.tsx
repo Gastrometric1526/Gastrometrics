@@ -55,7 +55,7 @@ export default function RecoverAccountPage() {
   const Option = ({ icon: Icon, title, desc, onClick, href }: { icon: typeof KeyRound; title: string; desc: string; onClick?: () => void; href?: string }) => {
     const inner = (
       <span className="flex items-start gap-3 text-left">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
           <Icon className="h-5 w-5" />
         </span>
         <span>
@@ -64,7 +64,7 @@ export default function RecoverAccountPage() {
         </span>
       </span>
     )
-    const cls = "block w-full rounded-xl border border-border p-4 transition-colors hover:border-primary hover:bg-primary/5"
+    const cls = "block w-full rounded-lg border border-border p-4 transition-colors hover:border-primary hover:bg-primary/5"
     return href ? (
       <Link href={href} className={cls}>
         {inner}

@@ -571,7 +571,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                 <CardDescription>{t("finanzas_area_desc")}</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-px rounded-xl overflow-hidden bg-border">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-px rounded-lg overflow-hidden bg-border">
                   {(["kitchen", "bar"] as const).map((area) => {
                     const totals = areaSplit[area]
                     const realCost = areaCogs.hasFullData ? areaCogs[area] : null
@@ -762,7 +762,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                       <div className="flex items-center gap-2">
                         <Icon className={`h-4 w-4 ${meta.color}`} />
                         <span className="font-semibold text-sm">{meta.label}</span>
-                        <Badge variant="outline" className="ml-auto text-[10px]">
+                        <Badge variant="outline" className="ml-auto text-xs">
                           {items.length}
                         </Badge>
                       </div>
@@ -814,7 +814,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                             {d.name}
                           </span>
                           {!d.linked && (
-                            <Badge variant="outline" className="mt-1 text-[10px] text-warning">
+                            <Badge variant="outline" className="mt-1 text-xs text-warning">
                               {t("finanzas_unlinked_badge")}
                             </Badge>
                           )}
@@ -951,13 +951,13 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                     <div className="font-medium truncate flex items-center gap-2">
                       <span className="truncate">{salesImportDisplayName(imp, t, language)}</span>
                       {imp.source === "manual" && (
-                        <Badge variant="secondary" className="shrink-0 text-[10px]">
+                        <Badge variant="secondary" className="shrink-0 text-xs">
                           {t("finanzas_manual_entry_badge")}
                         </Badge>
                       )}
                       {imp.source === "invoice" && (
                         <Link href={`/ventas?tab=facturas&business=${businessId}`}>
-                          <Badge variant="secondary" className="shrink-0 text-[10px] hover:bg-primary/10 cursor-pointer">
+                          <Badge variant="secondary" className="shrink-0 text-xs hover:bg-primary/10 cursor-pointer">
                             {t("finanzas_invoice_badge")}
                           </Badge>
                         </Link>

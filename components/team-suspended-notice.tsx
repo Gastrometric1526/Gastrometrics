@@ -30,7 +30,7 @@ export function TeamSuspendedNotice() {
   return (
     <div className="space-y-2">
       {suspended.map((m) => (
-        <div key={m.id} className="flex items-start gap-3 rounded-xl border border-warning/40 bg-warning-soft p-4">
+        <div key={m.id} className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning-soft p-4">
           <Users className="h-5 w-5 text-warning shrink-0 mt-0.5" />
           <div className="space-y-0.5">
             <p className="text-sm font-medium text-foreground">{t("team_suspended_title").replace("{owner}", m.ownerName || "—")}</p>

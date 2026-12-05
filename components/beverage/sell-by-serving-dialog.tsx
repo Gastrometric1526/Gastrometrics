@@ -267,7 +267,7 @@ export function SellByServingDialog({ ingredient: openIngredient, businessId, on
               />
             </div>
 
-            <div className="divide-y rounded-xl border text-sm">
+            <div className="divide-y rounded-lg border text-sm">
               <div className="flex items-center justify-between px-4 py-2.5">
                 <span className="text-muted-foreground">{t("bebidas_sell_cost_per_serving")}</span>
                 <span className="tabular-nums font-medium">{serving ? formatCurrency(serving.cost) : "—"}</span>

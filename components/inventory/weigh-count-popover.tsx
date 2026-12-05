@@ -79,7 +79,7 @@ export function WeighCountPopover({ ingredient, packageContent, onApply }: Props
             </div>
           </div>
           <div className="rounded-lg bg-muted/50 p-3 space-y-2">
-            <p className="text-[11px] text-muted-foreground">{t("inventario_weigh_calibration_hint")}</p>
+            <p className="text-xs text-muted-foreground">{t("inventario_weigh_calibration_hint")}</p>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label htmlFor="weigh-full" className="text-xs">
@@ -95,7 +95,7 @@ export function WeighCountPopover({ ingredient, packageContent, onApply }: Props
               </div>
             </div>
             {fullG > 0 && !calibrationValid && (
-              <p className="text-[11px] text-destructive">{t("inventario_weigh_invalid")}</p>
+              <p className="text-xs text-destructive">{t("inventario_weigh_invalid")}</p>
             )}
           </div>
           {packages !== null && amount !== null && (

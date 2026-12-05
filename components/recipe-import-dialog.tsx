@@ -717,7 +717,7 @@ export function RecipeImportDialog({
                       {t("recipe_import_read_as")} {row.raw}
                     </p>
                     <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
                         statusOf(row) === "review"
                           ? "bg-warning-soft text-warning"
                           : statusOf(row) === "base"

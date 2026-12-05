@@ -627,7 +627,7 @@ function SidebarInner() {
                       <p className={cn("font-medium truncate text-sm flex items-center gap-1.5", isActive ? "text-sidebar-foreground font-semibold" : "")}>
                         <span className="truncate">{item.title}</span>
                         {reveal.fresh.has(item.href) && (
-                          <span className="shrink-0 rounded-md bg-sidebar-accent px-1.5 py-px text-[11px] font-bold text-sidebar">
+                          <span className="shrink-0 rounded-md bg-sidebar-accent px-1.5 py-px text-xs font-bold text-sidebar">
                             {t("sidebar_module_new")}
                           </span>
                         )}

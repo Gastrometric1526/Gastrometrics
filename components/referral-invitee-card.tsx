@@ -84,7 +84,7 @@ export function ReferralInviteeCard() {
       : t("referral_invitee_desc").replace("{name}", name)
 
   return (
-    <section role="note" className="relative rounded-xl border border-primary/30 bg-primary/5 p-4 pr-10" data-testid="referral-invitee-card">
+    <section role="note" className="relative rounded-lg border border-primary/30 bg-primary/5 p-4 pr-10" data-testid="referral-invitee-card">
       <button
         type="button"
         onClick={close}

@@ -205,7 +205,7 @@ export default function MiPlanPage() {
             </div>
 
             {cancelAtPeriodEnd && (
-              <div className="flex flex-col gap-3 rounded-xl border border-warning/40 bg-warning-soft p-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex flex-col gap-3 rounded-lg border border-warning/40 bg-warning-soft p-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex items-start gap-3">
                   <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
                   <div className="space-y-0.5">
@@ -228,7 +228,7 @@ export default function MiPlanPage() {
 
             {/* Último cobro rechazado (docs/236): el plan sigue mientras Stripe reintenta. */}
             {referral?.timeline.kind === "paid" && lastPaymentFailed(referral.payments) && (
-              <div className="flex flex-col gap-3 rounded-xl border border-destructive/40 bg-danger-soft p-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex flex-col gap-3 rounded-lg border border-destructive/40 bg-danger-soft p-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex items-start gap-3">
                   <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
                   <div className="space-y-0.5">
@@ -245,7 +245,7 @@ export default function MiPlanPage() {
             )}
 
             {planExpiresAt && (
-              <div className="flex flex-col gap-3 rounded-xl border border-warning/40 bg-warning-soft p-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex flex-col gap-3 rounded-lg border border-warning/40 bg-warning-soft p-4 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex items-start gap-3">
                   <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
                   <div className="space-y-0.5">
@@ -282,7 +282,7 @@ export default function MiPlanPage() {
               )}
 
             {/* Barra de uso — solo negocios, ver nota junto a useAllBusinesses() arriba. */}
-            <div className="border border-hairline rounded-xl p-4 space-y-2">
+            <div className="border border-hairline rounded-lg p-4 space-y-2">
               <div className="flex items-center gap-2">
                 <Building2 className="h-4 w-4 text-text-4" />
                 <p className="text-[10.5px] font-semibold text-text-4">

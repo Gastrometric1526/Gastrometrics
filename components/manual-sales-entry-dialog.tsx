@@ -488,7 +488,7 @@ export function ManualSalesEntryDialog({
                               <span className="flex min-w-0 items-center gap-2">
                                 <span className="truncate">{s.name}</span>
                                 {s.sourceType === "menu" && (
-                                  <Badge variant="outline" className="text-[10px] shrink-0">
+                                  <Badge variant="outline" className="text-xs shrink-0">
                                     {t("manual_sales_type_menu")}
                                   </Badge>
                                 )}

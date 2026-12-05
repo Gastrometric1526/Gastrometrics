@@ -72,7 +72,7 @@ function ChoiceButton({
       aria-pressed={active}
       data-tour={dataTour}
       className={cn(
-        "flex w-full items-start gap-3 rounded-xl border p-3 text-left transition",
+        "flex w-full items-start gap-3 rounded-lg border p-3 text-left transition",
         active ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border bg-card hover:border-primary/60",
         disabled && !active && "opacity-60",
       )}
@@ -245,7 +245,7 @@ export function BeverageSourceCard({
       <CardContent className="space-y-4">
         {/* Producto elegido: una fila compacta con «Cambiar». */}
         {source && !showPicker && (
-          <div className="flex items-center gap-3 rounded-xl border border-primary/40 bg-primary/5 p-3">
+          <div className="flex items-center gap-3 rounded-lg border border-primary/40 bg-primary/5 p-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               {mode === "package" ? <Beer className="h-5 w-5" /> : <Wine className="h-5 w-5" />}
             </span>
@@ -349,7 +349,7 @@ export function BeverageSourceCard({
         )}
 
         {source && built && !showPicker && (
-          <div className="grid grid-cols-3 divide-x rounded-xl border text-sm">
+          <div className="grid grid-cols-3 divide-x rounded-lg border text-sm">
             <div className="px-3 py-2.5 sm:px-4">
               <p className="text-xs text-muted-foreground">{t("bev_source_package_content")}</p>
               <p className="font-medium tabular-nums">

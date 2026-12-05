@@ -139,7 +139,7 @@ export function QuickRatingDialog({
                     <span className="text-2xl leading-none" aria-hidden>
                       {face.emoji}
                     </span>
-                    <span className="text-[11px] leading-tight text-muted-foreground">{t(face.label)}</span>
+                    <span className="text-xs leading-tight text-muted-foreground">{t(face.label)}</span>
                   </button>
                 ))}
               </div>

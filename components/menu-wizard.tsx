@@ -543,7 +543,7 @@ export function MenuWizard({ open, onOpenChange, menu, businessId, onMenuSaved }
                       <TabsTrigger key={step.id} value={step.id} className="gap-1.5">
                         {step.name ? getRecipeStepLabel(step.name, language) : t("mw_step_unnamed")}
                         {dishesByStep[step.id]?.length > 0 && (
-                          <Badge variant="secondary" className="ml-1 px-1.5 h-4 min-w-4 text-[10px]">
+                          <Badge variant="secondary" className="ml-1 h-5 min-w-5 px-1.5 text-xs">
                             {dishesByStep[step.id].length}
                           </Badge>
                         )}
@@ -743,7 +743,7 @@ function RecipeCheckRow({
       <Checkbox checked={checked} onCheckedChange={(c) => onCheckedChange(c === true)} />
       <span className="flex-1 min-w-0 truncate text-sm">{recipe.name}</span>
       {suggested && (
-        <Badge variant="secondary" className="text-[10px] px-1.5 shrink-0">
+        <Badge variant="secondary" className="text-xs px-1.5 shrink-0">
           {suggestedLabel}
         </Badge>
       )}

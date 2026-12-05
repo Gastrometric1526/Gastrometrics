@@ -43,7 +43,7 @@ export function SubrecipeTip({ place, show, fichaHref = "/ficha-tecnica" }: { pl
   }
 
   return (
-    <div className="flex gap-3 rounded-xl border border-info/30 bg-info-soft p-3 text-sm" data-subrecipe-tip={place}>
+    <div className="flex gap-3 rounded-lg border border-info/30 bg-info-soft p-3 text-sm" data-subrecipe-tip={place}>
       <Layers className="mt-0.5 h-4 w-4 shrink-0 text-info" />
       <div className="min-w-0 flex-1 space-y-2">
         <p className="text-foreground">{t(place === "ingredientes" ? "subrecipe_tip_ingredients" : "subrecipe_tip_ficha")}</p>
