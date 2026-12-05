@@ -81,9 +81,10 @@ export async function GET(request: Request) {
     MIGRATION_TABLES.map(async (m) => {
       try {
         const { error } = await admin.from(m.table as "account_plans").select("*").limit(1)
-        return { ...m, ok: !error }
-      } catch {
-        return { ...m, ok: false }
+        // El código del error (nunca datos) dice por qué no se ve: tabla que no existe, permisos…
+        return { ...m, ok: !error, code: error ? String(error.code || error.message || "error").slice(0, 80) : null }
+      } catch (error) {
+        return { ...m, ok: false, code: error instanceof Error ? error.message.slice(0, 80) : "error" }
       }
     }),
   )
