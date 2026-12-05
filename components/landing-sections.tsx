@@ -3,23 +3,15 @@
 /**
  * Secciones de la landing rediseñada (docs/196). Cada una responde una pregunta del visitante,
  * en el orden en que se la hace: ¿qué es? (portada) → ¿por qué me importa? (la fuga) →
- * ¿cómo funciona? (3 pasos) → ¿qué más hace? (bento) → ¿qué arriesgo? (sin riesgo + fundador)
+ * ¿cómo funciona? (3 pasos) → ¿qué arriesgo? (sin riesgo + fundador); el bento y el bloque de importar
+ * se reemplazaron por el escenario de la portada (components/landing-stage.tsx, docs/372)
  * → ¿empiezo? (cierre). Movimiento solo con transform/opacity, al entrar en pantalla, y nada
  * con «reducir movimiento» (clase gm-anim).
  */
 
-import type React from "react"
 import Link from "next/link"
 import {
   ArrowRight,
-  Database,
-  Calculator,
-  Tag,
-  RefreshCw,
-  Camera,
-  Wine,
-  BarChart3,
-  ShoppingCart,
   Gift,
   CreditCard,
   ShieldCheck,
@@ -27,15 +19,8 @@ import {
   Languages,
   Coins,
   Smartphone,
-  BadgeCheck,
-  FileSpreadsheet,
-  FileText,
-  Receipt,
-  Type,
   ChefHat,
-  TrendingUp,
   ArrowDown,
-  ListChecks,
   CheckCircle2,
   Upload,
 } from "lucide-react"
@@ -83,7 +68,6 @@ export function LandingProblem() {
     { value: 35, prefix: "+", suffix: "%", desc: "landing_stat2_desc", source: "landing_stat2_source" },
     { value: 7, prefix: "$", suffix: "", desc: "landing_stat3_desc", source: "landing_stat3_source" },
   ] as const
-  const leaks = ["landing_leak_item1", "landing_leak_item2", "landing_leak_item3", "landing_leak_item4"] as const
   return (
     <section ref={ref} className="max-w-[1200px] mx-auto px-4 sm:px-6 md:px-10 py-16 md:py-24 space-y-10">
       <SectionHeading kicker={t("landing_leak_kicker")} title={t("landing_leak_title")} subtitle={t("landing_problem_subtitle")} />
@@ -108,22 +92,7 @@ export function LandingProblem() {
           </div>
         ))}
       </div>
-      <div {...reveal(seen, 380)}>
-        <div className="rounded-2xl border border-hairline bg-canvas-alt p-6 md:p-8 grid gap-6 md:grid-cols-[1fr_1.4fr] items-start">
-          <div className="space-y-2">
-            <p className="text-lg font-semibold text-foreground">{t("landing_problem_where_title")}</p>
-            <p className="text-sm text-text-3 leading-relaxed">{t("landing_leak_body")}</p>
-          </div>
-          <ol className="grid gap-3 sm:grid-cols-2">
-            {leaks.map((k, i) => (
-              <li key={k} className="flex gap-3 rounded-xl bg-card border border-hairline p-4">
-                <span className="text-text-4 text-sm tabular-nums shrink-0">{String(i + 1).padStart(2, "0")}</span>
-                <span className="text-sm text-foreground leading-snug">{t(k)}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
+      {/* Dónde se va el dinero (las 4 fugas) lo cuentan ahora las paradas del escenario (docs/372). */}
     </section>
   )
 }
@@ -206,169 +175,6 @@ export function LandingHowItWorks() {
             </Button>
           </Link>
         </div>
-      </div>
-    </section>
-  )
-}
-
-// ─── Bento: todo lo que hace por ti ─────────────────────────────────────────
-
-/**
- * Recorte de una captura REAL de la app (public/landing/{idioma}/desk-*.webp, 1800×1125), en el
- * idioma de la página. `focus` = [x, y] en % del punto a mostrar; `zoom` = cuánto se acerca. Al
- * entrar en pantalla se acerca despacio (solo transform).
- */
-function RealCrop({ on, screen, focus, zoom = 1.6, height = "h-44", alt }: { on: boolean; screen: string; focus: [number, number]; zoom?: number; height?: string; alt: string }) {
-  const { language } = useLanguage()
-  const lang = mediaLang(language)
-  return (
-    <div className={`relative ${height} overflow-hidden rounded-xl border border-hairline bg-white`}>
-      {on && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={`/landing/${lang}/desk-${screen}.webp`}
-          alt={alt}
-          loading="lazy"
-          decoding="async"
-          className="gm-anim absolute inset-0 h-full w-full object-cover transition-transform [transition-duration:2500ms] ease-out"
-          style={{ objectPosition: `${focus[0]}% ${focus[1]}%`, transformOrigin: `${focus[0]}% ${focus[1]}%`, transform: `scale(${on ? zoom : zoom * 0.92})` }}
-        />
-      )}
-    </div>
-  )
-}
-
-function BentoCostBars({ on }: { on: boolean }) {
-  return <RealCrop on={on} screen="ficha" focus={[55, 88]} zoom={1.05} height="h-64 md:h-[300px]" alt="" />
-}
-function BentoPrice({ on }: { on: boolean }) {
-  return <RealCrop on={on} screen="precio" focus={[60, 45]} zoom={1.25} alt="" />
-}
-function BentoCascade({ on }: { on: boolean }) {
-  return <RealCrop on={on} screen="dashboard" focus={[30, 30]} zoom={1.35} alt="" />
-}
-/**
- * Barra y bebidas (docs/288; fichas de bebidas docs/272, pérdidas docs/283, volumen docs/286).
- * Dibujado con los mismos cálculos de la app (pour cost = costo ÷ precio). No hay captura de la
- * barra en public/landing: si se agrega una, cambiar por RealCrop.
- */
-function BentoBar({ on }: { on: boolean }) {
-  const { t } = useLanguage()
-  const rows = [
-    { name: t("landing_bar_row1"), pct: 18 },
-    { name: t("landing_bar_row2"), pct: 24 },
-    { name: t("landing_bar_row3"), pct: 31 },
-  ]
-  return (
-    <div className="rounded-xl border border-hairline bg-background p-4 space-y-3 text-sm">
-      {rows.map((r, i) => (
-        <div key={r.name} className="space-y-1">
-          <div className="flex items-center justify-between gap-3">
-            <span className="truncate text-foreground">{r.name}</span>
-            <span className="tabular-nums text-text-3">
-              {t("landing_bar_pour")} {r.pct} %
-            </span>
-          </div>
-          <div className="h-1.5 rounded-full bg-muted">
-            <div
-              className="gm-anim h-full rounded-full bg-primary transition-[width] duration-1000 ease-out"
-              style={{ width: on ? `${r.pct * 2.5}%` : "0%", transitionDelay: `${i * 150}ms` }}
-            />
-          </div>
-        </div>
-      ))}
-      <p className="rounded-lg bg-warning-soft px-3 py-2 text-xs text-foreground">{t("landing_bar_loss")}</p>
-    </div>
-  )
-}
-function BentoReports({ on }: { on: boolean }) {
-  return <RealCrop on={on} screen="reportes" focus={[50, 70]} zoom={1.15} alt="" />
-}
-function BentoMep({ on }: { on: boolean }) {
-  return <RealCrop on={on} screen="mep" focus={[30, 38]} zoom={1.3} height="h-56" alt="" />
-}
-function BentoStock({ on }: { on: boolean }) {
-  return <RealCrop on={on} screen="inventario" focus={[50, 70]} zoom={1.0} height="h-56" alt="" />
-}
-
-/** Traer recetas e ingredientes desde donde ya están (pedido del dueño, docs/246). */
-export function LandingImport() {
-  const { t } = useLanguage()
-  const [ref, seen] = useInViewOnce<HTMLElement>(0.15)
-  const cards = [
-    { title: "landing_import_recipes_title", desc: "landing_import_recipes_desc", Icon: FileText },
-    { title: "landing_import_base_title", desc: "landing_import_base_desc", Icon: Database },
-  ] as const
-  return (
-    <section ref={ref} id="importar" className="max-w-[1200px] mx-auto px-4 sm:px-6 md:px-10 py-16 md:py-24 space-y-10 scroll-mt-20">
-      <SectionHeading kicker={t("landing_import_kicker")} title={t("landing_import_title")} subtitle={t("landing_import_subtitle")} />
-      <div className="grid gap-5 md:grid-cols-2">
-        {cards.map((c, i) => (
-          <div key={c.title} {...reveal(seen, i * 150)}>
-            <div className="h-full rounded-2xl border border-hairline bg-card p-6 space-y-3">
-              <c.Icon className="h-6 w-6 text-primary" />
-              <p className="text-lg font-semibold text-foreground">{t(c.title)}</p>
-              <p className="text-sm text-text-3 leading-relaxed">{t(c.desc)}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <p className="text-sm text-text-3">{t("landing_import_note")}</p>
-        <Link href="/signup" className="shrink-0">
-          <Button>
-            {t("landing_import_cta")} <ArrowRight className="ml-1.5 h-4 w-4" />
-          </Button>
-        </Link>
-      </div>
-    </section>
-  )
-}
-
-export function LandingBento() {
-  const { t } = useLanguage()
-  const [ref, seen] = useInViewOnce<HTMLElement>(0.15)
-  const tiles: { key: string; icon: React.ComponentType<{ className?: string }>; span: string; Visual: React.ComponentType<{ on: boolean }> }[] = [
-    { key: "1", icon: Calculator, span: "md:col-span-2 md:row-span-2", Visual: BentoCostBars },
-    { key: "2", icon: Tag, span: "", Visual: BentoPrice },
-    { key: "3", icon: RefreshCw, span: "", Visual: BentoCascade },
-    // Antes «importar» (ya tiene su sección «Trae lo que ya tienes»); desde docs/288, la barra.
-    { key: "4", icon: Wine, span: "md:col-span-2", Visual: BentoBar },
-    { key: "5", icon: BarChart3, span: "", Visual: BentoReports },
-    { key: "6", icon: ShoppingCart, span: "md:col-span-2", Visual: BentoStock },
-    // MEP (docs/202): una hoja de mise en place por sección.
-    { key: "7", icon: ListChecks, span: "", Visual: BentoMep },
-  ]
-  return (
-    <section ref={ref} className="max-w-[1200px] mx-auto px-4 sm:px-6 md:px-10 py-16 md:py-24 space-y-10">
-      <SectionHeading kicker={t("landing_bento_kicker")} title={t("landing_benefits_title")} subtitle={t("landing_bento_subtitle")} />
-      <div className="grid gap-4 md:grid-cols-3 md:auto-rows-[minmax(190px,auto)]">
-        {tiles.map((tile, i) => {
-          const r = reveal(seen, i * 90)
-          return (
-            <div key={tile.key} className={`${tile.span} ${r.className}`} style={r.style}>
-              <div
-                className={
-                  "group h-full rounded-2xl border border-hairline bg-card p-5 md:p-6 flex flex-col gap-4 transition-colors hover:border-primary/40 " +
-                  (i === 0 ? "md:justify-between" : "")
-                }
-              >
-                <div className="space-y-2">
-                  <div className="w-9 h-9 rounded-xl bg-primary-soft flex items-center justify-center">
-                    <tile.icon className="h-5 w-5 text-primary" />
-                  </div>
-                  <p className={"font-semibold text-foreground " + (i === 0 ? "text-xl md:text-2xl tracking-[-0.02em]" : "text-base")}>
-                    {t(`landing_benefit${tile.key}_title` as TranslationKey)}
-                  </p>
-                  <p className="text-sm text-text-3 leading-relaxed">{t(`landing_benefit${tile.key}_desc` as TranslationKey)}</p>
-                </div>
-                <div className="mt-auto">
-                  <tile.Visual on={seen} />
-                </div>
-              </div>
-            </div>
-          )
-        })}
       </div>
     </section>
   )

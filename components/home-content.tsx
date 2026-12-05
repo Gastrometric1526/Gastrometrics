@@ -1,6 +1,8 @@
 "use client"
 
-import { LandingEcosystem } from "@/components/landing-ecosystem"
+import { LandingStage } from "@/components/landing-stage"
+import { LandingTimeCalculator } from "@/components/landing-time-calculator"
+import { LandingHoursSaved } from "@/components/landing-hours-saved"
 import Link from "next/link"
 import { MarketingHeader } from "@/components/marketing-header"
 import { MarketingFooter } from "@/components/marketing-footer"
@@ -13,27 +15,19 @@ import type { TranslationKey } from "@/lib/i18n/translations"
 import { useLanguage } from "@/contexts/language-context"
 import { LandingRecipeDemo } from "@/components/landing-recipe-demo"
 import { LandingReferralSection } from "@/components/landing-referral-section"
-import { LandingAppTour, LandingPriceStory } from "@/components/landing-showcase"
 import { LandingHeroDemo } from "@/components/landing-hero-demo"
-import { LandingTrustStrip, LandingProblem, LandingHowItWorks, LandingImport, LandingBento, LandingCompare, LandingRiskAndFounder, LandingClosing } from "@/components/landing-sections"
-import { ArrowRight, Check, CheckCircle2, Upload } from "lucide-react"
+import { LandingTrustStrip, LandingProblem, LandingHowItWorks, LandingCompare, LandingRiskAndFounder, LandingClosing } from "@/components/landing-sections"
+import { ArrowRight, CheckCircle2, Upload } from "lucide-react"
 import { PublicReviews } from "@/components/public-reviews"
 
-// Landing rediseñada (docs/196, pedido del dueño: «rediseña todo, que tenga coherencia, que
-// una persona entienda qué es GastroMetrics, cómo funciona, y la convenza o le dé
-// curiosidad»). El orden sigue las preguntas que se hace quien llega, una por sección:
-//   ¿Qué es? → portada con una ficha técnica que se arma sola (LandingHeroDemo).
-//   ¿Por qué me importa? → la fuga invisible, con cifras y fuentes (LandingProblem).
-//   ¿Cómo funciona? → 3 pasos con mini animación (LandingHowItWorks).
-//   ¿Cómo se ve? → recorrido por la app real (LandingAppTour, docs/193).
-//   ¿Qué más hace? → bento de beneficios (LandingBento).
-//   ¿Qué lo hace distinto? → cambias un precio y todo se ajusta (LandingPriceStory).
-//   ¿Lo puedo probar ya? → la calculadora sin cuenta (LandingRecipeDemo).
-//   ¿Me sirve a mí? → planes, cada uno con «Ideal para» (docs/288: se quitaron «Donde estés»
-//   y «¿Qué plan le sirve?», y Referidos quedó en una franja, para que la página no esté tan llena).
-//   ¿Qué arriesgo? → sin riesgo + nota del fundador; dudas → FAQ; cierre.
-// Un solo llamado a la acción («Crear mi cuenta gratis» → /signup), repetido. Sin
-// testimonios inventados: las opiniones reales salen solo desde 3 publicadas (docs/173).
+// Portada con escenario fijo (docs/372, pedido del dueño: «que sepan cómo se ve y qué hace la
+// app realmente, tanto en computadora como celular» y «venderlo con cuánto tiempo se ahorraría»).
+// Orden: portada (el problema del proveedor) → escenario con 5 paradas, cada una un problema del
+// chef con su pantalla real y su plan (también «Un solo ecosistema», docs/330, e importar antes
+// de «Cómo funciona», docs/256) → lo que ganas frente a otros sistemas (cifras con fuente, tabla
+// comparativa, horas que dicen ahorrar las cocinas desde 10 respuestas y la calculadora con tus
+// números) → cómo funciona → pruébalo sin cuenta → planes → sin riesgo, referidos, reseñas (desde 3)
+// → preguntas → cierre. Antes (docs/196) se repetía lo mismo en bento, recorrido e historia de precios.
 export function HomeContent() {
   const { t, language } = useLanguage()
   const plans = getLocalizedPlans(language)
@@ -52,19 +46,10 @@ export function HomeContent() {
             <div className="space-y-6 text-center max-w-3xl mx-auto">
               <p className="text-xs font-semibold text-primary">{t("landing_hero_kicker")}</p>
               <h1 className="text-[40px] leading-[1.04] md:text-6xl xl:text-[72px] font-semibold tracking-[-0.045em] text-balance">
-                <span className="text-foreground">{t("landing_hero_title_line1")}</span>{" "}
-                <span className="text-primary">{t("landing_hero_title_line2")}</span>
+                <span className="text-foreground">{t("landing_stage_hero_line1")}</span>{" "}
+                <span className="text-primary">{t("landing_stage_hero_line2")}</span>
               </h1>
-              <p className="text-lg text-text-3 max-w-2xl mx-auto text-pretty">{t("landing_hero_desc")}</p>
-              {/* La plataforma completa en tres beneficios (docs/330). */}
-              <ul className="flex flex-col items-center gap-2 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-6">
-                {(["landing_hero_benefit1", "landing_hero_benefit2", "landing_hero_benefit3"] as const).map((key) => (
-                  <li key={key} className="flex items-center gap-2 text-sm text-foreground">
-                    <Check className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-                    {t(key)}
-                  </li>
-                ))}
-              </ul>
+              <p className="text-lg text-text-3 max-w-2xl mx-auto text-pretty">{t("landing_stage_hero_desc")}</p>
               {/* No se empieza de cero (pedido del dueño, docs/256): importar se ve desde la portada. */}
               <Link
                 href="#importar"
@@ -79,7 +64,7 @@ export function HomeContent() {
                     {t("landing_hero_cta_primary")} <ArrowRight className="ml-1.5 h-4 w-4" />
                   </Button>
                 </Link>
-                <Link href="#como-funciona" className="text-sm font-medium text-foreground hover:text-primary inline-flex items-center gap-1 px-3 py-2">
+                <Link href="#ecosistema" className="text-sm font-medium text-foreground hover:text-primary inline-flex items-center gap-1 px-3 py-2">
                   {t("landing_hero_cta_how")} <ArrowRight className="h-3.5 w-3.5 rotate-90" />
                 </Link>
               </div>
@@ -96,24 +81,18 @@ export function HomeContent() {
 
         <LandingTrustStrip />
 
+        {/* Cómo se ve y qué resuelve: escenario fijo con 5 paradas (docs/372). */}
+        <LandingStage />
+
+        {/* Lo que ganas frente a otros sistemas: cifras con fuente, comparación por formas de
+            trabajar (docs/240), horas que dicen ahorrar las cocinas (desde 10 respuestas) y la
+            calculadora con tus números (docs/372). */}
         <LandingProblem />
-
-        {/* Cómo se conectan los módulos y que cada uno funciona solo (docs/330). */}
-        <LandingEcosystem />
-
-        {/* Importar va antes de «Cómo funciona»: lo primero es saber que no se empieza de cero (docs/256). */}
-        <LandingImport />
+        <LandingCompare />
+        <LandingHoursSaved />
+        <LandingTimeCalculator />
 
         <LandingHowItWorks />
-
-        <LandingAppTour />
-
-        <LandingBento />
-
-        {/* ¿Por qué esto y no otra cosa? Comparación por formas de trabajar (docs/240). */}
-        <LandingCompare />
-
-        <LandingPriceStory />
 
         <LandingRecipeDemo />
 

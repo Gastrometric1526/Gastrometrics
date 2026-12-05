@@ -620,6 +620,14 @@ html:not(.dark) .gm-landing-root .text-primary {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
+/* Escenario de la portada (docs/372): el punto que «toca» la pantalla. */
+@keyframes gm-tap-kf {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
+  25% { opacity: 1; transform: translate(-50%, -50%) scale(0.9); }
+  45% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); }
+}
+.gm-tap { opacity: 0; animation: gm-tap-kf 1.6s ease-out 0.5s 2 both; }
 .gm-fade-up { animation: fadeInUp 0.45s ease-out both; }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
