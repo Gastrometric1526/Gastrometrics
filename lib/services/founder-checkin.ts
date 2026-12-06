@@ -5,7 +5,11 @@
  * Quién lo recibe: plan con fecha de vencimiento y sin suscripción de Stripe, que termina en más
  * de 3 días y hasta 5, de una cocina fundadora o de un invitado de referidos; una sola vez por
  * cuenta (`engagement_emails_sent`, tipo `founder_checkin`). No lo reciben: quien ya programó su
- * pago, quien se dio de baja de los correos, ni los correos de FOUNDER_CHECKIN_EXCLUDE.
+ * pago ni los correos de FOUNDER_CHECKIN_EXCLUDE.
+ *
+ * Va a todas las cuentas del rango, aunque no hayan marcado «Novedades y recordatorios» (pedido del
+ * dueño, docs/378): esa casilla empieza sin marcar al registrarse, así que `false` casi siempre es
+ * «nunca la marcó». Es un mensaje único sobre su propio plan, no un recordatorio.
  *
  * Interruptor: mientras FOUNDER_CHECKIN_EXCLUDE no exista en el entorno (puede ser «-» si no hay
  * a quién excluir), el paso no manda nada. Así el dueño revisa la lista antes del primer envío.
@@ -28,7 +32,7 @@ import {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-export type CheckinSkip = "excluded" | "unsubscribed" | "already_sent" | "scheduled_payment" | "no_email"
+export type CheckinSkip = "excluded" | "already_sent" | "scheduled_payment" | "no_email"
 
 export interface CheckinEntry {
   name: string
@@ -78,12 +82,12 @@ export async function runFounderCheckins(options: { dryRun?: boolean; now?: numb
   const ids = due.map((p) => p.account_id)
   const [{ data: sentRows, error: sentError }, { data: profiles }] = await Promise.all([
     admin.from("engagement_emails_sent").select("account_id").eq("email_type", CHECKIN_EMAIL_TYPE).in("account_id", ids),
-    admin.from("profiles").select("id, full_name, preferred_language, product_updates_opt_in").in("id", ids),
+    admin.from("profiles").select("id, full_name, preferred_language").in("id", ids),
   ])
   if (sentError) throw sentError
   const alreadySent = new Set(((sentRows || []) as { account_id: string }[]).map((r) => r.account_id))
   const profileBy = new Map(
-    ((profiles || []) as { id: string; full_name: string | null; preferred_language: string | null; product_updates_opt_in: boolean | null }[]).map((p) => [p.id, p]),
+    ((profiles || []) as { id: string; full_name: string | null; preferred_language: string | null }[]).map((p) => [p.id, p]),
   )
 
   const resend = !options.dryRun && process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
@@ -109,7 +113,6 @@ export async function runFounderCheckins(options: { dryRun?: boolean; now?: numb
       if (!email) entry.skip = "no_email"
       else if (exclude.has(email)) entry.skip = "excluded"
       else if (alreadySent.has(plan.account_id)) entry.skip = "already_sent"
-      else if (profile?.product_updates_opt_in === false) entry.skip = "unsubscribed"
       // Ya programó su pago (docs/165): la pregunta de si seguirá ya está contestada.
       else if (meta.scheduled_plan) entry.skip = "scheduled_payment"
       result.entries.push(entry)
