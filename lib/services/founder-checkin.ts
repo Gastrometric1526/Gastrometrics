@@ -1,0 +1,168 @@
+/**
+ * Envío del correo personal de fin de mes gratis (docs/378; textos y reglas en
+ * lib/founder-checkin.ts). Corre en la tarea diaria (app/api/cron/activation-emails), con tope.
+ *
+ * Quién lo recibe: plan con fecha de vencimiento y sin suscripción de Stripe, que termina en más
+ * de 3 días y hasta 5, de una cocina fundadora o de un invitado de referidos; una sola vez por
+ * cuenta (`engagement_emails_sent`, tipo `founder_checkin`). No lo reciben: quien ya programó su
+ * pago, quien se dio de baja de los correos, ni los correos de FOUNDER_CHECKIN_EXCLUDE.
+ *
+ * Interruptor: mientras FOUNDER_CHECKIN_EXCLUDE no exista en el entorno (puede ser «-» si no hay
+ * a quién excluir), el paso no manda nada. Así el dueño revisa la lista antes del primer envío.
+ */
+
+import { Resend } from "resend"
+import { getSupabaseAdminClient } from "@/lib/supabase/admin"
+import { sendWithRetry } from "./send-email"
+import { emailFrom } from "./email-from"
+import { buildUnsubscribeUrl } from "@/lib/email-unsubscribe"
+import {
+  CHECKIN_EMAIL_TYPE,
+  checkinDue,
+  checkinFrom,
+  checkinKind,
+  parseExcludeList,
+  renderFounderCheckin,
+  type CheckinKind,
+} from "@/lib/founder-checkin"
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export type CheckinSkip = "excluded" | "unsubscribed" | "already_sent" | "scheduled_payment" | "no_email"
+
+export interface CheckinEntry {
+  name: string
+  email: string
+  kind: CheckinKind
+  endsAt: string
+  language: string
+  /** Por qué no sale; sin motivo, sale (o saldría, en la prueba). */
+  skip?: CheckinSkip
+  /** Salió de verdad (no en la prueba). */
+  sent?: boolean
+}
+
+export interface CheckinRunResult {
+  candidates: number
+  sent: number
+  entries: CheckinEntry[]
+  skipped?: string
+}
+
+function firstName(fullName: string | null | undefined): string {
+  return (fullName || "").trim().split(/\s+/)[0] || ""
+}
+
+export async function runFounderCheckins(options: { dryRun?: boolean; now?: number } = {}): Promise<CheckinRunResult> {
+  const result: CheckinRunResult = { candidates: 0, sent: 0, entries: [] }
+  const enabled = process.env.FOUNDER_CHECKIN_EXCLUDE !== undefined
+  if (!options.dryRun) {
+    if (!enabled) return { ...result, skipped: "FOUNDER_CHECKIN_EXCLUDE no configurada (apagado)" }
+    if (!process.env.RESEND_API_KEY) return { ...result, skipped: "RESEND_API_KEY no configurada" }
+  }
+  const exclude = parseExcludeList(process.env.FOUNDER_CHECKIN_EXCLUDE)
+  const admin = getSupabaseAdminClient()
+  const now = options.now ?? Date.now()
+
+  const { data: plans, error } = await admin
+    .from("account_plans")
+    .select("account_id, plan_slug, plan_expires_at")
+    .is("stripe_subscription_id", null)
+    .neq("plan_slug", "foodie")
+    .gt("plan_expires_at", new Date(now + 3 * DAY_MS).toISOString())
+    .lte("plan_expires_at", new Date(now + 5 * DAY_MS).toISOString())
+  if (error) throw error
+  const due = ((plans || []) as { account_id: string; plan_expires_at: string }[]).filter((p) => checkinDue(p.plan_expires_at, now))
+  if (due.length === 0) return result
+
+  const ids = due.map((p) => p.account_id)
+  const [{ data: sentRows, error: sentError }, { data: profiles }] = await Promise.all([
+    admin.from("engagement_emails_sent").select("account_id").eq("email_type", CHECKIN_EMAIL_TYPE).in("account_id", ids),
+    admin.from("profiles").select("id, full_name, preferred_language, product_updates_opt_in").in("id", ids),
+  ])
+  if (sentError) throw sentError
+  const alreadySent = new Set(((sentRows || []) as { account_id: string }[]).map((r) => r.account_id))
+  const profileBy = new Map(
+    ((profiles || []) as { id: string; full_name: string | null; preferred_language: string | null; product_updates_opt_in: boolean | null }[]).map((p) => [p.id, p]),
+  )
+
+  const resend = !options.dryRun && process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
+
+  for (const plan of due) {
+    try {
+      const { data: userData } = await admin.auth.admin.getUserById(plan.account_id)
+      const user = userData?.user
+      if (!user) continue
+      const meta = (user.app_metadata || {}) as Record<string, unknown>
+      const kind = checkinKind(meta)
+      if (!kind) continue
+      result.candidates++
+      const profile = profileBy.get(plan.account_id)
+      const email = (user.email || "").toLowerCase()
+      const entry: CheckinEntry = {
+        name: (profile?.full_name || "").trim(),
+        email,
+        kind,
+        endsAt: plan.plan_expires_at,
+        language: profile?.preferred_language || "es",
+      }
+      if (!email) entry.skip = "no_email"
+      else if (exclude.has(email)) entry.skip = "excluded"
+      else if (alreadySent.has(plan.account_id)) entry.skip = "already_sent"
+      else if (profile?.product_updates_opt_in === false) entry.skip = "unsubscribed"
+      // Ya programó su pago (docs/165): la pregunta de si seguirá ya está contestada.
+      else if (meta.scheduled_plan) entry.skip = "scheduled_payment"
+      result.entries.push(entry)
+      if (entry.skip || !resend) continue
+
+      let inviterName = ""
+      if (kind === "invitee") {
+        const by = (meta.referral as { by?: string } | undefined)?.by
+        if (by) {
+          const { data: inviter } = await admin.from("profiles").select("full_name").eq("id", by).maybeSingle()
+          inviterName = firstName((inviter as { full_name?: string | null } | null)?.full_name)
+        }
+      }
+
+      // Reserva antes de mandar: si dos corridas se cruzan, sale uno solo; si falla, se borra.
+      const { data: claimed, error: claimError } = await admin
+        .from("engagement_emails_sent")
+        .insert({ account_id: plan.account_id, email_type: CHECKIN_EMAIL_TYPE, ref: plan.plan_expires_at.slice(0, 10) } as never)
+        .select("id")
+        .single()
+      if (claimError || !claimed) {
+        console.error("[founder-checkin] No se pudo reservar el envío:", claimError)
+        continue
+      }
+      const unsubscribeUrl = buildUnsubscribeUrl(plan.account_id)
+      const { subject, text, html } = renderFounderCheckin({
+        lang: entry.language,
+        firstName: firstName(entry.name),
+        kind,
+        inviterName,
+        unsubscribeUrl,
+      })
+      const { error: sendError } = await sendWithRetry(
+        resend,
+        {
+          from: checkinFrom(emailFrom()),
+          to: [email],
+          subject,
+          text,
+          html,
+          headers: { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+        },
+        "correo personal de fin de mes gratis",
+      )
+      if (sendError) {
+        await admin.from("engagement_emails_sent").delete().eq("id", (claimed as { id: number }).id)
+        continue
+      }
+      entry.sent = true
+      result.sent++
+    } catch (err) {
+      console.error(`[founder-checkin] Error con la cuenta ${plan.account_id}:`, err)
+    }
+  }
+  return result
+}

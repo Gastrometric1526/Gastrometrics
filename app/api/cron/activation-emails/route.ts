@@ -57,6 +57,7 @@
 import { recordCronRun } from "@/lib/services/cron-runs"
 import { purgeResolvedRecoveryRequests } from "@/lib/services/recovery-purge"
 import { pruneDurableRateLimits } from "@/lib/durable-rate-limit"
+import { runFounderCheckins } from "@/lib/services/founder-checkin"
 import { pruneStripeEvents } from "@/lib/stripe/event-dedupe"
 import { NextResponse } from "next/server"
 import { isAuthorizedCronRequest } from "@/lib/cron-auth"
@@ -168,7 +169,7 @@ async function sendEach(ids: string[], send: (id: string) => Promise<unknown>, n
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
-  const dryRun = ["reengagementDryRun", "engagementDryRun", "digestDryRun"].some((k) => params.get(k) === "1")
+  const dryRun = ["reengagementDryRun", "engagementDryRun", "digestDryRun", "checkinDryRun"].some((k) => params.get(k) === "1")
   if (!(await isAuthorizedCronRequest(request, { dryRun }))) {
     return NextResponse.json({ ok: false, error: "No autorizado." }, { status: 401 })
   }
@@ -187,6 +188,10 @@ export async function GET(request: Request) {
   // Modo de prueba de los correos de valor (docs/144): qué recibiría cada cuenta, sin mandar.
   if (params.get("engagementDryRun") === "1") {
     return NextResponse.json({ ok: true, engagement: await step(run, "correos de valor", () => runEngagementEmails({ dryRun: true })) })
+  }
+  // Correo personal de fin de mes gratis (docs/378): a quién le saldría hoy y a quién no, y por qué.
+  if (params.get("checkinDryRun") === "1") {
+    return NextResponse.json({ ok: true, founderCheckin: await step(run, "correo personal de fin de mes gratis", () => runFounderCheckins({ dryRun: true })) })
   }
   // Modo de prueba del resumen diario: cuenta las cuentas nuevas de 24 h sin mandar nada.
   if (params.get("digestDryRun") === "1") {
@@ -315,12 +320,26 @@ export async function GET(request: Request) {
     return { candidates: ids.length, sent: await sendEach(ids, sendFourHourExperienceSurvey, "encuesta de experiencia") }
   })
 
+  // Correo personal del dueño a quien le quedan 5 a 3 días de su mes gratis (docs/378).
+  const founderCheckin = await cappedStep(run, "correo personal de fin de mes gratis", () => runFounderCheckins())
+  if (founderCheckin && !("error" in founderCheckin) && founderCheckin.sent > 0) {
+    const sentTo = founderCheckin.entries.filter((e) => e.sent)
+    await sendOwnerNotification({
+      topic: "accounts",
+      subject: `Correo personal de fin de mes gratis: ${sentTo.length} enviado${sentTo.length === 1 ? "" : "s"}`,
+      rows: sentTo.map((e, i) => [`${i + 1}. ${e.kind === "founder" ? "Cocina fundadora" : "Invitado"}`, `${e.name || "(sin nombre)"} · ${e.email} · ${e.language}`]),
+      footnote: "Las respuestas llegan al correo de contacto.",
+      label: "correo personal de fin de mes gratis",
+      url: "/admin?tab=cuentas&sub=lista",
+    }).catch((error) => console.error("[api/cron/activation-emails] No se pudo avisar del correo personal:", error))
+  }
+
   // Correos de valor antes que los recordatorios: comparten la pausa global y, si a una
   // cuenta le toca uno útil (stock bajo, resumen, margen…), ese gana.
   const engagement = await cappedStep(run, "correos de valor", () => runEngagementEmails())
   const reengagement = await cappedStep(run, "recordatorios", () => runReengagementReminders())
 
-  const steps = { signupDigest, activation, founderSeats, founderGrants, planExpiry, scheduledRenewals, expiredDowngrades, referrals, supportAutoClose, experienceSurvey, deletionPurge, recoveryPurge, rateLimitPrune, stripeEventsPrune, engagement, reengagement }
+  const steps = { signupDigest, activation, founderSeats, founderGrants, planExpiry, scheduledRenewals, expiredDowngrades, referrals, supportAutoClose, experienceSurvey, deletionPurge, recoveryPurge, rateLimitPrune, stripeEventsPrune, founderCheckin, engagement, reengagement }
   const failed = Object.entries(steps)
     .filter(([, v]) => v && typeof v === "object" && "error" in v)
     .map(([k]) => k)
