@@ -3,7 +3,7 @@
  * lib/founder-checkin.ts). Corre en la tarea diaria (app/api/cron/activation-emails), con tope.
  *
  * Quién lo recibe: plan con fecha de vencimiento y sin suscripción de Stripe, que termina en más
- * de 3 días y hasta 5, de una cocina fundadora o de un invitado de referidos; una sola vez por
+ * de 2 días y hasta 5 (lo normal: 5–4 días antes), de una cocina fundadora o de un invitado de referidos; una sola vez por
  * cuenta (`engagement_emails_sent`, tipo `founder_checkin`). No lo reciben: quien ya programó su
  * pago ni los correos de FOUNDER_CHECKIN_EXCLUDE.
  *
@@ -73,7 +73,7 @@ export async function runFounderCheckins(options: { dryRun?: boolean; now?: numb
     .select("account_id, plan_slug, plan_expires_at")
     .is("stripe_subscription_id", null)
     .neq("plan_slug", "foodie")
-    .gt("plan_expires_at", new Date(now + 3 * DAY_MS).toISOString())
+    .gt("plan_expires_at", new Date(now + 2 * DAY_MS).toISOString())
     .lte("plan_expires_at", new Date(now + 5 * DAY_MS).toISOString())
   if (error) throw error
   const due = ((plans || []) as { account_id: string; plan_expires_at: string }[]).filter((p) => checkinDue(p.plan_expires_at, now))

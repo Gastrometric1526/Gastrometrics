@@ -22,10 +22,14 @@ export function checkinFrom(from: string): string {
   return `${CHECKIN_SENDER_NAME} <${address}>`
 }
 
-/** Faltan más de 3 días y hasta 5. La tarea corre una vez al día: cae una sola vez. */
+/**
+ * Desde 5 días antes. Lo normal es que salga en la primera corrida (entre 5 y 4 días antes);
+ * hasta 2 días antes alcanza a quien ya estaba en el rango cuando se publicó (pedido del dueño).
+ * Una sola vez por cuenta: lo garantiza engagement_emails_sent.
+ */
 export function checkinDue(endsAtIso: string, now: number): boolean {
   const left = new Date(endsAtIso).getTime() - now
-  return left > 3 * DAY_MS && left <= 5 * DAY_MS
+  return left > 2 * DAY_MS && left <= 5 * DAY_MS
 }
 
 export type CheckinKind = "founder" | "invitee"

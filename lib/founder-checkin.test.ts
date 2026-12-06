@@ -7,11 +7,12 @@ const now = Date.UTC(2026, 11, 6, 14, 0, 0)
 const endsIn = (days: number) => new Date(now + days * DAY).toISOString()
 
 describe("correo personal de fin de mes gratis (docs/378)", () => {
-  it("sale cuando faltan más de 3 y hasta 5 días", () => {
+  it("sale desde 5 días antes; si se pasó (ya estaba en el rango al publicarlo), hasta 2 días antes", () => {
     expect(checkinDue(endsIn(5), now)).toBe(true)
     expect(checkinDue(endsIn(4), now)).toBe(true)
-    expect(checkinDue(endsIn(3.01), now)).toBe(true)
-    expect(checkinDue(endsIn(3), now)).toBe(false)
+    expect(checkinDue(endsIn(3), now)).toBe(true)
+    expect(checkinDue(endsIn(2.16), now)).toBe(true)
+    expect(checkinDue(endsIn(2), now)).toBe(false)
     expect(checkinDue(endsIn(5.01), now)).toBe(false)
     expect(checkinDue(endsIn(-1), now)).toBe(false)
   })
