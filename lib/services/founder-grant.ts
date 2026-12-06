@@ -22,6 +22,7 @@ import { sendOwnerNotification, hondurasTime } from "@/lib/services/notify-owner
 import { isConfirmedAccount } from "@/lib/admin/confirmed-accounts"
 import { selectAll } from "@/lib/admin/select-all"
 import { adminAccountUrl } from "@/lib/admin/open-account"
+import { exampleNamesFor } from "@/lib/example-seed"
 
 /**
  * Cuentas con el correo confirmado (Supabase Auth) y, de las fundadoras, cuándo se les dio
@@ -55,8 +56,8 @@ async function founderRecipeCounts(ended: [string, string][]): Promise<Map<strin
   const admin = getSupabaseAdminClient()
   const ids = ended.map(([id]) => id)
   const [recipes, trash] = await Promise.all([
-    selectAll<{ owner_id: string; created_at: string }>((from, to) => admin.from("recipes").select("owner_id, created_at").in("owner_id", ids).range(from, to)),
-    selectAll<{ owner_id: string; deleted_at: string }>((from, to) => admin.from("recipes_trash").select("owner_id, deleted_at").in("owner_id", ids).range(from, to)),
+    selectAll<{ owner_id: string; created_at: string }>((from, to) => admin.from("recipes").select("owner_id, created_at").in("owner_id", ids).not("name", "in", exampleNamesFor("recipes")).range(from, to)),
+    selectAll<{ owner_id: string; deleted_at: string }>((from, to) => admin.from("recipes_trash").select("owner_id, deleted_at").in("owner_id", ids).not("recipe_data->>name", "in", exampleNamesFor("recipes")).range(from, to)),
   ])
   if (recipes.error) throw recipes.error
   if (trash.error) throw trash.error

@@ -13,6 +13,7 @@ import { fetchAllPages } from "@/lib/services/notify-reengagement"
 import { loadAdminMetricAccounts } from "@/lib/admin-metric-accounts"
 import { getStripeClient, isStripeConfigured } from "@/lib/stripe/client"
 import { summarizeFunnel, summarizeNudges, type FunnelAccount, type NudgeEvent } from "@/lib/admin/funnel"
+import { exampleNamesFor } from "@/lib/example-seed"
 
 export const dynamic = "force-dynamic"
 
@@ -29,7 +30,8 @@ export async function GET(request: Request) {
     const accounts = await loadAdminMetricAccounts(admin)
 
     const ingredients = await fetchAllPages<{ owner_id: string; created_at: string }>((from, to) =>
-      admin.from("ingredients").select("owner_id, created_at").order("created_at").range(from, to),
+      // Sin los ingredientes de ejemplo (docs/379).
+      admin.from("ingredients").select("owner_id, created_at").not("name", "in", exampleNamesFor("ingredients")).order("created_at").range(from, to),
     )
     const firstIngredientAt = new Map<string, string>()
     for (const r of ingredients) if (!firstIngredientAt.has(r.owner_id)) firstIngredientAt.set(r.owner_id, r.created_at)

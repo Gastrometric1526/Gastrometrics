@@ -6,6 +6,7 @@
 
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { buildBusinessBreakdown, type BreakdownBusiness, type BusinessBreakdown, type BusinessSettingsSummary } from "@/lib/admin/business-breakdown"
+import { exampleNamesFor } from "@/lib/example-seed"
 
 async function allRows<T>(build: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>, cap = 20000): Promise<T[]> {
   const out: T[] = []
@@ -40,12 +41,17 @@ export async function getBusinessBreakdown(userId: string, businesses: Breakdown
   const activityOr = ids.length ? `user_id.eq.${userId},business_id.in.(${ids.join(",")})` : `user_id.eq.${userId}`
   const owned = <T>(table: string, select: string) =>
     allRows<T>((from, to) => admin.from(table).select(select).or(ownedOr).range(from, to))
+  // Lo que creó la persona: sin el ingrediente ni la receta de ejemplo (docs/379).
+  const ownedReal = <T>(table: "recipes" | "ingredients", select: string) => {
+    const name: string = table
+    return allRows<T>((from, to) => admin.from(name).select(select).or(ownedOr).not("name", "in", exampleNamesFor(table)).range(from, to))
+  }
 
   type Row = Record<string, unknown>
   const [profile, recipes, ingredients, inventory, menus, snapshots, orders, invoices, sales, activity] = await Promise.all([
     admin.from("profiles").select("currency").eq("id", userId).maybeSingle(),
-    owned<Row>("recipes", RECIPE_SELECT),
-    owned<Row>("ingredients", "business_id, category, migrated:data->metadata->>migratedFrom"),
+    ownedReal<Row>("recipes", RECIPE_SELECT),
+    ownedReal<Row>("ingredients", "business_id, category, migrated:data->metadata->>migratedFrom"),
     owned<Row>("inventory_items", INVENTORY_SELECT),
     owned<Row>("menus", "business_id"),
     owned<Row>("inventory_snapshots", "business_id"),

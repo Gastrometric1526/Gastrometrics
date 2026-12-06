@@ -4,6 +4,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { selectAll } from "@/lib/admin/select-all"
 import { isConfirmedAccount } from "@/lib/admin/confirmed-accounts"
 import { computeDishOverview, type IngredientRowLite, type RecipeRowLite } from "@/lib/admin/dish-overview"
+import { isExampleIngredientName, isExampleRecipeName } from "@/lib/example-seed"
 
 /**
  * «Tipo de plato» de /admin (docs/325): qué platos tienen las cuentas confirmadas y cuánto se
@@ -32,6 +33,11 @@ export async function GET() {
   ])
   if (recipes.error || ingredients.error) return NextResponse.json({ error: "No se pudieron leer las recetas." }, { status: 500 })
 
-  const overview = computeDishOverview(confirmed, recipes.data ?? [], ingredients.data ?? [])
+  // Sin el ingrediente ni la receta de ejemplo (docs/379).
+  const overview = computeDishOverview(
+    confirmed,
+    (recipes.data ?? []).filter((r) => !isExampleRecipeName(r.name)),
+    (ingredients.data ?? []).filter((r) => !isExampleIngredientName(r.name)),
+  )
   return NextResponse.json({ ...overview, readAt: new Date().toISOString() })
 }

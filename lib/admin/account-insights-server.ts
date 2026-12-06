@@ -17,6 +17,7 @@ import { CLICK_PREFIX } from "@/lib/email-tracking";
 import type { FeatureKey } from "@/lib/plans";
 import { adminReferralSummary } from "@/lib/services/referrals";
 import type { PaymentRecord } from "@/lib/payment-notice";
+import { exampleNamesFor } from "@/lib/example-seed";
 
 async function allRows<T>(
   build: (
@@ -80,10 +81,14 @@ export async function getAccountInsights(userId: string) {
     ? `owner_id.eq.${userId},business_id.in.(${businessIds.join(",")})`
     : `owner_id.eq.${userId}`;
   const countOwned = async (table: string) => {
-    const { count } = await admin
+    let query = admin
       .from(table)
       .select("id", { count: "exact", head: true })
       .or(ownedOr);
+    // El ingrediente y la receta de ejemplo los siembra la app: no cuentan (docs/379).
+    if (table === "recipes" || table === "ingredients") query = query.not("name", "in", exampleNamesFor(table));
+    if (table === "recipes_trash") query = query.not("recipe_data->>name", "in", exampleNamesFor("recipes"));
+    const { count } = await query;
     return count ?? 0;
   };
   const [

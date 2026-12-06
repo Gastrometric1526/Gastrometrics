@@ -33,6 +33,7 @@ import { rememberAccountIdentity, snapshotBeforeSafely } from "@/lib/services/ac
 import { plans } from "@/lib/plans"
 import { referralCountsFor } from "@/lib/services/referrals"
 import { isOnline, onlineFirst } from "@/lib/admin/online-first"
+import { exampleNamesFor } from "@/lib/example-seed"
 
 const PAGE_SIZE = 25
 
@@ -160,8 +161,8 @@ export async function GET(request: Request) {
     const [businessRows, teamRows, ownedRecipeRows, ownedIngredientRows, salesImportRows] = await Promise.all([
       byIds<{ id: string; owner_id: string }>(ids, (chunk, from, to) => admin.from("businesses").select("id, owner_id").in("owner_id", chunk).order("id").range(from, to)),
       byIds<{ owner_id: string }>(ids, (chunk, from, to) => admin.from("team_members").select("owner_id").in("owner_id", chunk).order("id").range(from, to)),
-      byIds<OwnedRow>(ids, (chunk, from, to) => admin.from("recipes").select("id, owner_id, business_id, is_sub_recipe, classification").in("owner_id", chunk).order("id").range(from, to)),
-      byIds<OwnedRow>(ids, (chunk, from, to) => admin.from("ingredients").select("id, owner_id, business_id").in("owner_id", chunk).order("id").range(from, to)),
+      byIds<OwnedRow>(ids, (chunk, from, to) => admin.from("recipes").select("id, owner_id, business_id, is_sub_recipe, classification").in("owner_id", chunk).not("name", "in", exampleNamesFor("recipes")).order("id").range(from, to)),
+      byIds<OwnedRow>(ids, (chunk, from, to) => admin.from("ingredients").select("id, owner_id, business_id").in("owner_id", chunk).not("name", "in", exampleNamesFor("ingredients")).order("id").range(from, to)),
       byIds<{ owner_id: string; data: Record<string, unknown> }>(ids, (chunk, from, to) =>
         admin.from("sales_imports").select("owner_id, data").in("owner_id", chunk).order("id").range(from, to),
       ),
@@ -197,10 +198,10 @@ export async function GET(request: Request) {
     // directo, que ahí sí es siempre correcto (no hay ambigüedad de negocio).
     const [bizRecipeRows, bizIngredientRows] = await Promise.all([
       byIds<OwnedRow>(businessIdsInPage, (chunk, from, to) =>
-        admin.from("recipes").select("id, owner_id, business_id, is_sub_recipe, classification").in("business_id", chunk).order("id").range(from, to),
+        admin.from("recipes").select("id, owner_id, business_id, is_sub_recipe, classification").in("business_id", chunk).not("name", "in", exampleNamesFor("recipes")).order("id").range(from, to),
       ),
       byIds<OwnedRow>(businessIdsInPage, (chunk, from, to) =>
-        admin.from("ingredients").select("id, owner_id, business_id").in("business_id", chunk).order("id").range(from, to),
+        admin.from("ingredients").select("id, owner_id, business_id").in("business_id", chunk).not("name", "in", exampleNamesFor("ingredients")).order("id").range(from, to),
       ),
     ])
 

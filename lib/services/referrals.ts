@@ -41,6 +41,7 @@ import {
   type RewardRecord,
 } from "@/lib/referrals"
 import { adminAccountUrl } from "@/lib/admin/open-account"
+import { exampleNamesFor } from "@/lib/example-seed"
 
 const EVENT = "referral_signup"
 type Meta = Record<string, unknown>
@@ -279,7 +280,8 @@ export async function applyDueReferralBank(accountId: string): Promise<boolean> 
 async function isActivated(inviteeId: string): Promise<boolean> {
   const admin = getSupabaseAdminClient()
   const [{ count }, state] = await Promise.all([
-    admin.from("recipes").select("id", { count: "exact", head: true }).eq("owner_id", inviteeId).gt("total_cost", 0),
+    // La receta de ejemplo tiene costo, pero la siembra la app: no activa (docs/379).
+    admin.from("recipes").select("id", { count: "exact", head: true }).eq("owner_id", inviteeId).gt("total_cost", 0).not("name", "in", exampleNamesFor("recipes")),
     planState(inviteeId),
   ])
   return (count ?? 0) > 0 || state.hasStripeSubscription

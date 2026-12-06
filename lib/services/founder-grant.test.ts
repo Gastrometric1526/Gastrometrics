@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 // que en producción (docs/163: 3 correos en el mismo segundo).
 type Plan = { account_id: string; plan_slug: string; stripe_subscription_id: string | null; plan_expires_at?: string }
 type Other = { id: string; confirmed: boolean; founderAt?: string; meta?: Record<string, unknown> }
-type RecipeRow = { owner_id: string; created_at: string }
+type RecipeRow = { owner_id: string; created_at: string; name?: string }
 type TrashRow = { owner_id: string; deleted_at: string }
 const db: { plans: Map<string, Plan>; metadata: Record<string, unknown>; createdAt: string; confirmed: boolean; others: Other[]; recipes: RecipeRow[]; trash: TrashRow[] } = {
   plans: new Map(),
@@ -30,8 +30,11 @@ function query(table: string) {
     await tick()
     if (table === "recipes" || table === "recipes_trash") {
       const ids = (filters.find((f) => f[0] === "in")?.[2] as string[]) ?? []
-      const rows = (table === "recipes" ? db.recipes : db.trash) as { owner_id: string }[]
-      return { data: rows.filter((r) => ids.includes(r.owner_id)), error: null }
+      const rows = (table === "recipes" ? db.recipes : db.trash) as { owner_id: string; name?: string; recipe_data?: { name?: string } }[]
+      // .not("name", "in", lista): la lista de PostgREST con cada nombre entre comillas.
+      const excluded = filters.find((f) => f[0] === "not")?.[2] as string | undefined
+      const nameOf = (r: (typeof rows)[number]) => r.name ?? r.recipe_data?.name ?? ""
+      return { data: rows.filter((r) => ids.includes(r.owner_id) && !(excluded && excluded.includes(`"${nameOf(r)}"`))), error: null }
     }
     if (table === "profiles") {
       if (countHead) return { count: 28, error: null }
@@ -63,6 +66,7 @@ function query(table: string) {
     eq: (c: string, v: unknown) => (filters.push(["eq", c, v]), b),
     is: (c: string, v: unknown) => (filters.push(["is", c, v]), b),
     in: (c: string, v: unknown) => (filters.push(["in", c, v]), b),
+    not: (c: string, _op: string, v: unknown) => (filters.push(["not", c, v]), b),
     lte: () => b,
     order: () => b,
     range: () => ((ranged = true), b),
@@ -190,6 +194,15 @@ describe("runFounderGrant con llamadas simultáneas (docs/163)", () => {
       db.recipes = recipesFor("c0", 3, new Date(now - 20 * day).toISOString())
       // Una en la papelera, borrada dentro del período: también cuenta como creada.
       db.trash = [{ owner_id: "c0", deleted_at: new Date(now - 10 * day).toISOString() }]
+      const result = await runFounderGrant("u1", now)
+      expect(result).toMatchObject({ action: "grant", ordinal: 100 })
+    })
+
+    it("la receta de ejemplo no cuenta: 4 propias + el ejemplo libera el lugar (docs/379)", async () => {
+      db.others = full()
+      db.others[0].founderAt = new Date(now - 31 * day).toISOString()
+      const at = new Date(now - 20 * day).toISOString()
+      db.recipes = [...recipesFor("c0", 4, at), { owner_id: "c0", created_at: at, name: "Ejemplo: Pollo a la plancha" }]
       const result = await runFounderGrant("u1", now)
       expect(result).toMatchObject({ action: "grant", ordinal: 100 })
     })

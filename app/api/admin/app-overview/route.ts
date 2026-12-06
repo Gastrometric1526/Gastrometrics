@@ -4,6 +4,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { selectAll } from "@/lib/admin/select-all"
 import { isConfirmedAccount } from "@/lib/admin/confirmed-accounts"
 import { APP_MODULES, computeAppOverview, type AppModule } from "@/lib/admin/app-overview"
+import { exampleNamesFor } from "@/lib/example-seed"
 
 /**
  * «Toda la app» (docs/286): totales, uso por módulo, actividad de 30 días y cómo se reparten
@@ -34,10 +35,13 @@ export async function GET() {
     ...APP_MODULES.map((module) =>
       selectAll<Record<string, string>>((from, to) =>
         // Tablas sin columnas propias en types/database: se piden por nombre de forma genérica.
-        (admin.from(module as "recipes") as unknown as { select: (c: string) => { order: (c: string) => { range: (a: number, b: number) => PromiseLike<{ data: unknown[] | null; error: unknown }> } } })
-          .select("id, owner_id")
-          .order("id")
-          .range(from, to),
+{
+          type Q = { not: (c: string, op: string, v: string) => Q; order: (c: string) => { range: (a: number, b: number) => PromiseLike<{ data: unknown[] | null; error: unknown }> } }
+          let query = (admin.from(module as "recipes") as unknown as { select: (c: string) => Q }).select("id, owner_id")
+          // Sin el ingrediente ni la receta de ejemplo (docs/379).
+          if (module === "recipes" || module === "ingredients") query = query.not("name", "in", exampleNamesFor(module))
+          return query.order("id").range(from, to)
+        },
       ),
     ),
   ])

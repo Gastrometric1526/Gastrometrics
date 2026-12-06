@@ -52,6 +52,7 @@ import { REENGAGEMENT_VARIANTS } from "@/lib/i18n/reengagement-email-variants"
 import { buildUnsubscribeUrl } from "@/lib/email-unsubscribe"
 import { withEmailTracking, isClickRow } from "@/lib/email-tracking"
 import { emailFrom } from "@/lib/services/email-from"
+import { exampleNamesFor } from "@/lib/example-seed"
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
@@ -499,7 +500,7 @@ export async function runReengagementReminders(options: { dryRun?: boolean } = {
         .range(a, b),
     ),
     fetchAllByIds<{ owner_id: string }>(ids, (c, a, b) =>
-      admin.from("recipes").select("owner_id").in("owner_id", c).range(a, b),
+      admin.from("recipes").select("owner_id").in("owner_id", c).not("name", "in", exampleNamesFor("recipes")).range(a, b),
     ),
     fetchAllByIds<{ owner_id: string; price_updated: string | null; recipe_id: string | null }>(ids, (c, a, b) =>
       admin
