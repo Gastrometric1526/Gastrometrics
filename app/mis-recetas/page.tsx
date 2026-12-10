@@ -743,6 +743,8 @@ export default function MisRecetasPage() {
 
                 {/* Importar una receta escrita (docs/145): texto pegado o archivo. Crear a
                     mano sigue siendo el botón principal de al lado. */}
+                {/* Crear, importar, duplicar, migrar y borrar recetas piden «Ver costos» (docs/381). */}
+                {seeCosts && (
                 <Button
                   data-tour="recetas-import"
                   variant="outline"
@@ -753,6 +755,7 @@ export default function MisRecetasPage() {
                   <Upload className="h-4 w-4" />
                   <span>{t("recipe_import_button")}</span>
                 </Button>
+                )}
 
                 {/* BUG CORREGIDO: openTrash() antes solo estaba conectado a un botón dentro
  del estado vacío"0 resultados"— cualquier negocio con recetas visibles
@@ -1077,8 +1080,8 @@ export default function MisRecetasPage() {
           onSelectAll={() => bulk.setAll(filteredAndSortedRecipes.map((r) => r.id))}
           onClear={bulk.clear}
           onDone={bulk.stop}
-          onMigrate={canMigrateAnywhere && migrationTargets.length > 0 ? () => setShowBulkMigrate(true) : undefined}
-          onDelete={() => setShowBulkDelete(true)}
+          onMigrate={canMigrateAnywhere && seeCosts && migrationTargets.length > 0 ? () => setShowBulkMigrate(true) : undefined}
+          onDelete={seeCosts ? () => setShowBulkDelete(true) : undefined}
           deleteLabel={t("bulk_recipes_trash")}
         />
       )}
@@ -1444,14 +1447,14 @@ export default function MisRecetasPage() {
                 { key: "view", label: t("misrecetas_menu_view_full"), icon: Eye, primary: true, onClick: () => handleView(detailsRecipe) },
                 { key: "edit", label: t("misrecetas_menu_edit"), icon: Edit, onClick: () => handleEdit(detailsRecipe) },
                 { key: "pdf", label: t("panel_export_pdf"), icon: FileDown, onClick: () => setPdfRecipe(detailsRecipe) },
-                { key: "duplicate", label: t("misrecetas_menu_duplicate"), icon: Copy, onClick: () => handleDuplicate(detailsRecipe) },
-                ...(canMigrateAnywhere
+                ...(seeCosts ? [{ key: "duplicate", label: t("misrecetas_menu_duplicate"), icon: Copy, onClick: () => handleDuplicate(detailsRecipe) }] : []),
+                ...(canMigrateAnywhere && seeCosts
                   ? [{ key: "migrate", label: t("misrecetas_menu_migrate"), icon: ArrowRightLeft, onClick: () => handleMigrateFromCard(detailsRecipe) }]
                   : []),
               ]
             : []
         }
-        danger={detailsRecipe ? { key: "delete", label: t("misrecetas_menu_delete"), icon: Trash2, onClick: () => handleDelete(detailsRecipe) } : undefined}
+        danger={detailsRecipe && seeCosts ? { key: "delete", label: t("misrecetas_menu_delete"), icon: Trash2, onClick: () => handleDelete(detailsRecipe) } : undefined}
       />
 
       {pdfRecipe && (

@@ -11,7 +11,7 @@ import { Sidebar } from "@/components/sidebar"
 import { TechnicalSheet } from "@/components/technical-sheet"
 import { FichaTecnicaTour } from "@/components/page-tours"
 import { useAuth } from "@/contexts/auth-context"
-import { useFeatureAccess } from "@/lib/plan-access"
+import { useFeatureAccess, usePart } from "@/lib/plan-access"
 import { AdminRestrictedPage } from "@/components/admin-restricted"
 import { useToast } from "@/hooks/use-toast"
 import { useLanguage } from "@/contexts/language-context"
@@ -27,6 +27,8 @@ export default function FichaTecnicaPage() {
   const { isLoggedIn, authChecked } = useAuth()
   const { toast } = useToast()
   const { t } = useLanguage()
+  // null mientras se sabe quién es: no se muestra nada (ni el formulario ni el aviso).
+  const costPart = usePart("info.costs")
   const canAccessRecipes = useFeatureAccess("recipes")
 
   const [ingredients, setIngredients] = useState<Ingredient[]>([])
@@ -170,9 +172,17 @@ export default function FichaTecnicaPage() {
               </AlertDescription>
             </Alert>
           )}
-          <div data-tour="ficha-form">
-            <TechnicalSheet mode="new" businessId={businessId} />
-          </div>
+          {/* Crear una receta pide «Ver costos» (docs/381): su costo y su precio salen de los precios de compra. */}
+          {costPart === null ? null : costPart ? (
+            <div data-tour="ficha-form">
+              <TechnicalSheet mode="new" businessId={businessId} />
+            </div>
+          ) : (
+            <Alert className="mb-6" data-testid="ficha-new-needs-costs">
+              <AlertTitle>{t("cost_gate_new_recipe_title")}</AlertTitle>
+              <AlertDescription>{t("cost_gate_new_recipe_desc")}</AlertDescription>
+            </Alert>
+          )}
           <FichaTecnicaTour hasIngredients={ingredients.length > 0} />
         </div>
       </div>

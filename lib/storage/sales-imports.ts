@@ -7,6 +7,7 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { emitValueMoment } from "@/lib/feedback/ask-store"
 import { createBusinessScopedCache } from "./supabase-cache"
+import { teamDelete, teamInsertSale, teamRead, teamUpdateSaleIfRev, teamUpsert, usesTeamRoute, type TeamRouteRow } from "./team-data"
 import type { Database } from "@/types/database"
 import type { SalesImport, POSColumnMapping, DishNameMapping } from "@/types/sales-import"
 
@@ -61,8 +62,14 @@ async function currentUserId(): Promise<string | null> {
 // ============== SALES IMPORTS ==============
 
 async function fetchImports(businessId: string): Promise<SalesImport[]> {
-  const supabase = getSupabaseBrowserClient()
   const dbBusinessId = toDbBusinessId(businessId)
+  // Invitado sin «Ver costos» (docs/381): por el servidor, sin el costo de cada venta.
+  if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) {
+    const rows = await teamRead("sales_imports", dbBusinessId)
+    const at = (r: TeamRouteRow) => String(r.created_at ?? "")
+    return rows.sort((a, b) => (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : 0)).map((r) => rowToImport(r as unknown as SalesImportRow))
+  }
+  const supabase = getSupabaseBrowserClient()
   let query = supabase.from("sales_imports").select("*").order("created_at", { ascending: false })
   query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
   const { data, error } = await query
@@ -92,6 +99,15 @@ export async function addSalesImport(salesImport: SalesImport, businessId?: stri
 
   const supabase = getSupabaseBrowserClient()
   const { id, ...rest } = salesImport
+  const dbBusinessId = toDbBusinessId(businessId)
+  if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) {
+    // El costo de cada línea lo pone el servidor (docs/381).
+    await teamUpsert("sales_imports", dbBusinessId, [{ id, business_id: dbBusinessId, owner_id: ownerId, data: rest as unknown as Record<string, unknown> }]).then(
+      () => emitValueMoment("first_sales_import"),
+      (error) => console.error("[SalesImports] Error guardando la importación:", error),
+    )
+    return
+  }
   const { error } = await supabase
     .from("sales_imports")
     .insert({ id, business_id: toDbBusinessId(businessId), owner_id: ownerId, data: rest })
@@ -102,8 +118,15 @@ export async function addSalesImport(salesImport: SalesImport, businessId?: stri
 export async function updateSalesImport(salesImport: SalesImport, businessId?: string | null): Promise<void> {
   importsCache.mutateSnapshot(businessId, (list) => list.map((i) => (i.id === salesImport.id ? salesImport : i)))
 
-  const supabase = getSupabaseBrowserClient()
   const { id, ...rest } = salesImport
+  const dbBusinessId = toDbBusinessId(businessId)
+  if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) {
+    await teamUpsert("sales_imports", dbBusinessId, [{ id, business_id: dbBusinessId, data: rest as unknown as Record<string, unknown> }]).catch((error) =>
+      console.error("[SalesImports] Error actualizando la importación:", error),
+    )
+    return
+  }
+  const supabase = getSupabaseBrowserClient()
   const { error } = await supabase.from("sales_imports").update({ data: rest }).eq("id", id)
   if (error) console.error("[SalesImports] Error actualizando la importación:", error)
 }
@@ -111,6 +134,11 @@ export async function updateSalesImport(salesImport: SalesImport, businessId?: s
 export async function deleteSalesImport(id: string, businessId?: string | null): Promise<void> {
   importsCache.mutateSnapshot(businessId, (list) => list.filter((i) => i.id !== id))
 
+  const dbBusinessId = toDbBusinessId(businessId)
+  if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) {
+    await teamDelete("sales_imports", dbBusinessId, [id]).catch((error) => console.error("[SalesImports] Error eliminando la importación:", error))
+    return
+  }
   const supabase = getSupabaseBrowserClient()
   const { error } = await supabase.from("sales_imports").delete().eq("id", id)
   if (error) console.error("[SalesImports] Error eliminando la importación:", error)
@@ -245,6 +273,15 @@ export async function savePosSaleToDay(
     if (day && built === day) return { already: true, day }
     const next: SalesImport = { ...built, id: day?.id ?? newDayId, posRev: (day?.posRev ?? 0) + 1 }
     const { id, ...rest } = next
+    const dbBusinessId = toDbBusinessId(businessId)
+    if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) {
+      // Mesero o cajero sin «Ver costos» (docs/381): el servidor pone el costo de la cuenta.
+      const row = { id, business_id: dbBusinessId, data: rest as unknown as Record<string, unknown> }
+      const saved = !day ? await teamInsertSale(dbBusinessId, row) : await teamUpdateSaleIfRev(dbBusinessId, row, day.posRev ?? null)
+      if (!saved) continue
+      importsCache.mutateSnapshot(businessId, (list) => (list.some((i) => i.id === next.id) ? list.map((i) => (i.id === next.id ? next : i)) : [next, ...list]))
+      return { already: false, day: next }
+    }
     if (!day) {
       const { error } = await supabase
         .from("sales_imports")

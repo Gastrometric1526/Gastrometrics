@@ -33,6 +33,19 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Costos protegidos también en el servidor (docs/381).
+    version: "2026-12-10a",
+    tutorialHref: tourHref("equipo"),
+    content: {
+      es: { title: "Equipo: los costos ya no llegan a quien no debe verlos", items: ["Quien no tiene «Ver costos, márgenes y precios de compra» ya no los recibe en su aparato: antes solo se ocultaban en pantalla.", "Esa persona ve las recetas con sus ingredientes, cantidades y precio de venta. Puede cambiar el nombre, los pasos, la foto y los alérgenos; los ingredientes, cantidades y rendimiento, y crear recetas, quedan para quien ve costos.", "Inventario, órdenes de compra, reportes y merma necesitan precios: al darlos en Equipo se marca también «Ver costos». Las ventas que cobra el mesero siguen llegando a Reportes con su costo."] },
+      en: { title: "Team: costs no longer reach people who shouldn't see them", items: ["People without “See costs, margins and purchase prices” no longer receive them on their device: before, they were only hidden on screen.", "That person sees recipes with their ingredients, quantities and sale price. They can change the name, steps, photo and allergens; ingredients, quantities and yield, and creating recipes, are for someone who sees costs.", "Inventory, purchase orders, reports and waste need prices: giving them in Team also ticks “See costs”. Sales charged by servers still reach Reports with their cost."] },
+      da: { title: "Team: omkostninger når ikke længere frem til dem, der ikke skal se dem", items: ["Personer uden »Se omkostninger, avancer og indkøbspriser« modtager dem ikke længere på deres enhed: før blev de kun skjult på skærmen.", "Personen ser opskrifter med ingredienser, mængder og salgspris. Personen kan ændre navn, trin, foto og allergener; ingredienser, mængder og udbytte samt nye opskrifter er for den, der ser omkostninger.", "Lager, indkøbsordrer, rapporter og svind kræver priser: giver du dem i Team, markeres »Se omkostninger« også. Salg, som tjeneren tager betaling for, når stadig Rapporter med deres omkostning."] },
+      fr: { title: "Équipe : les coûts n'arrivent plus à qui ne doit pas les voir", items: ["Une personne sans « Voir les coûts, les marges et les prix d'achat » ne les reçoit plus sur son appareil : avant, ils étaient seulement masqués à l'écran.", "Elle voit les recettes avec leurs ingrédients, quantités et prix de vente. Elle peut changer le nom, les étapes, la photo et les allergènes ; les ingrédients, les quantités, le rendement et la création de recettes sont pour qui voit les coûts.", "L'inventaire, les bons de commande, les rapports et la perte ont besoin des prix : les donner dans Équipe coche aussi « Voir les coûts ». Les ventes encaissées par le serveur arrivent toujours dans les Rapports avec leur coût."] },
+      pt: { title: "Equipe: os custos não chegam mais a quem não deve vê-los", items: ["Quem não tem «Ver custos, margens e preços de compra» não os recebe mais no aparelho: antes, só ficavam ocultos na tela.", "Essa pessoa vê as receitas com ingredientes, quantidades e preço de venda. Pode mudar o nome, os passos, a foto e os alérgenos; ingredientes, quantidades e rendimento, e criar receitas, ficam para quem vê custos.", "Estoque, ordens de compra, relatórios e perda precisam de preços: ao dá-los em Equipe, «Ver custos» também é marcado. As vendas que o garçom cobra continuam chegando aos Relatórios com o custo."] },
+      zh: { title: "团队：成本不再传给不该看到的人", items: ["没有「查看成本、毛利和采购价」的人，设备上不再收到这些数据：以前只是在屏幕上隐藏。", "此人可以看到配方的食材、用量和售价，可以修改名称、步骤、照片和过敏原；食材、用量、出成率以及新建配方，由能查看成本的人负责。", "库存、采购订单、报表和损耗需要价格：在团队中给了这些，也会勾选「查看成本」。服务员收款的销售仍会带着成本进入报表。"] },
+    },
+  },
+  {
     // Horas ahorradas según tu respuesta, en «Tu plan» (docs/372).
     version: "2026-12-05c",
     tutorialHref: tourHref("mi-plan"),

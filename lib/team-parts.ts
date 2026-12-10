@@ -55,8 +55,27 @@ export function defaultParts(modules: readonly string[]): TeamPart[] {
   return ALL_PARTS.filter((p) => (p !== "pos.settings" && p !== "pos.schedule") || modules.includes("team"))
 }
 
+/**
+ * Módulos que necesitan precios para funcionar: quien los tiene ve costos (decisión del dueño,
+ * docs/381: «esos módulos dan costos»). Merma también: cambiarla cambia el costo de las recetas
+ * en cascada, y sin costos esa cascada no se puede calcular.
+ */
+export const COST_MODULES = ["inventory", "purchase_orders_manual", "purchase_orders_auto", "stats_panorama", "stats_finance", "merma"] as const
+
+/**
+ * ¿Este invitado ve costos (docs/381)? Sí si es de antes de las partes (docs/303, lo conserva
+ * todo), si tiene «info.costs» o si tiene un módulo que los necesita. La base usa la misma
+ * regla (`member_sees_costs`, migración 0044) para decidir si le manda los costos.
+ */
+export function memberSeesCosts(stored: readonly string[]): boolean {
+  if (!stored.includes(PARTS_V1)) return true
+  if (stored.includes("info.costs")) return true
+  return COST_MODULES.some((m) => stored.includes(m))
+}
+
 /** ¿Esta persona tiene esta parte? */
 export function memberHasPart(stored: readonly string[], part: TeamPart): boolean {
+  if (part === "info.costs") return memberSeesCosts(stored)
   const parts = storedParts(stored)
   return (parts ?? defaultParts(withoutParts(stored))).includes(part)
 }

@@ -9,6 +9,7 @@ import type { Recipe } from "@/types/recipe"
 import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { createBusinessScopedCache } from "./supabase-cache"
+import { teamDelete, teamRead, teamUpsert, usesTeamRoute, type TeamRouteRow } from "./team-data"
 import type { Database } from "@/types/database"
 import { withMissingPrice } from "@/lib/recipe-pricing"
 import { getCurrentCurrencyCode } from "@/lib/currency"
@@ -38,8 +39,10 @@ function rowToRecipe(row: RecipeRow): Recipe {
 }
 
 async function fetchRecipes(businessId?: string | null): Promise<Recipe[]> {
-  const supabase = getSupabaseBrowserClient()
   const dbBusinessId = toDbBusinessId(businessId)
+  // Invitado sin «Ver costos» (docs/381): por el servidor, sin costos.
+  if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) return (await teamRead("recipes", dbBusinessId)).map((r) => rowToRecipe(r as unknown as RecipeRow))
+  const supabase = getSupabaseBrowserClient()
   let query = supabase.from("recipes").select("*")
   query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
   const { data, error } = await query
@@ -50,6 +53,15 @@ async function fetchRecipes(businessId?: string | null): Promise<Recipe[]> {
   return (data ?? []).map(rowToRecipe)
 }
 
+/**
+ * Lo que mandó la pantalla sin costos traía el precio y los costos en 0; lo guardado los conservó
+ * (docs/381). Se vuelve a leer para que la caché tenga el precio de venta real (lo usa el POS).
+ */
+async function reloadAfterTeamSave(businessId?: string | null): Promise<void> {
+  cache.invalidate(businessId)
+  await cache.ensureLoaded(businessId, () => fetchRecipes(businessId))
+}
+
 async function persistRecipe(recipe: Recipe, businessId?: string | null): Promise<void> {
   const supabase = getSupabaseBrowserClient()
   const {
@@ -58,15 +70,12 @@ async function persistRecipe(recipe: Recipe, businessId?: string | null): Promis
   if (!user) throw new Error("Debes iniciar sesión.")
 
   const { id, name, classification, isSubRecipe, businessId: _bid, ...rest } = recipe
-  const { error } = await supabase.from("recipes").upsert({
-    id,
-    business_id: toDbBusinessId(businessId),
-    owner_id: user.id,
-    name,
-    classification,
-    is_sub_recipe: !!isSubRecipe,
-    data: rest,
-  })
+  const row = { id, business_id: toDbBusinessId(businessId), owner_id: user.id, name, classification, is_sub_recipe: !!isSubRecipe, data: rest }
+  if (row.business_id && (await usesTeamRoute(row.business_id))) {
+    await teamUpsert("recipes", row.business_id, [row as unknown as TeamRouteRow])
+    return reloadAfterTeamSave(businessId)
+  }
+  const { error } = await supabase.from("recipes").upsert(row)
   if (error) throw error
 }
 
@@ -222,6 +231,11 @@ export async function saveRecipes(recipes: Recipe[], businessId?: string | null)
       return { id, business_id: dbBusinessId, owner_id: user.id, name, classification, is_sub_recipe: !!isSubRecipe, data: rest }
     })
 
+    if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) {
+      if (rows.length > 0) await teamUpsert("recipes", dbBusinessId, rows as unknown as TeamRouteRow[])
+      if (removedIds.length > 0) await teamDelete("recipes", dbBusinessId, removedIds)
+      return reloadAfterTeamSave(businessId)
+    }
     if (rows.length > 0) {
       const { error } = await supabase.from("recipes").upsert(rows)
       if (error) throw error
@@ -429,6 +443,9 @@ export async function moveRecipeToTrash(recipeId: string, businessId?: string | 
       return false
     }
 
+    // Sin «Ver costos» (docs/381) no se borra: la papelera guardaría la receta sin sus costos.
+    const dbBusinessId = toDbBusinessId(businessId)
+    if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) return false
     cache.mutateSnapshot(businessId, (list) => list.filter((r) => r.id !== recipeId))
     const supabase = getSupabaseBrowserClient()
     await supabase.from("recipes").delete().eq("id", recipeId)

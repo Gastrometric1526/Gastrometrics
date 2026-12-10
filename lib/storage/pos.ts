@@ -7,6 +7,7 @@
 
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import type { FloorPlan, PosConfig, PosOrder } from "@/types/pos"
+import { orderWithoutCosts } from "@/lib/pos"
 import type { StaffSchedule } from "@/lib/staff-schedule"
 
 const dbId = (businessId?: string | null) => businessId || "main"
@@ -77,7 +78,7 @@ export function savePosConfig(config: PosConfig, businessId?: string | null): Pr
 }
 
 export function savePosOrder(order: PosOrder, businessId?: string | null): Promise<void> {
-  const { id, ...rest } = order
+  const { id, ...rest } = orderWithoutCosts(order)
   return upsertRow(id, "order", rest, businessId)
 }
 
@@ -123,7 +124,8 @@ export async function savePosOrderVersioned(order: PosOrder, businessId: string 
   } = await supabase.auth.getUser()
   if (!user) throw new Error("no-session")
   const next: PosOrder = { ...order, rev: (baseRev ?? 0) + 1 }
-  const { id, ...rest } = next
+  // Sin costos en el registro compartido del POS (docs/381): se calculan al cobrar.
+  const { id, ...rest } = orderWithoutCosts(next)
   const row = { kind: "order" as const, updated_at: new Date().toISOString(), data: rest as unknown as Record<string, unknown> }
   let update = supabase.from("pos_data").update(row).eq("id", id)
   update = baseRev === null ? update.is("data->>rev", null) : update.eq("data->>rev", String(baseRev))

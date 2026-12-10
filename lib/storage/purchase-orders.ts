@@ -6,6 +6,7 @@
 import { toIsoDate } from "@/lib/date-format"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { createBusinessScopedCache } from "./supabase-cache"
+import { teamRead, usesTeamRoute } from "./team-data"
 import { emitValueMoment } from "@/lib/feedback/ask-store"
 import type { Database } from "@/types/database"
 import type { PurchaseOrder } from "@/types/purchase-order"
@@ -24,8 +25,10 @@ function rowToOrder(row: PurchaseOrderRow): PurchaseOrder {
 }
 
 async function fetchOrders(businessId: string): Promise<PurchaseOrder[]> {
-  const supabase = getSupabaseBrowserClient()
   const dbBusinessId = toDbBusinessId(businessId)
+  // Invitado sin «Ver costos» (docs/381): por el servidor, sin precios.
+  if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) return (await teamRead("purchase_orders", dbBusinessId)).map((r) => rowToOrder(r as unknown as PurchaseOrderRow))
+  const supabase = getSupabaseBrowserClient()
   let query = supabase.from("purchase_orders").select("*")
   query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
   const { data, error } = await query

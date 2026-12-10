@@ -10,6 +10,7 @@
 import type { Ingredient } from "@/types/ingredient"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { createBusinessScopedCache } from "./supabase-cache"
+import { teamDelete, teamRead, teamUpsert, usesTeamRoute, type TeamRouteRow } from "./team-data"
 import type { Database } from "@/types/database"
 
 type IngredientRow = Database["public"]["Tables"]["ingredients"]["Row"]
@@ -42,8 +43,10 @@ function dispatchIngredientsUpdated(businessId?: string | null): void {
 }
 
 async function fetchIngredients(businessId?: string | null): Promise<Ingredient[]> {
-  const supabase = getSupabaseBrowserClient()
   const dbBusinessId = toDbBusinessId(businessId)
+  // Invitado sin «Ver costos» (docs/381): por el servidor, sin precios.
+  if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) return (await teamRead("ingredients", dbBusinessId)).map((r) => rowToIngredient(r as unknown as IngredientRow))
+  const supabase = getSupabaseBrowserClient()
   let query = supabase.from("ingredients").select("*")
   query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
   const { data, error } = await query
@@ -80,14 +83,9 @@ async function persistIngredient(ingredient: Ingredient, businessId?: string | n
   if (!user) throw new Error("Debes iniciar sesión.")
 
   const { id, name, category, businessId: _bid, ...rest } = ingredient
-  const { error } = await supabase.from("ingredients").upsert({
-    id,
-    business_id: toDbBusinessId(businessId),
-    owner_id: user.id,
-    name,
-    category,
-    data: rest,
-  })
+  const row = { id, business_id: toDbBusinessId(businessId), owner_id: user.id, name, category, data: rest }
+  if (row.business_id && (await usesTeamRoute(row.business_id))) return teamUpsert("ingredients", row.business_id, [row as unknown as TeamRouteRow])
+  const { error } = await supabase.from("ingredients").upsert(row)
   if (error) throw error
 }
 
@@ -120,6 +118,15 @@ export async function saveIngredients(ingredients: Ingredient[], businessId?: st
     return { id, business_id: dbBusinessId, owner_id: user.id, name, category, data: rest }
   })
 
+  if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) {
+    try {
+      if (rows.length > 0) await teamUpsert("ingredients", dbBusinessId, rows as unknown as TeamRouteRow[])
+      if (removedIds.length > 0) await teamDelete("ingredients", dbBusinessId, removedIds)
+    } catch (error) {
+      console.error("[Ingredients] Error guardando ingredientes:", error)
+    }
+    return
+  }
   if (rows.length > 0) {
     const { error } = await supabase.from("ingredients").upsert(rows)
     if (error) console.error("[Ingredients] Error guardando ingredientes:", error)
@@ -201,6 +208,13 @@ export async function deleteIngredient(ingredientId: string, businessId?: string
   cache.mutateSnapshot(businessId, (list) => list.filter((i) => i.id !== ingredientId))
   dispatchIngredientsUpdated(businessId)
 
+  const dbBusinessId = toDbBusinessId(businessId)
+  if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) {
+    return teamDelete("ingredients", dbBusinessId, [ingredientId]).then(
+      () => true,
+      () => false,
+    )
+  }
   const supabase = getSupabaseBrowserClient()
   const { error } = await supabase.from("ingredients").delete().eq("id", ingredientId)
   if (error) {

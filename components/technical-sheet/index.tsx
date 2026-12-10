@@ -228,6 +228,9 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   const [recipe, setRecipe] = useState<Recipe>(() => createEmptyRecipe(recipeId, businessId))
   // Costos, márgenes y precios de compra solo para quien puede verlos (docs/304).
   const seeCosts = useCanSeeCosts()
+  // Sin «Ver costos» (docs/381): ingredientes, cantidades y rendimiento son de solo lectura (cambian el costo,
+  // que esta persona no recibe); el servidor los conserva aunque llegaran cambiados.
+  const linesEditable = isEditMode && seeCosts
 
   const [paxModifier, setPaxModifier] = useState<number>(0)
   // Confirmación explícita al guardar con el modificador de PAX activo — antes,
@@ -1580,7 +1583,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                 </div>
               )}
               {(isEditMode || recipeKind === "drink") && (
-                <RecipeKindPicker kind={recipeKind} mode={bevMode} disabled={!isEditMode} onKind={handleKindChange} onMode={handleBeverageModeChange} />
+                <RecipeKindPicker kind={recipeKind} mode={bevMode} disabled={!linesEditable} onKind={handleKindChange} onMode={handleBeverageModeChange} />
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" data-tour="ficha-name-classification">
                 <div>
@@ -1670,7 +1673,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                 </div>
                 <div>
                   <Label htmlFor="yieldAmount">{t("ficha_tecnica_field_yield")}</Label>
-                  {isEditMode ? (
+                  {linesEditable ? (
                     <div className="flex gap-2">
                       <NumericInput
                         id="yieldAmount"
@@ -1764,7 +1767,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                   {!recipe.yieldUnit || recipe.yieldUnit === "porciones" ? t("tour_ficha_pax_title") : t("ficha_tecnica_pax_label_unit")}
                 </Label>
                 <div className="flex flex-wrap items-center gap-2 mt-2">
-                  {isEditMode ? (
+                  {linesEditable ? (
                     <NumericInput
                       id="paxModifier"
                       ref={paxModifierInputRef}
@@ -1810,7 +1813,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                     variant="outline"
                     size="sm"
                     onClick={handleRestoreOriginalSize}
-                    disabled={!isEditMode}
+                    disabled={!linesEditable}
                     className="mt-3 gap-2"
                   >
                     <RotateCcw className="h-4 w-4" />
@@ -1838,7 +1841,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
           mode={bevMode as "measure" | "package"}
           beverage={recipe.beverage ? { ...recipe.beverage, sourceIngredientId: recipe.beverage.sourceIngredientId ?? recipe.ingredients[0]?.ingredientId ?? null } : undefined}
           ingredients={availableIngredients}
-          disabled={!isEditMode}
+          disabled={!linesEditable}
           onApply={handleBeverageSource}
         />
       ) : (
@@ -1847,6 +1850,11 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
           <CardTitle>{t("nav_ingredientes")}</CardTitle>
         </CardHeader>
         <CardContent className="px-3 sm:px-6">
+          {isEditMode && !seeCosts && (
+            <p className="mb-4 rounded-lg border bg-info-soft px-4 py-3 text-sm text-info" data-testid="ficha-lines-need-costs">
+              {t("cost_gate_lines_locked")}
+            </p>
+          )}
           {/* Líneas con nombre pero sin ingrediente de ESTE negocio — típicamente una receta
               migrada "solo la receta" (docs/137). Se eligen desde la base de este negocio. */}
           {unlinkedIngredientNames.length > 0 && (
@@ -1858,7 +1866,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
               </div>
             </div>
           )}
-          {isEditMode && (
+          {linesEditable && (
             <Button variant="outline" onClick={addNewIngredient} className="mb-4" data-journey="ficha-add-line">
               {t("ficha_tecnica_add_ingredient_button")}
             </Button>
@@ -1900,7 +1908,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                       {ingredient.category ? getCategoryLabel(ingredient.category, language) : ""}
                     </TableCell>
                     <TableCell>
-                      {isEditMode ? (
+                      {linesEditable ? (
                         <Popover
                           open={openPopovers[index]}
                           onOpenChange={(open) => handlePopoverOpenChange(index, open)}
@@ -1957,7 +1965,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                       )}
                     </TableCell>
                     <TableCell className="text-center">
-                      {isEditMode ? (
+                      {linesEditable ? (
                         <span className="flex flex-col items-center gap-0.5" data-journey={index === 0 ? "ficha-line-qty" : undefined}>
                           <NumericInput
                             ref={(el) => {
@@ -2096,12 +2104,13 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         onChange={(dietClaims) => setRecipe((prev) => ({ ...prev, dietClaims }))}
       />
 
-      {/* Sin permiso de costos (docs/304): ni el costeo ni el resumen; solo el precio de venta. */}
-      {!seeCosts && calculations.finalPrice > 0 && (
+      {/* Sin permiso de costos (docs/304): ni el costeo ni el resumen; solo el precio de venta. Desde
+          docs/381 la base no le manda los costos, así que es el precio GUARDADO (no se puede recalcular). */}
+      {!seeCosts && (recipe.customUnitPrice ?? recipe.unitPrice ?? 0) > 0 && (
         <Card className="w-full mx-auto">
           <CardContent className="flex items-center justify-between gap-3 px-3 pt-6 sm:px-6">
             <span className="text-sm text-muted-foreground">{t("cost_gate_sale_price")}</span>
-            <span className="text-2xl font-semibold tabular-nums">{formatCurrency(calculations.finalPrice)}</span>
+            <span className="text-2xl font-semibold tabular-nums">{formatCurrency(recipe.customUnitPrice ?? recipe.unitPrice ?? 0)}</span>
           </CardContent>
         </Card>
       )}
