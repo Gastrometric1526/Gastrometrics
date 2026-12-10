@@ -34,6 +34,11 @@ export function resetAllStorageCaches(): void {
   registry.forEach((c) => c.reset())
 }
 
+/** Algo más que se limpia al cambiar de cuenta (p. ej. quién ve costos, lib/storage/team-data.ts). */
+export function onStorageReset(reset: () => void): void {
+  registry.add({ reset })
+}
+
 const RETRY_DELAYS_MS = [1000, 3000, 8000]
 
 export function createBusinessScopedCache<T>() {

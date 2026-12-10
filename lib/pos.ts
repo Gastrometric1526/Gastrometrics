@@ -10,6 +10,9 @@
 
 import { buildImportLines, emptyTicket, ticketsToSave, type DraftTicket } from "@/lib/manual-sales"
 import { modifiersUnitCost } from "@/lib/pos-modifiers"
+import { saleRefUnitCost } from "@/lib/sale-costs"
+import type { Menu } from "@/lib/types/menus"
+import type { Recipe } from "@/types/recipe"
 import type { SaleModifier } from "@/lib/pos-modifiers"
 import type { FloorPlan, FloorTable, PosConfig, PosExtra, PosOrder, PosOrderExtra, PosOrderItem, PosPayment, PosVoid, PosVoidReason, TableShape } from "@/types/pos"
 import type { SalesImport, SalesImportLine, SalesTicket, SalesTicketVoid } from "@/types/sales-import"
@@ -118,6 +121,35 @@ export function kitchenMinutes(items: PosOrderItem[]): number | null {
 /** Costo de una unidad con el costo de sus extras unidos a una receta. */
 export function itemUnitCost(item: Pick<PosOrderItem, "unitCost" | "extras">, recipes: { id: string; costPerServing?: number }[]): number {
   return item.unitCost + modifiersUnitCost(extrasAsModifiers(item.extras), recipes)
+}
+
+/**
+ * El pedido como se guarda en `pos_data` (docs/381): sin el costo de sus platos ni de sus
+ * anulaciones. Ese registro lo leen todos los del POS, también el mesero sin «Ver costos».
+ */
+export function orderWithoutCosts(order: PosOrder): PosOrder {
+  return {
+    ...order,
+    items: order.items.map((i) => ({ ...i, unitCost: 0 })),
+    ...(order.voids ? { voids: order.voids.map((v) => ({ ...v, unitCost: 0 })) } : {}),
+  }
+}
+
+/**
+ * El pedido con el costo de hoy de cada plato y de cada anulación (con sus extras), para
+ * cobrarlo (docs/381): los pedidos guardados ya no llevan costo. Mismas funciones que la venta
+ * que completa el servidor (lib/sale-costs.ts).
+ */
+export function orderWithCurrentCosts(order: PosOrder, recipes: Recipe[], menus: Menu[]): PosOrder {
+  const base = (i: { sourceType: "recipe" | "menu"; refId: string }) =>
+    saleRefUnitCost(i.sourceType === "menu" ? { menuId: i.refId } : { recipeId: i.refId }, recipes, menus)
+  return {
+    ...order,
+    items: order.items.map((i) => ({ ...i, unitCost: base(i) })),
+    ...(order.voids
+      ? { voids: order.voids.map((v) => ({ ...v, unitCost: base(v) + modifiersUnitCost(extrasAsModifiers(v.extras), recipes) })) }
+      : {}),
+  }
 }
 
 export function itemTotal(item: PosOrderItem): number {

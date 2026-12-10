@@ -20,6 +20,7 @@ import type { Business, PricingMethod } from "@/types/business"
 import { getFromStorage, saveToStorage, STORAGE_KEYS } from "./core"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { createBusinessScopedCache } from "./supabase-cache"
+import { teamRead, usesTeamRoute } from "./team-data"
 import type { Database } from "@/types/database"
 import { emitValueMoment } from "@/lib/feedback/ask-store"
 
@@ -55,6 +56,19 @@ async function fetchAllBusinesses(): Promise<Business[]> {
     throw error
   }
   const businesses = (data ?? []).map(rowToBusiness)
+  // Negocios donde la persona es invitada sin «Ver costos» (docs/381): la base no le da la fila
+  // directo; la pide al servidor, sin gastos ni porcentajes.
+  const { data: memberships } = await supabase.from("business_members").select("business_id")
+  const missing = [...new Set((memberships ?? []).map((m) => m.business_id as string))].filter((id) => !businesses.some((b) => b.id === id))
+  for (const id of missing) {
+    if (!(await usesTeamRoute(id))) continue
+    try {
+      businesses.push(...(await teamRead("businesses", id)).map((r) => rowToBusiness(r as unknown as BusinessRow)))
+    } catch (err) {
+      console.error("[Businesses] Error cargando un negocio del equipo:", err)
+    }
+  }
+  businesses.sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
   mirrorToLocalStorage(businesses)
   return businesses
 }

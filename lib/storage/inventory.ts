@@ -6,6 +6,7 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { emitValueMoment } from "@/lib/feedback/ask-store"
 import { createBusinessScopedCache } from "./supabase-cache"
+import { teamRead, usesTeamRoute } from "./team-data"
 import type { Database } from "@/types/database"
 import { applyStockLoss } from "@/lib/stock-losses"
 import type { StockLossReason } from "@/types/inventory"
@@ -34,8 +35,10 @@ function rowToSnapshot(row: InventorySnapshotRow): InventorySnapshot {
 }
 
 async function fetchInventory(businessId?: string | null): Promise<InventoryItem[]> {
-  const supabase = getSupabaseBrowserClient()
   const dbBusinessId = toDbBusinessId(businessId)
+  // Invitado sin «Ver costos» (docs/381): por el servidor, sin precios.
+  if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) return (await teamRead("inventory_items", dbBusinessId)).map((r) => rowToItem(r as unknown as InventoryItemRow))
+  const supabase = getSupabaseBrowserClient()
   let query = supabase.from("inventory_items").select("*")
   query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
   const { data, error } = await query
@@ -47,8 +50,12 @@ async function fetchInventory(businessId?: string | null): Promise<InventoryItem
 }
 
 async function fetchHistory(businessId?: string | null): Promise<InventorySnapshot[]> {
-  const supabase = getSupabaseBrowserClient()
   const dbBusinessId = toDbBusinessId(businessId)
+  if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) {
+    const rows = (await teamRead("inventory_snapshots", dbBusinessId)).map((r) => rowToSnapshot(r as unknown as InventorySnapshotRow))
+    return rows.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+  }
+  const supabase = getSupabaseBrowserClient()
   let query = supabase.from("inventory_snapshots").select("*").order("date", { ascending: false })
   query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
   const { data, error } = await query

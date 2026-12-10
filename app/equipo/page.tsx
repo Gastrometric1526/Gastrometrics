@@ -1,7 +1,7 @@
 "use client"
 
 import { effectiveMemberFeatures, toggleTeamFeature } from "@/lib/team-access"
-import { defaultParts, INFO_PARTS, memberHasPart, partsToStore, POS_PARTS, rolePreset, storedParts, TEAM_PDF_KINDS, type TeamPart, type TeamRolePreset } from "@/lib/team-parts"
+import { COST_MODULES, defaultParts, INFO_PARTS, memberHasPart, partsToStore, POS_PARTS, rolePreset, storedParts, TEAM_PDF_KINDS, type TeamPart, type TeamRolePreset } from "@/lib/team-parts"
 import { hasFeatureAccess as ownerPlanHas } from "@/lib/plan-access"
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
@@ -270,8 +270,11 @@ function EquipoContent() {
     setForm((prev) => ({
       ...prev,
       allowedFeatures: toggleTeamFeature(prev.allowedFeatures, key, checked),
+      // Inventario, órdenes, reportes y merma necesitan precios: dan costos (docs/381).
+      parts: checked && (COST_MODULES as readonly string[]).includes(key) ? [...new Set([...prev.parts, "info.costs" as TeamPart])] : prev.parts,
     }))
   }
+  const costsByModule = form.allowedFeatures.some((f) => (COST_MODULES as readonly string[]).includes(f))
 
   // Etiquetas legibles para el correo de invitación real (ver app/api/team/invite/route.ts)
   // — se calculan acá porque ya están traducidas al idioma de quien invita, evitando
@@ -609,10 +612,17 @@ function EquipoContent() {
                     <Label>{t("equipo_info_label")}</Label>
                     {INFO_PARTS.map((part) => (
                       <div key={part} className="flex items-start gap-2 rounded-lg border border-border p-3">
-                        <Checkbox id={`part-${part}`} checked={form.parts.includes(part)} onCheckedChange={(c) => togglePart(part, c === true)} className="mt-0.5" />
+                        <Checkbox
+                          id={`part-${part}`}
+                          checked={form.parts.includes(part) || costsByModule}
+                          disabled={costsByModule}
+                          onCheckedChange={(c) => togglePart(part, c === true)}
+                          className="mt-0.5"
+                        />
                         <Label htmlFor={`part-${part}`} className="cursor-pointer text-sm font-normal">
                           <span className="block font-medium">{t("equipo_part_info_costs")}</span>
                           <span className="block text-xs text-muted-foreground">{t("equipo_part_info_costs_desc")}</span>
+                          {costsByModule && <span className="mt-1 block text-xs text-muted-foreground">{t("equipo_info_costs_by_module")}</span>}
                         </Label>
                       </div>
                     ))}

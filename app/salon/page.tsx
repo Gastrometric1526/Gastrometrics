@@ -90,6 +90,7 @@ import {
   kitchenQueue,
   mergeOrderEdit,
   orderTotal,
+  orderWithCurrentCosts,
   posTicketId,
   voidItem,
   sendToKitchen,
@@ -540,7 +541,8 @@ function SalonPageInner({ businessId }: { businessId: string }) {
       const isoDate = dayStart.toISOString()
       // Id fijo por versión del pedido: un cobro repetido no suma la venta dos veces (docs/275).
       const ticketId = posTicketId(order)
-      const sale = buildPosSale(order, pay, recipes, isoDate, ticketId)
+      // Costo de hoy de cada plato (docs/381): el pedido guardado ya no lo lleva.
+      const sale = buildPosSale(orderWithCurrentCosts(order, recipes, menus), pay, recipes, isoDate, ticketId)
       const paidReceipt = buildPosReceipt(order, pay)
       const newDayId = `pos-day-${businessId || "main"}-${today}`
       const { already } = await savePosSaleToDay(

@@ -9,7 +9,6 @@ import type { Menu, MenuItem, MenuSection, MenuStep } from "@/lib/types/menus"
 import type { Recipe } from "@/types/recipe"
 import { isBarClassification } from "./beverage"
 import { servingsScale } from "./yield-units"
-import { menuItemShares } from "./menu-shares"
 import { notifyAdminActivity } from "@/lib/services/activity-log"
 import { forecastRecipeMultipliers, forecastSales } from "./forecast"
 
@@ -80,35 +79,9 @@ export function getRecipeSection(recipe: { plate?: string; classification?: stri
   return mapClassificationToSection(recipe.classification || "")
 }
 
-/**
- * Precio y costo de vender UN menú completo como una sola unidad (docs/90, registro
- * manual de ventas sin POS) — no existía en ningún lado: app/menus/page.tsx solo
- * calcula el PROMEDIO por plato dentro del menú (getAveragePrice), útil para mostrar
- * "cuánto cuesta en promedio un plato de este menú", pero no "cuánto se cobra por
- * vender el menú entero una vez". Suma (no promedia) el precio/costo de cada ítem
- * habilitado — mismo criterio de precio que ya usa esa pantalla (priceOverride si el
- * usuario lo puso, si no el precio de venta ya calculado de la receta).
- */
-export function getMenuUnitPriceAndCost(menu: Menu, recipes: Recipe[]): { price: number; cost: number } {
-  // docs/314: un paso «elige uno» cuenta el promedio de sus opciones (cada plato × 1 ÷ N),
-  // no la suma de todas. Los pasos «todos» suman como siempre.
-  return menuItemShares(menu).reduce(
-    (acc, item) => {
-      const recipe = recipes.find((r) => r.id === item.recipeId)
-      const price = item.priceOverride ?? recipe?.unitPrice ?? 0
-      return { price: acc.price + price * item.share, cost: acc.cost + recipeServingCost(recipe) * item.share }
-    },
-    { price: 0, cost: 0 },
-  )
-}
-
-/**
- * Costo por porción guardado, o costo total ÷ rendimiento si la receta no lo tiene
- * (docs/237): antes contaba 0 y el costo del menú vendido en Ventas salía de menos.
- */
-export function recipeServingCost(recipe: Recipe | undefined): number {
-  return recipe ? recipe.costPerServing ?? (recipe.totalCost || 0) / (recipe.yieldAmount > 0 ? recipe.yieldAmount : 1) : 0
-}
+// Costo y precio de un menú vendido: viven en lib/menu-cost.ts (puro, también lo usa el
+// servidor para completar los costos de las ventas, docs/381).
+export { getMenuUnitPriceAndCost, recipeServingCost } from "./menu-cost"
 
 function generateId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`
