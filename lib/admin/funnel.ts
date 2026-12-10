@@ -122,3 +122,31 @@ export function summarizeNudges(
   }
   return [...byModule.values()].sort((a, b) => b.shown - a.shown)
 }
+
+/** Campaña sin nombre (cuentas que no llegaron por un enlace con utm, docs/383). */
+export const NO_CAMPAIGN = "(sin campaña)"
+
+export interface CampaignFunnel {
+  campaign: string
+  accounts: number
+  funnel: FunnelSummary
+}
+
+/**
+ * El mismo embudo, una fila por campaña (docs/383): de qué anuncio vienen las cuentas que llegan
+ * a costear una receta, vuelven y pagan. La más grande primero; «sin campaña», al final.
+ */
+export function summarizeFunnelByCampaign(
+  accounts: (FunnelAccount & { campaign: string })[],
+  opts: { sinceDays?: number | null; now?: Date } = {},
+): CampaignFunnel[] {
+  const groups = new Map<string, FunnelAccount[]>()
+  for (const a of accounts) (groups.get(a.campaign) ?? groups.set(a.campaign, []).get(a.campaign)!).push(a)
+  return [...groups.entries()]
+    .map(([campaign, list]) => {
+      const funnel = summarizeFunnel(list, opts)
+      return { campaign, accounts: funnel.rows[0]?.count ?? 0, funnel }
+    })
+    .filter((c) => c.accounts > 0)
+    .sort((a, b) => (a.campaign === NO_CAMPAIGN ? 1 : 0) - (b.campaign === NO_CAMPAIGN ? 1 : 0) || b.accounts - a.accounts || a.campaign.localeCompare(b.campaign))
+}

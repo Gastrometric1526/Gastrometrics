@@ -6,10 +6,10 @@
  */
 
 import { useState } from "react"
-import { Filter, MousePointerClick, TrendingDown } from "lucide-react"
+import { Filter, Megaphone, MousePointerClick, TrendingDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/contexts/language-context"
-import type { FunnelSummary, NudgeOutcome } from "@/lib/admin/funnel"
+import { NO_CAMPAIGN, type CampaignFunnel, type FunnelSummary, type NudgeOutcome } from "@/lib/admin/funnel"
 import { AdminCard, ErrorState, LoadingBlock, formatPercent, useAdminData } from "@/components/admin/ui"
 
 type Range = "30" | "90" | "all"
@@ -17,7 +17,7 @@ type Range = "30" | "90" | "all"
 export function FunnelPanel() {
   const { t } = useLanguage()
   const [range, setRange] = useState<Range>("90")
-  const { data, error, loading, reload } = useAdminData<{ funnel: FunnelSummary; nudges: NudgeOutcome[]; stripeChecked: boolean }>(`/api/admin/funnel?since=${range}`)
+  const { data, error, loading, reload } = useAdminData<{ funnel: FunnelSummary; byCampaign?: CampaignFunnel[]; nudges: NudgeOutcome[]; stripeChecked: boolean }>(`/api/admin/funnel?since=${range}`)
   if (error && !data) return <ErrorState onRetry={() => reload()} />
   const max = data?.funnel.rows[0]?.count || 1
 
@@ -71,6 +71,33 @@ export function FunnelPanel() {
             {!data.stripeChecked && <p className="text-xs text-muted-foreground">{t("admin_funnel_no_stripe")}</p>}
           </div>
         ) : null}
+      </AdminCard>
+
+      {/* Por campaña (docs/383): de qué anuncio vienen las cuentas que costean, vuelven y pagan. */}
+      <AdminCard title={t("admin_funnel_campaign_title")} icon={Megaphone} description={t("admin_funnel_campaign_desc")}>
+        {loading && !data ? (
+          <LoadingBlock rows={3} />
+        ) : !data?.byCampaign || data.byCampaign.every((c) => c.campaign === NO_CAMPAIGN) ? (
+          <p className="text-sm text-muted-foreground">{t("admin_funnel_campaign_empty")}</p>
+        ) : (
+          <ul className="divide-y divide-border/60" data-testid="admin-funnel-campaigns">
+            {data.byCampaign.map((c) => {
+              const n = (stage: string) => c.funnel.rows.find((r) => r.stage === stage)?.count ?? 0
+              return (
+                <li key={c.campaign} className="py-2.5">
+                  <p className="text-sm font-medium text-foreground">{c.campaign === NO_CAMPAIGN ? t("admin_funnel_campaign_none") : c.campaign}</p>
+                  <p className="text-xs tabular-nums text-muted-foreground">
+                    {t("admin_funnel_campaign_line")
+                      .replace("{signed}", String(n("signed")))
+                      .replace("{cost}", String(n("cost")))
+                      .replace("{returned}", String(n("returned")))
+                      .replace("{paid}", String(n("paid")))}
+                  </p>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </AdminCard>
 
       <AdminCard title={t("admin_nudge_title")} icon={MousePointerClick} description={t("admin_nudge_desc")}>

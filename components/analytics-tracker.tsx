@@ -3,6 +3,7 @@
 import { useEffect } from "react"
 import { usePathname } from "next/navigation"
 import { useLanguage } from "@/contexts/language-context"
+import { rememberAcquisition, syncAcquisitionToAccount } from "@/lib/acquisition-store"
 
 /**
  * Analíticas propias, guardadas en Supabase (ver docs/67 y app/api/track/route.ts) —
@@ -16,6 +17,9 @@ export function AnalyticsTracker() {
 
   useEffect(() => {
     if (!pathname || pathname.startsWith("/admin")) return
+    // Campaña de llegada (docs/383): se guarda si el enlace trae utm, y se copia a una cuenta nueva.
+    rememberAcquisition(window.location.search, pathname)
+    void syncAcquisitionToAccount()
     fetch("/api/track", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

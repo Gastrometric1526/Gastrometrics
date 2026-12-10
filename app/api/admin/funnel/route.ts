@@ -12,7 +12,7 @@ import { selectAll } from "@/lib/admin/select-all"
 import { fetchAllPages } from "@/lib/services/notify-reengagement"
 import { loadAdminMetricAccounts } from "@/lib/admin-metric-accounts"
 import { getStripeClient, isStripeConfigured } from "@/lib/stripe/client"
-import { summarizeFunnel, summarizeNudges, type FunnelAccount, type NudgeEvent } from "@/lib/admin/funnel"
+import { summarizeFunnel, summarizeFunnelByCampaign, summarizeNudges, type FunnelAccount, type NudgeEvent } from "@/lib/admin/funnel"
 import { exampleNamesFor } from "@/lib/example-seed"
 
 export const dynamic = "force-dynamic"
@@ -71,7 +71,8 @@ export async function GET(request: Request) {
       stripeChecked = true
     }
 
-    const funnelAccounts: FunnelAccount[] = accounts.map((a) => ({
+    const funnelAccounts: (FunnelAccount & { campaign: string })[] = accounts.map((a) => ({
+      campaign: a.campaign,
       id: a.id,
       createdAt: a.createdAt,
       firstIngredientAt: firstIngredientAt.get(a.id) ?? null,
@@ -83,6 +84,8 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       funnel: summarizeFunnel(funnelAccounts, { sinceDays }),
+      // De qué campaña vienen (docs/383).
+      byCampaign: summarizeFunnelByCampaign(funnelAccounts, { sinceDays }),
       nudges: summarizeNudges(nudgeEvents, actions),
       stripeChecked,
       sinceDays,

@@ -17,4 +17,7 @@
 // 1.8 (docs/286): Política de Privacidad 1.7. La sección 2 declara las solicitudes para
 // recuperar la cuenta (nombre, negocio, contacto y lo que la persona cuente) y que se borran
 // 12 meses después de resolverse. Términos y Aviso no cambiaron.
-export const CURRENT_LEGAL_VERSION = "1.8"
+// 1.9 (docs/383): Política de Privacidad 1.8. La sección 2 declara que, si se llega por un
+// enlace de campaña (utm), se guarda en la cuenta el nombre, la fuente y la página de llegada,
+// sin etiquetas de publicidad de terceros. Términos y Aviso no cambiaron.
+export const CURRENT_LEGAL_VERSION = "1.9"

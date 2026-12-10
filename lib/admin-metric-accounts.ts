@@ -14,23 +14,26 @@ import { selectAll } from "@/lib/admin/select-all"
 import { plans as PLAN_CATALOG } from "@/lib/plans"
 import type { MetricAccount } from "@/lib/activation-metrics"
 import { isConfirmedAccount } from "@/lib/admin/confirmed-accounts"
+import { campaignLabel, sanitizeAcquisition } from "@/lib/acquisition"
 
 export interface AdminMetricAccount extends MetricAccount {
   email: string
   emailConfirmed: boolean
+  /** De qué campaña llegó (docs/383), p. ej. «google / costeo-dic26»; «(sin campaña)» si no. */
+  campaign: string
 }
 
 // Nombres de la receta de ejemplo en los 6 idiomas ("Ejemplo: …", "示例：…")
 const EXAMPLE_RECIPE = /^(Ejemplo|Example|Eksempel|Exemple|Exemplo|示例)\s*[:：]/
 
 export async function loadAdminMetricAccounts(admin: ReturnType<typeof getSupabaseAdminClient>): Promise<AdminMetricAccount[]> {
-  const users: { id: string; email: string; createdAt: string; emailConfirmed: boolean }[] = []
+  const users: { id: string; email: string; createdAt: string; emailConfirmed: boolean; campaign: string }[] = []
   for (let page = 1; ; page += 1) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 })
     if (error) throw error
     for (const u of data.users) {
       if (!isConfirmedAccount(u)) continue
-      users.push({ id: u.id, email: u.email || "", createdAt: u.created_at, emailConfirmed: true })
+      users.push({ id: u.id, email: u.email || "", createdAt: u.created_at, emailConfirmed: true, campaign: campaignLabel(sanitizeAcquisition(u.user_metadata?.acquisition)) })
     }
     if (data.users.length < 200) break
   }

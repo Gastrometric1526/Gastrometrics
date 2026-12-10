@@ -16,6 +16,7 @@ import { ensureTeamMembersLoaded, ensureMyMembershipsLoaded } from "@/lib/storag
 import { unregisterDevice } from "@/lib/push-client"
 import { tryCarryLandingDemoIntoAccount } from "@/lib/landing-demo-carryover"
 import { shouldEndSessionOnLaunch, clearRememberChoice } from "@/lib/remember-me"
+import { readAcquisition } from "@/lib/acquisition-store"
 
 interface User {
   name: string
@@ -291,6 +292,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         password,
         acceptedTerms: options.acceptedTerms === true,
         referralCode: options.referralCode || undefined,
+        // Campaña de la primera visita (docs/383), si llegó por un enlace con utm.
+        acquisition: readAcquisition() ?? undefined,
         profile: {
           fullName: profile.fullName,
           nationality: profile.nationality,
