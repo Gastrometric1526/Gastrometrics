@@ -39,13 +39,17 @@ import {
   getDishNameMappings,
   saveDishNameMapping,
   addSalesImport,
+  getSalesImports,
+  ensureSalesImportsLoaded,
   ensurePOSColumnMappingLoaded,
   ensureDishNameMappingsLoaded,
 } from "@/lib/storage/sales-imports"
 import type { Recipe } from "@/types/recipe"
+import { findImportOverlaps } from "@/lib/sales-import-overlap"
+import { formatDate } from "@/lib/date-format"
+import { useConfirmDialog } from "@/components/confirm-dialog"
 import type { SalesImport, SalesImportLine, POSColumnMapping, DateFormatHint } from "@/types/sales-import"
 import { useLanguage } from "@/contexts/language-context"
-import { formatDate } from "@/lib/date-format"
 
 interface POSSalesImportDialogProps {
   open: boolean
@@ -172,6 +176,7 @@ export function POSSalesImportDialog({
   const { toast } = useToast()
   const { user } = useAuth()
   const { t, language } = useLanguage()
+  const [confirmOverlap, overlapDialog] = useConfirmDialog()
   const [step, setStep] = useState<Step>("upload")
   const [isDragOver, setIsDragOver] = useState(false)
   const [fileName, setFileName] = useState("")
@@ -511,6 +516,22 @@ export function POSSalesImportDialog({
       lineCount: lines.length,
       unmatchedDishNames: Array.from(new Set(parsedLines.filter((l) => !l.recipeId).map((l) => l.rawDishName))),
       lines,
+    }
+
+    // Auditoría (docs/380): el mismo archivo o días ya importados se sumarían dos veces. Se pregunta.
+    await ensureSalesImportsLoaded(businessId).catch(() => null)
+    const overlaps = findImportOverlaps(getSalesImports(businessId), salesImport)
+    if (overlaps.length > 0) {
+      const sameFile = overlaps.some((o) => o.reason === "same_file")
+      const period =
+        periodStart && periodEnd ? `${formatDate(periodStart)} – ${formatDate(periodEnd)}` : ""
+      const ok = await confirmOverlap(
+        (sameFile ? t("posi_overlap_same_file_desc") : t("posi_overlap_period_desc"))
+          .replace("{files}", Array.from(new Set(overlaps.map((o) => o.fileName))).join(", "))
+          .replace("{period}", period),
+        { title: t("posi_overlap_title"), confirmLabel: t("posi_overlap_confirm") },
+      )
+      if (!ok) return
     }
 
     await addSalesImport(salesImport, businessId)
@@ -891,6 +912,7 @@ export function POSSalesImportDialog({
           </div>
         </DialogFooter>
       </DialogContent>
+      {overlapDialog}
     </Dialog>
   )
 }

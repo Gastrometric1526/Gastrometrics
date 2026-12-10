@@ -11,7 +11,7 @@ import { applyStockLoss } from "@/lib/stock-losses"
 import type { StockLossReason } from "@/types/inventory"
 import type { InventoryItem, InventorySnapshot } from "@/types/inventory"
 import { getIngredients, updateIngredient } from "./ingredients"
-import { computeWeightedAverageCost } from "@/lib/utils/weighted-average-cost"
+import { computeWeightedAverageCost, pricingAfterReturn } from "@/lib/utils/weighted-average-cost"
 import { buildPackageContentLookup, inventoryTotalValue } from "@/lib/inventory-value"
 import { stockStatus } from "@/lib/inventory-status"
 
@@ -371,7 +371,7 @@ export async function receivePurchaseOrderIntoInventory(
  * conteo no la tomen como faltante. No mueve el costo promedio ni el último precio de compra.
  */
 export async function returnToSupplierFromInventory(
-  items: { ingredientId?: string; name: string; quantity: number }[],
+  items: { ingredientId?: string; name: string; quantity: number; unitCost?: number }[],
   businessId?: string | null,
 ): Promise<{ matchedCount: number; unmatchedNames: string[] }> {
   const inventory = getInventory(businessId)
@@ -391,6 +391,14 @@ export async function returnToSupplierFromInventory(
     const newStock = Math.max(0, (match.currentStock ?? 0) - line.quantity)
     const receipts = [...(match.stockReceipts ?? []), { quantity: -line.quantity, at, kind: "return" as const }]
     await updateInventoryItem(match.id, { currentStock: newStock, status: stockStatus(newStock, match.minStock), stockReceipts: receipts }, businessId)
+    // El costo promedio y el último precio sin lo devuelto (auditoría, docs/380).
+    const ingredient = line.unitCost ? getIngredients(businessId).find((i) => i.id === match.id) : undefined
+    if (ingredient?.pricing && line.unitCost) {
+      const pricing = pricingAfterReturn(ingredient.pricing, { stockBefore: match.currentStock ?? 0, returned: line.quantity, unitCost: line.unitCost })
+      if (pricing.weightedAverageCost !== ingredient.pricing.weightedAverageCost || pricing.lastPurchasePrice !== ingredient.pricing.lastPurchasePrice) {
+        await updateIngredient(match.id, { pricing }, businessId)
+      }
+    }
     matchedCount++
   }
   return { matchedCount, unmatchedNames }
@@ -427,6 +435,7 @@ export async function recordPurchaseCost(
         weightedAverageQuantity: result.weightedAverageQuantity,
         lastPurchasePrice: unitCost,
         lastPurchaseAt: new Date().toISOString(),
+        previousPurchasePrice: ingredient.pricing.lastPurchasePrice,
       },
     },
     businessId,

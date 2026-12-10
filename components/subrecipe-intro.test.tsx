@@ -12,7 +12,7 @@ vi.mock("@/contexts/language-context", () => ({ useLanguage: () => ({ language: 
 vi.mock("@/contexts/auth-context", () => ({ useAuth: () => ({ user: { id: "u1", email: "chef@example.com" } }) }))
 vi.mock("@/lib/plan-access", () => ({ useActiveMembership: () => ({ active: false }) }))
 vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard", useRouter: () => ({ push: vi.fn() }) }))
-vi.mock("@/lib/journey", () => ({ JOURNEY_ROUTES: ["/dashboard"], journeyControlsTours: () => false, readJourney: () => null }))
+vi.mock("@/lib/journey", () => ({ JOURNEY_ROUTES: ["/dashboard"], journeyControlsTours: () => false, toursSilenced: () => false, readJourney: () => null }))
 vi.mock("@/lib/supabase/client", () => ({
   getSupabaseBrowserClient: () => ({
     from: () => {

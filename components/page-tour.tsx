@@ -208,7 +208,11 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
     // Tutorial guiado (docs/221): mientras está activo, ni los tutoriales de página ni las
     // pistas se abren solos; el recorrido abre cada tutorial en su momento.
     // Pedido con `?tour=` (Novedades, la invitación a invitar de docs/337): se abre igual.
-    if (!requested && !ignoreJourney && journeyControlsTours(readJourney()) && !hasActiveMembership()) return
+    const journey = readJourney()
+    // Se saltó el tutorial (pedido del dueño, docs/380): ningún tutorial se abre solo. Las
+    // pistas de una acción nueva siguen (tienen su propio interruptor).
+    if (!requested && !isHint && journey?.skipped === true) return
+    if (!requested && !ignoreJourney && journeyControlsTours(journey) && !hasActiveMembership()) return
     if (isHint && hintsOff()) return
     // Una pista nunca se abre encima de otro tutorial: espera a que se cierre (docs/219).
     const open = (attempts: number) => {

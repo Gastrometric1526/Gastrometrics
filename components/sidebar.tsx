@@ -33,6 +33,7 @@ import {
   Sparkles,
 } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
+import { saveAccountSkip } from "@/lib/journey-account"
 import { useLanguage } from "@/contexts/language-context"
 import { SettingsDialog } from "@/components/settings-dialog"
 import { useTheme } from "next-themes"
@@ -396,7 +397,10 @@ function SidebarInner() {
     // sin etapas propias (p. ej. el detalle de un negocio) reabre su tutorial de página.
     const moduleChapters = chaptersForRoute(pathname ?? "")
     if (pathname === "/dashboard" || pathname === "/") {
-      writeJourney(restartJourney(readJourney() ?? EMPTY_JOURNEY))
+      const restarted = restartJourney(readJourney() ?? EMPTY_JOURNEY)
+      writeJourney(restarted)
+      // Reiniciar quita el salto guardado en la cuenta (docs/380).
+      void saveAccountSkip({ skipped: false, at: restarted.at ?? Date.now() })
       toast({ title: t("sidebar_restart_tour_toast") })
     } else if (moduleChapters.length > 0) {
       writeJourney(replayModule(readJourney() ?? EMPTY_JOURNEY, moduleChapters))

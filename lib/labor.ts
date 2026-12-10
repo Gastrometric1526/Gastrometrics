@@ -93,3 +93,42 @@ export function laborCostForFinance(shifts: StaffShift[] | undefined, from: stri
   const s = laborInRange(shifts, from.slice(0, 10), to.slice(0, 10))
   return s.shifts > 0 ? { cost: s.cost, fromShifts: true } : { cost: proratedMonthly, fromShifts: false }
 }
+
+/** Días seguidos sin ningún turno que hacen pensar que no se anotaron (no un día libre). */
+export const LABOR_GAP_DAYS = 7
+
+export interface LaborCoverage {
+  partial: boolean
+  daysWithShifts: number
+  firstDay: string | null
+  lastDay: string | null
+}
+
+function addDays(iso: string, n: number): string {
+  const [y, m, d] = iso.split("-").map(Number)
+  const dt = new Date(Date.UTC(y, m - 1, d + n))
+  return dt.toISOString().slice(0, 10)
+}
+
+/**
+ * ¿Los turnos anotados cubren todo el período? (auditoría, docs/380). Finanzas usa los turnos en
+ * vez del monto mensual en cuanto hay uno; si alguien empezó a anotarlos a mitad de mes, el costo
+ * de personal queda corto. Es parcial si hay {@link LABOR_GAP_DAYS} días seguidos sin turnos entre
+ * el inicio del período y su fin (o hoy, si el período sigue en curso). Días libres sueltos no
+ * cuentan. Solo avisa: la regla de `laborCostForFinance` no cambia.
+ */
+export function laborShiftCoverage(shifts: StaffShift[] | undefined, from: string, to: string, today: string): LaborCoverage {
+  const start = from.slice(0, 10)
+  const end = [to.slice(0, 10), today.slice(0, 10)].sort()[0]
+  const dates = [...new Set((shifts ?? []).map((s) => s.date.slice(0, 10)).filter((d) => d >= start && d <= end))].sort()
+  if (dates.length === 0) return { partial: false, daysWithShifts: 0, firstDay: null, lastDay: null }
+  // Huecos: antes del primero, entre turnos y después del último.
+  const marks = [addDays(start, -1), ...dates, addDays(end, 1)]
+  let partial = false
+  for (let i = 1; i < marks.length; i++) {
+    let gap = 0
+    for (let d = addDays(marks[i - 1], 1); d < marks[i]; d = addDays(d, 1)) gap++
+    if (gap >= LABOR_GAP_DAYS) partial = true
+  }
+  return { partial, daysWithShifts: dates.length, firstDay: dates[0], lastDay: dates[dates.length - 1] }
+}

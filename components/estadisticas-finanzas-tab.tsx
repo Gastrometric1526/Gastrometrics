@@ -1,7 +1,7 @@
 "use client"
 
 import { breakEvenFromPeriod } from "@/lib/break-even"
-import { laborCostForFinance } from "@/lib/labor"
+import { laborCostForFinance, laborShiftCoverage } from "@/lib/labor"
 import { useStaffSchedule } from "@/lib/staff-schedule-store"
 import { summarizeTickets } from "@/lib/manual-sales"
 import { useEffect, useMemo, useState } from "react"
@@ -64,7 +64,7 @@ import type { Menu } from "@/lib/types/menus"
 import { computeCOGSByArea, filterDishesByArea, splitBarByKind, splitSalesByArea, type SalesArea } from "@/lib/bar-analytics"
 import { BAR_CLASSIFICATIONS } from "@/lib/beverage"
 import { getClassificationLabel } from "@/lib/classification-labels"
-import { formatDateTime } from "@/lib/date-format"
+import { formatDate, formatDateTime, toIsoDate } from "@/lib/date-format"
 import { TableSalesInsights } from "@/components/table-sales-insights"
 import { CashUpSummaryCard } from "@/components/cash-up-summary"
 import { useFeatureAccess } from "@/lib/plan-access"
@@ -308,6 +308,11 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
   // docs/322: con turnos anotados en el período, el personal sale de los turnos.
   const laborFinance = laborCostForFinance(staffSchedule.shifts, period.start, period.end, prorateMonthlyExpense(business?.expenses?.laborCosts || 0, period.start, period.end))
   const laborCostForPeriod = laborFinance.cost
+  // Turnos anotados solo en parte del período (auditoría, docs/380): el personal queda corto.
+  const laborCoverage =
+    laborFinance.fromShifts && period.start && period.end
+      ? laborShiftCoverage(staffSchedule.shifts, period.start, period.end, toIsoDate(new Date()))
+      : null
   const primeCostResult = computePrimeCost(cogsResult.cogs, laborCostForPeriod, netRevenue)
 
   const inventoryTurnover = computeInventoryTurnover(
@@ -545,6 +550,18 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                   .replace("{percent}", coverage.unlinkedPercent.toFixed(1))
                   .replace("{amount}", formatCurrency(coverage.unlinkedNetRevenue))
                   .replace("{count}", String(coverage.unlinkedCount))}
+              </p>
+            </div>
+          )}
+
+          {laborCoverage?.partial && laborCoverage.firstDay && laborCoverage.lastDay && (
+            <div className="flex items-start gap-2 text-sm bg-warning-soft text-warning border border-warning/40 rounded-lg px-4 py-3" data-testid="finanzas-labor-partial">
+              <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+              <p>
+                {t("finanzas_labor_partial")
+                  .replace("{from}", formatDate(laborCoverage.firstDay))
+                  .replace("{to}", formatDate(laborCoverage.lastDay))
+                  .replace("{amount}", formatCurrency(laborCostForPeriod))}
               </p>
             </div>
           )}

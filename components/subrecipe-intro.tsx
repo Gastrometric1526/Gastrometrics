@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
 import { useActiveMembership } from "@/lib/plan-access"
-import { JOURNEY_ROUTES, journeyControlsTours, readJourney } from "@/lib/journey"
+import { JOURNEY_ROUTES, toursSilenced, readJourney } from "@/lib/journey"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { LATEST_CHANGELOG_VERSION } from "@/lib/changelog-version"
 import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
@@ -54,7 +54,8 @@ export function SubrecipeIntro() {
       return
     }
     if (!changelogSeenAtLoad.current) return
-    if (journeyControlsTours(readJourney())) return
+    // Tampoco si se saltó el tutorial (docs/380).
+    if (toursSilenced(readJourney())) return
 
     let cancelled = false
     let timer: ReturnType<typeof setTimeout>

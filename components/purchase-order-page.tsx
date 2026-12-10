@@ -596,7 +596,7 @@ export function PurchaseOrderPage() {
     if (user) logActivity({ user, businessId: businessId !== "main" ? businessId : null, module: "ordenes_compra", action: "returned", entityLabel: updated.name })
     const byKey = new Map(receiptLines(updated).map((l) => [l.key, l]))
     const { matchedCount, unmatchedNames } = await returnToSupplierFromInventory(
-      ret.lines.map((l) => ({ ingredientId: byKey.get(l.key)?.ingredientId, name: byKey.get(l.key)?.name || "", quantity: l.quantity })),
+      ret.lines.map((l) => ({ ingredientId: byKey.get(l.key)?.ingredientId, name: byKey.get(l.key)?.name || "", quantity: l.quantity, unitCost: l.unitCost })),
       businessId,
     )
     toast({ title: t("return_toast_title"), description: t("return_toast_desc").replace("{amount}", formatCurrency(returnValue(updated, ret).total)) })

@@ -474,12 +474,14 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
         let weightedAverageCost = ing.pricing?.weightedAverageCost
         let weightedAverageQuantity = ing.pricing?.weightedAverageQuantity || 0
 
-        let lastPurchase: { lastPurchasePrice: number; lastPurchaseAt: string } | null = null
+        let lastPurchase: { lastPurchasePrice: number; lastPurchaseAt: string; previousPurchasePrice?: number } | null = null
         if (inventoryType === "nueva compra" && matchingItem.price > 0) {
           // Último precio de compra por unidad (docs/313): solo cuando de verdad se compra.
           lastPurchase = {
             lastPurchasePrice: matchingItem.price / (matchingItem.pricing?.netContent || ing.pricing?.netContent || 1),
             lastPurchaseAt: new Date().toISOString(),
+            // Para poder deshacerlo si se devuelve este lote (docs/380).
+            previousPurchasePrice: ing.pricing?.lastPurchasePrice,
           }
           const newStock =
             inventoryMode === "presentation"

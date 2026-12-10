@@ -22,6 +22,7 @@ import { useConfirmDialog } from "@/components/confirm-dialog"
 import { TOUR_DIM, TOUR_RING, computePlacement, computeTooltipPosition, getRect, isActuallyVisible, type Placement, type Rect } from "@/components/page-tour"
 import { CHAPTER_GO, CHAPTER_STEPS, type JourneyChoice, type JourneyLive } from "@/components/journey/chapters"
 import { useAuth } from "@/contexts/auth-context"
+import { ACCOUNT_SKIP_KEY, saveAccountSkip } from "@/lib/journey-account"
 import { useLanguage } from "@/contexts/language-context"
 import { getActiveMemberScope, hasActiveMembership, hasFeatureAccess } from "@/lib/plan-access"
 import { getActivePreviewMember } from "@/lib/storage/team-preview"
@@ -41,6 +42,7 @@ import {
   onChapterRoute,
   readJourney,
   skipJourney,
+  mergeAccountSkip,
   endReplay,
   startJourney,
   writeJourney,
@@ -228,7 +230,11 @@ export function GuidedJourney() {
   useEffect(() => {
     if (!user) return
     let cancelled = false
-    setState(readJourney())
+    // Si se saltó en otro aparato, también aquí (docs/380). Antes de que el recorrido arranque solo.
+    const local = readJourney()
+    const merged = mergeAccountSkip(local, user.user_metadata?.[ACCOUNT_SKIP_KEY])
+    if (merged && merged !== local) writeJourney(merged)
+    setState(merged)
     setPaused(readPaused())
     Promise.all([
       ensureIngredientsLoaded().catch(() => null),
@@ -588,6 +594,7 @@ export function GuidedJourney() {
     const next = skipJourney(state ?? { ...EMPTY_JOURNEY, existing: true })
     writeJourney(next)
     setState(next)
+    void saveAccountSkip({ skipped: true, at: next.at ?? Date.now() })
   }
   const canSkip = replaying || (state ? state.existing : isExisting)
 
@@ -672,6 +679,7 @@ export function GuidedJourney() {
                   const next = skipJourney({ ...EMPTY_JOURNEY, existing: true })
                   writeJourney(next)
                   setState(next)
+                  void saveAccountSkip({ skipped: true, at: next.at ?? Date.now() })
                 }}
               >
                 {t("journey_skip")}

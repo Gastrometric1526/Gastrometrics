@@ -107,6 +107,8 @@ export interface IngredientPrice {
   // también cambia al editar el ingrediente o importar una lista de precios).
   lastPurchasePrice?: number
   lastPurchaseAt?: string
+  /** El último precio de compra anterior (docs/380): si se devuelve el lote del último precio, se vuelve a este. */
+  previousPurchasePrice?: number
 }
 
 export interface IngredientMetadata {

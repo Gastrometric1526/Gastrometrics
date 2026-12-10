@@ -38,6 +38,8 @@ export type JourneyState = {
    * vista una etapa porque los datos ya lo muestren hecho (p. ej. ya tiene ingredientes).
    */
   full?: boolean
+  /** Cuándo se saltó o se reinició por última vez (docs/380): decide contra lo guardado en la cuenta. */
+  at?: number
 }
 
 export const EMPTY_JOURNEY: JourneyState = { started: false, existing: false, skipped: false, done: [] }
@@ -217,12 +219,44 @@ export function startJourney(existing: boolean): JourneyState {
  * tenga ingredientes o recetas (pedido del dueño, docs/335). Las metas de cantidad (3
  * ingredientes, 3 recetas, 1 menú) sí se dan por cumplidas: no enseñan nada nuevo.
  */
-export function restartJourney(state: JourneyState): JourneyState {
-  return { started: true, existing: state.existing, skipped: false, done: [], full: true }
+export function restartJourney(state: JourneyState, now = Date.now()): JourneyState {
+  return { started: true, existing: state.existing, skipped: false, done: [], full: true, at: now }
 }
 
-export function skipJourney(state: JourneyState): JourneyState {
-  return { ...state, started: true, skipped: true, replay: [] }
+export function skipJourney(state: JourneyState, now = Date.now()): JourneyState {
+  return { ...state, started: true, skipped: true, replay: [], at: now }
+}
+
+/**
+ * ¿Los tutoriales de página y la presentación de subrecetas se quedan sin abrirse solos?
+ * Sí mientras el recorrido los controla, y también si la persona se saltó el tutorial (pedido
+ * del dueño, docs/380: «si decide saltárselo, ya no se lo muestre»). Se siguen abriendo a
+ * pedido: «Reiniciar tutorial» o un enlace `?tour=` de Novedades.
+ */
+export function toursSilenced(state: JourneyState | null): boolean {
+  return journeyControlsTours(state) || state?.skipped === true
+}
+
+/** Lo que se guarda en la cuenta (`user_metadata.gm_journey_skip`) para que el salto valga en todos los aparatos. */
+export type AccountSkip = { skipped: boolean; at: number }
+
+export function parseAccountSkip(meta: unknown): AccountSkip | null {
+  if (!meta || typeof meta !== "object") return null
+  const m = meta as { skipped?: unknown; at?: unknown }
+  if (typeof m.skipped !== "boolean" || typeof m.at !== "number") return null
+  return { skipped: m.skipped, at: m.at }
+}
+
+/**
+ * Estado de este aparato unido con el salto guardado en la cuenta: si la cuenta dice «saltado»
+ * y aquí no se reinició después, queda saltado. Un reinicio posterior en este aparato gana.
+ */
+export function mergeAccountSkip(local: JourneyState | null, meta: unknown): JourneyState | null {
+  const remote = parseAccountSkip(meta)
+  if (!remote || !remote.skipped) return local
+  if (local?.skipped) return local
+  if (local && (local.at ?? 0) >= remote.at) return local
+  return skipJourney(local ?? { ...EMPTY_JOURNEY, existing: true }, remote.at)
 }
 
 /** Mientras el recorrido está activo, los tutoriales de página y las pistas no se abren solos. */
@@ -244,6 +278,7 @@ export function parseJourney(raw: string | null): JourneyState | null {
       done: Array.isArray(v.done) ? v.done.filter((d: unknown) => typeof d === "string") : [],
       ...(Array.isArray(v.replay) ? { replay: v.replay.filter((d: unknown) => typeof d === "string") } : {}),
       ...(v.full === true ? { full: true } : {}),
+      ...(typeof v.at === "number" ? { at: v.at } : {}),
     }
   } catch {
     return null

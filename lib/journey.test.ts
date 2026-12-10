@@ -91,7 +91,7 @@ describe("tutorial guiado progresivo (docs/221)", () => {
     expect(journeyPosition(skipped, facts()).status).toBe("off")
     expect(journeyControlsTours(skipped)).toBe(false)
     const again = restartJourney(skipped)
-    expect(again).toEqual({ started: true, existing: true, skipped: false, done: [], full: true })
+    expect(again).toEqual({ started: true, existing: true, skipped: false, done: [], full: true, at: expect.any(Number) })
     expect(journeyControlsTours(again)).toBe(true)
     expect(journeyControlsTours(null)).toBe(true)
     expect(journeyPosition(EMPTY_JOURNEY, facts()).status).toBe("off")

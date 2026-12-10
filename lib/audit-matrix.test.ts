@@ -33,7 +33,8 @@ import {
   aggregateSalesByPeriod,
   periodsTotals,
 } from "./sales-analytics"
-import { computeWeightedAverageCost } from "./utils/weighted-average-cost"
+import { computeWeightedAverageCost, pricingAfterReturn } from "./utils/weighted-average-cost"
+import { laborShiftCoverage } from "./labor"
 import { convertBetweenUnits } from "./utils/calculations"
 import { crossesMassVolume } from "./unit-change"
 import { paxMultiplierFor, roundUpToStep, scaleLineQuantity } from "./pax-scaling"
@@ -506,6 +507,17 @@ describe("H. Recepción revisada y devoluciones (docs/322)", () => {
   })
 })
 
+describe("H2. Devolución y valoración del inventario (docs/380)", () => {
+  it("H-04 · 1 kg a L 50 + 1 kg a L 70 = promedio L 60; devolver el kg de L 70 deja promedio L 50 y último precio L 50", () => {
+    const a = computeWeightedAverageCost({ previousStock: 0, newStock: 1, purchasePrice: 50, netContent: 1, previousWeightedAverageCost: undefined, previousWeightedAverageQuantity: 0 })
+    const b = computeWeightedAverageCost({ previousStock: 1, newStock: 2, purchasePrice: 70, netContent: 1, previousWeightedAverageCost: a.weightedAverageCost, previousWeightedAverageQuantity: a.weightedAverageQuantity })
+    expect(b.weightedAverageCost).toBe(60)
+    const after = pricingAfterReturn({ weightedAverageCost: b.weightedAverageCost, lastPurchasePrice: 70, previousPurchasePrice: 50 }, { stockBefore: 2, returned: 1, unitCost: 70 })
+    expect(after.weightedAverageCost).toBe(50)
+    expect(after.lastPurchasePrice).toBe(50)
+  })
+})
+
 describe("I. Prueba de rendimiento por cortes (docs/322)", () => {
   it("I-01 · Lomo de 5 kg a 1 000: 3.5 kg útil, 1 kg desecho, 0.5 sin pesar → 70 %; 285.71 por kg útil; merma 30 %", () => {
     const r = computeYieldTest({ grossWeight: 5, pricePaid: 1000, parts: [{ name: "Lomo limpio", weight: 3.5, kind: "usable" }, { name: "Grasa", weight: 1, kind: "waste" }] })
@@ -569,5 +581,10 @@ describe("J. Pronóstico, presupuesto y personal (docs/322)", () => {
     expect(laborPercent(s.cost, 3200)).toBe(20)
     expect(laborCostForFinance(shifts, "2026-11-01", "2026-11-30", 999)).toEqual({ cost: 640, fromShifts: true })
     expect(laborCostForFinance(shifts, "2026-10-01", "2026-10-31", 999)).toEqual({ cost: 999, fromShifts: false })
+  })
+  it("J-06 · Turnos solo del 20 al 30 de noviembre: Finanzas usa 11 días de turnos y avisa que el período está incompleto", () => {
+    const shifts = Array.from({ length: 11 }, (_, i) => ({ id: String(i), staffId: "a", date: `2026-11-${20 + i}`, start: "08:00", end: "16:00", hours: 8, rate: 50 }))
+    expect(laborCostForFinance(shifts, "2026-11-01", "2026-11-30", 12000)).toEqual({ cost: 4400, fromShifts: true })
+    expect(laborShiftCoverage(shifts, "2026-11-01", "2026-11-30", "2026-12-10").partial).toBe(true)
   })
 })
