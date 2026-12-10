@@ -139,13 +139,12 @@ describe("mergeCostlessWrite", () => {
   it("receta: cambia pasos, foto y servicio; conserva ingredientes, rendimiento, costos y precio", () => {
     const sent = {
       ...oldRecipe,
-      yieldAmount: 8,
       totalCost: 0,
       costPerServing: 0,
       unitPrice: 0,
       procedure: ["Picar", "Servir"],
       image: "foto.jpg",
-      ingredients: [{ id: "l1", quantity: 5, cost: 0 }],
+      ingredients: [{ id: "l1", quantity: 0.2, cost: 0 }],
       beverage: { mode: "package", sourceIngredientId: "otro", servingMl: null, glass: "Vaso" },
       metadata: { createdAt: "a", updatedAt: "b", version: 2 },
     }
@@ -160,13 +159,20 @@ describe("mergeCostlessWrite", () => {
     expect(out.beverage).toEqual({ mode: "measure", sourceIngredientId: "vino", servingMl: 150, glass: "Vaso" })
     expect(out.metadata).toEqual({ createdAt: "a", updatedAt: "b", version: 2, syncedFrom: { recipeId: "r" } })
   })
+  it("receta: cambiar ingredientes, cantidades o rendimiento se rechaza (no se ignora)", () => {
+    const redacted = { ...oldRecipe, totalCost: 0, costPerServing: 0, ingredients: [{ id: "l1", quantity: 0.2, cost: 0 }] }
+    expect(() => mergeCostlessWrite("recipes", oldRecipe, { ...redacted, ingredients: [{ id: "l1", quantity: 5, cost: 0 }] })).toThrow(CostlessWriteError)
+    expect(() => mergeCostlessWrite("recipes", oldRecipe, { ...redacted, ingredients: [] })).toThrow(CostlessWriteError)
+    expect(() => mergeCostlessWrite("recipes", oldRecipe, { ...redacted, ingredients: [{ id: "l1", ingredientId: "otro", quantity: 0.2, cost: 0 }] })).toThrow(CostlessWriteError)
+    expect(() => mergeCostlessWrite("recipes", oldRecipe, { ...redacted, yieldAmount: 8 })).toThrow(CostlessWriteError)
+  })
   it("receta nueva: no se crea sin ver costos", () => {
     expect(() => mergeCostlessWrite("recipes", null, oldRecipe)).toThrow(CostlessWriteError)
   })
   it("ingrediente: cambia proveedor y alérgenos; conserva precio, unidad y merma", () => {
     const old = { unit: "kg", supplier: "A", pricing: { purchasePrice: 50, pricePerUnit: 50 }, merma: { enabled: true }, metadata: { updatedAt: "a" } }
     const out = mergeCostlessWrite("ingredients", old, {
-      unit: "g",
+      unit: "kg",
       supplier: "B",
       allergens: ["gluten"],
       pricing: { purchasePrice: 0, pricePerUnit: 0 },
@@ -174,6 +180,11 @@ describe("mergeCostlessWrite", () => {
       metadata: { updatedAt: "b" },
     })
     expect(out).toEqual({ unit: "kg", supplier: "B", allergens: ["gluten"], pricing: { purchasePrice: 50, pricePerUnit: 50 }, merma: { enabled: true }, metadata: { updatedAt: "b" } })
+  })
+  it("ingrediente: cambiar el precio o la unidad se rechaza", () => {
+    const old = { unit: "kg", pricing: { purchasePrice: 50, pricePerUnit: 50 } }
+    expect(() => mergeCostlessWrite("ingredients", old, { unit: "kg", pricing: { purchasePrice: 10, pricePerUnit: 0 } })).toThrow(CostlessWriteError)
+    expect(() => mergeCostlessWrite("ingredients", old, { unit: "g", pricing: { purchasePrice: 0 } })).toThrow(CostlessWriteError)
   })
   it("ingrediente nuevo: se crea con su precio (docs/304)", () => {
     const sent = { unit: "kg", pricing: { purchasePrice: 40 } }

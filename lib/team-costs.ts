@@ -66,7 +66,8 @@ const COST_KEYS: Record<CostlessTable, string[]> = {
     "laborCosts",
     "targetFoodCostPercent",
   ],
-  inventory_items: ["price"],
+  // Hoy el producto solo guarda `price`; el resto es por si se agrega (no deja pasar un costo nuevo).
+  inventory_items: [...LINE_KEYS, "price", "pricePerUnit", "weightedAverageCost", "lastPurchasePrice", "totalValue"],
   inventory_snapshots: ["price", "totalPrice", "priceAtDate", "previousPrice", "totalValue"],
   purchase_orders: [...LINE_KEYS, "total", "subtotal", "tax", "unitPrice", "totalPrice"],
   sales_imports: [...LINE_KEYS, "totalTheoreticalCost"],
@@ -147,7 +148,7 @@ function withMetadata(data: Data, metadata: Data | undefined): Data {
 }
 
 export class CostlessWriteError extends Error {
-  constructor(public code: "create_recipe" | "table") {
+  constructor(public code: "create_recipe" | "table" | "lines" | "price") {
     super(code)
   }
 }
@@ -157,9 +158,28 @@ export class CostlessWriteError extends Error {
  * base (null si la fila es nueva). Las ventas no pasan por aquí: sus costos los completa
  * `fillSaleCosts` (lib/sale-costs.ts).
  */
+/** Lo que define el costo de una receta: qué lleva, cuánto y cuánto rinde. */
+function recipeShape(data: Data): string {
+  const lines = Array.isArray(data.ingredients) ? (data.ingredients as Data[]) : []
+  return JSON.stringify({
+    // Redondeado y sin distinguir vacío de ausente: la pantalla puede normalizar sin cambiar nada.
+    lines: lines.map((l) => [l.ingredientId || null, Math.round((Number(l.quantity) || 0) * 1e6), l.unit || null]),
+    yieldAmount: Math.round((Number(data.yieldAmount) || 0) * 1e6),
+    yieldUnit: data.yieldUnit || null,
+  })
+}
+
+/** Precio de compra que mandó el navegador. Sin costos llega en 0: otro valor es un intento de cambiarlo. */
+function sentPurchasePrice(data: Data): boolean {
+  const pricing = (data.pricing ?? {}) as Data
+  return ["purchasePrice", "pricePerUnit", "lastPurchasePrice", "weightedAverageCost"].some((k) => Number(pricing[k]) > 0)
+}
+
 export function mergeCostlessWrite(table: "recipes" | "ingredients", oldData: Data | null, next: Data): Data {
   if (table === "recipes") {
     if (!oldData) throw new CostlessWriteError("create_recipe")
+    // Cambiar ingredientes, cantidades o rendimiento cambia el costo: se rechaza, no se ignora.
+    if (recipeShape(oldData) !== recipeShape(next)) throw new CostlessWriteError("lines")
     const merged: Data = withMetadata({ ...oldData, ...pick(next, RECIPE_EDITABLE) }, mergeMetadata(oldData, next))
     if (oldData.beverage && next.beverage && typeof next.beverage === "object") {
       merged.beverage = { ...(oldData.beverage as Data), ...pick(next.beverage as Data, BEVERAGE_EDITABLE) }
@@ -168,5 +188,7 @@ export function mergeCostlessWrite(table: "recipes" | "ingredients", oldData: Da
   }
   // Un ingrediente nuevo sí se crea con su precio (docs/304); después ya no lo ve ni lo cambia.
   if (!oldData) return next
+  if (sentPurchasePrice(next)) throw new CostlessWriteError("price")
+  if ((next.unit ?? oldData.unit) !== oldData.unit) throw new CostlessWriteError("lines")
   return withMetadata({ ...oldData, ...pick(next, INGREDIENT_EDITABLE) }, mergeMetadata(oldData, next))
 }

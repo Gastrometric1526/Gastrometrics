@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { buildPosSale, orderWithCurrentCosts, orderWithoutCosts } from "@/lib/pos"
+import { fillSaleCosts } from "@/lib/sale-costs"
+import type { SalesImport } from "@/types/sales-import"
 import type { Menu } from "@/lib/types/menus"
 import type { PosOrder } from "@/types/pos"
 import type { Recipe } from "@/types/recipe"
@@ -48,5 +50,23 @@ describe("POS sin costos en el pedido guardado (docs/381)", () => {
     expect(fromSaved.ticket.voids?.[0].cost).toBe(82)
     const original = buildPosSale(order, { seats: null, payment: "cash", discount: 0, tip: 0 }, recipes, "2026-12-10T06:00:00.000Z", "t")
     expect(fromSaved.lines.map((l) => l.theoreticalCost)).toEqual(original.lines.map((l) => l.theoreticalCost))
+  })
+
+  it("el descuento baja la venta, nunca el costo", () => {
+    const withDiscount = buildPosSale(order, { seats: null, payment: "cash", discount: 100, tip: 0 }, recipes, "2026-12-10T06:00:00.000Z", "t")
+    expect(withDiscount.lines.map((l) => l.theoreticalCost)).toEqual([164, 95])
+    expect(withDiscount.ticket.voids?.[0].cost).toBe(82)
+  })
+
+  it("mesero sin costos: su aparato cobra con costos en 0 y el servidor pone los mismos que el dueño", () => {
+    // Lo que tiene el mesero: recetas con costos en 0 (las leyó recortadas).
+    const blind = recipes.map((r) => ({ ...r, costPerServing: 0, totalCost: 0 })) as Recipe[]
+    const sale = buildPosSale(orderWithCurrentCosts(orderWithoutCosts(order), blind, menus), { seats: null, payment: "card", discount: 50, tip: 0 }, blind, "2026-12-10T06:00:00.000Z", "t")
+    expect(sale.lines.map((l) => l.theoreticalCost)).toEqual([0, 0])
+    const dayOf = { id: "d", lines: sale.lines, tickets: [sale.ticket], totalTheoreticalCost: 0 } as unknown as SalesImport
+    const onServer = fillSaleCosts(dayOf, null, recipes, menus)
+    expect(onServer.lines.map((l) => l.theoreticalCost)).toEqual([164, 95])
+    expect(onServer.tickets?.[0].voids?.[0].cost).toBe(82)
+    expect(onServer.totalTheoreticalCost).toBe(259)
   })
 })

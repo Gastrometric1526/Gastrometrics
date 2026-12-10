@@ -84,7 +84,7 @@ describe("/api/team/data (docs/381)", () => {
 
   it("guardar una receta con datos recortados conserva costos, ingredientes y precio", async () => {
     const store = memoryStore(seed())
-    const sent: TeamRow = { ...recipeRow("burger"), name: "Hamburguesa doble", owner_id: "cook", data: { yieldAmount: 9, costPerServing: 0, totalCost: 0, unitPrice: 0, procedure: ["Armar", "Servir"], ingredients: [] } }
+    const sent: TeamRow = { ...recipeRow("burger"), name: "Hamburguesa doble", owner_id: "cook", data: { yieldAmount: 1, costPerServing: 0, totalCost: 0, unitPrice: 0, procedure: ["Armar", "Servir"], ingredients: [{ id: "l1", quantity: 0.2, cost: 0 }] } }
     const res = await handleTeamData({ op: "upsert", table: "recipes", businessId: "b1", rows: [sent] }, "cook", access(), store, noMenus)
     expect(res.status).toBe(200)
     const saved = store.tables.recipes.find((r) => r.id === "burger")!
@@ -133,5 +133,96 @@ describe("/api/team/data (docs/381)", () => {
     const lines = store.tables.sales_imports[0].data.lines as { theoreticalCost: number }[]
     expect(lines.map((l) => l.theoreticalCost)).toEqual([140, 70])
     expect(store.tables.sales_imports[0].data.totalTheoreticalCost).toBe(210)
+  })
+})
+
+/**
+ * Matriz de permisos (docs/381, revisión externa). Una prueba por fila. La misma matriz corre
+ * contra la base de verdad en e2e/local/05-costos-del-equipo.spec.ts.
+ */
+describe("matriz de permisos de costos (docs/381)", () => {
+  const full = () => ({
+    ...seed(),
+    inventory_items: [{ id: "carne", business_id: "b1", owner_id: "owner", name: "Carne", data: { currentStock: 4, unit: "kg", price: 350, weightedAverageCost: 340, totalValue: 1400 } }],
+    businesses: [{ id: "b1", business_id: null, owner_id: "owner", name: "Bistró", data: { expenses: { rent: 20000 }, targetFoodCostPercent: 30, color: "naranja" } }],
+  })
+  const cook = access({ features: ["recipes", "ingredients", "pos", "parts_v1"] })
+  const costValues = ["350", "340", "1400", "20000", "\"costPerServing\":70", "\"totalCost\":70"]
+
+  it("cocinero sin costos: no recibe ningún costo real (recetas, ingredientes, inventario, negocio)", async () => {
+    const store = memoryStore(full())
+    for (const table of ["recipes", "ingredients", "inventory_items", "businesses"] as const) {
+      const res = await handleTeamData({ op: "read", table, businessId: "b1" }, "cook", cook, store, noMenus)
+      expect(res.status, table).toBe(200)
+      const json = JSON.stringify(res.body.rows)
+      for (const v of costValues) expect(json, `${table} ${v}`).not.toContain(v)
+    }
+    const recipe = ((await handleTeamData({ op: "read", table: "recipes", businessId: "b1" }, "cook", cook, store, noMenus)).body.rows as TeamRow[])[0]
+    expect(recipe.data.unitPrice).toBe(200) // el precio de venta sí se ve
+  })
+
+  it("cocinero cambia las instrucciones: los costos de la base quedan iguales", async () => {
+    const store = memoryStore(full())
+    const [read] = (await handleTeamData({ op: "read", table: "recipes", businessId: "b1" }, "cook", cook, store, noMenus)).body.rows as TeamRow[]
+    const res = await handleTeamData({ op: "upsert", table: "recipes", businessId: "b1", rows: [{ ...read, data: { ...read.data, procedure: ["Armar", "Emplatar"] } }] }, "cook", cook, store, noMenus)
+    expect(res.status).toBe(200)
+    expect(store.tables.recipes.find((r) => r.id === "burger")!.data).toEqual({ ...recipeRow("burger").data, procedure: ["Armar", "Emplatar"] })
+    // Ingrediente: cambia el nombre, el precio sigue.
+    const [ing] = (await handleTeamData({ op: "read", table: "ingredients", businessId: "b1" }, "cook", cook, store, noMenus)).body.rows as TeamRow[]
+    await handleTeamData({ op: "upsert", table: "ingredients", businessId: "b1", rows: [{ ...ing, name: "Carne de res" }] }, "cook", cook, store, noMenus)
+    expect(store.tables.ingredients[0]).toMatchObject({ name: "Carne de res", data: { pricing: { purchasePrice: 350, pricePerUnit: 350 } } })
+  })
+
+  it("cocinero intenta cambiar ingredientes o cantidades: el servidor lo rechaza y nada cambia", async () => {
+    const store = memoryStore(full())
+    const [read] = (await handleTeamData({ op: "read", table: "recipes", businessId: "b1" }, "cook", cook, store, noMenus)).body.rows as TeamRow[]
+    for (const ingredients of [[{ id: "l1", quantity: 0.5, cost: 0 }], [], [{ id: "l1", quantity: 0.2, cost: 0 }, { id: "l2", ingredientId: "carne", quantity: 1, cost: 0 }]]) {
+      const res = await handleTeamData({ op: "upsert", table: "recipes", businessId: "b1", rows: [{ ...read, data: { ...read.data, ingredients } }] }, "cook", cook, store, noMenus)
+      expect(res).toEqual({ status: 403, body: { error: "costs_required" } })
+    }
+    const [ing] = (await handleTeamData({ op: "read", table: "ingredients", businessId: "b1" }, "cook", cook, store, noMenus)).body.rows as TeamRow[]
+    const price = await handleTeamData({ op: "upsert", table: "ingredients", businessId: "b1", rows: [{ ...ing, data: { ...ing.data, pricing: { purchasePrice: 1 } } }] }, "cook", cook, store, noMenus)
+    expect(price.status).toBe(403)
+    expect(store.tables).toMatchObject({ recipes: full().recipes, ingredients: full().ingredients })
+  })
+
+  it("mesero anota una venta: se guarda y el costo lo pone el servidor", async () => {
+    const store = memoryStore(full())
+    const waiter = access({ features: ["pos", "manual_sales", "parts_v1", "pos.charge"] })
+    const row = { id: "dia", business_id: "b1", data: { lines: [{ id: "a", rawDishName: "Hamburguesa", recipeId: "burger", quantity: 3, unitPrice: 200, revenue: 600, theoreticalCost: 0 }], totalRevenue: 600, totalTheoreticalCost: 0 } }
+    expect((await handleTeamData({ op: "upsert", table: "sales_imports", businessId: "b1", rows: [row] }, "waiter", waiter, store, noMenus)).status).toBe(200)
+    expect(store.tables.sales_imports[0].data).toMatchObject({ totalRevenue: 600, totalTheoreticalCost: 210 })
+    // Lo que el mesero relee va sin costo.
+    const back = (await handleTeamData({ op: "read", table: "sales_imports", businessId: "b1" }, "waiter", waiter, store, noMenus)).body.rows as TeamRow[]
+    expect(back[0].data.totalTheoreticalCost).toBe(0)
+  })
+
+  it("invitado con «Ver costos»: lee todo directo (el servidor recortado no le aplica)", async () => {
+    const { memberSeesCosts } = await import("@/lib/team-costs")
+    expect(memberSeesCosts(["recipes", "parts_v1", "info.costs"])).toBe(true)
+    const res = await handleTeamData({ op: "read", table: "recipes", businessId: "b1" }, "chef", access({ costs: true }), memoryStore(full()), noMenus)
+    expect(res).toEqual({ status: 409, body: { error: "sees_costs" } })
+  })
+
+  it("dueño: lo ve todo (no es invitado; la ruta no es para él y su lectura es directa)", async () => {
+    const { memberSeesCosts } = await import("@/lib/team-costs")
+    // Sin partes (como el dueño o un invitado de antes): ve costos.
+    expect(memberSeesCosts(null)).toBe(true)
+    expect(memberSeesCosts([])).toBe(true)
+    const res = await handleTeamData({ op: "read", table: "recipes", businessId: "b1" }, "owner", access({ member: false }), memoryStore(full()), noMenus)
+    expect(res.status).toBe(403)
+  })
+
+  it("sin Inventario: el inventario llega sin costos y no se puede escribir", async () => {
+    const { memberSeesCosts } = await import("@/lib/team-costs")
+    expect(memberSeesCosts(["recipes", "parts_v1"])).toBe(false)
+    for (const mod of ["inventory", "purchase_orders_manual", "purchase_orders_auto", "stats_panorama", "stats_finance", "merma"]) expect(memberSeesCosts(["parts_v1", mod]), mod).toBe(true)
+    const store = memoryStore(full())
+    const read = await handleTeamData({ op: "read", table: "inventory_items", businessId: "b1" }, "cook", cook, store, noMenus)
+    expect((read.body.rows as TeamRow[])[0].data).toMatchObject({ currentStock: 4, price: 0, weightedAverageCost: 0, totalValue: 0 })
+    for (const table of ["inventory_items", "inventory_snapshots", "purchase_orders"] as const) {
+      expect((await handleTeamData({ op: "upsert", table, businessId: "b1", rows: [] }, "cook", cook, store, noMenus)).status, table).toBe(403)
+    }
+    expect(store.tables.inventory_items[0].data.price).toBe(350)
   })
 })

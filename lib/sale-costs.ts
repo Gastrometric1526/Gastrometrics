@@ -31,8 +31,10 @@ export function saleRefUnitCost(ref: { recipeId?: string | null; menuId?: string
   return 0
 }
 
+/** Mismo plato y mismos extras: el costo por unidad guardado sigue valiendo. */
 function sameDish(a: SalesImportLine, b: SalesImportLine): boolean {
-  return (a.recipeId ?? null) === (b.recipeId ?? null) && (a.menuId ?? null) === (b.menuId ?? null)
+  const extras = (l: SalesImportLine) => JSON.stringify((l.modifiers ?? []).map((m) => [m.recipeId ?? null, m.quantity ?? 1]))
+  return (a.recipeId ?? null) === (b.recipeId ?? null) && (a.menuId ?? null) === (b.menuId ?? null) && extras(a) === extras(b)
 }
 
 function freshLineCost(line: SalesImportLine, recipes: Recipe[], menus: Menu[]): number {

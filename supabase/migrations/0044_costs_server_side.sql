@@ -138,3 +138,19 @@ create policy "sales_imports_member_delete" on public.sales_imports
       or has_feature_access(sales_imports.business_id, 'invoices')
     )
   );
+
+-- ---------------------------------------------------------------------------------------
+-- Historial (activity_log): la notificación «margen sube» guarda márgenes (de qué % a qué
+-- %). Quien no ve costos no la recibe. El resto del historial no lleva costos («subió el
+-- precio» lleva precios de venta, que se ven siempre). Igual que 0017, más esa condición.
+-- ---------------------------------------------------------------------------------------
+drop policy if exists "activity_log_select" on public.activity_log;
+create policy "activity_log_select" on public.activity_log
+  for select using (
+    (
+      business_id is not null
+      and (is_business_member(business_id) or is_business_owner(business_id))
+      and (action <> 'margin_up' or member_sees_costs(business_id))
+    )
+    or (business_id is null and user_id = auth.uid())
+  );

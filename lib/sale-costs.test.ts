@@ -72,6 +72,12 @@ describe("fillSaleCosts (docs/381)", () => {
     expect(out.lines.map((l) => l.theoreticalCost)).toEqual([180, 25])
     expect(out.totalTheoreticalCost).toBe(205)
   })
+  it("línea que ya estaba pero cambió sus extras: costo de hoy con los extras nuevos", () => {
+    const prev = day([line({ id: "a", recipeId: "burger", quantity: 2, theoreticalCost: 120 })])
+    const next = day([line({ id: "a", recipeId: "burger", quantity: 2, modifiers: [{ name: "Queso", recipeId: "queso", quantity: 1 }] })])
+    // 2 × (70 + 12) = 164
+    expect(fillSaleCosts(next, prev, recipes, menus).lines[0].theoreticalCost).toBe(164)
+  })
   it("línea que cambió de plato: costo de hoy del plato nuevo", () => {
     const prev = day([line({ id: "a", recipeId: "burger", quantity: 1, theoreticalCost: 60 })])
     const out = fillSaleCosts(day([line({ id: "a", recipeId: "postre", quantity: 1 })]), prev, recipes, menus)

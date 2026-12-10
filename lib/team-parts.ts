@@ -67,8 +67,8 @@ export const COST_MODULES = ["inventory", "purchase_orders_manual", "purchase_or
  * todo), si tiene «info.costs» o si tiene un módulo que los necesita. La base usa la misma
  * regla (`member_sees_costs`, migración 0044) para decidir si le manda los costos.
  */
-export function memberSeesCosts(stored: readonly string[]): boolean {
-  if (!stored.includes(PARTS_V1)) return true
+export function memberSeesCosts(stored: readonly string[] | null | undefined): boolean {
+  if (!stored || !stored.includes(PARTS_V1)) return true
   if (stored.includes("info.costs")) return true
   return COST_MODULES.some((m) => stored.includes(m))
 }
