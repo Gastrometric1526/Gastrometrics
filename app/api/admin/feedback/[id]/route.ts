@@ -13,7 +13,8 @@ import type { Database } from "@/types/database"
 
 type FeedbackUpdate = Database["public"]["Tables"]["feedback"]["Update"]
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   if (!(await hasAdminSession())) {
     return NextResponse.json({ error: "No autorizado." }, { status: 401 })
   }
@@ -66,7 +67,8 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   return NextResponse.json({ feedback: data, emailSent })
 }
 
-export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   if (!(await hasAdminSession())) {
     return NextResponse.json({ error: "No autorizado." }, { status: 401 })
   }

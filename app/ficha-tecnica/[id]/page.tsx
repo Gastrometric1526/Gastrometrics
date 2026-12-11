@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { use, useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -23,12 +23,15 @@ import type { Recipe } from "@/types/recipe"
 import type { Business } from "@/types/business"
 
 export default function FichaTecnicaEditPage({
-  params,
-  searchParams,
+  params: paramsPromise,
+  searchParams: searchParamsPromise,
 }: {
-  params: { id: string }
-  searchParams: { business?: string; mode?: string }
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ business?: string; mode?: string }>
 }) {
+  // Next 15 (docs/385): params y searchParams llegan como promesa; en cliente se leen con use().
+  const params = use(paramsPromise)
+  const searchParams = use(searchParamsPromise)
   const router = useRouter()
   const businessId = searchParams.business || "main"
   const mode = (searchParams.mode as "view" | "edit") || "view"

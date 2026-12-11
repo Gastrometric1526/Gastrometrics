@@ -58,7 +58,7 @@ export function LandingRecipeDemo() {
   const [draft, setDraft] = useState<DemoDraft>(emptyLandingDemoDraft)
   const [hydrated, setHydrated] = useState(false)
   const [minutesLeft, setMinutesLeft] = useState(10)
-  const expiryTimeout = useRef<ReturnType<typeof setTimeout>>()
+  const expiryTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
     setDraft(readLandingDemoDraft() || emptyLandingDemoDraft())

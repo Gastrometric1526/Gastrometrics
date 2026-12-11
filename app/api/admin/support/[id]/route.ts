@@ -9,7 +9,8 @@ import { hasAdminSession } from "@/lib/admin-auth"
 import { sanitizeAttachments } from "@/lib/support/core"
 import { adminReply, adminSetStatus, adminThread } from "@/lib/services/support"
 
-export async function GET(_request: Request, { params }: { params: { id: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   if (!(await hasAdminSession())) return NextResponse.json({ error: "No autorizado." }, { status: 401 })
   try {
     const thread = await adminThread(params.id)
@@ -21,7 +22,8 @@ export async function GET(_request: Request, { params }: { params: { id: string 
   }
 }
 
-export async function POST(request: Request, { params }: { params: { id: string } }) {
+export async function POST(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   if (!(await hasAdminSession())) return NextResponse.json({ error: "No autorizado." }, { status: 401 })
   const raw = await request.json().catch(() => null)
   const body = typeof raw?.body === "string" ? raw.body.trim().slice(0, 8000) : ""
@@ -35,7 +37,8 @@ export async function POST(request: Request, { params }: { params: { id: string 
   }
 }
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   if (!(await hasAdminSession())) return NextResponse.json({ error: "No autorizado." }, { status: 401 })
   const raw = await request.json().catch(() => null)
   const status = raw?.status

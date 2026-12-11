@@ -1,7 +1,7 @@
 "use client"
 
 import { useCanSeeCosts } from "@/components/cost-gate"
-import { useState, useEffect, useMemo } from "react"
+import { use, useState, useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -94,7 +94,9 @@ const defaultExpenses = {
   otherExpenses: 0,
 }
 
-export default function BusinessDashboard({ params }: { params: { id: string } }) {
+export default function BusinessDashboard(props: { params: Promise<{ id: string }> }) {
+  // Next 15 (docs/385): params llega como promesa; en un componente de cliente se lee con use().
+  const params = use(props.params)
   const [business, setBusiness] = useState<Business | null>(null)
   const [isConfigOpen, setIsConfigOpen] = useState(false)
   const [editedBusiness, setEditedBusiness] = useState<Business | null>(null)
