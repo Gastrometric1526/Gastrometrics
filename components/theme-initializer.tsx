@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import { useTheme } from "next-themes"
+import { isMarketingRoute } from "@/lib/theme-boot"
 import { applyThemeAttribute, DEFAULT_THEME_SLUG, effectiveThemeSlug } from "@/lib/theme-colors"
 import { THEME_PREFS_EVENT, saveDisplayMode, syncThemeFromAccount } from "@/lib/theme-sync"
 import { useAuth } from "@/contexts/auth-context"
@@ -10,23 +11,9 @@ import { useAllBusinesses } from "@/lib/storage/businesses"
 
 // Páginas públicas de marketing — deben verse siempre igual (claro, Naranja Brasa) sin
 // importar el modo oscuro ni el color de tema que el usuario haya guardado en la app,
-// a pedido explícito del dueño del proyecto. Ojo al agregar una ruta nueva de marketing:
-// hay que sumarla aquí también, o heredará el tema de quien esté logueado en ese navegador.
-const MARKETING_ROUTE_PATTERNS = [
-  /^\/$/,
-  /^\/about$/,
-  /^\/planes$/,
-  /^\/contacto$/,
-  /^\/terminos-de-uso$/,
-  /^\/politica-privacidad$/,
-  /^\/caracteristicas(\/|$)/,
-  /^\/recursos(\/|$)/,
-]
-
-function isMarketingRoute(pathname: string | null): boolean {
-  if (!pathname) return false
-  return MARKETING_ROUTE_PATTERNS.some((pattern) => pattern.test(pathname))
-}
+// a pedido explícito del dueño del proyecto. Una ruta pública nueva se suma a
+// MARKETING_ROUTE_PATTERNS, o heredará el tema de quien esté logueado en ese navegador.
+// La lista vive en lib/theme-boot.ts (docs/389), la misma que usa el script de app/layout.tsx.
 
 // BUG CORREGIDO: el tema de color guardado (del dashboard principal o de un negocio
 // específico) solo se re-aplicaba cuando el usuario abría el selector que lo lee

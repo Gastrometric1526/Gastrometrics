@@ -1,0 +1,789 @@
+/* GENERADO por lib/theme-palette.ts (docs/389) — no editar a mano.
+   UPDATE_THEME_CSS=1 npx vitest run lib/theme-palette.test.ts
+   Paleta completa de cada tema sobre los mismos tokens de globals.css. Naranja Brasa no
+   aparece: conserva el papel color hueso. Las páginas públicas fuerzan Naranja Brasa
+   (app/layout.tsx) y los PDF solo leen --primary, así que no cambian. */
+
+html[data-theme="carbon"]:not(.dark) {
+  --background: 240 6% 96.5%;
+  --foreground: 240 1.2% 14%;
+  --card: 240 5.4% 99%;
+  --card-foreground: 240 1.2% 14%;
+  --popover: 240 5.4% 99%;
+  --popover-foreground: 240 1.2% 14%;
+  --secondary: 240 4.5% 92%;
+  --secondary-foreground: 240 1.2% 14%;
+  --muted: 240 4.5% 93%;
+  --muted-foreground: 240 3% 40%;
+  --accent: 240 4.5% 92%;
+  --accent-foreground: 240 1.2% 14%;
+  --border: 240 3.6% 84%;
+  --input: 240 3% 56.5%;
+  --canvas-alt: 240 5.1% 94.5%;
+  --hairline: 240 4.2% 90%;
+  --text-3: 240 2.7% 40%;
+  --text-4: 240 2.4% 41.5%;
+  --sidebar: 240 1.4% 11.7%;
+  --sidebar-foreground: 240 1.6% 88%;
+  --sidebar-muted: 240 0.8% 66%;
+  --sidebar-active: 240 1.2% 18.6%;
+  --sidebar-border: 240 1.1% 20.1%;
+  --primary-soft: 240 4% 95%;
+  --primary-text: 240 4% 16%;
+}
+
+html[data-theme="carbon"].dark {
+  --background: 240 1% 8%;
+  --foreground: 240 1.4% 92%;
+  --card: 240 0.9% 10.5%;
+  --card-foreground: 240 1.4% 92%;
+  --popover: 240 0.8% 12.5%;
+  --popover-foreground: 240 1.4% 92%;
+  --secondary: 240 0.7% 15%;
+  --secondary-foreground: 240 1.4% 92%;
+  --muted: 240 0.7% 14%;
+  --muted-foreground: 240 0.7% 66%;
+  --accent: 240 0.7% 16%;
+  --accent-foreground: 240 1.4% 92%;
+  --border: 240 0.7% 20%;
+  --input: 240 0.6% 40.5%;
+  --canvas-alt: 240 0.9% 10%;
+  --hairline: 240 0.7% 15%;
+  --text-3: 240 0.6% 64%;
+  --text-4: 240 0.5% 60%;
+  --sidebar: 240 1.1% 5.5%;
+  --sidebar-foreground: 240 1.2% 86%;
+  --sidebar-muted: 240 0.6% 62%;
+  --sidebar-active: 240 1% 12%;
+  --sidebar-border: 240 0.8% 12%;
+  --primary-soft: 240 2.4% 14%;
+  --primary-text: 240 4% 58.5%;
+}
+
+html[data-theme="azul-acero"]:not(.dark) {
+  --background: 221.2 37.4% 96.5%;
+  --foreground: 221.2 24% 14%;
+  --card: 221.2 33.7% 99%;
+  --card-foreground: 221.2 24% 14%;
+  --popover: 221.2 33.7% 99%;
+  --popover-foreground: 221.2 24% 14%;
+  --secondary: 221.2 28.1% 92%;
+  --secondary-foreground: 221.2 24% 14%;
+  --muted: 221.2 28.1% 93%;
+  --muted-foreground: 221.2 16% 40%;
+  --accent: 221.2 28.1% 92%;
+  --accent-foreground: 221.2 24% 14%;
+  --border: 221.2 22.5% 84%;
+  --input: 221.2 16% 58%;
+  --canvas-alt: 221.2 31.8% 94.5%;
+  --hairline: 221.2 26.2% 90%;
+  --text-3: 221.2 14% 40%;
+  --text-4: 221.2 12% 42.5%;
+  --sidebar: 221.2 28% 12.9%;
+  --sidebar-foreground: 221.2 30% 88%;
+  --sidebar-muted: 221.2 14% 66%;
+  --sidebar-active: 221.2 24% 20.3%;
+  --sidebar-border: 221.2 22% 21.7%;
+  --primary-soft: 221.2 80% 95%;
+  --primary-text: 221.2 83.2% 50.8%;
+}
+
+html[data-theme="azul-acero"].dark {
+  --background: 221.2 20% 8%;
+  --foreground: 221.2 28% 92%;
+  --card: 221.2 18% 10.5%;
+  --card-foreground: 221.2 28% 92%;
+  --popover: 221.2 16% 12.5%;
+  --popover-foreground: 221.2 28% 92%;
+  --secondary: 221.2 14% 15%;
+  --secondary-foreground: 221.2 28% 92%;
+  --muted: 221.2 14% 14%;
+  --muted-foreground: 221.2 14% 66%;
+  --accent: 221.2 14% 16%;
+  --accent-foreground: 221.2 28% 92%;
+  --border: 221.2 14% 20%;
+  --input: 221.2 12% 41.5%;
+  --canvas-alt: 221.2 18% 10%;
+  --hairline: 221.2 14% 15%;
+  --text-3: 221.2 12% 64%;
+  --text-4: 221.2 10% 60%;
+  --sidebar: 221.2 22% 5.5%;
+  --sidebar-foreground: 221.2 25% 86%;
+  --sidebar-muted: 221.2 12% 62%;
+  --sidebar-active: 221.2 18% 12%;
+  --sidebar-border: 221.2 16% 12%;
+  --primary-soft: 221.2 45% 14%;
+  --primary-text: 221.2 75% 65%;
+}
+
+html[data-theme="verde-albahaca"]:not(.dark) {
+  --background: 142 32.4% 96.5%;
+  --foreground: 142 21.6% 14%;
+  --card: 142 29.2% 99%;
+  --card-foreground: 142 21.6% 14%;
+  --popover: 142 29.2% 99%;
+  --popover-foreground: 142 21.6% 14%;
+  --secondary: 142 24.3% 92%;
+  --secondary-foreground: 142 21.6% 14%;
+  --muted: 142 24.3% 93%;
+  --muted-foreground: 142 16% 38%;
+  --accent: 142 24.3% 92%;
+  --accent-foreground: 142 21.6% 14%;
+  --border: 142 19.4% 84%;
+  --input: 142 16% 52%;
+  --canvas-alt: 142 27.5% 94.5%;
+  --hairline: 142 22.7% 90%;
+  --text-3: 142 14% 38.5%;
+  --text-4: 142 12% 39%;
+  --sidebar: 142 25.2% 10.1%;
+  --sidebar-foreground: 142 28.8% 88%;
+  --sidebar-muted: 142 14% 66%;
+  --sidebar-active: 142 21.6% 16.5%;
+  --sidebar-border: 142 20.2% 17.9%;
+  --primary-soft: 142 72% 95%;
+  --primary-text: 142 72% 27.5%;
+}
+
+html[data-theme="verde-albahaca"].dark {
+  --background: 142 18% 8%;
+  --foreground: 142 25.2% 92%;
+  --card: 142 15.8% 10.5%;
+  --card-foreground: 142 25.2% 92%;
+  --popover: 142 14.4% 12.5%;
+  --popover-foreground: 142 25.2% 92%;
+  --secondary: 142 13% 15%;
+  --secondary-foreground: 142 25.2% 92%;
+  --muted: 142 13% 14%;
+  --muted-foreground: 142 13% 66%;
+  --accent: 142 13% 16%;
+  --accent-foreground: 142 25.2% 92%;
+  --border: 142 13% 20%;
+  --input: 142 10.8% 38.5%;
+  --canvas-alt: 142 15.8% 10%;
+  --hairline: 142 13% 15%;
+  --text-3: 142 10.8% 64%;
+  --text-4: 142 9.4% 60%;
+  --sidebar: 142 20.2% 5.5%;
+  --sidebar-foreground: 142 21.6% 86%;
+  --sidebar-muted: 142 10.8% 62%;
+  --sidebar-active: 142 17.3% 12%;
+  --sidebar-border: 142 14.4% 12%;
+  --primary-soft: 142 43.2% 14%;
+  --primary-text: 142 72% 55%;
+}
+
+html[data-theme="vino-borgona"]:not(.dark) {
+  --background: 345 40% 96.5%;
+  --foreground: 345 24% 14%;
+  --card: 345 36% 99%;
+  --card-foreground: 345 24% 14%;
+  --popover: 345 36% 99%;
+  --popover-foreground: 345 24% 14%;
+  --secondary: 345 30% 92%;
+  --secondary-foreground: 345 24% 14%;
+  --muted: 345 30% 93%;
+  --muted-foreground: 345 16% 40%;
+  --accent: 345 30% 92%;
+  --accent-foreground: 345 24% 14%;
+  --border: 345 24% 84%;
+  --input: 345 16% 58.5%;
+  --canvas-alt: 345 34% 94.5%;
+  --hairline: 345 28% 90%;
+  --text-3: 345 14% 40%;
+  --text-4: 345 12% 42.5%;
+  --sidebar: 345 28% 13.2%;
+  --sidebar-foreground: 345 30% 88%;
+  --sidebar-muted: 345 14% 66%;
+  --sidebar-active: 345 24% 20.6%;
+  --sidebar-border: 345 22% 22.1%;
+  --primary-soft: 345 80% 95%;
+  --primary-text: 345 100% 25%;
+}
+
+html[data-theme="vino-borgona"].dark {
+  --background: 345 20% 8%;
+  --foreground: 345 28% 92%;
+  --card: 345 18% 10.5%;
+  --card-foreground: 345 28% 92%;
+  --popover: 345 16% 12.5%;
+  --popover-foreground: 345 28% 92%;
+  --secondary: 345 14% 15%;
+  --secondary-foreground: 345 28% 92%;
+  --muted: 345 14% 14%;
+  --muted-foreground: 345 14% 66%;
+  --accent: 345 14% 16%;
+  --accent-foreground: 345 28% 92%;
+  --border: 345 14% 20%;
+  --input: 345 12% 42%;
+  --canvas-alt: 345 18% 10%;
+  --hairline: 345 14% 15%;
+  --text-3: 345 12% 64%;
+  --text-4: 345 10% 60%;
+  --sidebar: 345 22% 5.5%;
+  --sidebar-foreground: 345 25% 86%;
+  --sidebar-muted: 345 12% 62%;
+  --sidebar-active: 345 18% 12%;
+  --sidebar-border: 345 16% 12%;
+  --primary-soft: 345 45% 14%;
+  --primary-text: 345 75% 64.5%;
+}
+
+html[data-theme="teal-especia"]:not(.dark) {
+  --background: 175 37.8% 96.5%;
+  --foreground: 175 24% 14%;
+  --card: 175 34% 99%;
+  --card-foreground: 175 24% 14%;
+  --popover: 175 34% 99%;
+  --popover-foreground: 175 24% 14%;
+  --secondary: 175 28.4% 92%;
+  --secondary-foreground: 175 24% 14%;
+  --muted: 175 28.4% 93%;
+  --muted-foreground: 175 16% 38%;
+  --accent: 175 28.4% 92%;
+  --accent-foreground: 175 24% 14%;
+  --border: 175 22.7% 84%;
+  --input: 175 16% 51.5%;
+  --canvas-alt: 175 32.1% 94.5%;
+  --hairline: 175 26.5% 90%;
+  --text-3: 175 14% 38.5%;
+  --text-4: 175 12% 39%;
+  --sidebar: 175 28% 9.8%;
+  --sidebar-foreground: 175 30% 88%;
+  --sidebar-muted: 175 14% 66%;
+  --sidebar-active: 175 24% 16%;
+  --sidebar-border: 175 22% 17.5%;
+  --primary-soft: 175 80% 95%;
+  --primary-text: 175 84% 25.5%;
+}
+
+html[data-theme="teal-especia"].dark {
+  --background: 175 20% 8%;
+  --foreground: 175 28% 92%;
+  --card: 175 18% 10.5%;
+  --card-foreground: 175 28% 92%;
+  --popover: 175 16% 12.5%;
+  --popover-foreground: 175 28% 92%;
+  --secondary: 175 14% 15%;
+  --secondary-foreground: 175 28% 92%;
+  --muted: 175 14% 14%;
+  --muted-foreground: 175 14% 66%;
+  --accent: 175 14% 16%;
+  --accent-foreground: 175 28% 92%;
+  --border: 175 14% 20%;
+  --input: 175 12% 38.5%;
+  --canvas-alt: 175 18% 10%;
+  --hairline: 175 14% 15%;
+  --text-3: 175 12% 64%;
+  --text-4: 175 10% 60%;
+  --sidebar: 175 22% 5.5%;
+  --sidebar-foreground: 175 25% 86%;
+  --sidebar-muted: 175 12% 62%;
+  --sidebar-active: 175 18% 12%;
+  --sidebar-border: 175 16% 12%;
+  --primary-soft: 175 45% 14%;
+  --primary-text: 175 75% 55%;
+}
+
+html[data-theme="ambar-miel"]:not(.dark) {
+  --background: 32 40% 96.5%;
+  --foreground: 32 24% 14%;
+  --card: 32 36% 99%;
+  --card-foreground: 32 24% 14%;
+  --popover: 32 36% 99%;
+  --popover-foreground: 32 24% 14%;
+  --secondary: 32 30% 92%;
+  --secondary-foreground: 32 24% 14%;
+  --muted: 32 30% 93%;
+  --muted-foreground: 32 16% 40%;
+  --accent: 32 30% 92%;
+  --accent-foreground: 32 24% 14%;
+  --border: 32 24% 84%;
+  --input: 32 16% 54.5%;
+  --canvas-alt: 32 34% 94.5%;
+  --hairline: 32 28% 90%;
+  --text-3: 32 14% 40%;
+  --text-4: 32 12% 40%;
+  --sidebar: 32 28% 10.9%;
+  --sidebar-foreground: 32 30% 88%;
+  --sidebar-muted: 32 14% 66%;
+  --sidebar-active: 32 24% 17.5%;
+  --sidebar-border: 32 22% 19%;
+  --primary-soft: 32 80% 95%;
+  --primary-text: 32 95% 32%;
+}
+
+html[data-theme="ambar-miel"].dark {
+  --background: 32 20% 8%;
+  --foreground: 32 28% 92%;
+  --card: 32 18% 10.5%;
+  --card-foreground: 32 28% 92%;
+  --popover: 32 16% 12.5%;
+  --popover-foreground: 32 28% 92%;
+  --secondary: 32 14% 15%;
+  --secondary-foreground: 32 28% 92%;
+  --muted: 32 14% 14%;
+  --muted-foreground: 32 14% 66%;
+  --accent: 32 14% 16%;
+  --accent-foreground: 32 28% 92%;
+  --border: 32 14% 20%;
+  --input: 32 12% 39.5%;
+  --canvas-alt: 32 18% 10%;
+  --hairline: 32 14% 15%;
+  --text-3: 32 12% 64%;
+  --text-4: 32 10% 60%;
+  --sidebar: 32 22% 5.5%;
+  --sidebar-foreground: 32 25% 86%;
+  --sidebar-muted: 32 12% 62%;
+  --sidebar-active: 32 18% 12%;
+  --sidebar-border: 32 16% 12%;
+  --primary-soft: 32 45% 14%;
+  --primary-text: 32 75% 55%;
+}
+
+html[data-theme="morado"]:not(.dark) {
+  --background: 271 29.3% 96.5%;
+  --foreground: 271 19.5% 14%;
+  --card: 271 26.3% 99%;
+  --card-foreground: 271 19.5% 14%;
+  --popover: 271 26.3% 99%;
+  --popover-foreground: 271 19.5% 14%;
+  --secondary: 271 21.9% 92%;
+  --secondary-foreground: 271 19.5% 14%;
+  --muted: 271 21.9% 93%;
+  --muted-foreground: 271 14.6% 40%;
+  --accent: 271 21.9% 92%;
+  --accent-foreground: 271 19.5% 14%;
+  --border: 271 17.6% 84%;
+  --input: 271 14.6% 59%;
+  --canvas-alt: 271 24.9% 94.5%;
+  --hairline: 271 20.5% 90%;
+  --text-3: 271 13.2% 40%;
+  --text-4: 271 11.7% 43.5%;
+  --sidebar: 271 22.8% 13.3%;
+  --sidebar-foreground: 271 26% 88%;
+  --sidebar-muted: 271 13% 66%;
+  --sidebar-active: 271 19.5% 20.8%;
+  --sidebar-border: 271 18.2% 22.3%;
+  --primary-soft: 271 65% 95%;
+  --primary-text: 271 65% 48%;
+}
+
+html[data-theme="morado"].dark {
+  --background: 271 16.3% 8%;
+  --foreground: 271 22.8% 92%;
+  --card: 271 14.3% 10.5%;
+  --card-foreground: 271 22.8% 92%;
+  --popover: 271 13% 12.5%;
+  --popover-foreground: 271 22.8% 92%;
+  --secondary: 271 11.7% 15%;
+  --secondary-foreground: 271 22.8% 92%;
+  --muted: 271 11.7% 14%;
+  --muted-foreground: 271 11.7% 66%;
+  --accent: 271 11.7% 16%;
+  --accent-foreground: 271 22.8% 92%;
+  --border: 271 11.7% 20%;
+  --input: 271 9.8% 42%;
+  --canvas-alt: 271 14.3% 10%;
+  --hairline: 271 11.7% 15%;
+  --text-3: 271 9.8% 64%;
+  --text-4: 271 8.5% 60%;
+  --sidebar: 271 18.2% 5.5%;
+  --sidebar-foreground: 271 19.5% 86%;
+  --sidebar-muted: 271 9.8% 62%;
+  --sidebar-active: 271 15.6% 12%;
+  --sidebar-border: 271 13% 12%;
+  --primary-soft: 271 39% 14%;
+  --primary-text: 271 65% 67.5%;
+}
+
+html[data-theme="lavanda"]:not(.dark) {
+  --background: 258 24.8% 96.5%;
+  --foreground: 258 16.5% 14%;
+  --card: 258 22.3% 99%;
+  --card-foreground: 258 16.5% 14%;
+  --popover: 258 22.3% 99%;
+  --popover-foreground: 258 16.5% 14%;
+  --secondary: 258 18.6% 92%;
+  --secondary-foreground: 258 16.5% 14%;
+  --muted: 258 18.6% 93%;
+  --muted-foreground: 258 12.4% 40%;
+  --accent: 258 18.6% 92%;
+  --accent-foreground: 258 16.5% 14%;
+  --border: 258 14.9% 84%;
+  --input: 258 12.4% 59%;
+  --canvas-alt: 258 21% 94.5%;
+  --hairline: 258 17.3% 90%;
+  --text-3: 258 11.1% 40%;
+  --text-4: 258 9.9% 43.5%;
+  --sidebar: 258 19.3% 13.4%;
+  --sidebar-foreground: 258 22% 88%;
+  --sidebar-muted: 258 11% 66%;
+  --sidebar-active: 258 16.5% 20.9%;
+  --sidebar-border: 258 15.4% 22.3%;
+  --primary-soft: 258 55% 95%;
+  --primary-text: 258 55% 55%;
+}
+
+html[data-theme="lavanda"].dark {
+  --background: 258 13.8% 8%;
+  --foreground: 258 19.3% 92%;
+  --card: 258 12.1% 10.5%;
+  --card-foreground: 258 19.3% 92%;
+  --popover: 258 11% 12.5%;
+  --popover-foreground: 258 19.3% 92%;
+  --secondary: 258 9.9% 15%;
+  --secondary-foreground: 258 19.3% 92%;
+  --muted: 258 9.9% 14%;
+  --muted-foreground: 258 9.9% 66%;
+  --accent: 258 9.9% 16%;
+  --accent-foreground: 258 19.3% 92%;
+  --border: 258 9.9% 20%;
+  --input: 258 8.3% 42%;
+  --canvas-alt: 258 12.1% 10%;
+  --hairline: 258 9.9% 15%;
+  --text-3: 258 8.3% 64%;
+  --text-4: 258 7.2% 60%;
+  --sidebar: 258 15.4% 5.5%;
+  --sidebar-foreground: 258 16.5% 86%;
+  --sidebar-muted: 258 8.3% 62%;
+  --sidebar-active: 258 13.2% 12%;
+  --sidebar-border: 258 11% 12%;
+  --primary-soft: 258 33% 14%;
+  --primary-text: 258 55% 67.5%;
+}
+
+html[data-theme="rosa"]:not(.dark) {
+  --background: 340 33.8% 96.5%;
+  --foreground: 340 22.5% 14%;
+  --card: 340 30.4% 99%;
+  --card-foreground: 340 22.5% 14%;
+  --popover: 340 30.4% 99%;
+  --popover-foreground: 340 22.5% 14%;
+  --secondary: 340 25.3% 92%;
+  --secondary-foreground: 340 22.5% 14%;
+  --muted: 340 25.3% 93%;
+  --muted-foreground: 340 16% 40%;
+  --accent: 340 25.3% 92%;
+  --accent-foreground: 340 22.5% 14%;
+  --border: 340 20.3% 84%;
+  --input: 340 16% 58.5%;
+  --canvas-alt: 340 28.7% 94.5%;
+  --hairline: 340 23.6% 90%;
+  --text-3: 340 14% 40%;
+  --text-4: 340 12% 42.5%;
+  --sidebar: 340 26.3% 13%;
+  --sidebar-foreground: 340 30% 88%;
+  --sidebar-muted: 340 14% 66%;
+  --sidebar-active: 340 22.5% 20.5%;
+  --sidebar-border: 340 21% 22%;
+  --primary-soft: 340 75% 95%;
+  --primary-text: 340 75% 44.5%;
+}
+
+html[data-theme="rosa"].dark {
+  --background: 340 18.8% 8%;
+  --foreground: 340 26.3% 92%;
+  --card: 340 16.5% 10.5%;
+  --card-foreground: 340 26.3% 92%;
+  --popover: 340 15% 12.5%;
+  --popover-foreground: 340 26.3% 92%;
+  --secondary: 340 13.5% 15%;
+  --secondary-foreground: 340 26.3% 92%;
+  --muted: 340 13.5% 14%;
+  --muted-foreground: 340 13.5% 66%;
+  --accent: 340 13.5% 16%;
+  --accent-foreground: 340 26.3% 92%;
+  --border: 340 13.5% 20%;
+  --input: 340 11.3% 42%;
+  --canvas-alt: 340 16.5% 10%;
+  --hairline: 340 13.5% 15%;
+  --text-3: 340 11.3% 64%;
+  --text-4: 340 9.8% 60%;
+  --sidebar: 340 21% 5.5%;
+  --sidebar-foreground: 340 22.5% 86%;
+  --sidebar-muted: 340 11.3% 62%;
+  --sidebar-active: 340 18% 12%;
+  --sidebar-border: 340 15% 12%;
+  --primary-soft: 340 45% 14%;
+  --primary-text: 340 75% 64%;
+}
+
+html[data-theme="amarillo"]:not(.dark) {
+  --background: 45 40% 96.5%;
+  --foreground: 45 24% 14%;
+  --card: 45 36% 99%;
+  --card-foreground: 45 24% 14%;
+  --popover: 45 36% 99%;
+  --popover-foreground: 45 24% 14%;
+  --secondary: 45 30% 92%;
+  --secondary-foreground: 45 24% 14%;
+  --muted: 45 30% 93%;
+  --muted-foreground: 45 16% 38.5%;
+  --accent: 45 30% 92%;
+  --accent-foreground: 45 24% 14%;
+  --border: 45 24% 84%;
+  --input: 45 16% 52.5%;
+  --canvas-alt: 45 34% 94.5%;
+  --hairline: 45 28% 90%;
+  --text-3: 45 14% 39%;
+  --text-4: 45 12% 39%;
+  --sidebar: 45 28% 10.1%;
+  --sidebar-foreground: 45 30% 88%;
+  --sidebar-muted: 45 14% 66%;
+  --sidebar-active: 45 24% 16.4%;
+  --sidebar-border: 45 22% 17.9%;
+  --primary-soft: 45 80% 95%;
+  --primary-text: 45 90% 27.5%;
+}
+
+html[data-theme="amarillo"].dark {
+  --background: 45 20% 8%;
+  --foreground: 45 28% 92%;
+  --card: 45 18% 10.5%;
+  --card-foreground: 45 28% 92%;
+  --popover: 45 16% 12.5%;
+  --popover-foreground: 45 28% 92%;
+  --secondary: 45 14% 15%;
+  --secondary-foreground: 45 28% 92%;
+  --muted: 45 14% 14%;
+  --muted-foreground: 45 14% 66%;
+  --accent: 45 14% 16%;
+  --accent-foreground: 45 28% 92%;
+  --border: 45 14% 20%;
+  --input: 45 12% 38.5%;
+  --canvas-alt: 45 18% 10%;
+  --hairline: 45 14% 15%;
+  --text-3: 45 12% 64%;
+  --text-4: 45 10% 60%;
+  --sidebar: 45 22% 5.5%;
+  --sidebar-foreground: 45 25% 86%;
+  --sidebar-muted: 45 12% 62%;
+  --sidebar-active: 45 18% 12%;
+  --sidebar-border: 45 16% 12%;
+  --primary-soft: 45 45% 14%;
+  --primary-text: 45 75% 55%;
+}
+
+html[data-theme="rosa-pastel"]:not(.dark) {
+  --background: 340 31.5% 96.5%;
+  --foreground: 340 21% 14%;
+  --card: 340 28.4% 99%;
+  --card-foreground: 340 21% 14%;
+  --popover: 340 28.4% 99%;
+  --popover-foreground: 340 21% 14%;
+  --secondary: 340 23.6% 92%;
+  --secondary-foreground: 340 21% 14%;
+  --muted: 340 23.6% 93%;
+  --muted-foreground: 340 15.8% 40%;
+  --accent: 340 23.6% 92%;
+  --accent-foreground: 340 21% 14%;
+  --border: 340 18.9% 84%;
+  --input: 340 15.8% 58.5%;
+  --canvas-alt: 340 26.8% 94.5%;
+  --hairline: 340 22% 90%;
+  --text-3: 340 14% 40%;
+  --text-4: 340 12% 42.5%;
+  --sidebar: 340 24.5% 13%;
+  --sidebar-foreground: 340 28% 88%;
+  --sidebar-muted: 340 14% 66%;
+  --sidebar-active: 340 21% 20.3%;
+  --sidebar-border: 340 19.6% 21.9%;
+  --primary-soft: 340 70% 95%;
+  --primary-text: 340 70% 45%;
+}
+
+html[data-theme="rosa-pastel"].dark {
+  --background: 340 17.5% 8%;
+  --foreground: 340 24.5% 92%;
+  --card: 340 15.4% 10.5%;
+  --card-foreground: 340 24.5% 92%;
+  --popover: 340 14% 12.5%;
+  --popover-foreground: 340 24.5% 92%;
+  --secondary: 340 12.6% 15%;
+  --secondary-foreground: 340 24.5% 92%;
+  --muted: 340 12.6% 14%;
+  --muted-foreground: 340 12.6% 66%;
+  --accent: 340 12.6% 16%;
+  --accent-foreground: 340 24.5% 92%;
+  --border: 340 12.6% 20%;
+  --input: 340 10.5% 42%;
+  --canvas-alt: 340 15.4% 10%;
+  --hairline: 340 12.6% 15%;
+  --text-3: 340 10.5% 64%;
+  --text-4: 340 9.1% 60%;
+  --sidebar: 340 19.6% 5.5%;
+  --sidebar-foreground: 340 21% 86%;
+  --sidebar-muted: 340 10.5% 62%;
+  --sidebar-active: 340 16.8% 12%;
+  --sidebar-border: 340 14% 12%;
+  --primary-soft: 340 42% 14%;
+  --primary-text: 340 70% 82%;
+}
+
+html[data-theme="terracota"]:not(.dark) {
+  --background: 12 27.9% 96.5%;
+  --foreground: 12 18.6% 14%;
+  --card: 12 25.1% 99%;
+  --card-foreground: 12 18.6% 14%;
+  --popover: 12 25.1% 99%;
+  --popover-foreground: 12 18.6% 14%;
+  --secondary: 12 20.9% 92%;
+  --secondary-foreground: 12 18.6% 14%;
+  --muted: 12 20.9% 93%;
+  --muted-foreground: 12 14% 40%;
+  --accent: 12 20.9% 92%;
+  --accent-foreground: 12 18.6% 14%;
+  --border: 12 16.7% 84%;
+  --input: 12 14% 57%;
+  --canvas-alt: 12 23.7% 94.5%;
+  --hairline: 12 19.5% 90%;
+  --text-3: 12 12.6% 40%;
+  --text-4: 12 11.2% 42%;
+  --sidebar: 12 21.7% 12.2%;
+  --sidebar-foreground: 12 24.8% 88%;
+  --sidebar-muted: 12 12.4% 66%;
+  --sidebar-active: 12 18.6% 19.3%;
+  --sidebar-border: 12 17.4% 20.8%;
+  --primary-soft: 12 62% 95%;
+  --primary-text: 12 62% 43%;
+}
+
+html[data-theme="terracota"].dark {
+  --background: 12 15.5% 8%;
+  --foreground: 12 21.7% 92%;
+  --card: 12 13.6% 10.5%;
+  --card-foreground: 12 21.7% 92%;
+  --popover: 12 12.4% 12.5%;
+  --popover-foreground: 12 21.7% 92%;
+  --secondary: 12 11.2% 15%;
+  --secondary-foreground: 12 21.7% 92%;
+  --muted: 12 11.2% 14%;
+  --muted-foreground: 12 11.2% 66%;
+  --accent: 12 11.2% 16%;
+  --accent-foreground: 12 21.7% 92%;
+  --border: 12 11.2% 20%;
+  --input: 12 9.3% 41%;
+  --canvas-alt: 12 13.6% 10%;
+  --hairline: 12 11.2% 15%;
+  --text-3: 12 9.3% 64%;
+  --text-4: 12 8.1% 60%;
+  --sidebar: 12 17.4% 5.5%;
+  --sidebar-foreground: 12 18.6% 86%;
+  --sidebar-muted: 12 9.3% 62%;
+  --sidebar-active: 12 14.9% 12%;
+  --sidebar-border: 12 12.4% 12%;
+  --primary-soft: 12 37.2% 14%;
+  --primary-text: 12 62% 60%;
+}
+
+html[data-theme="oliva"]:not(.dark) {
+  --background: 78 18.9% 96.5%;
+  --foreground: 78 12.6% 14%;
+  --card: 78 17% 99%;
+  --card-foreground: 78 12.6% 14%;
+  --popover: 78 17% 99%;
+  --popover-foreground: 78 12.6% 14%;
+  --secondary: 78 14.2% 92%;
+  --secondary-foreground: 78 12.6% 14%;
+  --muted: 78 14.2% 93%;
+  --muted-foreground: 78 9.5% 38.5%;
+  --accent: 78 14.2% 92%;
+  --accent-foreground: 78 12.6% 14%;
+  --border: 78 11.3% 84%;
+  --input: 78 9.5% 53%;
+  --canvas-alt: 78 16.1% 94.5%;
+  --hairline: 78 13.2% 90%;
+  --text-3: 78 8.5% 39%;
+  --text-4: 78 7.6% 39%;
+  --sidebar: 78 14.7% 10.4%;
+  --sidebar-foreground: 78 16.8% 88%;
+  --sidebar-muted: 78 8.4% 66%;
+  --sidebar-active: 78 12.6% 16.9%;
+  --sidebar-border: 78 11.8% 18.3%;
+  --primary-soft: 78 42% 95%;
+  --primary-text: 78 42% 31%;
+}
+
+html[data-theme="oliva"].dark {
+  --background: 78 10.5% 8%;
+  --foreground: 78 14.7% 92%;
+  --card: 78 9.2% 10.5%;
+  --card-foreground: 78 14.7% 92%;
+  --popover: 78 8.4% 12.5%;
+  --popover-foreground: 78 14.7% 92%;
+  --secondary: 78 7.6% 15%;
+  --secondary-foreground: 78 14.7% 92%;
+  --muted: 78 7.6% 14%;
+  --muted-foreground: 78 7.6% 66%;
+  --accent: 78 7.6% 16%;
+  --accent-foreground: 78 14.7% 92%;
+  --border: 78 7.6% 20%;
+  --input: 78 6.3% 39%;
+  --canvas-alt: 78 9.2% 10%;
+  --hairline: 78 7.6% 15%;
+  --text-3: 78 6.3% 64%;
+  --text-4: 78 5.5% 60%;
+  --sidebar: 78 11.8% 5.5%;
+  --sidebar-foreground: 78 12.6% 86%;
+  --sidebar-muted: 78 6.3% 62%;
+  --sidebar-active: 78 10.1% 12%;
+  --sidebar-border: 78 8.4% 12%;
+  --primary-soft: 78 25.2% 14%;
+  --primary-text: 78 42% 55%;
+}
+
+html[data-theme="azul-marino"]:not(.dark) {
+  --background: 222 26.1% 96.5%;
+  --foreground: 222 17.4% 14%;
+  --card: 222 23.5% 99%;
+  --card-foreground: 222 17.4% 14%;
+  --popover: 222 23.5% 99%;
+  --popover-foreground: 222 17.4% 14%;
+  --secondary: 222 19.6% 92%;
+  --secondary-foreground: 222 17.4% 14%;
+  --muted: 222 19.6% 93%;
+  --muted-foreground: 222 13.1% 40%;
+  --accent: 222 19.6% 92%;
+  --accent-foreground: 222 17.4% 14%;
+  --border: 222 15.7% 84%;
+  --input: 222 13.1% 58%;
+  --canvas-alt: 222 22.2% 94.5%;
+  --hairline: 222 18.3% 90%;
+  --text-3: 222 11.7% 40%;
+  --text-4: 222 10.4% 42.5%;
+  --sidebar: 222 20.3% 12.6%;
+  --sidebar-foreground: 222 23.2% 88%;
+  --sidebar-muted: 222 11.6% 66%;
+  --sidebar-active: 222 17.4% 19.8%;
+  --sidebar-border: 222 16.2% 21.3%;
+  --primary-soft: 222 58% 95%;
+  --primary-text: 222 58% 30%;
+}
+
+html[data-theme="azul-marino"].dark {
+  --background: 222 14.5% 8%;
+  --foreground: 222 20.3% 92%;
+  --card: 222 12.8% 10.5%;
+  --card-foreground: 222 20.3% 92%;
+  --popover: 222 11.6% 12.5%;
+  --popover-foreground: 222 20.3% 92%;
+  --secondary: 222 10.4% 15%;
+  --secondary-foreground: 222 20.3% 92%;
+  --muted: 222 10.4% 14%;
+  --muted-foreground: 222 10.4% 66%;
+  --accent: 222 10.4% 16%;
+  --accent-foreground: 222 20.3% 92%;
+  --border: 222 10.4% 20%;
+  --input: 222 8.7% 41.5%;
+  --canvas-alt: 222 12.8% 10%;
+  --hairline: 222 10.4% 15%;
+  --text-3: 222 8.7% 64%;
+  --text-4: 222 7.5% 60%;
+  --sidebar: 222 16.2% 5.5%;
+  --sidebar-foreground: 222 17.4% 86%;
+  --sidebar-muted: 222 8.7% 62%;
+  --sidebar-active: 222 13.9% 12%;
+  --sidebar-border: 222 11.6% 12%;
+  --primary-soft: 222 34.8% 14%;
+  --primary-text: 222 58% 64%;
+}

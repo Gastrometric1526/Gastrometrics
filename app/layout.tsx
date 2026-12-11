@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next"
 import { Suspense } from "react"
 import localFont from "next/font/local"
 import "./globals.css" // Ensure this path is correct, usually it's `app/globals.css` or `./globals.css`
+import "./theme-palettes.css" // paleta completa de cada tema (docs/389), generada por lib/theme-palette.ts
 import { Analytics } from "@vercel/analytics/next"
 import { ThemeProvider } from "@/components/theme-provider"
 import { AuthProvider } from "@/contexts/auth-context"
@@ -17,6 +18,7 @@ import { LegalUpdateBanner } from "@/components/legal-update-banner"
 import { CompleteProfileGate } from "@/components/complete-profile-gate"
 import { BusinessLockOverlay } from "@/components/business-lock-overlay"
 import { ThemeInitializer } from "@/components/theme-initializer"
+import { themeBootScript } from "@/lib/theme-boot"
 import { AnalyticsTracker } from "@/components/analytics-tracker"
 import { PresenceTracker } from "@/components/presence-tracker"
 import { FounderGrantTrigger } from "@/components/founder-grant-trigger"
@@ -121,7 +123,7 @@ export default function RootLayout({
               components/theme-initializer.tsx — mantener ambas en sync. */}
           <script
             dangerouslySetInnerHTML={{
-              __html: `(function(){try{var p=window.location.pathname;var isMarketing=/^\\/$/.test(p)||/^\\/about$/.test(p)||/^\\/planes$/.test(p)||/^\\/contacto$/.test(p)||/^\\/terminos-de-uso$/.test(p)||/^\\/politica-privacidad$/.test(p)||/^\\/caracteristicas(\\/|$)/.test(p)||/^\\/recursos(\\/|$)/.test(p)||/^\\/calculadora-food-cost$/.test(p);if(isMarketing){document.documentElement.classList.remove("dark");document.documentElement.setAttribute("data-theme","naranja-brasa");}}catch(e){}})();`,
+              __html: themeBootScript(),
             }}
           />
           <AuthProvider>

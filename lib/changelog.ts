@@ -33,6 +33,19 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Paleta completa por tema (docs/389).
+    version: "2026-12-11b",
+    tutorialHref: tourHref("negocios"),
+    content: {
+      es: { title: "Tu color ahora pinta toda la app", items: ["El color que eliges ya no cambia solo los botones: también el fondo, las tarjetas, el menú, los campos y lo seleccionado, en modo claro y oscuro.", "Naranja Brasa sigue siendo el de siempre, con el fondo color hueso.", "Cada negocio puede tener su propio color; al cambiar de negocio, toda la pantalla cambia con él. Los colores de alerta (stock bajo, errores, ganancias) no cambian."] },
+      en: { title: "Your color now paints the whole app", items: ["The color you choose no longer changes just the buttons: it also changes the background, cards, menu, fields and selected items, in light and dark mode.", "Naranja Brasa stays the same as always, with the bone-white background.", "Each business can have its own color; when you switch business, the whole screen changes with it. Alert colors (low stock, errors, profits) don't change."] },
+      da: { title: "Din farve farver nu hele appen", items: ["Den farve, du vælger, ændrer ikke længere kun knapperne: også baggrunden, kortene, menuen, felterne og det valgte, i lys og mørk tilstand.", "Naranja Brasa er som altid, med den benhvide baggrund.", "Hver virksomhed kan have sin egen farve; når du skifter virksomhed, skifter hele skærmen med. Advarselsfarverne (lav lagerbeholdning, fejl, gevinster) ændres ikke."] },
+      fr: { title: "Votre couleur habille maintenant toute l'application", items: ["La couleur choisie ne change plus seulement les boutons : aussi le fond, les cartes, le menu, les champs et les éléments sélectionnés, en mode clair et sombre.", "Naranja Brasa reste comme toujours, avec le fond blanc cassé.", "Chaque établissement peut avoir sa propre couleur ; quand vous changez d'établissement, tout l'écran change avec lui. Les couleurs d'alerte (stock bas, erreurs, bénéfices) ne changent pas."] },
+      pt: { title: "Sua cor agora pinta o aplicativo inteiro", items: ["A cor que você escolhe não muda mais só os botões: também o fundo, os cartões, o menu, os campos e o que está selecionado, no modo claro e escuro.", "Naranja Brasa continua como sempre, com o fundo cor de osso.", "Cada negócio pode ter sua própria cor; ao trocar de negócio, a tela toda muda junto. As cores de alerta (estoque baixo, erros, lucros) não mudam."] },
+      zh: { title: "你的颜色现在覆盖整个应用", items: ["你选择的颜色不再只改变按钮：背景、卡片、菜单、输入框和选中项也会随之改变，浅色和深色模式都一样。", "Naranja Brasa 保持原样，仍是象牙白背景。", "每个商家都可以有自己的颜色；切换商家时，整个界面随之改变。提醒颜色（库存不足、错误、利润）不会改变。"] },
+    },
+  },
+  {
     // Ficha, PDF y Finanzas con los mismos números (docs/384, docs/386).
     version: "2026-12-11a",
     tutorialHref: tourHref("estadisticas"),
