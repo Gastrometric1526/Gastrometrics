@@ -13,7 +13,8 @@ export function generateStaticParams() {
 // del servidor (sin cookie, sin header Accept-Language), así que los metadatos, que
 // SÍ se generan en el servidor, solo pueden estar en español. Es lo mismo que ve
 // cualquier buscador de todas formas, sin importar qué tan traducida esté la página.
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params
   const feature = getFeaturePage(params.slug)
   if (!feature) return {}
 
@@ -27,7 +28,8 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   }
 }
 
-export default function FeaturePage({ params }: { params: { slug: string } }) {
+export default async function FeaturePage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params
   const feature = getFeaturePage(params.slug)
   if (!feature) notFound()
 

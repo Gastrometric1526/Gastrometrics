@@ -19,7 +19,8 @@ export function generateStaticParams() {
   return seoLandings.map((l) => ({ slug: l.slug }))
 }
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params
   const page = getSeoLanding(params.slug)
   if (!page) return {}
   const languages = Object.fromEntries(seoLandings.map((l) => [l.htmlLang, `${SITE}/software/${l.slug}`]))
@@ -31,7 +32,8 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   }
 }
 
-export default function SoftwareLandingPage({ params }: { params: { slug: string } }) {
+export default async function SoftwareLandingPage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params
   const page = getSeoLanding(params.slug)
   if (!page) notFound()
 

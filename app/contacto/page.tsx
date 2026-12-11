@@ -14,6 +14,7 @@ export const metadata: Metadata = {
 // searchParams llega como prop del servidor (Next.js se lo pasa directo a page.tsx) —
 // permite preseleccionar el tipo (?type=experiencia, ver docs/117) sin necesitar
 // useSearchParams() en el cliente ni envolver la página en <Suspense>.
-export default function ContactoPage({ searchParams }: { searchParams: { type?: string; plan?: string } }) {
+export default async function ContactoPage(props: { searchParams: Promise<{ type?: string; plan?: string }> }) {
+  const searchParams = await props.searchParams
   return <ContactoContent initialType={searchParams.type} initialPlan={searchParams.plan} />
 }

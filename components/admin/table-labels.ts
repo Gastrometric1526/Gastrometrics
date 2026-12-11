@@ -33,7 +33,7 @@ export function labelTableCells(root: ParentNode): void {
  * `active`: el elemento ya está en pantalla. /admin muestra primero la entrada y después el
  * panel; sin esto el hook corría antes de que existiera el <main> y nunca se conectaba.
  */
-export function useTableCardLabels(ref: RefObject<HTMLElement>, active = true): void {
+export function useTableCardLabels(ref: RefObject<HTMLElement | null>, active = true): void {
   useEffect(() => {
     const root = ref.current
     if (!active || !root) return

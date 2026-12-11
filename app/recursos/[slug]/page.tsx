@@ -10,7 +10,8 @@ export function generateStaticParams() {
 
 // Mismo criterio que app/caracteristicas/[slug]/page.tsx — ver docs/72: el idioma real
 // se resuelve del lado del cliente, así que los metadatos solo pueden estar en español.
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params
   const article = getResourceArticle(params.slug)
   if (!article) return {}
 
@@ -24,7 +25,8 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   }
 }
 
-export default function ResourceArticlePage({ params }: { params: { slug: string } }) {
+export default async function ResourceArticlePage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params
   const article = getResourceArticle(params.slug)
   if (!article) notFound()
 

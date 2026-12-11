@@ -20,20 +20,18 @@ const nextConfig = {
   // solo se sirva vía la ruta autenticada app/api/manual/route.ts) viaje dentro del
   // bundle de la función serverless en Vercel — el output file tracing normalmente lo
   // detectaría solo con la ruta estática que usa esa ruta, pero se declara explícito
-  // acá para no depender de que el análisis estático lo infiera correctamente. En
-  // Next 14.2.x esta clave vive bajo `experimental` — a nivel raíz next dev la ignora
-  // en silencio con una advertencia ("Unrecognized key(s)"), confirmado al probarlo.
-  experimental: {
-    outputFileTracingIncludes: {
-      "/api/manual": [
-        "./lib/assets/manual-es.pdf",
-        "./lib/assets/manual-en.pdf",
-        "./lib/assets/manual-da.pdf",
-        "./lib/assets/manual-fr.pdf",
-        "./lib/assets/manual-pt.pdf",
-        "./lib/assets/manual-zh.pdf",
-      ],
-    },
+  // acá para no depender de que el análisis estático lo infiera correctamente. Desde
+  // Next 15 (docs/385) la clave va en la raíz; bajo `experimental` (como en 14.2.x) Next
+  // 15 avisa y la ignora.
+  outputFileTracingIncludes: {
+    "/api/manual": [
+      "./lib/assets/manual-es.pdf",
+      "./lib/assets/manual-en.pdf",
+      "./lib/assets/manual-da.pdf",
+      "./lib/assets/manual-fr.pdf",
+      "./lib/assets/manual-pt.pdf",
+      "./lib/assets/manual-zh.pdf",
+    ],
   },
   // Cabeceras de seguridad (ver docs/61 para las 5 originales; docs/68 para la CSP,
   // agregada después de auditar qué recursos externos usa de verdad la app: Supabase
