@@ -36,6 +36,8 @@ const TESTER = process.env.MANUAL_TESTER_EMAIL || "josedanielromero.cr@outlook.c
 const RECIPE = process.env.LANDING_RECIPE_PATH || "/ficha-tecnica/demo-recipe-burger?business=main&mode=view"
 const OUT = path.join(__dirname, "..", "..", "public", "landing")
 const ONLY = process.env.LANDING_ONLY ? process.env.LANDING_ONLY.split(",") : null
+// Documentos legales ya aceptados: sin la franja «Actualizamos nuestros documentos legales».
+const LEGAL_VERSION = (readFileSync(path.join(__dirname, "..", "..", "lib", "legal.ts"), "utf8").match(/CURRENT_LEGAL_VERSION = "([^"]+)"/) || [])[1]
 const PHONE_MAX_H = 1700 // alto máximo (px CSS) de cada captura de celular
 
 // Los mismos pasos que cuenta la landing (components/landing-showcase.tsx).
@@ -76,6 +78,12 @@ function demoRows(table, url) {
   const q = new URL(url).searchParams
   const bid = q.get("business_id")
   if (bid && bid !== "is.null") rows = []
+  // Filtros simples por columna (p. ej. invited_user_id=eq.<yo> al buscar las membresías propias:
+  // la cuenta de ejemplo nunca es invitada de su propio equipo).
+  if (table === "team_members") for (const [col, val] of q.entries()) {
+    if (["select", "order", "limit", "offset", "id", "business_id"].includes(col) || !val.startsWith("eq.")) continue
+    rows = rows.filter((r) => String(r[col]) === decodeURIComponent(val.slice(3)))
+  }
   const id = q.get("id")
   if (id && id.startsWith("eq.")) rows = rows.filter((r) => r.id === decodeURIComponent(id.slice(3)))
   if (id && id.startsWith("in.(")) {
@@ -113,7 +121,7 @@ page.on("request", async (req) => {
       const text = await res.text()
       let body = text
       try {
-        const patch = (p) => (p && typeof p === "object" ? { ...p, currency: demo.currency, full_name: "Chef", name: "Chef" } : p)
+        const patch = (p) => (p && typeof p === "object" ? { ...p, currency: demo.currency, full_name: "Chef", name: "Chef", terms_version: LEGAL_VERSION } : p)
         const json = JSON.parse(text)
         body = JSON.stringify(Array.isArray(json) ? json.map(patch) : patch(json))
       } catch {}
@@ -420,6 +428,73 @@ for (const lang of LANGS) {
     await sleep(800)
   })
   await page.keyboard.press("Escape").catch(() => {})
+
+  // ── Capturas de docs/388: una por cada parte de la app y lo que ve cada invitado ──
+  const tabShot = (route, tab, file, anchor) =>
+    help(route, file, async () => {
+      await page.evaluate((sel) => {
+        const el = document.querySelector(sel)
+        if (!el) return
+        el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }))
+        el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))
+        el.click()
+      }, tab)
+      await sleep(1800)
+      if (anchor)
+        await page.evaluate((sel) => {
+          const el = document.querySelector(sel)
+          if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 28)
+        }, anchor)
+      await sleep(500)
+    })
+  await help("/salon?business=main", "14-pos.jpg")
+  await tabShot("/salon?business=main", "#salon-tab-cocina", "15-pos-cocina.jpg")
+  await tabShot("/salon?business=main", "#salon-tab-horario", "16-horario.jpg")
+  await tabShot("/estadisticas", "#stats-tab-finanzas", "17-finanzas.jpg", "[data-tour=finanzas-key-cards]")
+  await tabShot("/estadisticas", "#stats-tab-planear", "18-planear.jpg")
+  await tabShot("/estadisticas", "#stats-tab-personal", "19-personal.jpg")
+  await tabShot("/estadisticas", "#stats-tab-merma", "20-merma.jpg")
+  await help("/ingredientes?import=1", "21-importar.jpg")
+  await help("/mi-plan#invita", "22-invita.jpg", async () => {
+    await page.evaluate(() => document.getElementById("invita")?.scrollIntoView())
+    await sleep(600)
+  })
+  await help("/equipo", "23-equipo.jpg")
+  if (!ONLY || ONLY.includes("24-equipo-invitar.jpg")) {
+    // Con 3 personas queda un lugar libre y se puede abrir «Invitar» con la plantilla Encargado.
+    const full = demo.tables.team_members
+    demo.tables.team_members = full.filter((m) => m.id !== "demo-team-manager")
+    await help("/equipo", "24-equipo-invitar.jpg", async () => {
+      await page.click("[data-tour=equipo-invite]").catch(() => {})
+      await sleep(1200)
+      await page.evaluate(() => {
+        const box = document.querySelector("[data-tour=equipo-presets]")
+        const btn = box && [...box.querySelectorAll("button")].at(-1)
+        btn?.click()
+        document.querySelector("[role=dialog]")?.scrollTo?.(0, 0)
+        document.querySelector("[role=dialog] [class*=overflow-y]")?.scrollTo?.(0, 0)
+      })
+      await sleep(900)
+    })
+    demo.tables.team_members = full
+    await page.keyboard.press("Escape").catch(() => {})
+  }
+  // Lo que ve cada persona invitada: la vista previa del dueño (lib/storage/team-preview.ts) aplica
+  // los mismos permisos que la cuenta de esa persona; la mesera, solo con POS, entra directo al salón.
+  for (const [role, route] of [["waiter", "/salon?business=main"], ["kitchen", "/dashboard"], ["cashier", "/dashboard"], ["manager", "/dashboard"]]) {
+    const file = `25-invitado-${role}.jpg`
+    if (ONLY && !ONLY.includes(file)) continue
+    await load("/equipo")
+    await page.evaluate((id) => localStorage.setItem("team_preview_member_id", id), `demo-team-${role}`)
+    await help(route, file)
+    await page.evaluate(() => localStorage.removeItem("team_preview_member_id"))
+  }
+  if (!ONLY || ONLY.includes("26-invitado-sin-costos.jpg")) {
+    await load("/equipo")
+    await page.evaluate(() => localStorage.setItem("team_preview_member_id", "demo-team-kitchen"))
+    await help(RECIPE, "26-invitado-sin-costos.jpg")
+    await page.evaluate(() => localStorage.removeItem("team_preview_member_id"))
+  }
 
   // ── Celular ── (se salta si LANDING_ONLY no pide capturas de celular)
   if (ONLY && !ONLY.some((f) => f.startsWith("phone-"))) continue

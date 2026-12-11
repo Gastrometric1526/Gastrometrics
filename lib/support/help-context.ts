@@ -42,10 +42,10 @@ export const HELP_CONTEXTS: HelpContext[] = [
   { route: "/procesar-ordenes", label: "nav_ordenes_compra", chapters: ["compras"], shot: "09-ordenes-compra.jpg", tour: "procesar-ordenes", category: "compras" },
   { route: "/ventas", label: "nav_ventas", chapters: ["ventas"], shot: "10-ventas.jpg", tour: "ventas", category: "ventas" },
   { route: "/facturas", label: "nav_ventas", chapters: ["ventas"], shot: "10-ventas.jpg", category: "ventas" },
-  { route: "/salon", label: "nav_salon", chapters: ["salon"], tour: "salon", category: "ventas" },
+  { route: "/salon", label: "nav_salon", chapters: ["salon"], shot: "14-pos.jpg", tour: "salon", category: "ventas" },
   { route: "/estadisticas", label: "nav_estadisticas", chapters: ["reportes"], shot: "11-reportes.jpg", tour: "estadisticas", category: "ventas" },
   { route: "/mi-plan", label: "mi_plan_title", chapters: ["planes", "invita"], shot: "12-mi-plan.jpg", tour: "mi-plan", category: "planes" },
-  { route: "/equipo", label: "nav_equipo", chapters: ["equipo"], tour: "equipo", category: "cuenta" },
+  { route: "/equipo", label: "nav_equipo", chapters: ["equipo", "invitado"], shot: "23-equipo.jpg", tour: "equipo", category: "cuenta" },
   { route: "/negocios", label: "nav_negocios", chapters: ["cuenta"], tour: "negocios", category: "cuenta" },
   { route: "/business", label: "nav_negocios", chapters: ["cuenta"], category: "cuenta" },
 ]

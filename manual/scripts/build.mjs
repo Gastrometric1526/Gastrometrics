@@ -17,7 +17,7 @@
  */
 import puppeteer from "puppeteer-core"
 import { PDFDocument } from "pdf-lib"
-import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from "fs"
+import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, readdirSync } from "fs"
 import path from "path"
 import { fileURLToPath, pathToFileURL } from "url"
 import { createRequire } from "module"
@@ -150,7 +150,7 @@ function renderBlock(rawBlock, ctx) {
       const src = existsSync(shotPath) ? shotPath : fallback
       // Una captura en blanco (página aún compilando) pesa ~17 KB: nunca publicarla.
       if (statSync(src).size < 40000) throw new Error(`Captura en blanco: ${src} — vuelve a tomarla (ver LEEME.md).`)
-      const data = `data:image/jpeg;base64,${readFileSync(src).toString("base64")}`
+      const data = SHOT_DATA.get(src) ?? `data:image/jpeg;base64,${readFileSync(src).toString("base64")}`
       return `<figure class="shot"><div class="frame"><div class="bar"><i></i><i></i><i></i></div><img src="${data}" alt=""></div><figcaption><b>${ctx.ui.figure} ${figureCounter}</b>${caption}</figcaption></figure>`
     }
     case "flow":
@@ -305,7 +305,9 @@ async function findChapterPages(pdfBuffer, chapters) {
 
 async function renderPdf(browser, html, options) {
   const page = await browser.newPage()
-  await page.setContent(html, { waitUntil: "networkidle0", timeout: 120000 })
+  // «load» y no «networkidle0»: con las capturas de docs/388 (~40) la red de Chrome nunca quedaba
+  // quieta y se pasaba de los 120 s. Las fuentes se esperan con document.fonts.ready.
+  await page.setContent(html, { waitUntil: "load", timeout: 120000 })
   await page.evaluate(() => document.fonts.ready)
   // timeout: el PDF en chino (fuente CJK pesada) ya tarda más de los 30 s por defecto (docs/146).
   const pdf = await page.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true, timeout: 180000, ...options })
@@ -314,6 +316,22 @@ async function renderPdf(browser, html, options) {
 }
 
 // ───────────────────────── main ─────────────────────────
+
+// Capturas reducidas a 1400 px de ancho (≈ 200 ppp en la columna de A4): con las de docs/388 el PDF
+// pasaba de 4.4 a 7.8 MB tomando las capturas tal cual (2100 px). Se ven igual de nítidas impresas.
+const SHOT_DATA = new Map()
+{
+  const sharp = createRequire(path.join(ROOT, "..", "package.json"))("sharp")
+  for (const lang of readdirSync(path.join(ROOT, "shots"))) {
+    const dir = path.join(ROOT, "shots", lang)
+    if (!statSync(dir).isDirectory()) continue
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".jpg"))) {
+      const full = path.join(dir, file)
+      const buf = await sharp(full).resize({ width: 1400, withoutEnlargement: true }).jpeg({ quality: 82, mozjpeg: true }).toBuffer()
+      SHOT_DATA.set(full, `data:image/jpeg;base64,${buf.toString("base64")}`)
+    }
+  }
+}
 
 const reference = (await import(pathToFileURL(path.join(ROOT, "content", "es.mjs")).href)).default
 mkdirSync(OUT_DIR, { recursive: true })

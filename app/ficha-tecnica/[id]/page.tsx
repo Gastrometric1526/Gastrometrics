@@ -43,6 +43,11 @@ export default function FichaTecnicaEditPage({
   const tRef = useRef(t)
   tRef.current = t
   const canAccessRecipes = useFeatureAccess("recipes")
+  // «Generar orden de compra» lleva a Órdenes: solo con ese módulo (docs/388).
+  // Los dos hooks se llaman siempre (un || cortaría el segundo y cambiaría el orden de los hooks).
+  const canManualOrders = useFeatureAccess("purchase_orders_manual")
+  const canAutoOrders = useFeatureAccess("purchase_orders_auto")
+  const canAccessPurchaseOrders = canManualOrders || canAutoOrders
 
   const [ingredients, setIngredients] = useState<Ingredient[]>([])
   const [recipes, setRecipes] = useState<Recipe[]>([])
@@ -219,6 +224,7 @@ export default function FichaTecnicaEditPage({
                   </span>
                 )}
               </Button>
+              {canAccessPurchaseOrders && (
               <Button
                 onClick={() => {
                   const compax = previewRecipe && recipe.yieldAmount > 0 ? previewRecipe.yieldAmount / recipe.yieldAmount : null
@@ -236,6 +242,7 @@ export default function FichaTecnicaEditPage({
                   </span>
                 )}
               </Button>
+              )}
               <Button
                 variant="outline"
                 data-tour="ficha-ingredientes-btn"

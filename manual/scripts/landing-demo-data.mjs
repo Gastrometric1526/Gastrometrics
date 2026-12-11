@@ -460,5 +460,27 @@ export function buildDemo(lang, ownerId) {
     data: { id: "demo-po-month", name: SUPPLIER[lang] || SUPPLIER.en, number: 9, date: daysAgo(15).toISOString().slice(0, 10), recipes: [], items: monthItems, subtotal: monthTotal, tax: 0, total: monthTotal, status: "received", receivedAt: iso(daysAgo(14)), supplier: SUPPLIER[lang] || SUPPLIER.en, createdAt: iso(daysAgo(15)) },
   })
 
-  return { currency: cur, tables: { ingredients: ingredientRows, recipes: recipeRows, inventory_items: inventoryRows, sales_imports: salesRows, menus: menuRows, purchase_orders: orderRows, pos_data: posRows, inventory_snapshots: snapshotRows } }
+  // Equipo de ejemplo (docs/388): una persona por plantilla de Equipo (lib/team-parts.ts,
+  // rolePreset), para el capítulo del manual «Si te invitaron a un equipo».
+  const TEAM = [
+    ["waiter", { es: "Ana (mesera)", en: "Ana (server)", da: "Ana (tjener)", fr: "Ana (serveuse)", pt: "Ana (garçonete)", zh: "安娜（服务员）" }, ["pos", "manual_sales"], ["pos.orders", "pos.charge", "pos.receipts"], "ninguno"],
+    ["kitchen", { es: "Luis (cocina)", en: "Luis (kitchen)", da: "Luis (køkken)", fr: "Luis (cuisine)", pt: "Luis (cozinha)", zh: "路易斯（厨房）" }, ["recipes", "mep", "pos", "manual_sales"], ["pos.kitchen", "pdf.recipe", "pdf.mep"], "cliente"],
+    ["cashier", { es: "Sofía (caja)", en: "Sofía (cashier)", da: "Sofía (kasse)", fr: "Sofía (caisse)", pt: "Sofía (caixa)", zh: "索菲亚（收银）" }, ["pos", "manual_sales", "cash_up", "sales_history", "invoices"], ["pos.orders", "pos.charge", "pos.discount", "pos.void", "pos.receipts", "pdf.invoice", "pdf.cash_up"], "cliente"],
+    ["manager", { es: "Marta (encargada)", en: "Marta (manager)", da: "Marta (leder)", fr: "Marta (responsable)", pt: "Marta (gerente)", zh: "玛尔塔（店长）" }, ["recipes", "ingredients", "merma", "menus", "mep", "inventory", "purchase_orders_manual", "purchase_orders_auto", "manual_sales", "sales_history", "cash_up", "invoices", "pos", "stats_panorama", "stats_finance"], ["pos.orders", "pos.kitchen", "pos.charge", "pos.discount", "pos.void", "pos.receipts", "pos.floor_day", "pos.settings", "pos.schedule", "info.costs", "pdf.recipe", "pdf.menu", "pdf.mep", "pdf.inventory", "pdf.purchase_order", "pdf.invoice", "pdf.cash_up", "pdf.sales_history", "pdf.schedule"], "administrativo"],
+  ]
+  const teamRows = TEAM.map(([role, names, modules, parts, pdf], i) => ({
+    id: `demo-team-${role}`,
+    owner_id: ownerId,
+    email: `${role}@turestaurante.com`,
+    name: names[lang] || names.en,
+    status: "active",
+    invited_at: iso(daysAgo(20 - i)),
+    scope: "dashboard",
+    allowed_features: [...modules, "parts_v1", ...parts],
+    pdf_access: pdf,
+    activity: [],
+    invited_user_id: `demo-user-${role}`,
+  }))
+
+  return { currency: cur, tables: { ingredients: ingredientRows, recipes: recipeRows, inventory_items: inventoryRows, sales_imports: salesRows, menus: menuRows, purchase_orders: orderRows, pos_data: posRows, inventory_snapshots: snapshotRows, team_members: teamRows } }
 }

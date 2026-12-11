@@ -1727,6 +1727,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* El margen es un dato de costo: sin «Ver costos» no se muestra (docs/388). */}
+                {seeCosts && (
                 <div>
                   <Label htmlFor="contributionMargin">{t("ficha_tecnica_field_contribution_margin")}</Label>
                   <div className="relative">
@@ -1745,6 +1747,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
                   </div>
                 </div>
+                )}
                 <div>
                   <Label htmlFor="yieldByWeight">{t("ficha_tecnica_field_yield_by_weight")}</Label>
                   <Input
