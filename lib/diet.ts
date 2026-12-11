@@ -84,6 +84,8 @@ export interface RecipeDiet {
   /** Ingredientes que impiden «vegetariano» y «vegano» (para explicarlo). */
   meatFrom: string[]
   animalFrom: string[]
+  /** Sin ningún ingrediente conocido (docs/386): no se sabe qué lleva, no es vegetariana ni vegana. */
+  unknown?: boolean
 }
 
 export function recipeDiet(recipe: Pick<Recipe, "id" | "ingredients">, ingredients: Ingredient[], recipes: Recipe[], visited = new Set<string>()): RecipeDiet {
@@ -92,6 +94,7 @@ export function recipeDiet(recipe: Pick<Recipe, "id" | "ingredients">, ingredien
   visited.add(recipe.id)
   const byId = new Map(ingredients.map((i) => [i.id, i]))
   const proteins = new Set<Protein>()
+  let known = 0
   for (const line of recipe.ingredients || []) {
     if (!line.ingredientId) continue
     const ing = byId.get(line.ingredientId)
@@ -100,11 +103,13 @@ export function recipeDiet(recipe: Pick<Recipe, "id" | "ingredients">, ingredien
     const sub = subId ? recipes.find((r) => r.id === subId) : undefined
     if (sub) {
       const d = recipeDiet(sub, ingredients, recipes, visited)
+      if (!d.unknown) known++
       d.proteins.forEach((p) => proteins.add(p))
       out.meatFrom.push(...d.meatFrom)
       out.animalFrom.push(...d.animalFrom)
       continue
     }
+    known++
     const d = ingredientDiet(ing as Ingredient & { dietOverride?: DietOverride })
     if (d.protein) {
       proteins.add(d.protein)
@@ -112,7 +117,8 @@ export function recipeDiet(recipe: Pick<Recipe, "id" | "ingredients">, ingredien
     } else if (d.animalProduct) out.animalFrom.push(ing.name)
   }
   out.proteins = PROTEINS.filter((p) => proteins.has(p))
-  out.vegetarian = out.meatFrom.length === 0
+  out.unknown = known === 0
+  out.vegetarian = !out.unknown && out.meatFrom.length === 0
   out.vegan = out.vegetarian && out.animalFrom.length === 0
   out.meatFrom = [...new Set(out.meatFrom)]
   out.animalFrom = [...new Set(out.animalFrom)]

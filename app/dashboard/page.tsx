@@ -1,4 +1,5 @@
 "use client"
+import { recipeServingCost } from "@/lib/menu-cost"
 import { useState, useEffect, useCallback } from "react"
 import { AccountDeletionNotice } from "@/components/account-recovery-cards"
 import Link from "next/link"
@@ -170,7 +171,7 @@ export default function DashboardPage() {
         ? pricedRecipes.reduce((sum, recipe) => {
             // Mismo margen que la Ficha (venta sin ISV y menos comisión, docs/188); antes
             // contaba el ISV incluido en el precio como ganancia.
-            const unitCost = (recipe.totalCost || 0) / (recipe.yieldAmount || 1)
+            const unitCost = recipeServingCost(recipe)
             return sum + unitMarginPercent(recipe, recipe.unitPrice || 0, unitCost)
           }, 0) / pricedRecipes.length
         : null

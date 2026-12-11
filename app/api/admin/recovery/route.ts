@@ -2,6 +2,9 @@ import { NextResponse } from "next/server"
 import { hasAdminSession } from "@/lib/admin-auth"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 
+// Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
+export const dynamic = "force-dynamic"
+
 /**
  * /admin → Mensajes → «Recuperar cuentas» (docs/285): las solicitudes de quien no recuerda
  * su correo, perdió acceso a él o pide restaurar su contenido. GET la lista (más nuevas

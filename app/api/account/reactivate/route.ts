@@ -5,6 +5,9 @@ import { deletionDeadline } from "@/lib/account-recovery"
 import { sendOwnerNotification } from "@/lib/services/notify-owner"
 import { adminAccountUrl } from "@/lib/admin/open-account"
 
+// Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
+export const dynamic = "force-dynamic"
+
 /**
  * Reactivar la propia cuenta dentro de los 30 días de gracia (docs/285). Antes solo se
  * podía desde /admin; ahora quien entra ve «Tu cuenta se eliminará el …» y la reactiva

@@ -21,6 +21,9 @@ import { CLICK_PREFIX, isClickRow } from "@/lib/email-tracking"
 import { fetchAllPages } from "@/lib/services/notify-reengagement"
 import { summarizeEmailReturns } from "@/lib/email-returns"
 
+// Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
+export const dynamic = "force-dynamic"
+
 const DAYS = 90
 
 export async function GET() {

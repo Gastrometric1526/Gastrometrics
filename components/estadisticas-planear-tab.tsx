@@ -29,6 +29,9 @@ import { formatMonthYear, formatWeekdayDate, toIsoDate } from "@/lib/date-format
 import { getDateLocale } from "@/lib/i18n/translations"
 import { cn } from "@/lib/utils"
 import { getSalesImports } from "@/lib/storage/sales-imports"
+import { getRecipes } from "@/lib/storage/recipes"
+import { saleTaxIncluded } from "@/lib/sales-analytics"
+import { saleCommissionAmount } from "@/lib/recipe-pricing"
 import { getBusinessById } from "@/lib/storage/businesses"
 import { budgetFoodCost, budgetLine, dayOf, forecastSales, monthDays, type BudgetLine, type MonthlyBudget } from "@/lib/forecast"
 import { laborInRange } from "@/lib/labor"
@@ -64,6 +67,9 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
   const month = useMemo(() => {
     let sales = 0
     let foodCost = 0
+    // ISV incluido y comisiones de lo vendido (docs/386): no son ganancia.
+    let deductions = 0
+    const recipesById = new Map(getRecipes(businessId).map((r) => [r.id, r]))
     for (const imp of imports) {
       for (const line of imp.lines ?? []) {
         if (!(line.quantity > 0)) continue
@@ -71,10 +77,13 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
         if (d < start || d > today) continue
         sales += line.revenue || 0
         foodCost += line.theoreticalCost || 0
+        const recipe = line.recipeId && !line.menuId ? recipesById.get(line.recipeId) : undefined
+        if (!line.netOfTax) deductions += saleTaxIncluded(line.revenue || 0, recipe)
+        deductions += saleCommissionAmount(line.revenue || 0, recipe)
       }
     }
-    return { sales: Math.round(sales * 100) / 100, foodCost: Math.round(foodCost * 100) / 100 }
-  }, [imports, start, today])
+    return { sales: Math.round(sales * 100) / 100, foodCost: Math.round(foodCost * 100) / 100, deductions }
+  }, [imports, start, today, businessId])
   const shiftsMonth = staffSchedule.shifts.length ? laborInRange(staffSchedule.shifts, start, today) : null
   const laborActual = shiftsMonth && shiftsMonth.shifts > 0 ? shiftsMonth.cost : Math.round(((business?.expenses?.laborCosts || 0) * elapsed) / daysInMonth * 100) / 100
   const laborFromShifts = !!shiftsMonth && shiftsMonth.shifts > 0
@@ -86,7 +95,9 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
         labor: budgetLine(budget.labor, laborActual, elapsed, daysInMonth),
       }
     : null
-  const expectedProfit = budget && lines ? Math.round((lines.sales.projected - lines.food.projected - lines.labor.projected - budget.otherExpenses) * 100) / 100 : 0
+  // ISV y comisiones proyectados con la misma proporción de lo que va del mes (docs/386).
+  const projectedDeductions = lines && month.sales > 0 ? Math.round(((lines.sales.projected * month.deductions) / month.sales) * 100) / 100 : 0
+  const expectedProfit = budget && lines ? Math.round((lines.sales.projected - projectedDeductions - lines.food.projected - lines.labor.projected - budget.otherExpenses) * 100) / 100 : 0
 
   return (
     <div className="space-y-6" data-testid="planear-tab" data-tour="stats-plan">
@@ -214,7 +225,7 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
                     steps={[
                       {
                         label: t("budget_expected_profit"),
-                        formula: `${formatCurrency(lines.sales.projected)} − ${formatCurrency(lines.food.projected)} − ${formatCurrency(lines.labor.projected)} − ${formatCurrency(budget.otherExpenses)} = ${formatCurrency(expectedProfit)}`,
+                        formula: `${formatCurrency(lines.sales.projected)}${projectedDeductions > 0 ? ` − ${formatCurrency(projectedDeductions)} (${t("budget_tax_commission")})` : ""} − ${formatCurrency(lines.food.projected)} − ${formatCurrency(lines.labor.projected)} − ${formatCurrency(budget.otherExpenses)} = ${formatCurrency(expectedProfit)}`,
                         note: t("budget_profit_note"),
                       },
                     ]}

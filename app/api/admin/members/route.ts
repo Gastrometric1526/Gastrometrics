@@ -5,6 +5,9 @@ import { canManageAccess, canRemove, normalizeAdminEmail, sortMembers } from "@/
 import { sendAdminInvite } from "@/lib/services/admin-invite"
 import { notifyAdminAccess } from "@/lib/services/admin-access-notify"
 
+// Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
+export const dynamic = "force-dynamic"
+
 /**
  * Personas con acceso a /admin (docs/282).
  * GET: la lista (cualquiera con sesión del panel).

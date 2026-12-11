@@ -53,9 +53,10 @@ export async function GET(request: Request) {
     // aplica el plan a la cuenta si esta sesión de checkout se creó para otra cuenta —
     // evita que alguien reutilice un session_id ajeno (por ejemplo, viejo en su
     // historial de red) para heredar el plan de otra persona.
-    const accountIdFromSession = session.metadata?.accountId
+    // Estricto (docs/386): sin cuenta en la sesión (ni metadata ni client_reference_id) tampoco se aplica.
+    const accountIdFromSession = session.metadata?.accountId || session.client_reference_id
     const planSlug = session.metadata?.planSlug
-    if (accountIdFromSession && accountIdFromSession !== user.id) {
+    if (accountIdFromSession !== user.id) {
       return NextResponse.json({ error: "Esta sesión de pago pertenece a otra cuenta." }, { status: 403 })
     }
 

@@ -106,13 +106,24 @@ export async function POST(request: Request) {
       .maybeSingle()
 
     if (accountPlan?.stripe_subscription_id) {
+      // Solo se abre un pago nuevo si la suscripción guardada ya no existe o ya no está
+      // activa (docs/386). Cualquier otro error responde 500: seguir a un Checkout nuevo con
+      // la suscripción todavía activa crearía una segunda suscripción cobrando en paralelo.
+      let existingSubscription: Awaited<ReturnType<typeof stripe.subscriptions.retrieve>> | null = null
       try {
-        const existingSubscription = await stripe.subscriptions.retrieve(accountPlan.stripe_subscription_id)
-        const activeStatuses = ["active", "trialing", "past_due"]
-        const existingItemId = existingSubscription.items.data[0]?.id
-        if (activeStatuses.includes(existingSubscription.status) && existingItemId) {
-          const productId = await getOrCreateSubscriptionProductId()
-          const updated = await stripe.subscriptions.update(accountPlan.stripe_subscription_id, {
+        existingSubscription = await stripe.subscriptions.retrieve(accountPlan.stripe_subscription_id)
+      } catch (retrieveError: any) {
+        if (retrieveError?.code !== "resource_missing") throw retrieveError
+      }
+      const activeStatuses = ["active", "trialing", "past_due"]
+      const existingItemId = existingSubscription?.items.data[0]?.id
+      if (existingSubscription && activeStatuses.includes(existingSubscription.status) && existingItemId) {
+        const productId = await getOrCreateSubscriptionProductId()
+        let updated: Awaited<ReturnType<typeof stripe.subscriptions.update>>
+        try {
+          // Con pending_if_incomplete Stripe solo admite algunos campos (precio, prorrateo…);
+          // la metadata y la cancelación van en un segundo paso, ya cobrado el cambio.
+          updated = await stripe.subscriptions.update(accountPlan.stripe_subscription_id, {
             items: [
               {
                 id: existingItemId,
@@ -124,51 +135,46 @@ export async function POST(request: Request) {
                 },
               },
             ],
-            metadata: { planSlug: plan.slug, accountId: user.id },
-            // Elegir otro plan es querer seguir (docs/236): antes, si la persona había
-            // cancelado y cambiaba de plan antes de la fecha final, la suscripción
-            // cambiaba pero seguía marcada para terminar.
-            cancel_at_period_end: false,
             // docs/165: el cambio solo se aplica si Stripe cobra la diferencia. Con
             // pending_if_incomplete, si el cobro falla la suscripción queda como estaba
             // (pending_update) y la app no cambia de plan.
             proration_behavior: "always_invoice",
             payment_behavior: "pending_if_incomplete",
           })
-          if (updated.pending_update) {
-            // La factura del cambio queda abierta y Stripe podría cobrarla más tarde, aunque
-            // aquí se le dijo a la persona que su plan sigue igual (docs/236, probado en
-            // Stripe de prueba). Se anula: sin cobros sorpresa. Si quiere, vuelve a intentar.
-            const invoiceId = typeof updated.latest_invoice === "string" ? updated.latest_invoice : updated.latest_invoice?.id
-            if (invoiceId) {
-              await stripe.invoices.voidInvoice(invoiceId).catch((voidError) => {
-                console.error("[api/checkout] No se pudo anular la factura del cambio fallido:", voidError)
-              })
-            }
+        } catch (updateError: any) {
+          // Tarjeta rechazada al cobrar la diferencia: el plan sigue igual (docs/165).
+          if (updateError?.type === "StripeCardError") {
             return NextResponse.json(
               { error: "Stripe no pudo cobrar el cambio de plan. Tu plan sigue igual. Revisa tu tarjeta en Mi Plan." },
               { status: 402 },
             )
           }
-          return NextResponse.json({ updatedInPlace: true })
+          throw updateError
         }
-      } catch (updateError: any) {
-        // Tarjeta rechazada al cobrar la diferencia: el plan sigue igual (docs/165). No se
-        // sigue a un checkout nuevo, que crearía una segunda suscripción.
-        if (updateError?.type === "StripeCardError") {
+        if (updated.pending_update) {
+          // La factura del cambio queda abierta y Stripe podría cobrarla más tarde, aunque
+          // aquí se le dijo a la persona que su plan sigue igual (docs/236, probado en
+          // Stripe de prueba). Se anula: sin cobros sorpresa. Si quiere, vuelve a intentar.
+          const invoiceId = typeof updated.latest_invoice === "string" ? updated.latest_invoice : updated.latest_invoice?.id
+          if (invoiceId) {
+            await stripe.invoices.voidInvoice(invoiceId).catch((voidError) => {
+              console.error("[api/checkout] No se pudo anular la factura del cambio fallido:", voidError)
+            })
+          }
           return NextResponse.json(
             { error: "Stripe no pudo cobrar el cambio de plan. Tu plan sigue igual. Revisa tu tarjeta en Mi Plan." },
             { status: 402 },
           )
         }
-        // No aborta el flujo — si la suscripción "activa" en account_plans en
-        // realidad ya no existe en Stripe (canceló, o algo quedó desincronizado),
-        // sigue abajo con un checkout nuevo en vez de dejar a la persona sin poder
-        // pagar nada.
-        console.error(
-          "[api/checkout] No se pudo actualizar la suscripción existente, se intentará un checkout nuevo:",
-          updateError,
-        )
+        // Cobrado: se marca el plan nuevo (lo lee el webhook) y elegir otro plan es querer
+        // seguir (docs/236), así que se quita una cancelación pendiente. Un reintento.
+        const markPlan = () =>
+          stripe.subscriptions.update(accountPlan.stripe_subscription_id as string, {
+            metadata: { planSlug: plan.slug, accountId: user.id },
+            cancel_at_period_end: false,
+          })
+        await markPlan().catch(() => markPlan())
+        return NextResponse.json({ updatedInPlace: true })
       }
     }
 

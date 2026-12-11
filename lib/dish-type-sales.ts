@@ -52,7 +52,7 @@ export function salesByDishType(dishes: DishPerformance[], labelsById: Map<strin
     const keys: DishTypeKey[] = [...labels.proteins]
     if (labels.diet.vegetarian) keys.push("vegetarian")
     if (labels.diet.vegan) keys.push("vegan")
-    if (!labels.allergens.includes("gluten") && !labels.mayContain.includes("gluten")) keys.push("gluten_free")
+    if (!labels.diet.unknown && !labels.allergens.includes("gluten") && !labels.mayContain.includes("gluten")) keys.push("gluten_free")
     for (const k of keys) {
       const r = rows.get(k)!
       r.dishes += 1

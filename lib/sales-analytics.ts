@@ -86,7 +86,7 @@ export function salesCoverage(dishes: DishPerformance[]): SalesCoverage {
  * de los platos con receta − su costo teórico. Antes la venta sin vincular entraba con costo 0
  * y el margen parecía mejor de lo que es (docs/305).
  */
-export function linkedContribution(dishes: DishPerformance[]): { netRevenue: number; theoreticalCost: number; contributionMargin: number; contributionMarginPercent: number } {
+export function linkedContribution(dishes: DishPerformance[]): { netRevenue: number; theoreticalCost: number; commission: number; contributionMargin: number; contributionMarginPercent: number } {
   const linked = dishes.filter((d) => d.linked)
   const netRevenue = linked.reduce((sum, d) => sum + netOf(d), 0)
   const theoreticalCost = linked.reduce((sum, d) => sum + d.theoreticalCost, 0)
@@ -96,6 +96,7 @@ export function linkedContribution(dishes: DishPerformance[]): { netRevenue: num
   return {
     netRevenue,
     theoreticalCost,
+    commission,
     contributionMargin,
     contributionMarginPercent: netRevenue > 0 ? (contributionMargin / netRevenue) * 100 : 0,
   }
@@ -534,6 +535,8 @@ export function computeVariance(realCostPercent: number, theoreticalCostPercent:
 export interface SimplifiedPnL {
   revenue: number
   cogs: number
+  /** Comisiones sobre la venta (docs/386): son un gasto variable, no un costo fijo. */
+  commission: number
   laborCost: number
   rent: number
   utilities: number
@@ -553,8 +556,11 @@ export function buildSimplifiedPnL(params: {
   periodEnd: string | null
   /** Costo de personal de los turnos anotados (docs/322); si no se pasa, el mensual prorrateado. */
   laborCostOverride?: number
+  /** Comisiones sobre la venta del período (Σ DishPerformance.commission, docs/386). */
+  commission?: number
 }): SimplifiedPnL {
   const { revenue, cogs, expenses, periodStart, periodEnd, laborCostOverride } = params
+  const commission = params.commission || 0
   const prorate = (v: number) => prorateMonthlyExpense(v, periodStart, periodEnd)
 
   const laborCost = laborCostOverride ?? prorate(expenses?.laborCosts || 0)
@@ -564,12 +570,13 @@ export function buildSimplifiedPnL(params: {
   const marketing = prorate(expenses?.marketing || 0)
   const otherExpenses = prorate(expenses?.otherExpenses || 0)
 
-  const totalExpenses = cogs + laborCost + rent + utilities + operationalCosts + marketing + otherExpenses
+  const totalExpenses = cogs + commission + laborCost + rent + utilities + operationalCosts + marketing + otherExpenses
   const netProfit = revenue - totalExpenses
 
   return {
     revenue,
     cogs,
+    commission,
     laborCost,
     rent,
     utilities,

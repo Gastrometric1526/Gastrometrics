@@ -6,6 +6,9 @@ import { isConfirmedAccount } from "@/lib/admin/confirmed-accounts"
 import { computeDishOverview, type IngredientRowLite, type RecipeRowLite } from "@/lib/admin/dish-overview"
 import { isExampleIngredientName, isExampleRecipeName } from "@/lib/example-seed"
 
+// Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
+export const dynamic = "force-dynamic"
+
 /**
  * «Tipo de plato» de /admin (docs/325): qué platos tienen las cuentas confirmadas y cuánto se
  * usan los alérgenos. Lee todas las recetas e ingredientes (sin el tope de 1000) y calcula con

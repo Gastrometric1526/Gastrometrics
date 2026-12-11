@@ -179,11 +179,12 @@ describe("withCurrentLineCosts: el PDF usa una sola fuente", () => {
   it("líneas, costo total y costo por porción salen de los precios actuales", async () => {
     const { withCurrentLineCosts } = await import("./recipe-lines")
     const byId = new Map([["carne", ingredient("carne", 430, 1000)], ["cebolla", ingredient("cebolla", 20, 1000)]])
+    // Receta de antes de la corrección: la cascada ya le puso el total nuevo (45), las líneas no.
     const stale = {
       id: "plato",
       yieldAmount: 2,
-      totalCost: 27,
-      costPerServing: 13.5,
+      totalCost: 45,
+      costPerServing: 22.5,
       unitPrice: 150,
       ingredients: [line("carne", 100, 0.25), line("cebolla", 100, 0.02)],
     } as unknown as Recipe
@@ -192,6 +193,42 @@ describe("withCurrentLineCosts: el PDF usa una sola fuente", () => {
     expect(fresh.costPerServing).toBeCloseTo(22.5, 9)
     expect(sumLines(fresh)).toBeCloseTo(fresh.totalCost, 9)
     expect(fresh.unitPrice).toBe(150) // el precio guardado no se toca
-    expect(stale.totalCost).toBe(27) // no cambia la receta guardada
+    expect(stale.ingredients[0].extension).toBe(25) // no cambia la receta guardada
+  })
+})
+
+describe("revisión cruzada (docs/386)", () => {
+  it("si la persona NO recalculó, la Ficha y el PDF muestran lo mismo que Mis Recetas (costo de antes)", async () => {
+    const { withCurrentLineCosts } = await import("./recipe-lines")
+    // Precio nuevo en Ingredientes, pero la persona dijo «no» a recalcular: líneas y total siguen en 27.
+    const byId = new Map([["carne", ingredient("carne", 430, 1000)], ["cebolla", ingredient("cebolla", 20, 1000)]])
+    const kept = { id: "plato", yieldAmount: 2, totalCost: 27, costPerServing: 13.5, unitPrice: 85, ingredients: [line("carne", 100, 0.25), line("cebolla", 100, 0.02)] } as unknown as Recipe
+    const shown = withCurrentLineCosts(kept, byId)
+    expect(shown.totalCost).toBe(27)
+    expect(sumLines(shown)).toBeCloseTo(27, 9)
+  })
+
+  it("línea con el insumo borrado: la cascada cuenta lo mismo que la Ficha (Σ de las líneas)", async () => {
+    saveIngredients([ingredient("carne", 250, 1000)], businessId)
+    saveRecipes(
+      [{ id: "plato", name: "Plato", classification: "Plato fuerte", yieldAmount: 1, yieldUnit: "porciones", totalCost: 35, costPerServing: 35, ingredients: [line("carne", 100, 0.25), line("borrado", 10, 1)] } as unknown as Recipe],
+      businessId,
+    )
+    await updateIngredientPriceAndRecalculate(businessId, "carne", 430)
+    // A mano: carne 43 + la línea del insumo borrado, que la Ficha sigue sumando (10).
+    expect(recipe("plato").totalCost).toBeCloseTo(53, 9)
+    expect(sumLines(recipe("plato"))).toBeCloseTo(recipe("plato").totalCost, 9)
+  })
+
+  it("rendimiento vacío: el costo por porción usa el peso de los ingredientes, como la Ficha (docs/326)", async () => {
+    saveIngredients([ingredient("carne", 250, 1000)], businessId)
+    saveRecipes(
+      [{ id: "plato", name: "Plato", classification: "Plato fuerte", yieldAmount: 0, yieldUnit: "g", totalCost: 50, costPerServing: 0.25, ingredients: [line("carne", 200, 0.25)] } as unknown as Recipe],
+      businessId,
+    )
+    await updateIngredientPriceAndRecalculate(businessId, "carne", 500)
+    // A mano: 200 g × 0.50 = 100; rinde lo que pesa, 200 g → 0.50 por g (antes daba 100 «por porción»).
+    expect(recipe("plato").totalCost).toBeCloseTo(100, 9)
+    expect(recipe("plato").costPerServing).toBeCloseTo(0.5, 9)
   })
 })

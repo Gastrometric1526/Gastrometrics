@@ -122,7 +122,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   const db = admin()
-  for (const t of ["sales_imports", "recipes", "ingredients", "inventory_items", "activity_log"]) await db.from(t).delete().eq("business_id", BIZ)
+  for (const t of ["sales_imports", "recipes", "ingredients", "inventory_items", "activity_log", "pos_data"]) await db.from(t).delete().eq("business_id", BIZ)
   await db.from("business_members").delete().eq("business_id", BIZ)
   await db.from("team_members").delete().eq("id", TEAM_ROW)
   await db.from("businesses").delete().eq("id", BIZ)
@@ -233,4 +233,22 @@ test("fila 7 · sin Inventario: no hay costos por el inventario", async () => {
   expect(rows[0].data).toMatchObject({ currentStock: 4, price: 0 })
   expect((await call({ op: "upsert", table: "inventory_items", businessId: BIZ, rows })).status).toBe(403)
   expect((await admin().from("inventory_items").select("data").eq("id", `${BIZ}-carne`).single()).data?.data).toMatchObject({ price: 350 })
+})
+
+test("fila 8 · horario del personal (docs/386): sin costos ni «Horario» no se lee ni se cambia; con «Horario», sí", async () => {
+  const staffId = `${BIZ}::staff`
+  const schedule = { staff: [{ id: "p1", name: "Ana", rate: 80 }], shifts: [] }
+  const { error } = await admin().from("pos_data").upsert({ id: staffId, business_id: BIZ, owner_id: env.E2E_OWNER_ID, kind: "config", data: schedule })
+  if (error) throw error
+  const { member } = await asCook()
+  expect((await member.from("pos_data").select("id").eq("id", staffId)).data ?? []).toEqual([])
+  await member.from("pos_data").update({ data: { staff: [], shifts: [] } }).eq("id", staffId)
+  expect((await admin().from("pos_data").select("data").eq("id", staffId).single()).data?.data).toMatchObject({ staff: [{ rate: 80 }] })
+  await setFeatures([...COOK, "pos.schedule"])
+  try {
+    const seen = (await member.from("pos_data").select("data").eq("id", staffId)).data ?? []
+    expect(seen).toHaveLength(1)
+  } finally {
+    await setFeatures(COOK)
+  }
 })

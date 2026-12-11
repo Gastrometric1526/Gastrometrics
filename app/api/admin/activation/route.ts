@@ -23,6 +23,9 @@ import { selectAll } from "@/lib/admin/select-all"
 import { loadAdminMetricAccounts } from "@/lib/admin-metric-accounts"
 import { median, summarizeTimeToFirstCost } from "@/lib/activation-metrics"
 
+// Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
+export const dynamic = "force-dynamic"
+
 export async function GET() {
   if (!(await hasAdminSession())) {
     return NextResponse.json({ error: "No autorizado." }, { status: 401 })

@@ -44,7 +44,7 @@ import {
 } from "@/types/business"
 import { syncSubRecipeToIngredient } from "@/lib/subrecipe/core"
 import { recalculateDependentsOfSubRecipe, requestSubRecipePricePrompt, subRecipePriceModeOf, type SubRecipePriceMode } from "@/lib/recalculate"
-import { repriceRecipeLines } from "@/lib/recipe-lines"
+import { linesToShow } from "@/lib/recipe-lines"
 import { logPriceRuleChanges } from "@/lib/services/activity-log"
 import type { BeverageMode, Recipe, RecipeBeverage, RecipeIngredient } from "@/types/recipe"
 import { classifications, recipeSteps, yieldUnits, SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
@@ -498,7 +498,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
           ...existingRecipe,
           // Cada línea al precio actual de su insumo (docs/384): las recetas que la cascada
           // recalculó antes de esa corrección guardaron el total nuevo con líneas viejas.
-          ingredients: repriceRecipeLines(existingRecipe.ingredients ?? [], new Map(ingredients.map((i) => [i.id, i]))),
+          ingredients: linesToShow(existingRecipe, new Map(ingredients.map((i) => [i.id, i]))),
           // docs/352 (el dueño volvió a «Subreceta» como clasificación): una receta marcada como
           // subreceta con la casilla de docs/350 se muestra con la clasificación «Subreceta».
           ...(existingRecipe.isSubRecipe && existingRecipe.classification !== SUBRECIPE_CLASSIFICATION ? { classification: SUBRECIPE_CLASSIFICATION } : {}),

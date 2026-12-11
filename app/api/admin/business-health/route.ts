@@ -28,6 +28,9 @@ import { hasAdminSession } from "@/lib/admin-auth"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { selectAll } from "@/lib/admin/select-all"
 
+// Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
+export const dynamic = "force-dynamic"
+
 const DORMANT_DAYS = 30
 const DORMANT_MS = DORMANT_DAYS * 24 * 60 * 60 * 1000
 

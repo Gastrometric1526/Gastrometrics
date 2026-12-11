@@ -26,8 +26,10 @@ export function getDishArea(dish: Pick<DishPerformance, "recipeId">, recipesById
 
 export interface AreaTotals {
   revenue: number
+  /** Venta sin el ISV incluido, con y sin receta: base del % real del área (docs/386). */
+  netRevenue: number
   theoreticalCost: number
-  /** Costo teórico ÷ ventas, en %. */
+  /** Costo teórico ÷ venta neta CON receta, en % (docs/305: la venta sin receta no es costo cero). */
   costPercent: number
   /** Participación en las ventas totales, en %. */
   mixPercent: number
@@ -41,21 +43,23 @@ export interface KitchenBarSplit {
 
 export function splitSalesByArea(dishes: DishPerformance[], recipes: Recipe[]): KitchenBarSplit {
   const recipesById = new Map(recipes.map((recipe) => [recipe.id, recipe]))
-  const empty = (): AreaTotals => ({ revenue: 0, theoreticalCost: 0, costPercent: 0, mixPercent: 0, dishCount: 0 })
+  const empty = (): AreaTotals => ({ revenue: 0, netRevenue: 0, theoreticalCost: 0, costPercent: 0, mixPercent: 0, dishCount: 0 })
   const split: KitchenBarSplit = { kitchen: empty(), bar: empty() }
-  const netByArea = { kitchen: 0, bar: 0 }
+  const linkedNetByArea = { kitchen: 0, bar: 0 }
   for (const dish of dishes) {
     const area = split[getDishArea(dish, recipesById)]
     area.revenue += dish.revenue
     area.theoreticalCost += dish.theoreticalCost
     area.dishCount += 1
-    netByArea[getDishArea(dish, recipesById)] += dish.revenue - (dish.tax || 0)
+    const net = dish.revenue - (dish.tax || 0)
+    area.netRevenue += net
+    if (dish.linked) linkedNetByArea[getDishArea(dish, recipesById)] += net
   }
   const total = split.kitchen.revenue + split.bar.revenue
   for (const key of ["kitchen", "bar"] as const) {
     const area = split[key]
     // % de costo sobre la venta sin ISV (docs/187), igual que la Ficha Técnica.
-    area.costPercent = netByArea[key] > 0 ? (area.theoreticalCost / netByArea[key]) * 100 : 0
+    area.costPercent = linkedNetByArea[key] > 0 ? (area.theoreticalCost / linkedNetByArea[key]) * 100 : 0
     area.mixPercent = total > 0 ? (area.revenue / total) * 100 : 0
   }
   return split

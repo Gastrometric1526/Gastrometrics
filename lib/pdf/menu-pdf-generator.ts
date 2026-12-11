@@ -10,6 +10,7 @@ import { getBusinessThemeRgb, BRAND_ORANGE_RGB, getBusinessThemeTintRgb } from "
 import { drawBusinessLogo } from "./pdf-logo"
 import { drawImageFit } from "./pdf-image"
 import { formatDate } from "@/lib/date-format"
+import { menuMarginSummary } from "@/lib/menu-cost"
 import { drawDishLegend, drawDishTags, type IconPngs } from "./dish-tags-pdf"
 import type { DishLabelMode, DishTag } from "@/lib/dish-tags"
 
@@ -510,8 +511,9 @@ function generateInternalMenuPDF(
 
   yPosition = 40
 
-  let totalCost = 0
-  let totalPrice = 0
+  // Margen como en la Ficha y totales con el peso de «elige uno» (docs/386).
+  const summary = menuMarginSummary(menu, [...recipeById.values()])
+  const byItem = new Map(summary.items.map((i) => [i.itemId, i]))
   let totalItems = 0
   const dishStats: { name: string; cost: number; price: number; marginPct: number }[] = []
 
@@ -531,12 +533,11 @@ function generateInternalMenuPDF(
 
     const rows = stepItems.map((item) => {
       const recipe = recipeById.get(item.recipeId)
-      const price = item.priceOverride ?? recipe?.unitPrice ?? 0
-      const cost = recipe?.costPerServing ?? 0
-      const marginPct = price > 0 ? ((price - cost) / price) * 100 : 0
+      const m = byItem.get(item.id)
+      const price = m?.price ?? 0
+      const cost = m?.cost ?? 0
+      const marginPct = m?.marginPercent ?? 0
       const name = sanitizeText(item.label) || sanitizeText(recipe?.name) || "-"
-      totalCost += cost
-      totalPrice += price
       totalItems += 1
       dishStats.push({ name, cost, price, marginPct })
       return [name, formatCurrency(cost), formatCurrency(price), `${marginPct.toFixed(1)}%`]
@@ -567,14 +568,17 @@ function generateInternalMenuPDF(
     doc.line(margin, yPosition, pageWidth - margin, yPosition)
     yPosition += 6
 
-    const overallMargin = totalPrice > 0 ? ((totalPrice - totalCost) / totalPrice) * 100 : 0
+    const overallMargin = summary.marginPercent
+    const totalCost = summary.cost
+    const totalPrice = summary.price
 
     doc.setFillColor(...COLORS.lightGray)
     doc.rect(margin, yPosition, contentWidth, 18, "F")
     doc.setFontSize(9)
     doc.setFont("helvetica", "normal")
     doc.setTextColor(...COLORS.darkGray)
-    doc.text(`Costo total del menu (${totalItems} platos)`, margin + 3, yPosition + 6)
+    doc.text(// Platos que recibe el cliente: un paso «elige uno» cuenta como uno (docs/386).
+      labels.costoTotalMenu.replace("{n}", String(Math.round(summary.items.reduce((s, i) => s + i.share, 0)))), margin + 3, yPosition + 6)
     doc.text(labels.precioTotalMenu, margin + 3, yPosition + 12)
 
     doc.setFont("helvetica", "bold")
@@ -583,7 +587,7 @@ function generateInternalMenuPDF(
 
     doc.setFontSize(11)
     doc.setTextColor(...COLORS.primary)
-    doc.text(`Margen: ${overallMargin.toFixed(1)}%`, pageWidth - margin - 3, yPosition + 9, { align: "right" })
+    doc.text(`${labels.margenColumna}: ${overallMargin.toFixed(1)}%`, pageWidth - margin - 3, yPosition + 9, { align: "right" })
 
     yPosition += 26
 

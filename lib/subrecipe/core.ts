@@ -10,6 +10,7 @@ import { units } from "@/types/ingredient"
 import { getIngredients, saveIngredients, getIngredientByRecipeId } from "../storage/ingredients"
 import { isSubRecipe } from "../storage/recipes"
 import { formatDateTime } from "@/lib/date-format"
+import { scaleBaseYield } from "@/lib/yield-units"
 
 // recipe.yieldUnit se guarda ya abreviado (types/recipe.ts#yieldUnits: "g", "kg",
 // "porciones"...), no como la palabra completa que usa Ingredient.unit ("gramos",
@@ -52,7 +53,9 @@ export function syncSubRecipeToIngredient(recipe: Recipe, businessId?: string | 
   const existingIngredient = getIngredientByRecipeId(recipe.id, businessId)
 
   // Calculate unit cost from recipe
-  const unitCost = recipe.yieldAmount > 0 ? recipe.totalCost / recipe.yieldAmount : recipe.totalCost
+  // Rendimiento vacío = lo que pesan los ingredientes, como la Ficha (docs/326, docs/386).
+  const baseYield = scaleBaseYield(recipe)
+  const unitCost = recipe.totalCost / baseYield
 
   const ingredientData: Ingredient = {
     id: existingIngredient?.id || `subrecipe_${recipe.id}_${Date.now()}`,
@@ -61,7 +64,7 @@ export function syncSubRecipeToIngredient(recipe: Recipe, businessId?: string | 
     unit: toIngredientUnit(recipe.yieldUnit || ""),
     pricing: {
       purchasePrice: unitCost,
-      netContent: recipe.yieldAmount || 1,
+      netContent: baseYield,
       pricePerUnit: unitCost,
       lastUpdated: new Date().toISOString(),
     },

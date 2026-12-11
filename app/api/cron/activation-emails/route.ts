@@ -229,21 +229,23 @@ export async function GET(request: Request) {
     const reminderCandidates = allUsers.filter((u) => isWithinWindow(u.createdAt, 3, 4))
     const day7Candidates = allUsers.filter((u) => isWithinWindow(u.createdAt, 7, 8))
 
-    const { data: recipeCreatedRows, error: recipeError } = await admin
-      .from("activity_log")
-      .select("user_id")
-      .eq("module", "recetas")
-      .eq("action", "created")
-    if (recipeError) throw recipeError
-    const accountsWithRecipe = new Set((recipeCreatedRows ?? []).map((r) => r.user_id))
+    // Paginado (docs/386): PostgREST corta en 1000 filas sin avisar; con más, faltaban
+    // cuentas con receta (recibían el recordatorio de la primera) y las primeras ventas recientes.
+    const recipeCreatedRows = await fetchAllPages<{ user_id: string }>((from, to) =>
+      admin.from("activity_log").select("user_id").eq("module", "recetas").eq("action", "created").order("id").range(from, to),
+    )
+    const accountsWithRecipe = new Set(recipeCreatedRows.map((r) => r.user_id))
 
-    const { data: saleRows, error: saleError } = await admin
-      .from("activity_log")
-      .select("user_id, created_at")
-      .eq("module", "estadisticas")
-      .eq("action", "imported")
-      .order("created_at", { ascending: true })
-    if (saleError) throw saleError
+    const saleRows = await fetchAllPages<{ user_id: string; created_at: string }>((from, to) =>
+      admin
+        .from("activity_log")
+        .select("user_id, created_at")
+        .eq("module", "estadisticas")
+        .eq("action", "imported")
+        .order("created_at", { ascending: true })
+        .order("id")
+        .range(from, to),
+    )
     const firstSaleAtByUser = new Map<string, string>()
     for (const row of saleRows ?? []) {
       if (!firstSaleAtByUser.has(row.user_id)) firstSaleAtByUser.set(row.user_id, row.created_at)

@@ -84,7 +84,7 @@ export function DishTypeSalesCard({ dishes, recipes, ingredients }: { dishes: Di
                   <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, r.share)}%` }} />
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {t("dish_sales_row").replace("{dishes}", String(r.dishes)).replace("{units}", String(Number(r.units.toFixed(2))))}
+                  {t(r.dishes === 1 ? "dish_sales_row_one" : "dish_sales_row").replace("{dishes}", String(r.dishes)).replace("{units}", String(Number(r.units.toFixed(2))))}
                   {seeCosts && ` · ${t("dish_sales_row_margin").replace("{margin}", formatCurrency(r.margin))}`}
                 </p>
               </li>

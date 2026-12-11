@@ -11,6 +11,7 @@
  * Cuando un período tiene turnos anotados, Finanzas usa ese costo en el Prime Cost y el P&L en
  * vez del monto mensual del negocio prorrateado.
  */
+import { periodBoundDay } from "@/lib/date-format"
 
 export interface StaffMember {
   id: string
@@ -90,7 +91,8 @@ export function laborPercent(laborCost: number, netSales: number): number {
  */
 export function laborCostForFinance(shifts: StaffShift[] | undefined, from: string | null, to: string | null, proratedMonthly: number): { cost: number; fromShifts: boolean } {
   if (!shifts?.length || !from || !to) return { cost: proratedMonthly, fromShifts: false }
-  const s = laborInRange(shifts, from.slice(0, 10), to.slice(0, 10))
+  // Día local del límite (docs/386): cortar el texto corría un día al este de UTC.
+  const s = laborInRange(shifts, periodBoundDay(from), periodBoundDay(to))
   return s.shifts > 0 ? { cost: s.cost, fromShifts: true } : { cost: proratedMonthly, fromShifts: false }
 }
 
@@ -118,8 +120,8 @@ function addDays(iso: string, n: number): string {
  * cuentan. Solo avisa: la regla de `laborCostForFinance` no cambia.
  */
 export function laborShiftCoverage(shifts: StaffShift[] | undefined, from: string, to: string, today: string): LaborCoverage {
-  const start = from.slice(0, 10)
-  const end = [to.slice(0, 10), today.slice(0, 10)].sort()[0]
+  const start = periodBoundDay(from)
+  const end = [periodBoundDay(to), today.slice(0, 10)].sort()[0]
   const dates = [...new Set((shifts ?? []).map((s) => s.date.slice(0, 10)).filter((d) => d >= start && d <= end))].sort()
   if (dates.length === 0) return { partial: false, daysWithShifts: 0, firstDay: null, lastDay: null }
   // Huecos: antes del primero, entre turnos y después del último.

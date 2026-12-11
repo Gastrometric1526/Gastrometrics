@@ -17,6 +17,7 @@ import { logActivity } from "@/lib/services/activity-log"
 import { formatCurrency } from "@/lib/currency"
 import { addSalesImport, updateSalesImport } from "@/lib/storage/sales-imports"
 import { getMenuUnitPriceAndCost } from "@/lib/menus"
+import { aggregateSalesByDish, linkedContribution } from "@/lib/sales-analytics"
 import {
   PAYMENT_METHODS,
   SALES_CHANNELS,
@@ -232,9 +233,16 @@ export function ManualSalesEntryDialog({
       revenue,
       tips: withItems.reduce((s, tk) => s + (tk.tip || 0), 0),
       avgTicket: withItems.length ? revenue / withItems.length : 0,
-      margin: revenue > 0 ? ((revenue - cost) / revenue) * 100 : 0,
+      // El margen de Finanzas (docs/386): venta sin ISV, menos comisión, solo platos con receta.
+      margin: linkedContribution(
+        aggregateSalesByDish(
+          [{ id: "draft", businessId: "", fileName: "", importedAt: "", periodStart: null, periodEnd: null, totalRevenue: revenue, totalTheoreticalCost: cost, lineCount: 0, unmatchedDishNames: [], lines: buildImportLines(withItems, "") }],
+          recipes,
+          menus,
+        ),
+      ).contributionMarginPercent,
     }
-  }, [tickets])
+  }, [tickets, recipes, menus])
 
   const close = () => onOpenChange(false)
 

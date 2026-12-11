@@ -27,6 +27,9 @@ import { getStripeClient, isStripeConfigured } from "@/lib/stripe/client"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 
+// Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
+export const dynamic = "force-dynamic"
+
 async function getOwnStripeCustomerId(): Promise<string | null> {
   const supabase = getSupabaseServerClient()
   const {

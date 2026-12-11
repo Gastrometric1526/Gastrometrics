@@ -1,5 +1,6 @@
 import { getRecipes, saveRecipes, getRecipeById } from "./storage/recipes"
-import { repriceRecipeLines } from "@/lib/recipe-lines"
+import { linesProductionCost, repriceRecipeLines } from "@/lib/recipe-lines"
+import { scaleBaseYield } from "@/lib/yield-units"
 import { getIngredients, updateIngredient, getIngredientByRecipeId } from "./storage/ingredients"
 import { syncSubRecipeToIngredient } from "./subrecipe/core"
 import { getFromStorage, saveToStorage, STORAGE_KEYS } from "./storage/core"
@@ -133,22 +134,20 @@ function runCostCascade(
         const cost = recipe.totalCost || 0
         before.set(recipe.id, {
           cost,
-          unitCost: recipe.costPerServing ?? (recipe.yieldAmount > 0 ? cost / recipe.yieldAmount : cost),
+          unitCost: recipe.costPerServing ?? cost / scaleBaseYield(recipe),
         })
       }
 
       // BUG CORREGIDO (sesiones anteriores): el costo es Σ cantidad × precio por unidad
       // (purchasePrice ÷ contenido neto), nunca × el precio del paquete completo.
-      let newCost = 0
-      for (const item of recipe.ingredients ?? []) {
-        const ing = item.ingredientId ? ingredientsById.get(item.ingredientId) : undefined
-        if (ing) newCost += item.quantity * (ing.pricing?.pricePerUnit || 0)
-      }
       // Las líneas también (docs/384): la Ficha y el PDF suman su extensión. Antes solo se
-      // cambiaba el total y la Ficha seguía mostrando el costo y el precio viejos.
+      // cambiaba el total y la Ficha seguía mostrando el costo y el precio viejos. El total es
+      // la suma de esas mismas líneas (docs/386): una línea con el insumo borrado la sigue
+      // sumando la Ficha, así que también aquí. Rendimiento vacío = lo que pesan (docs/326).
       recipe.ingredients = repriceRecipeLines(recipe.ingredients ?? [], ingredientsById)
+      const newCost = linesProductionCost(recipe.ingredients)
       recipe.totalCost = newCost
-      recipe.costPerServing = recipe.yieldAmount > 0 ? newCost / recipe.yieldAmount : newCost
+      recipe.costPerServing = newCost / scaleBaseYield(recipe)
 
       if (isSubRecipeRecipe(recipe)) {
         const linked = syncLinked(recipe)
@@ -362,7 +361,7 @@ export function previewIngredientCostChanges(businessId: string, nextIngredients
   const previewLinked = (recipe: Recipe): Ingredient | null => {
     const linked = [...ingredientsById.values()].find((i) => i.recipeId === recipe.id)
     if (!linked) return null
-    const unitCost = recipe.yieldAmount > 0 ? recipe.totalCost / recipe.yieldAmount : recipe.totalCost
+    const unitCost = recipe.totalCost / scaleBaseYield(recipe)
     return { ...linked, pricing: { ...linked.pricing, purchasePrice: unitCost, pricePerUnit: unitCost } }
   }
   runCostCascade(businessId, recipes, ingredientsById, startIds, result, previewLinked)

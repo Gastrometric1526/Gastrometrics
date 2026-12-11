@@ -78,14 +78,18 @@ export async function POST(request: Request) {
   // reconocer), así que la persona terminaba viendo el error genérico "hubo un error,
   // intenta de nuevo" sin ninguna pista de que el correo ya era suyo. Se verifica acá,
   // explícitamente, ANTES de intentar crear nada — ver docs/75.
-  const { data: existingUsersPage, error: listUsersError } = await admin.auth.admin.listUsers({
-    page: 1,
-    perPage: 1000,
-  })
-  if (listUsersError) {
-    console.error("[api/auth/signup] Error verificando correos existentes:", listUsersError)
-  } else if (existingUsersPage.users.some((u) => u.email?.toLowerCase() === email.toLowerCase())) {
-    return NextResponse.json({ error: "EMAIL_ALREADY_REGISTERED" }, { status: 409 })
+  // Todas las páginas (docs/386): con más de 1000 cuentas, mirar solo la primera volvía a
+  // dejar pasar un correo ya registrado.
+  for (let page = 1; page <= 50; page++) {
+    const { data: existingUsersPage, error: listUsersError } = await admin.auth.admin.listUsers({ page, perPage: 1000 })
+    if (listUsersError) {
+      console.error("[api/auth/signup] Error verificando correos existentes:", listUsersError)
+      break
+    }
+    if (existingUsersPage.users.some((u) => u.email?.toLowerCase() === email.toLowerCase())) {
+      return NextResponse.json({ error: "EMAIL_ALREADY_REGISTERED" }, { status: 409 })
+    }
+    if (existingUsersPage.users.length < 1000) break
   }
 
   const { data, error } = await admin.auth.admin.generateLink({
@@ -113,7 +117,8 @@ export async function POST(request: Request) {
 
   if (error || !data?.properties?.action_link) {
     console.error("[api/auth/signup] Error creando la cuenta:", error)
-    return NextResponse.json({ error: error?.message || "No se pudo crear la cuenta." }, { status: 400 })
+    // Nunca el texto del proveedor a la persona (docs/184): la pantalla muestra el suyo traducido.
+    return NextResponse.json({ error: "No se pudo crear la cuenta." }, { status: 400 })
   }
 
   // Invitación de un colega (docs/179): el código llega del formulario o de la cookie que

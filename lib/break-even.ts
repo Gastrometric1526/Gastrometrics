@@ -57,13 +57,16 @@ export function breakEvenFromPeriod(params: {
   linkedContribution: number
   dishesSold: number
   guests: number
+  /** Platos de las cuentas con comensales (`guestTicketDishes`, docs/386); si no se pasa, todos. */
+  guestTicketDishes?: number
 }): BreakEvenResult | null {
   const { fixedCosts, linkedNetRevenue, linkedContribution, dishesSold, guests } = params
+  const perCoverDishes = params.guestTicketDishes ?? dishesSold
   if (!(dishesSold > 0)) return null
   return breakEven({
     fixedCosts,
     contributionPerUnit: linkedContribution / dishesSold,
     netPricePerUnit: linkedNetRevenue / dishesSold,
-    unitsPerCover: guests > 0 ? dishesSold / guests : null,
+    unitsPerCover: guests > 0 && perCoverDishes > 0 ? perCoverDishes / guests : null,
   })
 }

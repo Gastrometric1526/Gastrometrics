@@ -60,10 +60,11 @@ export async function GET(request: Request) {
     let pruned: Awaited<ReturnType<typeof pruneAllSnapshots>> | null = null
     try {
       pruned = await pruneAllSnapshots()
-    } catch (backupError) {
-      console.error("[api/cron/keep-alive] Error en los respaldos diarios:", backupError)
+    } catch (pruneError) {
+      console.error("[api/cron/keep-alive] Error borrando respaldos vencidos:", pruneError)
     }
-    await recordCronRun("keep-alive", backups && backups.failed === 0 ? [] : ["backups"])
+    // Una falla al borrar respaldos vencidos también sale en /admin (docs/386).
+    await recordCronRun("keep-alive", [...(backups && backups.failed === 0 ? [] : ["backups"]), ...(pruned ? [] : ["prune"])])
     return NextResponse.json({ ok: true, pingedAt: new Date().toISOString(), backups, pruned })
   } catch (error) {
     console.error("[api/cron/keep-alive] Error haciendo ping a Supabase:", error)

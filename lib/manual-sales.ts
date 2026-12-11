@@ -12,7 +12,7 @@
  * - los platos más vendidos para cargarlos de un toque.
  */
 
-import { toIsoDate } from "@/lib/date-format"
+import { periodBoundDay, toIsoDate } from "@/lib/date-format"
 import type { PaymentMethod, SalesChannel, SalesImport, SalesImportLine, SalesTicket } from "@/types/sales-import"
 
 export const SALES_CHANNELS: SalesChannel[] = ["dine_in", "takeaway", "delivery", "bar"]
@@ -169,6 +169,26 @@ export interface TicketInsights {
 }
 
 /** Detalle de las cuentas de los registros manuales con mesas (los anteriores no tienen cuentas). */
+/**
+ * Platos con receta o menú vendidos en cuentas con comensales anotados (docs/386): la base de
+ * «platos por comensal» del punto de equilibrio. Antes se dividían TODOS los platos del período
+ * (también los del POS, sin comensales) entre los comensales de unas pocas cuentas.
+ */
+export function guestTicketDishes(imports: SalesImport[], opts: { from?: string; to?: string } = {}): number {
+  let dishes = 0
+  for (const imp of imports) {
+    if (imp.source !== "manual" || !imp.tickets?.length) continue
+    const day = periodBoundDay(imp.periodStart || imp.importedAt)
+    if (opts.from && day < periodBoundDay(opts.from)) continue
+    if (opts.to && day > periodBoundDay(opts.to)) continue
+    const withGuests = new Set(imp.tickets.filter((tk) => (tk.guests || 0) > 0).map((tk) => tk.id))
+    for (const line of imp.lines) {
+      if (line.ticketId && withGuests.has(line.ticketId) && (line.recipeId || line.menuId) && line.quantity > 0) dishes += line.quantity
+    }
+  }
+  return dishes
+}
+
 export function summarizeTickets(imports: SalesImport[], opts: { from?: string; to?: string } = {}): TicketInsights {
   type Acc = { tickets: number; guests: number; revenue: number }
   const groups = { table: new Map<string, Acc>(), channel: new Map<string, Acc>(), waiter: new Map<string, Acc>(), payment: new Map<string, Acc>(), hour: new Map<string, Acc>() }
@@ -193,9 +213,11 @@ export function summarizeTickets(imports: SalesImport[], opts: { from?: string; 
   for (const imp of imports) {
     if (imp.source !== "manual" || !imp.tickets?.length) continue
     // Día local (periodStart es la medianoche local en UTC; cortar el texto falla al este de UTC).
-    const day = toIsoDate(new Date(imp.periodStart || imp.importedAt))
-    if (opts.from && day < opts.from) continue
-    if (opts.to && day > opts.to) continue
+    const day = periodBoundDay(imp.periodStart || imp.importedAt)
+    // Los límites también como día local (docs/386): Finanzas los pasa en ISO y el primer día
+    // quedaba fuera al oeste de UTC.
+    if (opts.from && day < periodBoundDay(opts.from)) continue
+    if (opts.to && day > periodBoundDay(opts.to)) continue
     for (const tk of imp.tickets) {
       const lines = imp.lines.filter((l) => l.ticketId === tk.id)
       if (lines.length === 0) continue

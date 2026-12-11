@@ -1,5 +1,6 @@
 "use client"
 
+import { recipeServingCost } from "@/lib/menu-cost"
 import { Suspense, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
@@ -273,7 +274,7 @@ function EstadisticasContent() {
   // contaba como venta: el costo % salía más bajo y el margen más alto que en la Ficha.
   const avgCostPercent = useMemo(() => {
     if (recipesWithPricing.length === 0) return 0
-    const total = recipesWithPricing.reduce((sum, r) => sum + unitCostPercent(r, r.unitPrice || 0, r.costPerServing || 0), 0)
+    const total = recipesWithPricing.reduce((sum, r) => sum + unitCostPercent(r, r.unitPrice || 0, recipeServingCost(r)), 0)
     return total / recipesWithPricing.length
   }, [recipesWithPricing])
 
@@ -880,7 +881,7 @@ function EstadisticasContent() {
 // wrapper, `next build` fallaba con "missing-suspense-with-csr-bailout" al generar esta
 // página estática (ver docs/19 y docs/20, pendiente de prerenderizado).
 
-const marginOf = (r: Recipe) => unitMarginAmount(r, r.unitPrice || 0, r.costPerServing || 0)
+const marginOf = (r: Recipe) => unitMarginAmount(r, r.unitPrice || 0, recipeServingCost(r))
 
 export default function EstadisticasPage() {
   return (

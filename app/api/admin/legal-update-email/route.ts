@@ -19,6 +19,9 @@ import { selectAll } from "@/lib/admin/select-all"
 import { normalizeEmailLang } from "@/lib/i18n/email-labels"
 import { sendLegalUpdateNotice } from "@/lib/services/notify-legal-update"
 
+// Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
+export const dynamic = "force-dynamic"
+
 // Envío en serie con pausa entre correos (lib/services/send-email.ts, docs/142).
 export const maxDuration = 60
 

@@ -14,6 +14,9 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { selectAll } from "@/lib/admin/select-all"
 import { isInternalProductEvent } from "@/lib/services/cron-runs"
 
+// Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
+export const dynamic = "force-dynamic"
+
 export async function GET() {
   if (!(await hasAdminSession())) {
     return NextResponse.json({ error: "No autorizado." }, { status: 401 })

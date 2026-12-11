@@ -13,6 +13,9 @@ import { hasAdminSession } from "@/lib/admin-auth"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { summarizeImports } from "@/lib/admin/import-summary"
 
+// Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
+export const dynamic = "force-dynamic"
+
 interface Row {
   user_id: string
   user_name: string

@@ -35,6 +35,9 @@ import {
 import { renderProductUpdateEmail } from "@/lib/services/product-update-email"
 import { emailFrom } from "@/lib/services/email-from"
 
+// Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
+export const dynamic = "force-dynamic"
+
 // Envío en serie con pausa entre correos: se pide el máximo de Vercel Hobby.
 export const maxDuration = 60
 

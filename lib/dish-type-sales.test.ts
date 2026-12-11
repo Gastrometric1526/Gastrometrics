@@ -55,3 +55,15 @@ describe("tipo de plato en /admin (docs/325)", () => {
     expect(o.accountsMarkingAllergens).toBe(1)
   })
 })
+
+describe("receta sin ingredientes (docs/386)", () => {
+  it("no cuenta como vegetariana, vegana ni sin gluten: no se sabe qué lleva", () => {
+    const vacia = rec("vacia", [])
+    const labels = new Map<string, DishLabels>([["vacia", dishLabels(vacia, ings, [vacia])]])
+    const res = salesByDishType([dish("vacia", 100, 10, 50)], labels)
+    const by = Object.fromEntries(res.rows.map((r) => [r.key, r]))
+    expect(by.vegetarian?.dishes ?? 0).toBe(0)
+    expect(by.vegan?.dishes ?? 0).toBe(0)
+    expect(by.gluten_free?.dishes ?? 0).toBe(0)
+  })
+})

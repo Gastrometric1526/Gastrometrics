@@ -6,6 +6,9 @@ import { isConfirmedAccount } from "@/lib/admin/confirmed-accounts"
 import { APP_MODULES, computeAppOverview, type AppModule } from "@/lib/admin/app-overview"
 import { exampleNamesFor } from "@/lib/example-seed"
 
+// Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
+export const dynamic = "force-dynamic"
+
 /**
  * «Toda la app» (docs/286): totales, uso por módulo, actividad de 30 días y cómo se reparten
  * las cuentas (idioma, país, tipo de negocio, plan). Lee todas las filas, sin el tope de

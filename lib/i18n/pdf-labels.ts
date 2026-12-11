@@ -94,6 +94,7 @@ export interface PdfLabels {
   notasAdicionales: string
   copiaInterna: string
   precioTotalMenu: string
+  costoTotalMenu: string
   margenPorPlato: string
   composicionPrecioTotalPorPlato: string
   distribucionPorProveedor: string
@@ -300,6 +301,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     notasAdicionales: "Notas Adicionales",
     copiaInterna: "COPIA INTERNA",
     precioTotalMenu: "Precio total del menú",
+    costoTotalMenu: "Costo del menú (platos: {n})",
     margenPorPlato: "Margen por plato (%)",
     composicionPrecioTotalPorPlato: "Composición del precio total por plato",
     distribucionPorProveedor: "DISTRIBUCIÓN POR PROVEEDOR",
@@ -499,6 +501,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     notasAdicionales: "Additional Notes",
     copiaInterna: "INTERNAL COPY",
     precioTotalMenu: "Total menu price",
+    costoTotalMenu: "Menu cost (dishes: {n})",
     margenPorPlato: "Margin per dish (%)",
     composicionPrecioTotalPorPlato: "Total price composition by dish",
     distribucionPorProveedor: "DISTRIBUTION BY SUPPLIER",
@@ -698,6 +701,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     notasAdicionales: "Yderligere noter",
     copiaInterna: "INTERN KOPI",
     precioTotalMenu: "Samlet menupris",
+    costoTotalMenu: "Menuens kostpris (retter: {n})",
     margenPorPlato: "Avance pr. ret (%)",
     composicionPrecioTotalPorPlato: "Sammensætning af den samlede pris pr. ret",
     distribucionPorProveedor: "FORDELING PR. LEVERANDØR",
@@ -897,6 +901,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     notasAdicionales: "Notes Complémentaires",
     copiaInterna: "COPIE INTERNE",
     precioTotalMenu: "Prix total du menu",
+    costoTotalMenu: "Coût du menu (plats : {n})",
     margenPorPlato: "Marge par plat (%)",
     composicionPrecioTotalPorPlato: "Composition du prix total par plat",
     distribucionPorProveedor: "RÉPARTITION PAR FOURNISSEUR",
@@ -1096,6 +1101,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     notasAdicionales: "Notas Adicionais",
     copiaInterna: "CÓPIA INTERNA",
     precioTotalMenu: "Preço total do cardápio",
+    costoTotalMenu: "Custo do cardápio (pratos: {n})",
     margenPorPlato: "Margem por prato (%)",
     composicionPrecioTotalPorPlato: "Composição do preço total por prato",
     distribucionPorProveedor: "DISTRIBUIÇÃO POR FORNECEDOR",
@@ -1295,6 +1301,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     notasAdicionales: "补充说明",
     copiaInterna: "内部版",
     precioTotalMenu: "菜单总价",
+    costoTotalMenu: "菜单成本（菜品：{n}）",
     margenPorPlato: "每道菜利润率（%）",
     composicionPrecioTotalPorPlato: "各菜品总价构成",
     distribucionPorProveedor: "按供应商分布",

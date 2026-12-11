@@ -602,4 +602,10 @@ describe("J. Pronóstico, presupuesto y personal (docs/322)", () => {
     expect(r?.units).toBeCloseTo(67.2897, 4)
     expect(Math.ceil(r!.units)).toBe(68)
   })
+  it("J-08 · El estado de resultados resta la comisión: venta neta 100, costo 35, comisión 11.50 → utilidad 53.50, igual que el margen de la Ficha (docs/386)", () => {
+    const pnl = buildSimplifiedPnL({ revenue: 100, cogs: 35, commission: 11.5, expenses: undefined, periodStart: null, periodEnd: null })
+    expect(pnl.commission).toBeCloseTo(11.5, 9)
+    expect(pnl.totalExpenses).toBeCloseTo(46.5, 9)
+    expect(pnl.netProfit).toBeCloseTo(53.5, 9)
+  })
 })

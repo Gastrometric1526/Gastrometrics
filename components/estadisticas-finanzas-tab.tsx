@@ -3,7 +3,7 @@
 import { breakEvenFromPeriod } from "@/lib/break-even"
 import { laborCostForFinance, laborShiftCoverage } from "@/lib/labor"
 import { useStaffSchedule } from "@/lib/staff-schedule-store"
-import { summarizeTickets } from "@/lib/manual-sales"
+import { guestTicketDishes, summarizeTickets } from "@/lib/manual-sales"
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -330,8 +330,10 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
         periodStart: period.start,
         periodEnd: period.end,
         ...(laborFinance.fromShifts ? { laborCostOverride: laborFinance.cost } : {}),
+        // La comisión es un gasto de la venta (docs/386): antes la utilidad salía de más.
+        commission: linked.commission,
       }),
-    [netRevenue, cogsResult.cogs, business, period, laborFinance.fromShifts, laborFinance.cost],
+    [netRevenue, cogsResult.cogs, business, period, laborFinance.fromShifts, laborFinance.cost, linked.commission],
   )
 
   const supplierVariance = useMemo(() => computeSupplierPriceVariance(ingredients), [ingredients])
@@ -339,18 +341,22 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
   // Punto de equilibrio del período (docs/314): costos fijos = gastos del negocio prorrateados
   // (los del P&L, sin el costo de ventas); margen y venta neta solo de los platos con receta.
   const breakEvenResult = useMemo(() => {
-    const fixedCosts = pnl.totalExpenses - cogsResult.cogs
+    // Sin la comisión: es variable (ya está restada en el margen de cada plato).
+    const fixedCosts = pnl.totalExpenses - cogsResult.cogs - pnl.commission
     const linkedDishes = dishPerformance.filter((d) => d.linked)
     const dishesSold = linkedDishes.reduce((sum, d) => sum + d.quantitySold, 0)
-    const guests = summarizeTickets(salesImports, { from: period.start ?? undefined, to: period.end ?? undefined }).guests
+    const range = { from: period.start ?? undefined, to: period.end ?? undefined }
+    const guests = summarizeTickets(salesImports, range).guests
     return {
       fixedCosts,
-      result: breakEvenFromPeriod({ fixedCosts, linkedNetRevenue: linked.netRevenue, linkedContribution: linked.contributionMargin, dishesSold, guests }),
+      result: breakEvenFromPeriod({ fixedCosts, linkedNetRevenue: linked.netRevenue, linkedContribution: linked.contributionMargin, dishesSold, guests, guestTicketDishes: guestTicketDishes(salesImports, range) }),
     }
-  }, [pnl.totalExpenses, cogsResult.cogs, dishPerformance, salesImports, period, linked])
+  }, [pnl.totalExpenses, pnl.commission, cogsResult.cogs, dishPerformance, salesImports, period, linked])
 
-  const topMargin = [...dishPerformance].sort((a, b) => b.contributionMargin - a.contributionMargin).slice(0, 8)
-  const bottomMargin = [...dishPerformance].sort((a, b) => a.contributionMargin - b.contributionMargin).slice(0, 8)
+  // Solo platos con receta (docs/386): sin receta el costo no se conoce y su «margen» era el 100 %.
+  const linkedDishes = dishPerformance.filter((d) => d.linked)
+  const topMargin = [...linkedDishes].sort((a, b) => b.contributionMargin - a.contributionMargin).slice(0, 8)
+  const bottomMargin = [...linkedDishes].sort((a, b) => a.contributionMargin - b.contributionMargin).slice(0, 8)
 
   // Sin conteo inicial y final del período el COGS no es real (docs/218): antes se mostraba
   // «Food cost real 0 %», «Varianza −28 % · Problema serio» y «Utilidad 100 %».
@@ -588,7 +594,8 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                   {(["kitchen", "bar"] as const).map((area) => {
                     const totals = areaSplit[area]
                     const realCost = areaCogs.hasFullData ? areaCogs[area] : null
-                    const realPercent = realCost !== null && totals.revenue > 0 ? (realCost / totals.revenue) * 100 : null
+                    // Sobre la venta sin ISV, igual que el food cost real de arriba (docs/386).
+                    const realPercent = realCost !== null && totals.netRevenue > 0 ? (realCost / totals.netRevenue) * 100 : null
                     return (
                       <div key={area} className="bg-card p-4 space-y-3">
                         <div className="flex items-baseline justify-between">
@@ -832,15 +839,15 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                         </TableCell>
                         <TableCell className="text-right text-sm tabular-nums">{d.quantitySold}</TableCell>
                         <TableCell className="text-right text-sm tabular-nums">{formatCurrency(d.unitPrice)}</TableCell>
-                        <TableCell className="text-right text-sm tabular-nums">{formatCurrency(d.unitCost)}</TableCell>
+                        <TableCell className="text-right text-sm tabular-nums">{d.linked ? formatCurrency(d.unitCost) : "—"}</TableCell>
                         <TableCell className="text-right text-sm tabular-nums">
-                          {formatCurrency(d.theoreticalCost)}
+                          {d.linked ? formatCurrency(d.theoreticalCost) : "—"}
                         </TableCell>
                         <TableCell className="text-right text-sm tabular-nums">
-                          {formatCurrency(d.contributionMargin)}
+                          {d.linked ? formatCurrency(d.contributionMargin) : "—"}
                         </TableCell>
                         <TableCell className="text-right text-sm tabular-nums">
-                          {d.contributionMarginPercent.toFixed(1)}%
+                          {d.linked ? `${d.contributionMarginPercent.toFixed(1)}%` : "—"}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -869,6 +876,12 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                   {/* Sin conteo inicial y final el COGS no se conoce (docs/307): antes salía 0 y la utilidad, 100 %. */}
                   <span className="tabular-nums">{realReady ? `-${formatCurrency(pnl.cogs)}` : NOT_READY}</span>
                 </div>
+                {pnl.commission > 0.005 && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">{t("finanzas_pnl_commission")}</span>
+                    <span className="tabular-nums">-{formatCurrency(pnl.commission)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{t("finanzas_pnl_labor_cost")}</span>
                   <span className="tabular-nums">-{formatCurrency(pnl.laborCost)}</span>
@@ -1038,6 +1051,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
         totalRevenue={netRevenue}
         linkedRevenue={linked.netRevenue}
         totalTheoreticalCost={totalTheoreticalCost}
+        totalCommission={linked.commission}
         theoreticalCostPercent={theoreticalCostPercent}
         cogsResult={cogsResult}
         realCostPercent={realCostPercent}

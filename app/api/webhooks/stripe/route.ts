@@ -256,7 +256,7 @@ export async function POST(request: Request) {
         items?: { data?: Array<{ current_period_end?: number; price?: { unit_amount?: number | null } }> }
       }
       const customerId = typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id
-      const planSlug = subscription.metadata?.planSlug
+      let planSlug = subscription.metadata?.planSlug
       const accountId = subscription.metadata?.accountId || (await findAccountIdByStripeCustomer(customerId))
 
       // Cobro fallido (docs/183): Stripe pasa la suscripción a past_due/unpaid cuando un
@@ -294,6 +294,10 @@ export async function POST(request: Request) {
         subscription.status = live.status
         subscription.cancel_at_period_end = live.cancel_at_period_end
         subscription.items = live.items as typeof subscription.items
+        // El plan también se lee de ahora (docs/386): un aviso atrasado de antes de un
+        // cambio de plan traía el plan anterior en su metadata y devolvía la cuenta a ese plan.
+        const livePlanSlug = (live.metadata as { planSlug?: string } | undefined)?.planSlug
+        if (livePlanSlug && getPlanBySlug(livePlanSlug).slug === livePlanSlug) planSlug = livePlanSlug
         if (
           !subscriptionEventApplies({
             subscriptionId: subscription.id,

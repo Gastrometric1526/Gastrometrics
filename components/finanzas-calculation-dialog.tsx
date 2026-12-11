@@ -25,6 +25,8 @@ interface FinanzasCalculationDialogProps {
   /** Venta neta de los platos con receta (docs/305): base del food cost teórico y del margen. */
   linkedRevenue: number
   totalTheoreticalCost: number
+  /** Comisiones de la venta vinculada (docs/386): se restan en el margen. */
+  totalCommission?: number
   theoreticalCostPercent: number
   cogsResult: COGSResult
   realCostPercent: number
@@ -51,6 +53,7 @@ export function FinanzasCalculationDialog({
   totalRevenue,
   linkedRevenue,
   totalTheoreticalCost,
+  totalCommission = 0,
   theoreticalCostPercent,
   cogsResult,
   realCostPercent,
@@ -194,7 +197,8 @@ export function FinanzasCalculationDialog({
               </h4>
               <p className="text-muted-foreground mb-2">{t("fcd_margin_body")}</p>
               <div className="p-3 bg-muted/50 rounded border font-mono text-xs sm:text-sm">
-                {formatCurrency(linkedRevenue)} − {formatCurrency(totalTheoreticalCost)} ={" "}
+                {formatCurrency(linkedRevenue)}
+                {totalCommission > 0.005 ? <> − {formatCurrency(totalCommission)} ({t("fcd_commission_label")})</> : null} − {formatCurrency(totalTheoreticalCost)} ={" "}
                 {formatCurrency(totalContributionMargin)}
               </div>
               <p className="text-xs text-muted-foreground mt-1">{t("fcd_margin_note")}</p>

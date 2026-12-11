@@ -33,6 +33,9 @@ import { plans } from "@/lib/plans"
 import { COUNTRIES } from "@/lib/types/user"
 import { isConfirmedAccount } from "@/lib/admin/confirmed-accounts"
 
+// Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
+export const dynamic = "force-dynamic"
+
 // Cuántos países se muestran con nombre propio en la distribución antes de agrupar el
 // resto en "Otros" — a esta escala de usuarios, más de 8 barras ya no se lee como
 // resumen, se vuelve una segunda tabla.

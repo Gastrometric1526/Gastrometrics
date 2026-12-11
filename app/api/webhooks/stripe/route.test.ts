@@ -5,6 +5,7 @@ const state = vi.hoisted(() => ({
   row: { account_id: "acc", plan_slug: "sous-chef", stripe_subscription_id: "sub_new" as string | null },
   event: null as any,
   liveStatus: "active",
+  livePlan: null as string | null,
   upserts: [] as any[],
   upsertError: null as null | { message: string },
   eventIds: new Set<string>(),
@@ -15,7 +16,7 @@ vi.mock("@/lib/stripe/client", () => ({
   getStripeClient: () => ({
     webhooks: { constructEvent: () => state.event },
     subscriptions: {
-      retrieve: async (id: string) => ({ id, status: state.liveStatus, cancel_at_period_end: false, items: { data: [] } }),
+      retrieve: async (id: string) => ({ id, status: state.liveStatus, cancel_at_period_end: false, items: { data: [] }, metadata: state.livePlan ? { planSlug: state.livePlan } : {} }),
     },
   }),
 }))
@@ -66,6 +67,7 @@ beforeEach(() => {
   process.env.STRIPE_WEBHOOK_SECRET = "test"
   state.row = { account_id: "acc", plan_slug: "sous-chef", stripe_subscription_id: "sub_new" }
   state.liveStatus = "active"
+  state.livePlan = null
   state.upserts = []
   state.upsertError = null
   state.eventIds = new Set()
@@ -153,5 +155,13 @@ describe("si falla guardar el plan", () => {
       metadata: { planSlug: "chef-ejecutivo", accountId: "acc" },
     })
     expect(res.status).toBe(200)
+  })
+})
+
+describe("plan del aviso viejo (docs/386)", () => {
+  it("un aviso atrasado con el plan anterior no devuelve la cuenta a ese plan: manda el plan de ahora en Stripe", async () => {
+    state.livePlan = "chef-ejecutivo"
+    await send("customer.subscription.updated", { id: "sub_new", customer: "cus", status: "active", metadata: { planSlug: "home-cook", accountId: "acc" } })
+    expect(state.upserts.at(-1)?.plan_slug).toBe("chef-ejecutivo")
   })
 })

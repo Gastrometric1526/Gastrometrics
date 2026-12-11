@@ -7,6 +7,9 @@ import { getAdminSessionInfo, getAppAccountEmail } from "@/lib/admin/session-inf
 import { insertAdminMember, listAdminMembers, recordAdminLogin } from "@/lib/admin/members-server"
 import { canSignIn } from "@/lib/admin/members"
 
+// Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
+export const dynamic = "force-dynamic"
+
 // Historia: el código de acceso se leía de NEXT_PUBLIC_ADMIN_PASSCODE (viajaba al navegador,
 // docs/33); luego la cookie valía el texto fijo "granted" y se podía falsificar a mano.
 // Desde docs/154: comparación en tiempo constante, sin código por defecto en producción,
