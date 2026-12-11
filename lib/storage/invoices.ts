@@ -74,11 +74,11 @@ export async function saveInvoices(businessId: string, invoices: Invoice[]): Pro
 
   if (rows.length > 0) {
     const { error } = await supabase.from("invoices").upsert(rows)
-    if (error) console.error("[Invoices] Error guardando facturas:", error)
+    if (error) await cache.saveFailed(businessId, "invoices", error)
   }
   if (removedIds.length > 0) {
     const { error } = await supabase.from("invoices").delete().in("id", removedIds)
-    if (error) console.error("[Invoices] Error eliminando facturas:", error)
+    if (error) await cache.saveFailed(businessId, "invoices", error)
   }
 
   if (typeof window !== "undefined") {

@@ -34,13 +34,6 @@ function getEffectivePrice(item: MenuItem, recipesMap: Record<string, RecipeAnal
   return item.priceOverride ?? recipesMap[item.recipeId]?.priceBase ?? 0
 }
 
-// Check if item has low margin
-function hasLowMargin(price: number, cost: number, threshold = 0.15): boolean {
-  if (price <= 0) return true
-  const margin = (price - cost) / price
-  return margin < threshold || price - cost < 5 // 15% margin or 5 L minimum
-}
-
 // Infer mix weights for menu items
 export function inferMix(args: {
   menu: Menu
@@ -399,21 +392,6 @@ export function calculateScenario(businessId: string, menuId: string, params: Sc
     console.error("Error calculating scenario:", error)
     return null
   }
-}
-
-// Utility function to check margin flags for UI
-export function checkMarginFlags(menu: Menu, recipesMap: Record<string, RecipeAnalyticsData>): Record<string, boolean> {
-  const flags: Record<string, boolean> = {}
-
-  menu.items.forEach((item) => {
-    if (item.enabled && recipesMap[item.recipeId]) {
-      const price = getEffectivePrice(item, recipesMap)
-      const cost = recipesMap[item.recipeId].cost
-      flags[item.recipeId] = hasLowMargin(price, cost)
-    }
-  })
-
-  return flags
 }
 
 // Generate recommendation text

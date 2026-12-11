@@ -122,18 +122,16 @@ export async function saveIngredients(ingredients: Ingredient[], businessId?: st
     try {
       if (rows.length > 0) await teamUpsert("ingredients", dbBusinessId, rows as unknown as TeamRouteRow[])
       if (removedIds.length > 0) await teamDelete("ingredients", dbBusinessId, removedIds)
-    } catch (error) {
-      console.error("[Ingredients] Error guardando ingredientes:", error)
-    }
+    } catch (error) { await cache.saveFailed(businessId, "ingredients", error); dispatchIngredientsUpdated(businessId) }
     return
   }
   if (rows.length > 0) {
     const { error } = await supabase.from("ingredients").upsert(rows)
-    if (error) console.error("[Ingredients] Error guardando ingredientes:", error)
+    if (error) { await cache.saveFailed(businessId, "ingredients", error); dispatchIngredientsUpdated(businessId) }
   }
   if (removedIds.length > 0) {
     const { error } = await supabase.from("ingredients").delete().in("id", removedIds)
-    if (error) console.error("[Ingredients] Error eliminando ingredientes:", error)
+    if (error) { await cache.saveFailed(businessId, "ingredients", error); dispatchIngredientsUpdated(businessId) }
   }
 }
 
@@ -212,13 +210,16 @@ export async function deleteIngredient(ingredientId: string, businessId?: string
   if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) {
     return teamDelete("ingredients", dbBusinessId, [ingredientId]).then(
       () => true,
-      () => false,
+      async (error) => {
+        await cache.saveFailed(businessId, "ingredients", error); dispatchIngredientsUpdated(businessId)
+        return false
+      },
     )
   }
   const supabase = getSupabaseBrowserClient()
   const { error } = await supabase.from("ingredients").delete().eq("id", ingredientId)
   if (error) {
-    console.error("[Ingredients] Error eliminando ingrediente:", error)
+    await cache.saveFailed(businessId, "ingredients", error); dispatchIngredientsUpdated(businessId)
     return false
   }
   return true

@@ -82,13 +82,13 @@ export async function savePurchaseOrders(businessId: string, orders: PurchaseOrd
 
   if (rows.length > 0) {
     const { error } = await supabase.from("purchase_orders").upsert(rows)
-    if (error) console.error("[PurchaseOrders] Error guardando órdenes:", error)
+    if (error) await cache.saveFailed(businessId, "purchase_orders", error)
     // pregunta corta «¿cómo le haces los pedidos a tus proveedores?» (docs/230)
     else if (orders.length > previous.length) emitValueMoment("first_purchase_order")
   }
   if (removedIds.length > 0) {
     const { error } = await supabase.from("purchase_orders").delete().in("id", removedIds)
-    if (error) console.error("[PurchaseOrders] Error eliminando órdenes:", error)
+    if (error) await cache.saveFailed(businessId, "purchase_orders", error)
   }
 
   if (typeof window !== "undefined") {

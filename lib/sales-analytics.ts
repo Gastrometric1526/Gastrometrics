@@ -16,6 +16,7 @@ import type { Ingredient } from "@/types/ingredient"
 import type { Menu } from "@/lib/types/menus"
 import { taxIncludedIn } from "@/lib/food-cost-pricing"
 import { saleCommissionAmount } from "@/lib/recipe-pricing"
+import { menuItemShares } from "@/lib/menu-shares"
 import { LEGACY_PRICING_METHOD } from "@/types/business"
 import { inPeriodDays, localDayOf } from "@/lib/date-format"
 
@@ -109,6 +110,40 @@ export function saleTaxIncluded(revenue: number, recipe: Pick<Recipe, "pricingMe
   return method === "food_cost" ? taxIncludedIn(revenue, recipe.isv) : 0
 }
 
+/**
+ * ISV incluido y comisión de una línea de un plato (docs/387). La línea de factura ya viene sin
+ * ISV (netOfTax): la comisión se cobra sobre lo que pagó el cliente, el neto con su ISV, igual
+ * que en la Ficha.
+ */
+function lineDeductions(line: SalesImportLine, recipe: Recipe | undefined): { tax: number; commission: number } {
+  if (!line.netOfTax) return { tax: saleTaxIncluded(line.revenue, recipe), commission: saleCommissionAmount(line.revenue, recipe) }
+  const isv = recipe && (recipe.pricingMethod || LEGACY_PRICING_METHOD) === "food_cost" ? recipe.isv || 0 : 0
+  return { tax: 0, commission: saleCommissionAmount(line.revenue * (1 + Math.max(isv, 0) / 100), recipe) }
+}
+
+/**
+ * ISV incluido y comisión de un menú vendido (docs/387): la venta se reparte entre sus platos
+ * según el precio de cada uno y su peso (menuItemShares), y a cada parte se le aplica la regla
+ * de su receta. Antes un menú no restaba ni ISV ni comisión.
+ */
+function menuLineDeductions(revenue: number, menu: Menu, recipes: Recipe[]): { tax: number; commission: number } {
+  const parts = menuItemShares(menu).map((s) => {
+    const recipe = recipes.find((r) => r.id === s.recipeId)
+    return { recipe, weight: (s.priceOverride ?? recipe?.unitPrice ?? 0) * s.share }
+  })
+  const total = parts.reduce((sum, p) => sum + (p.weight > 0 ? p.weight : 0), 0)
+  if (!(total > 0) || !(revenue > 0)) return { tax: 0, commission: 0 }
+  let tax = 0
+  let commission = 0
+  for (const p of parts) {
+    if (!(p.weight > 0)) continue
+    const part = (revenue * p.weight) / total
+    tax += saleTaxIncluded(part, p.recipe)
+    commission += saleCommissionAmount(part, p.recipe)
+  }
+  return { tax, commission }
+}
+
 // menus es opcional (parámetro nuevo, docs/90) — el registro manual de ventas es el
 // único que puede producir una línea con menuId (la importación de POS solo conoce
 // recetas). Sin menus, una línea de menú simplemente cae al mismo bucket "unmatched"
@@ -116,6 +151,13 @@ export function saleTaxIncluded(revenue: number, recipe: Pick<Recipe, "pricingMe
 // llamador viejo que todavía no le pase el arreglo de menús.
 // Extraida de aggregateSalesByDish para poder reusarla por-día en aggregateSalesByDay
 // de abajo sin duplicar la logica de agrupacion/calculo de margen.
+/** ISV incluido y comisión de una línea vendida (plato, menú o factura), la misma regla de Finanzas (docs/387). */
+export function lineTaxAndCommission(line: SalesImportLine, recipes: Recipe[], menus: Menu[] = []): { tax: number; commission: number } {
+  const recipe = line.recipeId ? recipes.find((r) => r.id === line.recipeId) : undefined
+  const menu = !line.recipeId && line.menuId ? menus.find((m) => m.id === line.menuId) : undefined
+  return menu ? menuLineDeductions(line.revenue, menu, recipes) : lineDeductions(line, recipe)
+}
+
 function aggregateLines(lines: SalesImportLine[], recipes: Recipe[], menus: Menu[]): DishPerformance[] {
   const map = new Map<string, DishPerformance>()
 
@@ -126,8 +168,7 @@ function aggregateLines(lines: SalesImportLine[], recipes: Recipe[], menus: Menu
     const menu = !line.recipeId && line.menuId ? menus.find((m) => m.id === line.menuId) : undefined
     const name = recipe?.name || menu?.name || line.rawDishName
 
-    const tax = line.netOfTax ? 0 : saleTaxIncluded(line.revenue, recipe)
-    const commission = saleCommissionAmount(line.revenue, recipe)
+    const { tax, commission } = menu ? menuLineDeductions(line.revenue, menu, recipes) : lineDeductions(line, recipe)
     const existing = map.get(key)
     if (existing) {
       existing.quantitySold += line.quantity

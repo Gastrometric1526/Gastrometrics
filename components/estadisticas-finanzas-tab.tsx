@@ -448,7 +448,13 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                 <p className="text-xs font-semibold text-muted-foreground">
                   {t("finanzas_card_total_sales")}
                 </p>
-                <p className="text-2xl font-bold tabular-nums">{formatCurrency(totalRevenue)}</p>
+                {/* Ventas netas, la misma base de los porcentajes (docs/387). */}
+                <p className="text-2xl font-bold tabular-nums">{formatCurrency(netRevenue)}</p>
+                {totalTax > 0.005 && (
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {t("finanzas_card_total_sales_net").replace("{amount}", formatCurrency(totalRevenue))}
+                  </p>
+                )}
               </CardContent>
             </Card>
             <Card className="border-border bg-card">

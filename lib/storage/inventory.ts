@@ -121,11 +121,11 @@ export async function saveInventory(items: InventoryItem[], businessId?: string 
 
   if (rows.length > 0) {
     const { error } = await supabase.from("inventory_items").upsert(rows)
-    if (error) console.error("[Inventory] Error guardando inventario:", error)
+    if (error) await itemsCache.saveFailed(businessId, "inventory", error)
   }
   if (removedIds.length > 0) {
     const { error } = await supabase.from("inventory_items").delete().in("id", removedIds)
-    if (error) console.error("[Inventory] Error eliminando ítems de inventario:", error)
+    if (error) await itemsCache.saveFailed(businessId, "inventory", error)
   }
   console.log(`[Storage] Saved ${items.length} inventory items`)
 }
@@ -175,7 +175,7 @@ export async function updateInventoryItem(
     .update({ data: updated as unknown as Record<string, unknown> })
     .eq("id", id)
   if (error) {
-    console.error("[Inventory] Error actualizando ítem:", error)
+    await itemsCache.saveFailed(businessId, "inventory", error)
     return null
   }
   return updated
@@ -210,7 +210,7 @@ export async function deleteInventoryItem(id: string, businessId?: string | null
   const supabase = getSupabaseBrowserClient()
   const { error } = await supabase.from("inventory_items").delete().eq("id", id)
   if (error) {
-    console.error("[Inventory] Error eliminando ítem:", error)
+    await itemsCache.saveFailed(businessId, "inventory", error)
     return false
   }
   return true
@@ -251,11 +251,11 @@ export async function saveInventoryHistory(history: InventorySnapshot[], busines
 
   if (rows.length > 0) {
     const { error } = await supabase.from("inventory_snapshots").upsert(rows)
-    if (error) console.error("[Inventory] Error guardando historial:", error)
+    if (error) await historyCache.saveFailed(businessId, "inventory_history", error)
   }
   if (removedIds.length > 0) {
     const { error } = await supabase.from("inventory_snapshots").delete().in("id", removedIds)
-    if (error) console.error("[Inventory] Error eliminando snapshots:", error)
+    if (error) await historyCache.saveFailed(businessId, "inventory_history", error)
   }
   console.log(`[Storage] Saved ${history.length} inventory snapshots`)
 }
@@ -279,7 +279,7 @@ export async function addInventorySnapshot(snapshot: InventorySnapshot, business
   const { error } = await supabase
     .from("inventory_snapshots")
     .insert({ id, business_id: toDbBusinessId(businessId), owner_id: user.id, date, data: rest })
-  if (error) console.error("[Inventory] Error guardando snapshot:", error)
+  if (error) await historyCache.saveFailed(businessId, "inventory_history", error)
   else emitValueMoment("first_inventory_count") // pregunta corta «¿cada cuánto cuentas tu inventario?» (docs/230)
 }
 

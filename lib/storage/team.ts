@@ -271,7 +271,8 @@ export async function updateTeamMember(
     .from("team_members")
     .update(dbUpdates as Database["public"]["Tables"]["team_members"]["Update"])
     .eq("id", id)
-  if (error) console.error("[Team] Error actualizando miembro:", error)
+  // Si la base no lo guardó, no se mueve el acceso real (docs/387): la pantalla vuelve a lo guardado.
+  if (error) return cache.saveFailed(ACCOUNT_KEY, "team", error)
 
   // Si cambió el alcance, el acceso real (business_members) tiene que moverse con él —
   // revoca el alcance viejo y otorga el nuevo, solo si esta persona ya tiene cuenta
@@ -288,7 +289,7 @@ export async function removeTeamMember(id: string): Promise<void> {
 
   const supabase = getSupabaseBrowserClient()
   const { error } = await supabase.from("team_members").delete().eq("id", id)
-  if (error) console.error("[Team] Error eliminando miembro:", error)
+  if (error) return cache.saveFailed(ACCOUNT_KEY, "team", error)
 
   // Revoca el acceso real, no solo la fila del roster — si no, la persona removida
   // seguiría pudiendo leer el negocio vía su propia sesión aunque ya no aparezca en /equipo.

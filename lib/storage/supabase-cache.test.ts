@@ -44,3 +44,21 @@ describe("supabase-cache: carga que falla y cambio de cuenta", () => {
     expect(cache.getSnapshot("biz")).toEqual(["nuevo"])
   })
 })
+
+// docs/387: un guardado rechazado (permisos, negocio bloqueado, merma) dejaba la pantalla con
+// los datos «guardados» hasta recargar.
+describe("supabase-cache: guardado que falla", () => {
+  it("vuelve a lo que de verdad hay en la base y avisa con gm:save-failed", async () => {
+    const cache = createBusinessScopedCache<string>()
+    const server = ["a"]
+    await cache.ensureLoaded("b1", async () => [...server])
+    cache.setSnapshot("b1", ["a", "b-sin-guardar"])
+    const seen: string[] = []
+    const onFail = (e: Event) => seen.push((e as CustomEvent<{ module: string }>).detail.module)
+    window.addEventListener("gm:save-failed", onFail)
+    await cache.saveFailed("b1", "ingredients", new Error("P0001"))
+    window.removeEventListener("gm:save-failed", onFail)
+    expect(cache.getSnapshot("b1")).toEqual(["a"])
+    expect(seen).toEqual(["ingredients"])
+  })
+})

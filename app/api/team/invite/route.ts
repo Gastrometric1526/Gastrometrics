@@ -176,7 +176,7 @@ export async function POST(request: Request) {
     const message = inviteAttempt.error?.message?.toLowerCase() || ""
     const alreadyHasAccount = message.includes("already") || message.includes("registrad")
     if (!alreadyHasAccount) {
-      return NextResponse.json({ error: inviteAttempt.error?.message || "No se pudo generar la invitación." }, { status: 400 })
+      return NextResponse.json({ error: "No se pudo generar la invitación." }, { status: 400 })
     }
 
     const magicLinkAttempt = await admin.auth.admin.generateLink({
@@ -186,7 +186,7 @@ export async function POST(request: Request) {
     })
     if (!magicLinkAttempt.data?.properties?.action_link) {
       return NextResponse.json(
-        { error: magicLinkAttempt.error?.message || "No se pudo generar la invitación." },
+        { error: "No se pudo generar la invitación." },
         { status: 400 },
       )
     }

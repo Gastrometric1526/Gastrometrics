@@ -7,11 +7,16 @@
 import { NextResponse } from "next/server"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { parseReviewMessage, reviewerDisplayName, type PublicReview } from "@/lib/reviews"
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit"
 
 export const dynamic = "force-dynamic"
 
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Pública y cara (lee las cuentas de Auth): un tope por IP (docs/387). Con ?algo en la URL
+  // la caché del CDN no la protegía.
+  const limit = checkRateLimit(`reviews:${getClientIp(request)}`, { maxAttempts: 30, windowMs: 60_000, lockoutMs: 5 * 60_000 })
+  if (!limit.allowed) return NextResponse.json({ reviews: [] }, { status: 429 })
   try {
     const admin = getSupabaseAdminClient()
     const { data: published } = await admin.from("product_events").select("business_id").eq("event_name", "review_published")

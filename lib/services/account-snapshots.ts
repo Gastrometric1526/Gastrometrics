@@ -59,6 +59,8 @@ export const SNAPSHOT_TABLES = [
   "pos_column_mappings",
   "dish_name_mappings",
   "pos_data",
+  // Las personas invitadas de la cuenta (docs/387): tiene owner_id y se perdía al restaurar.
+  "team_members",
 ] as const
 type SnapshotTable = (typeof SNAPSHOT_TABLES)[number]
 

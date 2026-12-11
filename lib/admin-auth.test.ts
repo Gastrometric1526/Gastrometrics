@@ -86,11 +86,11 @@ describe("acceso a los cron (docs/154)", () => {
     expect(await isAuthorizedCronRequest(req())).toBe(false)
   })
 
-  it("sin CRON_SECRET en producción: solo la llamada de Vercel y nunca un modo de prueba anónimo", async () => {
+  it("sin CRON_SECRET en producción: nadie entra, ni con el user-agent de Vercel (se puede falsificar, docs/387)", async () => {
     delete process.env.CRON_SECRET
     vi.stubEnv("NODE_ENV", "production")
     expect(await isAuthorizedCronRequest(req())).toBe(false)
-    expect(await isAuthorizedCronRequest(req({ "user-agent": "vercel-cron/1.0" }))).toBe(true)
+    expect(await isAuthorizedCronRequest(req({ "user-agent": "vercel-cron/1.0" }))).toBe(false)
     expect(await isAuthorizedCronRequest(req({ "user-agent": "vercel-cron/1.0" }), { dryRun: true })).toBe(false)
   })
 })

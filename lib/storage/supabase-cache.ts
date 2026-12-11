@@ -41,6 +41,9 @@ export function onStorageReset(reset: () => void): void {
 
 const RETRY_DELAYS_MS = [1000, 3000, 8000]
 
+/** Evento de un guardado rechazado por la base (docs/387). */
+export const SAVE_FAILED_EVENT = "gm:save-failed"
+
 export function createBusinessScopedCache<T>() {
   const cache = new Map<string, T[]>()
   const loaded = new Set<string>()
@@ -148,6 +151,21 @@ export function createBusinessScopedCache<T>() {
     loaded.delete(keyFor(businessId))
   }
 
+  /**
+   * Un guardado que la base rechazó (docs/387): la caché ya mostraba el cambio (optimista), así
+   * que se vuelve a leer lo que de verdad quedó guardado y se avisa con `gm:save-failed`
+   * (components/save-failure-notice.tsx muestra el mensaje traducido). Nunca lanza.
+   */
+  async function saveFailed(businessId: string | null | undefined, module: string, error: unknown): Promise<void> {
+    console.error(`[storage] No se pudo guardar (${module}):`, error)
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(SAVE_FAILED_EVENT, { detail: { module } }))
+    const key = keyFor(businessId)
+    const fetcher = fetchers.get(key)
+    if (!fetcher) return
+    loaded.delete(key)
+    await ensureLoaded(businessId, fetcher).catch(() => undefined)
+  }
+
   function reset(): void {
     generation++
     retryTimers.forEach((t) => clearTimeout(t))
@@ -177,5 +195,5 @@ export function createBusinessScopedCache<T>() {
     )
   }
 
-  return { getSnapshot, setSnapshot, mutateSnapshot, ensureLoaded, invalidate, isLoaded, useCached, subscribe }
+  return { getSnapshot, setSnapshot, mutateSnapshot, ensureLoaded, invalidate, isLoaded, useCached, subscribe, saveFailed }
 }

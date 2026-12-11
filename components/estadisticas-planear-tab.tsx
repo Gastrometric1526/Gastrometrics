@@ -30,8 +30,8 @@ import { getDateLocale } from "@/lib/i18n/translations"
 import { cn } from "@/lib/utils"
 import { getSalesImports } from "@/lib/storage/sales-imports"
 import { getRecipes } from "@/lib/storage/recipes"
-import { saleTaxIncluded } from "@/lib/sales-analytics"
-import { saleCommissionAmount } from "@/lib/recipe-pricing"
+import { lineTaxAndCommission } from "@/lib/sales-analytics"
+import { getMenus } from "@/lib/menus"
 import { getBusinessById } from "@/lib/storage/businesses"
 import { budgetFoodCost, budgetLine, dayOf, forecastSales, monthDays, type BudgetLine, type MonthlyBudget } from "@/lib/forecast"
 import { laborInRange } from "@/lib/labor"
@@ -69,7 +69,8 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
     let foodCost = 0
     // ISV incluido y comisiones de lo vendido (docs/386): no son ganancia.
     let deductions = 0
-    const recipesById = new Map(getRecipes(businessId).map((r) => [r.id, r]))
+    const recipes = getRecipes(businessId)
+    const menus = getMenus(businessId)
     for (const imp of imports) {
       for (const line of imp.lines ?? []) {
         if (!(line.quantity > 0)) continue
@@ -77,9 +78,9 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
         if (d < start || d > today) continue
         sales += line.revenue || 0
         foodCost += line.theoreticalCost || 0
-        const recipe = line.recipeId && !line.menuId ? recipesById.get(line.recipeId) : undefined
-        if (!line.netOfTax) deductions += saleTaxIncluded(line.revenue || 0, recipe)
-        deductions += saleCommissionAmount(line.revenue || 0, recipe)
+        // Plato, menú o factura: la misma regla que Finanzas (docs/387).
+        const d2 = lineTaxAndCommission({ ...line, netOfTax: line.netOfTax || imp.source === "invoice" }, recipes, menus)
+        deductions += d2.tax + d2.commission
       }
     }
     return { sales: Math.round(sales * 100) / 100, foodCost: Math.round(foodCost * 100) / 100, deductions }

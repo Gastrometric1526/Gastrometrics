@@ -247,11 +247,11 @@ export async function saveMenus(businessId: string, menus: Menu[]): Promise<void
 
   if (rows.length > 0) {
     const { error } = await supabase.from("menus").upsert(rows)
-    if (error) console.error("[Menus] Error guardando menús:", error)
+    if (error) await cache.saveFailed(businessId, "menus", error)
   }
   if (removedIds.length > 0) {
     const { error } = await supabase.from("menus").delete().in("id", removedIds)
-    if (error) console.error("[Menus] Error eliminando menús:", error)
+    if (error) await cache.saveFailed(businessId, "menus", error)
   }
 }
 
@@ -325,7 +325,7 @@ export async function deleteMenu(businessId: string, menuId: string): Promise<bo
   const supabase = getSupabaseBrowserClient()
   const { error } = await supabase.from("menus").delete().eq("id", menuId)
   if (error) {
-    console.error("[Menus] Error eliminando menú:", error)
+    await cache.saveFailed(businessId, "menus", error)
     return false
   }
   notifyAdminActivity({ module: "menus", action: "deleted", businessId: businessId && businessId !== "main" ? businessId : null, label: menus.find((m) => m.id === menuId)?.name || null })

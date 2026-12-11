@@ -3,11 +3,10 @@
  *
  * - Con CRON_SECRET configurada (lo recomendado): solo quien manda
  *   `Authorization: Bearer <CRON_SECRET>`, que Vercel Cron agrega solo en cada ejecución.
- * - Sin CRON_SECRET, en producción: antes cualquiera podía disparar el cron (y mandar los
- *   correos) con solo abrir la URL. Ahora solo se acepta la llamada programada de Vercel
- *   (user-agent "vercel-cron") y nunca los modos de prueba, que piden sesión de /admin.
- *   Es un respaldo para no cortar los correos diarios mientras falta la variable; el
- *   user-agent se puede imitar, así que configurar CRON_SECRET sigue siendo el paso real.
+ * - Sin CRON_SECRET, en producción: cerrado (docs/387). Antes se aceptaba el user-agent
+ *   "vercel-cron", que cualquiera puede imitar. CRON_SECRET está puesta en Vercel desde
+ *   docs/154; si faltara, /admin → Sistema → Salud lo marca y las tareas quedan «atrasadas».
+ *   Los modos de prueba siguen pidiendo sesión de /admin.
  * - En desarrollo: libre, como siempre (los modos de prueba no mandan nada).
  */
 
@@ -21,6 +20,5 @@ export async function isAuthorizedCronRequest(request: Request, { dryRun = false
     return dryRun && (await hasAdminSession())
   }
   if (process.env.NODE_ENV !== "production") return true
-  if (dryRun) return hasAdminSession()
-  return (request.headers.get("user-agent") ?? "").toLowerCase().startsWith("vercel-cron")
+  return dryRun && (await hasAdminSession())
 }

@@ -10,6 +10,7 @@ import { AuthProvider } from "@/contexts/auth-context"
 import { LanguageProvider } from "@/contexts/language-context"
 import { NotificationProvider } from "@/contexts/notification-context"
 import { Toaster } from "@/components/ui/toaster"
+import { SaveFailureNotice } from "@/components/save-failure-notice"
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration"
 import { TeamPreviewBanner } from "@/components/team-preview-banner"
 import { LegalUpdateBanner } from "@/components/legal-update-banner"
@@ -204,6 +205,7 @@ export default function RootLayout({
                     <BusinessLockOverlay />
                   </Suspense>
                   <Toaster />
+                  <SaveFailureNotice />
                   <Analytics />
                 </NotificationProvider>
               

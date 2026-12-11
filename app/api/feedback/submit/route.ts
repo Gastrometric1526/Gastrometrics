@@ -12,6 +12,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { isFeedbackNotifyConfigured, sendFeedbackNotification } from "@/lib/services/notify-feedback"
 import { normalizeEmailLang } from "@/lib/i18n/email-labels"
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit"
+import { getSupabaseServerClient } from "@/lib/supabase/server"
 
 const MAX_MESSAGE = 5000
 const MAX_IMAGE_DATA_URL = 3_000_000 // ~2.2 MB de imagen (el formulario ya la comprime antes)
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null)
   const type = body?.type as string | undefined
-  const message = (body?.message as string | undefined)?.trim()
+  let message = (body?.message as string | undefined)?.trim()
 
   if (!type || !["sugerencia", "queja", "bug", "experiencia"].includes(type) || !message) {
     return NextResponse.json({ error: "Falta type o message válidos." }, { status: 400 })
@@ -50,6 +51,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "El mensaje es demasiado largo." }, { status: 400 })
   }
 
+  // Quién escribe (docs/387): con sesión manda el correo de la cuenta, nunca el del formulario
+  // (antes se podía firmar una reseña con el correo de otra persona y /api/reviews le ponía
+  // su nombre y país). Sin sesión, una reseña no puede quedar «publicable».
+  const { data: sessionData } = await getSupabaseServerClient().auth.getUser().catch(() => ({ data: { user: null } }))
+  const sessionEmail = sessionData?.user?.email ?? null
+  if (!sessionEmail) message = message.replace(/\[\s*publicable\s*\]\s*/gi, "")
+
   const id = `feedback-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
   const admin = getSupabaseAdminClient()
   const baseRow = {
@@ -57,7 +65,7 @@ export async function POST(request: Request) {
     type,
     message,
     user_name: text(body?.userName, 200),
-    user_email: text(body?.userEmail, 320),
+    user_email: sessionEmail || text(body?.userEmail, 320),
     page: text(body?.page, 300),
     image_data_url: image || null,
   }
@@ -90,7 +98,7 @@ export async function POST(request: Request) {
         type,
         message,
         userName: body?.userName,
-        userEmail: body?.userEmail,
+        userEmail: sessionEmail || body?.userEmail,
         page: body?.page,
       })
     } catch (notifyError) {

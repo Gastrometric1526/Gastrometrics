@@ -104,14 +104,14 @@ export async function addSalesImport(salesImport: SalesImport, businessId?: stri
     // El costo de cada línea lo pone el servidor (docs/381).
     await teamUpsert("sales_imports", dbBusinessId, [{ id, business_id: dbBusinessId, owner_id: ownerId, data: rest as unknown as Record<string, unknown> }]).then(
       () => emitValueMoment("first_sales_import"),
-      (error) => console.error("[SalesImports] Error guardando la importación:", error),
+      (error) => importsCache.saveFailed(businessId, "sales_imports", error),
     )
     return
   }
   const { error } = await supabase
     .from("sales_imports")
     .insert({ id, business_id: toDbBusinessId(businessId), owner_id: ownerId, data: rest })
-  if (error) console.error("[SalesImports] Error guardando la importación:", error)
+  if (error) await importsCache.saveFailed(businessId, "sales_imports", error)
   else emitValueMoment("first_sales_import") // pregunta corta «¿qué sistema de caja usas?» (docs/230)
 }
 
@@ -121,14 +121,12 @@ export async function updateSalesImport(salesImport: SalesImport, businessId?: s
   const { id, ...rest } = salesImport
   const dbBusinessId = toDbBusinessId(businessId)
   if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) {
-    await teamUpsert("sales_imports", dbBusinessId, [{ id, business_id: dbBusinessId, data: rest as unknown as Record<string, unknown> }]).catch((error) =>
-      console.error("[SalesImports] Error actualizando la importación:", error),
-    )
+    await teamUpsert("sales_imports", dbBusinessId, [{ id, business_id: dbBusinessId, data: rest as unknown as Record<string, unknown> }]).catch((error) => importsCache.saveFailed(businessId, "sales_imports", error))
     return
   }
   const supabase = getSupabaseBrowserClient()
   const { error } = await supabase.from("sales_imports").update({ data: rest }).eq("id", id)
-  if (error) console.error("[SalesImports] Error actualizando la importación:", error)
+  if (error) await importsCache.saveFailed(businessId, "sales_imports", error)
 }
 
 export async function deleteSalesImport(id: string, businessId?: string | null): Promise<void> {
@@ -136,12 +134,12 @@ export async function deleteSalesImport(id: string, businessId?: string | null):
 
   const dbBusinessId = toDbBusinessId(businessId)
   if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) {
-    await teamDelete("sales_imports", dbBusinessId, [id]).catch((error) => console.error("[SalesImports] Error eliminando la importación:", error))
+    await teamDelete("sales_imports", dbBusinessId, [id]).catch((error) => importsCache.saveFailed(businessId, "sales_imports", error))
     return
   }
   const supabase = getSupabaseBrowserClient()
   const { error } = await supabase.from("sales_imports").delete().eq("id", id)
-  if (error) console.error("[SalesImports] Error eliminando la importación:", error)
+  if (error) await importsCache.saveFailed(businessId, "sales_imports", error)
 }
 
 // ============== MAPEO DE COLUMNAS DEL POS (varias plantillas por negocio) ==============
@@ -190,7 +188,7 @@ export async function savePOSColumnMapping(mapping: POSColumnMapping, businessId
     updated_at: new Date().toISOString(),
     data: mapping as unknown as Record<string, unknown>,
   })
-  if (error) console.error("[SalesImports] Error guardando la plantilla de mapeo:", error)
+  if (error) await columnMappingCache.saveFailed(businessId, "pos_column_mappings", error)
 }
 
 export async function deletePOSColumnMapping(id: string, businessId?: string | null): Promise<void> {
@@ -198,7 +196,7 @@ export async function deletePOSColumnMapping(id: string, businessId?: string | n
 
   const supabase = getSupabaseBrowserClient()
   const { error } = await supabase.from("pos_column_mappings").delete().eq("id", `${dbId(businessId)}::${id}`)
-  if (error) console.error("[SalesImports] Error eliminando la plantilla de mapeo:", error)
+  if (error) await columnMappingCache.saveFailed(businessId, "pos_column_mappings", error)
 }
 
 // ============== EMPAREJAMIENTO PLATO -> RECETA (lista por negocio) ==============
@@ -244,7 +242,7 @@ export async function saveDishNameMapping(mapping: DishNameMapping, businessId?:
     updated_at: new Date().toISOString(),
     data: mapping as unknown as Record<string, unknown>,
   })
-  if (error) console.error("[SalesImports] Error guardando el emparejamiento de plato:", error)
+  if (error) await dishMappingsCache.saveFailed(businessId, "dish_name_mappings", error)
 }
 
 // ============== COBRO DEL POS (docs/275) ==============

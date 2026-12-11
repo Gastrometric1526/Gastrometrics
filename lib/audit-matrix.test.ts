@@ -608,4 +608,26 @@ describe("J. Pronóstico, presupuesto y personal (docs/322)", () => {
     expect(pnl.totalExpenses).toBeCloseTo(46.5, 9)
     expect(pnl.netProfit).toBeCloseTo(53.5, 9)
   })
+  it("J-09 · Factura: línea de L 100 sin impuesto del mismo plato (ISV 15 %, comisión 10 %, costo 35): la comisión va sobre lo cobrado, 115 → 11.50; margen 53.50 (docs/387)", () => {
+    const plato = { id: "pl", name: "Plato", pricingMethod: "food_cost", isv: 15, salesCommissionPercent: 10, yieldAmount: 1, costPerServing: 35, unitPrice: 115 } as unknown as Recipe
+    const line = { id: "l", rawDishName: "Plato", recipeId: "pl", quantity: 1, unitPrice: 100, revenue: 100, theoreticalCost: 35 }
+    const imp = { id: "j9", source: "invoice", businessId: "main", fileName: "", importedAt: "2026-12-01T20:00:00Z", periodStart: "2026-12-01", periodEnd: "2026-12-01", totalRevenue: 100, totalTheoreticalCost: 35, lineCount: 1, unmatchedDishNames: [], lines: [line] } as unknown as SalesImport
+    const d = aggregateSalesByDish([imp], [plato])[0]
+    // A mano: la factura ya viene sin ISV (neto 100); lo cobrado es 100 × 1.15 = 115; comisión 10 % = 11.50.
+    expect(d.commission).toBeCloseTo(11.5, 9)
+    expect(d.contributionMargin).toBeCloseTo(53.5, 9)
+  })
+  it("J-10 · Menú vendido a L 165 (plato de L 115 con ISV 15 % y comisión 10 %, más sopa de L 50 sin ISV ni comisión; costo 55): ISV 15, comisión 11.50, margen 83.50 (docs/387)", () => {
+    const plato = { id: "pl", name: "Plato", pricingMethod: "food_cost", isv: 15, salesCommissionPercent: 10, yieldAmount: 1, costPerServing: 35, unitPrice: 115 } as unknown as Recipe
+    const sopa = { id: "sp", name: "Sopa", pricingMethod: "six_rubros", yieldAmount: 1, costPerServing: 20, unitPrice: 50 } as unknown as Recipe
+    const menu = { id: "m10", name: "Menú", steps: [{ id: "s1", name: "Todo", order: 1 }], items: [{ id: "a", recipeId: "pl", stepId: "s1", enabled: true }, { id: "b", recipeId: "sp", stepId: "s1", enabled: true }] } as unknown as Menu
+    const line = { id: "l", rawDishName: "Menú", menuId: "m10", quantity: 1, unitPrice: 165, revenue: 165, theoreticalCost: 55 }
+    const imp = { id: "j10", businessId: "main", fileName: "", importedAt: "2026-12-01T20:00:00Z", periodStart: "2026-12-01", periodEnd: "2026-12-01", totalRevenue: 165, totalTheoreticalCost: 55, lineCount: 1, unmatchedDishNames: [], lines: [line] } as unknown as SalesImport
+    const d = aggregateSalesByDish([imp], [plato, sopa], [menu])[0]
+    // A mano: ISV del plato 115 − 115 ÷ 1.15 = 15; comisión 10 % de 115 = 11.50; la sopa no tiene.
+    // Margen 165 − 15 − 11.50 − 55 = 83.50.
+    expect(d.tax).toBeCloseTo(15, 9)
+    expect(d.commission).toBeCloseTo(11.5, 9)
+    expect(d.contributionMargin).toBeCloseTo(83.5, 9)
+  })
 })
