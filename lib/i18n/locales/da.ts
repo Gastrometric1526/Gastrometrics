@@ -2004,7 +2004,7 @@ const da: Record<string, string> = {
   admin_insights_limits_users: "Brugere (inkl. ejeren)",
   admin_insights_unused_features: "Betalte funktioner aldrig åbnet",
   admin_insights_all_features_used: "Bruger alle funktioner i sin plan",
-  admin_insights_section_recent: "Seneste aktivitet",
+  admin_insights_section_recent: "Alt, hvad personen har gjort",
   admin_insights_action_entered: "åbnede",
   admin_insights_action_created: "oprettede",
   admin_insights_action_updated: "redigerede",

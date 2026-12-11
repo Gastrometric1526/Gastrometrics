@@ -2034,7 +2034,7 @@ const es = {
   admin_insights_limits_users: "Usuarios (incluye al dueño)",
   admin_insights_unused_features: "Funciones pagadas que nunca abrió",
   admin_insights_all_features_used: "Usa todas las funciones de su plan",
-  admin_insights_section_recent: "Actividad reciente",
+  admin_insights_section_recent: "Todo lo que hizo",
   admin_insights_action_entered: "entró",
   admin_insights_action_created: "creó",
   admin_insights_action_updated: "editó",

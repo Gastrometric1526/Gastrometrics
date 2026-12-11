@@ -711,6 +711,14 @@ export default {
           ["Reminder", "Inventory and reports", "When a week has passed since your last count or since you checked your reports."],
           ["Reminder", "Prices and coming back", "If your prices haven't been updated in over 30 days, or if you haven't visited in a while."],
         ]],
+        ["p", "In your first days, if <strong>News and reminders</strong> is on, you get at most these emails, once each:"],
+        ["cards", [
+          ["Day 3","Your first recipe","If you haven't created one yet, we show you how to start in a few minutes."],
+          ["Day 7","Check your margin","A short guide to reading the food cost and margin of your dishes."],
+          ["First sale","Your real sales","When you import your first sales, what to look at in Reports."],
+          ["Your opinion","One short question","After a few hours of use, 3 recipes or 3 different days: how it's going and what you'd improve."],
+        ]],
+        ["p", "Account notices always arrive, whether the box is on or not: 3 days before and on the day a dated plan ends (for example, the founding kitchen month), every charge and every plan change."],
         ["p", "And when your account has something specific to tell you, we email you the figure:"],
         ["cards", [
           ["Every Monday", "Weekly summary", "Your key numbers: average food cost, inventory value, items below minimum and dishes with low margin."],

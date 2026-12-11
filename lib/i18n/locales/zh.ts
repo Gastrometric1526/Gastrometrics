@@ -1991,7 +1991,7 @@ const zh: Record<string, string> = {
   admin_insights_limits_users: "用户（含所有者）",
   admin_insights_unused_features: "从未打开的付费功能",
   admin_insights_all_features_used: "已使用套餐中的全部功能",
-  admin_insights_section_recent: "最近活动",
+  admin_insights_section_recent: "全部操作记录",
   admin_insights_action_entered: "进入",
   admin_insights_action_created: "创建",
   admin_insights_action_updated: "编辑",

@@ -50,7 +50,26 @@ const DIALOGS: { name: string; path: string; open: (page: Page) => Promise<void>
   { name: "Importar lista de ingredientes", path: "/ingredientes", open: (p) => p.locator('[data-tour="ing-import"]').click() },
   { name: "Gestionar mermas", path: "/ingredientes", open: (p) => p.locator('[data-tour="ingredientes-merma-button"]').click() },
   { name: "Crear nuevo negocio", path: "/negocios", open: (p) => p.locator('[data-tour="negocios-new"]').click() },
-  { name: "Configuración", path: "/dashboard", open: (p) => p.getByRole("button", { name: "Configuración" }).first().click() },
+  // docs/392: en el celular Configuración está en el cajón del menú; antes esta prueba se
+  // saltaba ahí. Ahora abre el cajón, espera a que el botón entre en pantalla y lo toca.
+  {
+    name: "Configuración",
+    path: "/dashboard",
+    open: async (p) => {
+      const button = p.getByRole("button", { name: "Configuración" }).first()
+      const width = p.viewportSize()?.width ?? 1280
+      if (width < 768) {
+        await p.locator('[data-journey="menu-button"]').click()
+        await expect
+          .poll(async () => {
+            const box = await button.boundingBox()
+            return !!box && box.x >= 0 && box.x + box.width <= width
+          }, { message: "el botón Configuración entra en pantalla al abrir el cajón" })
+          .toBe(true)
+      }
+      await button.click()
+    },
+  },
 ]
 
 for (const size of [
@@ -61,14 +80,6 @@ for (const size of [
     test.use({ viewport: { width: size.width, height: size.height } })
     for (const d of DIALOGS) {
       test(`${d.name}: nada se sale, se corta ni se monta`, async ({ page, errors }) => {
-        // En el celular el menú está en el cajón: Configuración se abre desde ahí.
-        if (size.width < 768 && d.name === "Configuración") {
-          await page.goto("/dashboard", { waitUntil: "networkidle" })
-          // «Visible» no basta: el cajón cerrado queda corrido fuera de la pantalla.
-          const box = await page.getByRole("button", { name: "Configuración" }).first().boundingBox()
-          const onScreen = !!box && box.x >= 0 && box.x + box.width <= size.width
-          test.skip(!onScreen, "En el celular Configuración está en el cajón del menú")
-        }
         await checkDialog(page, d.path, d.open)
         expect(errors).toEqual([])
       })

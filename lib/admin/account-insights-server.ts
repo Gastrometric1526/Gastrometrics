@@ -238,10 +238,12 @@ export async function getAccountInsights(userId: string) {
     { key: "team", done: (team.data ?? []).length > 0 },
   ]
 
-  // Actividad reciente para soporte: las últimas 25 acciones (sin el sistema).
+  // docs/392 (pedido del dueño): una sola tabla con TODAS las acciones de la persona, lo
+  // más reciente primero, con el negocio donde las hizo (sin las del sistema).
+  const businessNames = new Map((businesses ?? []).map((b) => [b.id as string, b.name as string]))
   const recentActivity = activity
     .filter((a) => a.module !== "plan" && a.module !== "encuesta")
-    .slice(-25)
+    .slice()
     .reverse()
     .map((a) => ({
       module: a.module,
@@ -252,6 +254,7 @@ export async function getAccountInsights(userId: string) {
       subrecipe: a.metadata?.kind === "subrecipe",
       count: typeof a.metadata?.count === "number" ? (a.metadata.count as number) : null,
       businessId: a.business_id ?? null,
+      businessName: a.business_id && a.business_id !== "main" ? businessNames.get(a.business_id) ?? null : null,
     }))
 
   // Pagos en Stripe: total pagado, facturas, tarjeta y pagos fallidos (docs/172).

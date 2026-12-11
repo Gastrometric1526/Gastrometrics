@@ -711,6 +711,14 @@ export default {
           ["Lembrete", "Estoque e relatórios", "Quando passa uma semana desde a sua última contagem ou desde que você viu seus relatórios."],
           ["Lembrete", "Preços e retorno", "Se seus preços estão há mais de 30 dias sem atualizar, ou se faz tempo que você não entra."],
         ]],
+        ["p", "Nos seus primeiros dias, se <strong>Novidades e lembretes</strong> estiver ativo, você recebe no máximo estes e-mails, uma vez cada:"],
+        ["cards", [
+          ["Dia 3","Sua primeira receita","Se você ainda não criou nenhuma, mostramos como começar em poucos minutos."],
+          ["Dia 7","Confira sua margem","Um guia curto para ler o food cost e a margem dos seus pratos."],
+          ["Primeira venda","Suas vendas reais","Quando você importa suas primeiras vendas: o que olhar nos relatórios."],
+          ["Sua opinião","Uma pergunta curta","Depois de algumas horas de uso, 3 receitas ou 3 dias diferentes: como está indo e o que você melhoraria."],
+        ]],
+        ["p", "Os avisos da sua conta chegam sempre, com a caixa marcada ou não: 3 dias antes e no dia em que um plano com data termina (por exemplo, o mês de cozinha fundadora), cada cobrança e cada mudança de plano."],
         ["p", "E quando sua conta tem algo concreto para contar, escrevemos com o dado:"],
         ["cards", [
           ["Toda segunda", "Resumo semanal", "Seus números principais: food cost médio, valor do estoque, produtos abaixo do mínimo e pratos com margem baixa."],

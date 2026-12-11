@@ -711,6 +711,14 @@ export default {
           ["Påmindelse", "Lager og rapporter", "Når der er gået en uge siden din seneste optælling, eller siden du så dine rapporter."],
           ["Påmindelse", "Priser og comeback", "Hvis dine priser ikke er opdateret i over 30 dage, eller hvis du ikke har været inde længe."],
         ]],
+        ["p", "I dine første dage får du, hvis <strong>Nyheder og påmindelser</strong> er slået til, højst disse e-mails, én gang hver:"],
+        ["cards", [
+          ["Dag 3","Din første opskrift","Hvis du ikke har oprettet en endnu, viser vi dig, hvordan du kommer i gang på få minutter."],
+          ["Dag 7","Tjek din margin","En kort guide til at læse food cost og margin på dine retter."],
+          ["Første salg","Dit rigtige salg","Når du importerer dit første salg: hvad du skal kigge efter i Rapporter."],
+          ["Din mening","Et kort spørgsmål","Efter nogle timers brug, 3 opskrifter eller 3 forskellige dage: hvordan det går, og hvad du ville forbedre."],
+        ]],
+        ["p", "Beskeder om din konto kommer altid, uanset afkrydsningsfeltet: 3 dage før og den dag et abonnement med slutdato udløber (for eksempel måneden som stifterkøkken), hver betaling og hver ændring af abonnement."],
         ["p", "Og når din konto har noget konkret at fortælle dig, skriver vi med tallet:"],
         ["cards", [
           ["Hver mandag", "Ugentlig oversigt", "Dine nøgletal: gennemsnitlig food cost, lagerværdi, varer under minimum og retter med lav margin."],

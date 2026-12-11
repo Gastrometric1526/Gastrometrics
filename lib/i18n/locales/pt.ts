@@ -2006,7 +2006,7 @@ const pt: Record<string, string> = {
   admin_insights_limits_users: "Usuários (inclui o dono)",
   admin_insights_unused_features: "Funções pagas nunca abertas",
   admin_insights_all_features_used: "Usa todas as funções do plano",
-  admin_insights_section_recent: "Atividade recente",
+  admin_insights_section_recent: "Tudo o que a pessoa fez",
   admin_insights_action_entered: "entrou",
   admin_insights_action_created: "criou",
   admin_insights_action_updated: "editou",

@@ -712,6 +712,14 @@ export default {
           ["Recordatorio", "Inventario y reportes", "Cuando pasó una semana desde tu último conteo o desde que revisaste tus reportes."],
           ["Recordatorio", "Precios y regreso", "Si tus precios tienen más de 30 días sin actualizar, o si hace tiempo que no entras."],
         ]],
+        ["p", "En tus primeros días, si tienes activos <strong>Novedades y recordatorios</strong>, te llegan como mucho estos correos, una sola vez cada uno:"],
+        ["cards", [
+          ["Día 3","Tu primera receta","Si todavía no creaste ninguna, te mostramos cómo empezar en pocos minutos."],
+          ["Día 7","Revisa tu margen","Una guía corta para leer el food cost y el margen de tus platos."],
+          ["Primera venta","Tus ventas reales","Cuando importas tus primeras ventas, qué mirar en Reportes."],
+          ["Tu opinión","Una pregunta corta","Tras unas horas de uso, 3 recetas o 3 días distintos: cómo te va y qué mejorarías."],
+        ]],
+        ["p", "Los avisos de tu cuenta llegan siempre, actives o no la casilla: 3 días antes y el día que vence un plan con fecha (por ejemplo, el mes de cocina fundadora), cada cobro y cada cambio de plan."],
         ["p", "Y cuando tu cuenta tiene algo concreto que contarte, te escribimos con el dato:"],
         ["cards", [
           ["Cada lunes", "Resumen semanal", "Tus números clave: food cost promedio, valor del inventario, productos bajo mínimo y platos con margen bajo."],

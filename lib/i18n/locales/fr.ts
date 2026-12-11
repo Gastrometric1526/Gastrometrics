@@ -2007,7 +2007,7 @@ const fr: Record<string, string> = {
   admin_insights_limits_users: "Utilisateurs (propriétaire inclus)",
   admin_insights_unused_features: "Fonctions payées jamais ouvertes",
   admin_insights_all_features_used: "Utilise toutes les fonctions de son forfait",
-  admin_insights_section_recent: "Activité récente",
+  admin_insights_section_recent: "Tout ce que la personne a fait",
   admin_insights_action_entered: "a ouvert",
   admin_insights_action_created: "a créé",
   admin_insights_action_updated: "a modifié",

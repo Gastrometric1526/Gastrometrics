@@ -2019,7 +2019,7 @@ const en: Record<string, string> = {
   admin_insights_limits_users: "Users (including the owner)",
   admin_insights_unused_features: "Paid features never opened",
   admin_insights_all_features_used: "Uses every feature in their plan",
-  admin_insights_section_recent: "Recent activity",
+  admin_insights_section_recent: "Everything they did",
   admin_insights_action_entered: "opened",
   admin_insights_action_created: "created",
   admin_insights_action_updated: "edited",

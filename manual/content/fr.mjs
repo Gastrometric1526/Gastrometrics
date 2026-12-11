@@ -711,6 +711,14 @@ export default {
           ["Rappel", "Inventaire et rapports", "Quand une semaine s'est écoulée depuis votre dernier comptage ou depuis que vous avez consulté vos rapports."],
           ["Rappel", "Prix et retour", "Si vos prix n'ont pas été mis à jour depuis plus de 30 jours, ou si vous n'êtes pas venu depuis longtemps."],
         ]],
+        ["p", "Pendant vos premiers jours, si <strong>Nouveautés et rappels</strong> est activé, vous recevez au plus ces e-mails, une seule fois chacun :"],
+        ["cards", [
+          ["Jour 3","Votre première recette","Si vous n'en avez pas encore créé, nous vous montrons comment commencer en quelques minutes."],
+          ["Jour 7","Vérifiez votre marge","Un petit guide pour lire le food cost et la marge de vos plats."],
+          ["Première vente","Vos ventes réelles","Quand vous importez vos premières ventes : quoi regarder dans les rapports."],
+          ["Votre avis","Une question courte","Après quelques heures d'utilisation, 3 recettes ou 3 jours différents : comment ça se passe et ce que vous amélioreriez."],
+        ]],
+        ["p", "Les avis concernant votre compte arrivent toujours, case cochée ou non : 3 jours avant et le jour où se termine un forfait à date (par exemple, le mois de cuisine fondatrice), chaque paiement et chaque changement de forfait."],
         ["p", "Et quand votre compte a quelque chose de précis à vous dire, nous vous écrivons avec le chiffre :"],
         ["cards", [
           ["Chaque lundi", "Résumé hebdomadaire", "Vos chiffres clés : food cost moyen, valeur du stock, produits sous le minimum et plats à faible marge."],
