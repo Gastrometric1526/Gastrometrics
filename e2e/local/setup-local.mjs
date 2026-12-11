@@ -35,7 +35,17 @@ function readStatus() {
 console.log("[local] Levantando Supabase local (Docker)…")
 let status = readStatus()
 if (!status?.API_URL) {
-  run("npx supabase start")
+  // Un contenedor que no arranca (p. ej. un puerto ocupado en la máquina de GitHub) deja el
+  // arranque a medias: se apaga lo que quedó y se intenta una vez más (docs/395).
+  try {
+    run("npx supabase start")
+  } catch (error) {
+    console.log(`[local] Supabase no arrancó a la primera (${String(error).split("\n")[0]}); reintento…`)
+    try {
+      run("npx supabase stop --no-backup")
+    } catch {}
+    run("npx supabase start")
+  }
   status = readStatus()
 }
 if (!status?.API_URL) throw new Error("Supabase local no arrancó. ¿Está abierto Docker Desktop?")
