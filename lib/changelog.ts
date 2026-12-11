@@ -33,6 +33,61 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Importar receta desde un enlace (docs/393). El botón vive en Mis Recetas → «Importar receta».
+    version: "2026-12-11d",
+    tutorialHref: tourHref("mis-recetas"),
+    content: {
+      es: {
+        title: "Importa una receta desde un enlace",
+        items: [
+          "En Mis Recetas → «Importar receta», toca «Desde un enlace» y pega la dirección de una página de recetas: un blog, una revista o un sitio de cocina.",
+          "Traemos el nombre, las porciones, los ingredientes y los pasos, y cada ingrediente se une con los de tu base como al pegar el texto. Revisas y se abre en la Ficha Técnica.",
+          "Funciona en todos los planes. Si la página no tiene una receta, te decimos qué hacer.",
+        ],
+      },
+      en: {
+        title: "Import a recipe from a link",
+        items: [
+          "In My Recipes → \"Import recipe\", tap \"From a link\" and paste the address of a recipe page: a blog, a magazine or a cooking site.",
+          "We bring in the name, servings, ingredients and steps, and each ingredient is matched with your list just like pasted text. You review it and it opens in the Recipe Sheet.",
+          "It works on every plan. If the page has no recipe, we tell you what to do.",
+        ],
+      },
+      da: {
+        title: "Importér en opskrift fra et link",
+        items: [
+          "Under Mine opskrifter → \"Importér opskrift\" trykker du på \"Fra et link\" og indsætter adressen på en opskriftsside: en blog, et magasin eller en madside.",
+          "Vi henter navn, portioner, ingredienser og trin, og hver ingrediens matches med din liste, ligesom når du indsætter tekst. Du gennemgår den, og den åbnes i opskriftsarket.",
+          "Det virker i alle abonnementer. Har siden ingen opskrift, fortæller vi dig, hvad du kan gøre.",
+        ],
+      },
+      fr: {
+        title: "Importez une recette depuis un lien",
+        items: [
+          "Dans Mes recettes → « Importer une recette », touchez « Depuis un lien » et collez l'adresse d'une page de recettes : un blog, un magazine ou un site de cuisine.",
+          "Nous récupérons le nom, les portions, les ingrédients et les étapes, et chaque ingrédient est associé à votre base comme pour un texte collé. Vous vérifiez, puis elle s'ouvre dans la Fiche technique.",
+          "Disponible dans tous les forfaits. Si la page n'a pas de recette, nous vous disons quoi faire.",
+        ],
+      },
+      pt: {
+        title: "Importe uma receita a partir de um link",
+        items: [
+          "Em Minhas receitas → «Importar receita», toque em «De um link» e cole o endereço de uma página de receitas: um blog, uma revista ou um site de culinária.",
+          "Trazemos o nome, as porções, os ingredientes e os passos, e cada ingrediente é ligado à sua base como ao colar o texto. Você revisa e ela abre na Ficha Técnica.",
+          "Funciona em todos os planos. Se a página não tiver uma receita, dizemos o que fazer.",
+        ],
+      },
+      zh: {
+        title: "从链接导入配方",
+        items: [
+          "在“我的配方”→“导入配方”中点“从链接导入”，粘贴配方网页的地址：博客、杂志或美食网站。",
+          "我们会读取名称、份数、食材和步骤，每种食材会像粘贴文本时一样与你的食材库匹配。核对后在技术配方表中打开。",
+          "所有套餐均可使用。如果网页上没有配方，我们会告诉你怎么做。",
+        ],
+      },
+    },
+  },
+  {
     // Resumen de las dos últimas semanas, pedido del dueño (docs/392).
     version: "2026-12-11c",
     tutorialHref: tourHref("mis-recetas"),

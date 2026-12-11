@@ -15,7 +15,8 @@ import { useAuth } from "@/contexts/auth-context"
 import { logActivity } from "@/lib/services/activity-log"
 import { emitValueMoment } from "@/lib/feedback/ask-store"
 
-export type OcrReadKind = "recipe" | "receipt" | "inventory"
+/** "url": receta leída desde un enlace (docs/393), abierta en todos los planes y medida igual. */
+export type OcrReadKind = "recipe" | "receipt" | "inventory" | "url"
 
 export function useOcrUsage() {
   const { user } = useAuth()
@@ -23,7 +24,7 @@ export function useOcrUsage() {
     (kind: OcrReadKind) => {
       if (!user) return
       logActivity({ user: { id: user.id, email: user.email ?? "" }, businessId: null, module: "ocr", action: "read", metadata: { kind } })
-      emitValueMoment("first_ocr") // pregunta corta sobre la precisión de la lectura (docs/173)
+      if (kind !== "url") emitValueMoment("first_ocr") // pregunta corta sobre la precisión de la lectura (docs/173)
     },
     [user],
   )

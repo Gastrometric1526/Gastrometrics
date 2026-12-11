@@ -27,7 +27,8 @@ import { detectRecipeLanguage, OCR_AVAILABLE, OCR_LANG, LOW_CONFIDENCE, type Ocr
 import { spreadsheetToRecipeText, hasRecipeTable } from "@/lib/recipe-import/spreadsheet"
 import { useOcrUsage } from "@/lib/ocr-usage"
 import type { PdfDocumentInfo } from "@/lib/recipe-import/pdf"
-import { Camera, FileText, ImageIcon, Loader2, Upload, AlertTriangle, ScanText } from "lucide-react"
+import { RECIPE_URL_ERROR_CODES, type RecipeUrlErrorCode } from "@/lib/recipe-import/url-recipe"
+import { Camera, FileText, ImageIcon, Link2, Loader2, Upload, AlertTriangle, ScanText } from "lucide-react"
 
 const CREATE = "__create__"
 const SKIP = "__skip__"
@@ -98,7 +99,10 @@ export function RecipeImportDialog({
   const [rows, setRows] = useState<Row[]>([])
   // Idioma con que se emparejan los nombres (el de la receta, si se nota): también para los sugeridos.
   const [matchLang, setMatchLang] = useState<string>(language)
-  const [busy, setBusy] = useState<null | "ocr" | "save">(null)
+  const [busy, setBusy] = useState<null | "ocr" | "save" | "url">(null)
+  // Desde un enlace (docs/393): el servidor baja la página y devuelve la receta como texto
+  const [showUrl, setShowUrl] = useState(false)
+  const [url, setUrl] = useState("")
   const [ocrProgress, setOcrProgress] = useState(0)
   const [ocrLang, setOcrLang] = useState(OCR_LANG[language] || "spa")
   const [ocr, setOcr] = useState<OcrState | null>(null)
@@ -135,6 +139,8 @@ export function RecipeImportDialog({
     pdfRef.current = null
     setPdfInfo(null)
     setShowLangPicker(false)
+    setShowUrl(false)
+    setUrl("")
   }
 
   const convert = (row: Pick<Row, "dimension" | "baseAmount" | "rawQuantity">, unit: Unit) => {
@@ -369,6 +375,45 @@ export function RecipeImportDialog({
     analyze(content)
   }
 
+  /**
+   * Receta desde un enlace (docs/393): la página se lee en el servidor (JSON-LD, microdata o
+   * texto) y vuelve como texto; desde aquí sigue el mismo camino que el texto pegado. En
+   * todos los planes y sin cuota: solo se registra la lectura (docs/153).
+   */
+  const readUrl = async () => {
+    const link = url.trim()
+    if (!link || busy) return
+    setBusy("url")
+    try {
+      const res = await fetch("/api/recipe-import/url", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url: link, language }),
+      })
+      const data = (await res.json().catch(() => ({}))) as { text?: string; code?: string }
+      if (!res.ok || !data.text) {
+        const code = (RECIPE_URL_ERROR_CODES as string[]).includes(data.code ?? "") ? (data.code as RecipeUrlErrorCode) : "unreachable"
+        toast({ title: t("recipe_url_error_title"), description: t(`recipe_url_error_${code}` as never), variant: "destructive" })
+        return
+      }
+      logOcrRead("url")
+      let host = link
+      try {
+        host = new URL(/^https?:/i.test(link) ? link : `https://${link}`).hostname
+      } catch {
+        /* se guarda tal cual */
+      }
+      lastImport.current = { format: "enlace", name: host }
+      setOcr(null)
+      setText(data.text)
+      analyze(data.text)
+    } catch {
+      toast({ title: t("recipe_url_error_title"), description: t("recipe_url_error_unreachable"), variant: "destructive" })
+    } finally {
+      setBusy(null)
+    }
+  }
+
   /** Selecciona una línea dudosa dentro del texto para corregirla. */
   const focusLine = (line: string) => {
     const area = textRef.current
@@ -534,6 +579,17 @@ export function RecipeImportDialog({
                 <Upload className="h-4 w-4 mr-2" />
                 {t("recipe_import_upload")}
               </Button>
+              <Button
+                type="button"
+                variant={showUrl ? "selected" : "outline"}
+                size="sm"
+                onClick={() => setShowUrl((v) => !v)}
+                disabled={busy !== null}
+                data-tour="recipe-import-url"
+              >
+                <Link2 className="h-4 w-4 mr-2" />
+                {t("recipe_url_button")}
+              </Button>
               {OCR_AVAILABLE &&
                 (showLangPicker ? (
                   <Select value={ocrLang} onValueChange={setOcrLang}>
@@ -568,6 +624,36 @@ export function RecipeImportDialog({
                 )}
               </span>
             </div>
+
+            {showUrl && (
+              <form
+                className="space-y-1.5 rounded-lg border p-3"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  readUrl()
+                }}
+              >
+                <Label htmlFor="recipe-import-url">{t("recipe_url_label")}</Label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    id="recipe-import-url"
+                    type="url"
+                    inputMode="url"
+                    autoComplete="off"
+                    value={url}
+                    onChange={(e) => setUrl(e.target.value)}
+                    placeholder="https://"
+                    disabled={busy !== null}
+                    autoFocus
+                  />
+                  <Button type="submit" size="sm" className="h-9 shrink-0" disabled={busy !== null || !url.trim()}>
+                    {busy === "url" && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                    {busy === "url" ? t("recipe_url_reading") : t("recipe_url_read")}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">{t("recipe_url_hint")}</p>
+              </form>
+            )}
 
             {busy === "ocr" && (
               <div className="space-y-1.5">

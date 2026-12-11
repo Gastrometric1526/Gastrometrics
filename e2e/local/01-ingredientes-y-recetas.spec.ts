@@ -145,3 +145,19 @@ test("Mis Recetas: la receta aparece con su costo y precio", async ({ page, erro
   await expect(page.locator("main")).toContainText("Harina de trigo")
   expect(errors).toEqual([])
 })
+
+test("Importar receta desde un enlace: la ventana pide el enlace y nunca abre la red interna (docs/393)", async ({ page, errors }) => {
+  await page.goto("/mis-recetas")
+  await page.locator('[data-tour="recetas-import"]').click()
+  const dialog = page.getByRole("dialog", { name: /Importar una receta/ })
+  await dialog.getByRole("button", { name: "Desde un enlace" }).click()
+  const input = dialog.getByLabel("Enlace de la página de la receta")
+  await expect(input).toBeVisible()
+  // Con sesión, el servidor revisa el enlace: una dirección interna se rechaza con el texto traducido.
+  await input.fill("http://127.0.0.1/")
+  await dialog.getByRole("button", { name: "Leer receta" }).click()
+  await expect(page.getByText("Ese enlace no se puede abrir desde la app.", { exact: false }).first()).toBeVisible()
+  // Sigue en el primer paso: nada se importó.
+  await expect(input).toBeVisible()
+  expect(errors).toEqual([])
+})

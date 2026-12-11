@@ -67,11 +67,12 @@ export function OcrUsagePanel() {
           <Skeleton className="h-20 w-full" />
         ) : (
           <div className="space-y-3">
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
               {stat(t("admin_ocr_total"), data.total)}
               {stat(t("admin_ocr_recipes"), data.byKind.recipe ?? 0)}
               {stat(t("admin_ocr_receipts"), data.byKind.receipt ?? 0)}
               {stat(t("admin_ocr_inventory"), data.byKind.inventory ?? 0)}
+              {stat(t("admin_ocr_links"), data.byKind.url ?? 0)}
               {stat(t("admin_ocr_accounts"), data.accounts)}
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
