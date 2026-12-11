@@ -11,6 +11,7 @@
  */
 
 import { NextResponse } from "next/server"
+import { CRON_JOBS, overdueCronJobs } from "@/lib/cron-jobs"
 import { emailProblemsNeedAttention } from "@/lib/admin/email-problems"
 import { Resend } from "resend"
 import { hasAdminSession } from "@/lib/admin-auth"
@@ -24,10 +25,8 @@ export const dynamic = "force-dynamic"
 const TWO_MINUTES = 2 * 60 * 1000
 const HOUR = 60 * 60 * 1000
 // Tareas de vercel.json: ambas diarias; «atrasada» si pasaron más de 26 h.
-const JOBS = [
-  { job: "activation-emails", schedule: "14:00 UTC", maxGapHours: 26 },
-  { job: "keep-alive", schedule: "08:00 UTC", maxGapHours: 26 },
-]
+// Tareas y su margen: lib/cron-jobs.ts (docs/391), lo mismo que usa el vigilante.
+const JOBS = CRON_JOBS
 // Migraciones recientes y una tabla que crea cada una (supabase/migrations/).
 const MIGRATION_TABLES = [
   { id: "0042", table: "security_rate_limits" },
@@ -112,7 +111,8 @@ export async function GET(request: Request) {
     const latest = latestCronRuns((data ?? []) as { event_name: string; created_at: string }[], JOBS.map((j) => j.job))
     crons = latest.map((r) => {
       const def = JOBS.find((j) => j.job === r.job)!
-      return { ...r, schedule: def.schedule, late: r.lastRunAt ? now - new Date(r.lastRunAt).getTime() > def.maxGapHours * HOUR : false }
+      // Sin ningún registro también cuenta como atrasada (docs/391).
+      return { ...r, schedule: def.schedule, late: overdueCronJobs([r], now).length > 0 }
     })
   } catch (error) {
     console.error("[api/admin/health] crons:", error)

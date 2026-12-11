@@ -19,6 +19,7 @@
  */
 
 import { recordCronRun } from "@/lib/services/cron-runs"
+import { watchOtherCrons } from "@/lib/services/cron-watch"
 import { NextResponse } from "next/server"
 import { isAuthorizedCronRequest } from "@/lib/cron-auth"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
@@ -65,6 +66,8 @@ export async function GET(request: Request) {
     }
     // Una falla al borrar respaldos vencidos también sale en /admin (docs/386).
     await recordCronRun("keep-alive", [...(backups && backups.failed === 0 ? [] : ["backups"]), ...(pruned ? [] : ["prune"])])
+    // Vigilante (docs/391): si la tarea de correos no corrió en 26 h, se avisa al dueño.
+    await watchOtherCrons("keep-alive")
     return NextResponse.json({ ok: true, pingedAt: new Date().toISOString(), backups, pruned })
   } catch (error) {
     console.error("[api/cron/keep-alive] Error haciendo ping a Supabase:", error)

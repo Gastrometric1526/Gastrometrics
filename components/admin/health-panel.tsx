@@ -10,6 +10,9 @@ import { AdminCard, BarList, ErrorState, LoadingBlock, SimpleTable, StatusPill, 
 import { AdminResendConfirmation } from "@/components/admin/admin-resend-confirmation"
 import { EMAIL_LABELS } from "@/lib/i18n/email-labels"
 import { AccountLink } from "@/components/admin/account-link"
+import { Button } from "@/components/ui/button"
+import { emailProblemsNeedAttention } from "@/lib/admin/email-problems"
+import { useState } from "react"
 
 /** Asuntos del correo de confirmación en los 6 idiomas. */
 const CONFIRMATION_SUBJECTS = new Set(Object.values(EMAIL_LABELS).map((l) => l.e01_subject))
@@ -46,7 +49,8 @@ export function HealthPanel() {
   const tt = (k: string) => t(k as TranslationKey)
   const webhook = data.webhook
   const webhookStatus: Status = "error" in webhook ? "unknown" : !webhook.configured ? "unknown" : webhook.healthy ? "ok" : "bad"
-  const emailStatus: Status = !data.provider.available ? "unknown" : data.provider.problems.length > 0 ? "warn" : "ok"
+  // Mismo criterio que el aviso: solo los problemas de los últimos 7 días (docs/390).
+  const emailStatus: Status = !data.provider.available ? "unknown" : emailProblemsNeedAttention(data.provider.problems) ? "warn" : "ok"
   const cronStatus: Status = data.crons.some((c) => c.ok === false || c.late) ? "bad" : data.crons.some((c) => c.ok === null) ? "unknown" : "ok"
   const configMissing = data.config.items.filter((i) => !i.set)
 
@@ -139,6 +143,7 @@ export function HealthPanel() {
                   <span className="space-y-1 inline-block text-right">
                     <StatusPill status="bad" label={t("admin_health_failed_steps")} />
                     <span className="block text-xs text-muted-foreground">{c.failedSteps.join(", ")}</span>
+                    {c.job === "activation-emails" && <RetryFailedSteps steps={c.failedSteps} onDone={() => reload(true)} />}
                   </span>
                 ),
             },
@@ -240,5 +245,39 @@ export function HealthPanel() {
         </div>
       </AdminCard>
     </div>
+  )
+}
+
+/** Vuelve a correr solo los pasos que fallaron (docs/391): sin duplicar correos, con el mismo candado. */
+function RetryFailedSteps({ steps, onDone }: { steps: string[]; onDone: () => void }) {
+  const { t } = useLanguage()
+  const [state, setState] = useState<{ busy: boolean; message: string | null }>({ busy: false, message: null })
+  if (steps.length === 0) return null
+  const retry = async () => {
+    setState({ busy: true, message: null })
+    try {
+      const res = await fetch("/api/admin/cron-retry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ steps }) })
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; stillFailing?: string[] | null }
+      const message =
+        res.status === 409
+          ? t("admin_health_retry_busy")
+          : data.ok
+            ? t("admin_health_retry_ok")
+            : data.stillFailing && data.stillFailing.length > 0
+              ? t("admin_health_retry_still").replace("{steps}", data.stillFailing.join(", "))
+              : t("admin_health_retry_error")
+      setState({ busy: false, message })
+      onDone()
+    } catch {
+      setState({ busy: false, message: t("admin_health_retry_error") })
+    }
+  }
+  return (
+    <span className="block pt-1">
+      <Button type="button" variant="outline" size="sm" className="min-h-9" disabled={state.busy} onClick={retry}>
+        {state.busy ? t("admin_health_retrying") : t("admin_health_retry")}
+      </Button>
+      {state.message && <span role="status" className="mt-1 block text-xs text-muted-foreground">{state.message}</span>}
+    </span>
   )
 }

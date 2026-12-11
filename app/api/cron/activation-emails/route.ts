@@ -54,7 +54,10 @@
  * antes de los recordatorios. ?engagementDryRun=1 muestra qué se mandaría.
  */
 
-import { recordCronRun } from "@/lib/services/cron-runs"
+import { CRON_EVENT_PREFIX, latestCronRuns, recordCronRun } from "@/lib/services/cron-runs"
+import { DAILY_STEP_KEYS as STEP_KEYS, mergeRetryFailures, parseRetrySteps, type DailyStepKey } from "@/lib/cron-jobs"
+import { claimCronLock, releaseCronLock, supabaseLockClient } from "@/lib/services/cron-lock"
+import { watchOtherCrons } from "@/lib/services/cron-watch"
 import { purgeResolvedRecoveryRequests } from "@/lib/services/recovery-purge"
 import { pruneDurableRateLimits } from "@/lib/durable-rate-limit"
 import { runFounderCheckins } from "@/lib/services/founder-checkin"
@@ -108,6 +111,24 @@ interface RunState {
 // 300 s de Vercel (Fluid compute, gratis en Hobby) menos margen para que el paso que esté corriendo
 // termine y se registre la corrida. Con 60 s se saltaban los últimos pasos cada día (docs/390).
 const RUN_TIME_BUDGET_MS = 240_000
+
+/** Pasos de la corrida, con el mismo nombre que se registra en «fail:…» (docs/391: se reintentan sueltos). */
+type StepKey = DailyStepKey
+
+/** Pasos que fallaron en la última corrida registrada. */
+async function lastFailedSteps(): Promise<string[]> {
+  try {
+    const { data } = await getSupabaseAdminClient()
+      .from("product_events")
+      .select("event_name, created_at")
+      .like("event_name", `${CRON_EVENT_PREFIX}activation-emails:%`)
+      .order("created_at", { ascending: false })
+      .limit(1)
+    return latestCronRuns((data ?? []) as { event_name: string; created_at: string }[], ["activation-emails"])[0]?.failedSteps ?? []
+  } catch {
+    return []
+  }
+}
 
 /** Corre un paso del cron sin dejar que su error cancele los demás. Sin tiempo, se salta. */
 async function step<T>(run: RunState, name: string, fn: () => Promise<T>): Promise<T | { error: string }> {
@@ -175,6 +196,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: false, error: "No autorizado." }, { status: 401 })
   }
   const run: RunState = { clock: createRunClock(RUN_TIME_BUDGET_MS), runCap: emailRunCap(), sent: 0 }
+  // Reintento de pasos sueltos (docs/391): ?steps=founderSeats,engagement corre solo esos.
+  const retry = parseRetrySteps(params.get("steps"), STEP_KEYS)
+  const want = (key: StepKey) => retry === null || retry.includes(key)
 
   // Modo de prueba: solo calcula a quién le tocaría qué recordatorio, sin mandar nada
   // ni correr el resto del cron. Con CRON_SECRET o sesión de /admin (lib/cron-auth.ts).
@@ -199,22 +223,39 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: true, signupDigest: await step(run, "resumen de cuentas nuevas", () => sendDailySignupDigest({ dryRun: true })) })
   }
 
+  // Candado (docs/391): dos corridas al mismo tiempo no procesan a las mismas personas.
+  const lockDb = supabaseLockClient()
+  if (!(await claimCronLock(lockDb, "activation-emails", maxDuration * 1000))) {
+    console.error("[api/cron/activation-emails] Ya hay una corrida en curso: esta no arranca.")
+    return NextResponse.json({ ok: false, skipped: "Ya hay una corrida en curso." }, { status: 409 })
+  }
+  try {
+    return await runAllSteps(run, want, retry)
+  } finally {
+    await releaseCronLock(lockDb, "activation-emails")
+  }
+}
+
+async function runAllSteps(run: RunState, want: (key: StepKey) => boolean, retry: string[] | null) {
+  // Fallas de la corrida anterior, para que un reintento solo borre las que de verdad arregló.
+  const previousFailed = retry ? await lastFailedSteps() : []
+
   // 1. Lo más importante para el dueño, primero y aislado.
-  const signupDigest = await step(run, "resumen de cuentas nuevas", () => sendDailySignupDigest())
+  const signupDigest = !want("signupDigest") ? undefined : await step(run, "resumen de cuentas nuevas", () => sendDailySignupDigest())
 
   // 2. Lo que prometen los Términos y la Privacidad (borrar a tiempo), antes de los correos:
   // si la corrida se queda sin tiempo, lo que se salta son correos, nunca un borrado (docs/377).
-  const deletionPurge = await step(run, "purga de cuentas eliminadas", () => runAccountDeletionPurge())
+  const deletionPurge = !want("deletionPurge") ? undefined : await step(run, "purga de cuentas eliminadas", () => runAccountDeletionPurge())
   // Solicitudes de recuperación resueltas hace más de 12 meses (Privacidad 1.7, docs/286).
-  const recoveryPurge = await step(run, "purga de solicitudes de recuperación", () => purgeResolvedRecoveryRequests())
+  const recoveryPurge = !want("recoveryPurge") ? undefined : await step(run, "purga de solicitudes de recuperación", () => purgeResolvedRecoveryRequests())
   // Intentos de entrada viejos (docs/312, migración 0042).
-  const rateLimitPrune = await step(run, "limpieza de límites de intentos", () => pruneDurableRateLimits())
+  const rateLimitPrune = !want("rateLimitPrune") ? undefined : await step(run, "limpieza de límites de intentos", () => pruneDurableRateLimits())
   // Avisos de Stripe ya procesados de hace más de 30 días (docs/377, migración 0043).
-  const stripeEventsPrune = await step(run, "limpieza de avisos de Stripe", () =>
+  const stripeEventsPrune = !want("stripeEventsPrune") ? undefined : await step(run, "limpieza de avisos de Stripe", () =>
     pruneStripeEvents(getSupabaseAdminClient() as unknown as Parameters<typeof pruneStripeEvents>[0]),
   )
 
-  const activation = await cappedStep(run, "correos de activación", async () => {
+  const activation = !want("activation") ? undefined : await cappedStep(run, "correos de activación", async () => {
     const admin = getSupabaseAdminClient()
 
     let allUsers: { id: string; createdAt: string }[] = []
@@ -278,23 +319,23 @@ export async function GET(request: Request) {
 
   // Respaldo del programa automático de 100 cocinas fundadoras (docs/158): cuentas que no abrieron la app después del minuto.
   // Fundadoras que terminaron sus 30 días: anota si conservan su lugar y avisa al dueño si lo liberaron (docs/296).
-  const founderSeats = await step(run, "lugares de fundadoras", () => runFounderSeatReviews())
-  const founderGrants = await cappedStep(run, "cocinas fundadoras pendientes", () => runPendingFounderGrants())
-  const planExpiry = await cappedStep(run, "aviso de vencimiento de plan", () => runPlanExpiryReminders())
+  const founderSeats = !want("founderSeats") ? undefined : await step(run, "lugares de fundadoras", () => runFounderSeatReviews())
+  const founderGrants = !want("founderGrants") ? undefined : await cappedStep(run, "cocinas fundadoras pendientes", () => runPendingFounderGrants())
+  const planExpiry = !want("planExpiry") ? undefined : await cappedStep(run, "aviso de vencimiento de plan", () => runPlanExpiryReminders())
   // Pagos programados al vencer (docs/165): se aplican si Stripe ya cobró, antes de bajar a Foodie.
-  const scheduledRenewals = await cappedStep(run, "pagos programados", () => runScheduledRenewalChecks())
+  const scheduledRenewals = !want("scheduledRenewals") ? undefined : await cappedStep(run, "pagos programados", () => runScheduledRenewalChecks())
   // Planes asignados que ya vencieron: pasan a Foodie con correo y aviso (docs/139).
-  const expiredDowngrades = await cappedStep(run, "planes vencidos a Foodie", () => runExpiredPlanDowngrades())
+  const expiredDowngrades = !want("expiredDowngrades") ? undefined : await cappedStep(run, "planes vencidos a Foodie", () => runExpiredPlanDowngrades())
   // Referidos (docs/179): regalos pendientes, activaciones (premio), recordatorios y vencimientos.
-  const referrals = await cappedStep(run, "referidos", () => runReferralChecks())
+  const referrals = !want("referrals") ? undefined : await cappedStep(run, "referidos", () => runReferralChecks())
   // Chat de soporte (docs/349): casos respondidos sin respuesta de la persona en 24 h → cerrados
   // con la conversación por correo. Respaldo diario; también se cierran al abrir el chat o /admin.
-  const supportAutoClose = await cappedStep(run, "chat de soporte sin respuesta", () => autoCloseStale())
+  const supportAutoClose = !want("supportAutoClose") ? undefined : await cappedStep(run, "chat de soporte sin respuesta", () => autoCloseStale())
 
   // Encuesta de experiencia (docs/145): antes solo a las 4 h de uso real, y el 75 % de las
   // cuentas no llega a 2 h — nadie la recibía. Ahora también con 3 recetas propias o 3
   // días distintos de uso, lo que pase primero. Sigue saliendo una sola vez por cuenta.
-  const experienceSurvey = await cappedStep(run, "encuesta de experiencia", async () => {
+  const experienceSurvey = !want("experienceSurvey") ? undefined : await cappedStep(run, "encuesta de experiencia", async () => {
     const admin = getSupabaseAdminClient()
     // Paginado: recetas y actividad pasan de 1000 filas y PostgREST cortaría en silencio.
     const [presenceRows, recipeRows, dayRows] = await Promise.all([
@@ -324,7 +365,7 @@ export async function GET(request: Request) {
   })
 
   // Correo personal del dueño a quien le quedan 5 a 3 días de su mes gratis (docs/378).
-  const founderCheckin = await cappedStep(run, "correo personal de fin de mes gratis", () => runFounderCheckins())
+  const founderCheckin = !want("founderCheckin") ? undefined : await cappedStep(run, "correo personal de fin de mes gratis", () => runFounderCheckins())
   if (founderCheckin && !("error" in founderCheckin) && founderCheckin.sent > 0) {
     const sentTo = founderCheckin.entries.filter((e) => e.sent)
     await sendOwnerNotification({
@@ -339,13 +380,16 @@ export async function GET(request: Request) {
 
   // Correos de valor antes que los recordatorios: comparten la pausa global y, si a una
   // cuenta le toca uno útil (stock bajo, resumen, margen…), ese gana.
-  const engagement = await cappedStep(run, "correos de valor", () => runEngagementEmails())
-  const reengagement = await cappedStep(run, "recordatorios", () => runReengagementReminders())
+  const engagement = !want("engagement") ? undefined : await cappedStep(run, "correos de valor", () => runEngagementEmails())
+  const reengagement = !want("reengagement") ? undefined : await cappedStep(run, "recordatorios", () => runReengagementReminders())
 
   const steps = { signupDigest, activation, founderSeats, founderGrants, planExpiry, scheduledRenewals, expiredDowngrades, referrals, supportAutoClose, experienceSurvey, deletionPurge, recoveryPurge, rateLimitPrune, stripeEventsPrune, founderCheckin, engagement, reengagement }
   const failed = Object.entries(steps)
     .filter(([, v]) => v && typeof v === "object" && "error" in v)
     .map(([k]) => k)
-  await recordCronRun("activation-emails", failed)
-  return NextResponse.json({ ok: failed.length === 0, checkedAt: new Date().toISOString(), failed, ...steps })
+  const stillFailing = retry ? mergeRetryFailures(previousFailed, retry, failed) : failed
+  await recordCronRun("activation-emails", stillFailing)
+  // Vigilante (docs/391): si la tarea de la mañana no corrió, se avisa al dueño.
+  if (!retry) await watchOtherCrons("activation-emails")
+  return NextResponse.json({ ok: failed.length === 0, checkedAt: new Date().toISOString(), retried: retry, failed, stillFailing, ...steps })
 }
