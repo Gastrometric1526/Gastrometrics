@@ -70,3 +70,12 @@ export function buildImportedRows(items: PendingImportIngredient[], available: I
   })
   return rows
 }
+
+/** ¿Hay una receta importada esperando que la Ficha la abra? (sin tomarla; docs/395) */
+export function hasPendingImport(businessId: string | null | undefined): boolean {
+  try {
+    return sessionStorage.getItem(keyFor(businessId)) !== null
+  } catch {
+    return false
+  }
+}

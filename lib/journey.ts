@@ -148,7 +148,11 @@ export type JourneyPosition =
  * marcarse: si la persona sube de plan, el recorrido vuelve a activarse con lo que faltaba,
  * aunque ya lo hubiera terminado (pedido del dueño, docs/221).
  */
-export function journeyPosition(state: JourneyState, facts: JourneyFacts): JourneyPosition & { autoDone: string[] } {
+export function journeyPosition(
+  state: JourneyState,
+  facts: JourneyFacts,
+  options: { inProgress?: string | null } = {},
+): JourneyPosition & { autoDone: string[] } {
   const autoDone: string[] = []
   const total = CHAPTERS.length
   // Repaso de un módulo: va primero, aunque el recorrido estuviera terminado o saltado. Se
@@ -170,7 +174,11 @@ export function journeyPosition(state: JourneyState, facts: JourneyFacts): Journ
     const applies = chapterApplies(chapter, facts)
     if (applies === null) return { status: "waiting", autoDone }
     if (applies === false) continue
-    if ((chapter.kind === "goal" && goalReached(chapter, facts)) || (!state.full && chapter.alreadyDone?.(facts))) {
+    // La etapa que la persona está haciendo en pantalla (docs/395) no se da por hecha a mitad de
+    // camino porque los datos ya lo muestren (p. ej. acaba de importar): termina sus pasos
+    // («¡Listo, importaste…!») y después sigue una sola vez a la siguiente.
+    const running = options.inProgress === chapter.id
+    if ((chapter.kind === "goal" && goalReached(chapter, facts)) || (!state.full && !running && chapter.alreadyDone?.(facts))) {
       autoDone.push(chapter.id)
       continue
     }
@@ -186,6 +194,20 @@ export function onChapterRoute(chapter: ChapterMeta, pathname: string): boolean 
   if (pathname === chapter.route || pathname.startsWith(chapter.route + "/")) return true
   if (chapter.route === "/menu-y-compras") return /^\/business\/[^/]+\/ordenes-compra/.test(pathname)
   return false
+}
+
+/**
+ * ¿El estado nuevo vuelve a empezar el recorrido (o un repaso) respecto del anterior? Solo
+ * entonces se vuelve al primer paso. Guardar una etapa hecha o una meta cumplida no es
+ * reiniciar: antes cualquier guardado devolvía al primer paso de la etapa (docs/395).
+ */
+export function journeyRestarted(prev: JourneyState | null, next: JourneyState | null): boolean {
+  if (!prev || !next) return prev !== next
+  if (next.at !== prev.at || next.skipped !== prev.skipped || next.started !== prev.started) return true
+  if (prev.done.some((id) => !next.done.includes(id))) return true
+  const before = prev.replay ?? []
+  // Un repaso nuevo (desde otro módulo) reinicia; que se acorte al terminar una etapa, no.
+  return (next.replay ?? []).some((id) => !before.includes(id))
 }
 
 export function markDone(state: JourneyState, ids: string[]): JourneyState {
@@ -235,6 +257,17 @@ export function skipJourney(state: JourneyState, now = Date.now()): JourneyState
  */
 export function toursSilenced(state: JourneyState | null): boolean {
   return journeyControlsTours(state) || state?.skipped === true
+}
+
+/**
+ * ¿Un tutorial de página (o una pista) espera en vez de abrirse solo? Se saltó el tutorial
+ * (docs/380): los tutoriales esperan; las pistas no. El recorrido guiado está activo: esperan
+ * los dos, salvo los que lo ignoran a propósito (Configuración, /admin). Vale igual para el
+ * dueño y para un invitado del equipo, que también hace el recorrido (docs/263, docs/395).
+ */
+export function pageTourWaits(state: JourneyState | null, opts: { isHint?: boolean; ignoreJourney?: boolean } = {}): boolean {
+  if (!opts.isHint && state?.skipped === true) return true
+  return !opts.ignoreJourney && journeyControlsTours(state)
 }
 
 /** Lo que se guarda en la cuenta (`user_metadata.gm_journey_skip`) para que el salto valga en todos los aparatos. */

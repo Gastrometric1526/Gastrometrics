@@ -21,6 +21,8 @@ import { Button } from "@/components/ui/button"
 import { useConfirmDialog } from "@/components/confirm-dialog"
 import { TOUR_DIM, TOUR_RING, computePlacement, computeTooltipPosition, getRect, isActuallyVisible, type Placement, type Rect } from "@/components/page-tour"
 import { CHAPTER_GO, CHAPTER_STEPS, type JourneyChoice, type JourneyLive } from "@/components/journey/chapters"
+import { OPEN_MODAL_SELECTOR, coachCovered, stepTick } from "@/components/journey/step-logic"
+import { hasPendingImport } from "@/lib/recipe-import/pending-import"
 import { useAuth } from "@/contexts/auth-context"
 import { ACCOUNT_SKIP_KEY, saveAccountSkip } from "@/lib/journey-account"
 import { useLanguage } from "@/contexts/language-context"
@@ -38,6 +40,7 @@ import {
   JOURNEY_SIGNAL_EVENT,
   isJourneyRoute,
   journeyPosition,
+  journeyRestarted,
   markDone,
   onChapterRoute,
   readJourney,
@@ -154,6 +157,16 @@ export function GuidedJourney() {
   const scopedRecipes = useRecipes(scope)
   const [loaded, setLoaded] = useState(false)
   const [state, setState] = useState<JourneyState | null>(null)
+  const stateRef = useRef(state)
+  stateRef.current = state
+  // Etapa que la persona está haciendo en pantalla: no se da por hecha a mitad de camino (docs/395).
+  const [inProgress, setInProgress] = useState<string | null>(null)
+  // Volvió de importar una receta: la Ficha todavía la está llenando (docs/395).
+  const [importArriving, setImportArriving] = useState(false)
+  // Fue a importar una receta (Mis Recetas): la tarjeta «Ir a la Ficha» no se muestra mientras abre la ventana.
+  const [importGrace, setImportGrace] = useState(false)
+  const sawImportDialogRef = useRef(false)
+  const [covered, setCovered] = useState(false)
   const [paused, setPaused] = useState(false)
   const [features, setFeatures] = useState<Partial<Record<FeatureKey, boolean>>>({})
   const [member, setMember] = useState(false)
@@ -265,9 +278,11 @@ export function GuidedJourney() {
   // Cambios desde fuera (reiniciar desde el menú lateral) y señales de las pantallas.
   useEffect(() => {
     const onState = () => {
-      setState(readJourney())
+      const next = readJourney()
+      // Solo un reinicio vuelve al primer paso; guardar una etapa hecha o una meta, no (docs/395).
+      if (journeyRestarted(stateRef.current, next)) setStepIndex(0)
+      setState(next)
       setPaused(readPaused())
-      setStepIndex(0)
     }
     const onSignal = (event: Event) => {
       const detail = (event as CustomEvent<{ name: string; data?: Partial<JourneyLive["ficha"]> }>).detail
@@ -322,7 +337,7 @@ export function GuidedJourney() {
     setState(next)
   }, [enabled, state, isExisting])
 
-  const position = useMemo(() => journeyPosition(state ?? EMPTY_JOURNEY, facts), [state, facts])
+  const position = useMemo(() => journeyPosition(state ?? EMPTY_JOURNEY, facts, { inProgress }), [state, facts, inProgress])
   const autoDoneKey = position.autoDone.join(",")
 
   // Metas cumplidas y etapas que el plan no incluye se dan por hechas.
@@ -357,14 +372,57 @@ export function GuidedJourney() {
     const all = chapterId ? CHAPTER_STEPS[chapterId] ?? [] : []
     return review ? all.filter((s) => !s.reviewSkip) : all
   }, [chapterId, review])
+  // Llegó a la pantalla de la etapa. Si viene de importar una receta, la Ficha todavía la está
+  // llenando: «¿importar o crear?» espera a que se vea la receta (o 5 s) en vez de volver a
+  // preguntar lo que ya se importó (docs/395).
   useEffect(() => {
     if (!onRoute) return
+    const arriving = readImporting() || hasPendingImport(scope)
     try {
       sessionStorage.removeItem(IMPORTING_KEY)
     } catch {}
-  }, [onRoute])
+    if (!arriving) return
+    setImportArriving(true)
+    const timer = setTimeout(() => setImportArriving(false), 5000)
+    return () => {
+      clearTimeout(timer)
+      setImportArriving(false)
+    }
+  }, [onRoute, scope])
+  useEffect(() => {
+    if (ficha.hasName) setImportArriving(false)
+  }, [ficha.hasName])
+  // En Mis Recetas, camino a importar: la tarjeta «Ir a la Ficha» espera a que se abra la
+  // ventana; si la persona la cierra sin importar, la tarjeta vuelve (docs/395).
+  useEffect(() => {
+    if (onRoute || !readImporting()) return
+    sawImportDialogRef.current = false
+    setImportGrace(true)
+    const timer = setTimeout(() => setImportGrace(false), 3000)
+    return () => {
+      clearTimeout(timer)
+      setImportGrace(false)
+    }
+  }, [pathname, onRoute])
+  useEffect(() => {
+    if (onRoute || !readImporting()) return
+    if (dialogOpen) sawImportDialogRef.current = true
+    else if (sawImportDialogRef.current && !hasPendingImport(scope)) {
+      sawImportDialogRef.current = false
+      try {
+        sessionStorage.removeItem(IMPORTING_KEY)
+      } catch {}
+      setImportGrace(false)
+    }
+  }, [dialogOpen, onRoute, scope])
   const runningSteps = enabled && !paused && !!chapter && chapter.kind === "steps" && position.status === "active" && position.unlocked && onRoute
   const step = runningSteps ? steps[Math.min(stepIndex, steps.length - 1)] : null
+  // Ya empezó la etapa en pantalla (pasó del primer paso): se termina aunque los datos ya la
+  // muestren hecha; si sale de la pantalla, deja de contar y la etapa hecha se salta (docs/273).
+  useEffect(() => {
+    if (inProgress && (inProgress !== chapterId || !onRoute)) setInProgress(null)
+    else if (!inProgress && runningSteps && chapterId && stepIndex > 0) setInProgress(chapterId)
+  }, [inProgress, chapterId, onRoute, runningSteps, stepIndex])
 
   // Al empezar cada etapa: cuántos ingredientes y recetas había, para confirmar después que el
   // guardado de verdad sumó uno, y se olvidan las señales de la etapa anterior.
@@ -446,18 +504,27 @@ export function GuidedJourney() {
       setRect(null)
       return
     }
-    const live: JourneyLive = { ficha, ingredients, recipes, mermaActive, start: startRef.current, saved }
+    const live: JourneyLive = { ficha, ingredients, recipes, mermaActive, start: startRef.current, saved, importArriving }
     const tick = () => {
       setOtherTourOpen(!!document.querySelector("[data-tour-overlay]"))
-      // La persona ya tomó un camino por su cuenta (abrió «Importar» o «Nuevo»): se sigue desde ahí.
-      const jump = step.jumps?.find((j) => j.when(live))
-      if (jump) {
-        jumpTo(jump.goTo)
-        return
-      }
+      // Una ventana abierta que no contiene lo resaltado: la tarjeta espera a que se cierre.
+      const target = step.selector ? document.querySelector(step.selector) : null
+      setCovered(coachCovered(Array.from(document.querySelectorAll(OPEN_MODAL_SELECTOR)), target))
       // Con una lista desplegable abierta (Select, Popover) la tarjeta se aparta para no taparla.
       setPopperOpen(!!document.querySelector("[data-radix-popper-content-wrapper]"))
       const r = visibleRect(step.selector)
+      const decision = stepTick(step, live, !!r)
+      // La persona ya tomó un camino por su cuenta (abrió «Importar» o «Nuevo»): se sigue desde ahí.
+      if (decision.kind === "jump") {
+        jumpTo(decision.goTo)
+        return
+      }
+      // Se cumplió (p. ej. el ingrediente quedó guardado), aunque la ventana ya se haya cerrado.
+      if (decision.kind === "advance" && step.advance === "auto") {
+        missesRef.current = 0
+        advanceFrom(step.id)
+        return
+      }
       setRect((prev) =>
         prev && r && Math.abs(prev.top - r.top) < 1 && Math.abs(prev.left - r.left) < 1 && Math.abs(prev.width - r.width) < 1 && Math.abs(prev.height - r.height) < 1
           ? prev
@@ -473,7 +540,7 @@ export function GuidedJourney() {
           document.querySelector(step.selector)?.scrollIntoView({ behavior: last ? "auto" : "smooth", block: "center" })
         }
       }
-      if (step.selector && !r) {
+      if (decision.kind === "missing") {
         missesRef.current += 1
         // Repaso: lo que vive en una ventana cerrada se explica al centro, sin volver atrás.
         if (reviewRef.current && !step.optional) {
@@ -499,14 +566,13 @@ export function GuidedJourney() {
         return
       }
       missesRef.current = 0
-      const isReady = step.ready ? step.ready(live) : true
-      setReady(isReady)
-      if (isReady && step.ready && (step.advance === "auto" || step.advance === "click")) advanceFrom(step.id)
+      setReady(decision.kind === "advance" || decision.ready)
+      if (decision.kind === "advance") advanceFrom(step.id)
     }
     tick()
     const interval = setInterval(tick, 250)
     return () => clearInterval(interval)
-  }, [step, stepIndex, steps, chapterId, ficha, ingredients, recipes, mermaActive, saved, advanceFrom, jumpTo])
+  }, [step, stepIndex, steps, chapterId, ficha, ingredients, recipes, mermaActive, saved, importArriving, advanceFrom, jumpTo])
 
   // Pasos que avanzan cuando la persona toca lo resaltado.
   useEffect(() => {
@@ -805,7 +871,7 @@ export function GuidedJourney() {
   if (!onRoute || !position.unlocked) {
     if (!go) return confirmDialog
     // Fue a importar una receta desde la Ficha (docs/255): no se tapa la ventana de importar.
-    if (!onRoute && dialogOpen && readImporting()) return confirmDialog
+    if (!onRoute && readImporting() && (dialogOpen || importGrace)) return confirmDialog
     return (
       <>
         {placed(
@@ -838,6 +904,11 @@ export function GuidedJourney() {
   // Etapa de módulo: el tutorial de la página se abre solo (efecto de arriba).
   if (chapter.kind === "page-tour" || !step) return confirmDialog
   if (otherTourOpen) return confirmDialog
+  // Nunca encima de otra ventana ni de la de importar, ni preguntando de nuevo lo que se está
+  // cargando (docs/395): el seguimiento sigue y la tarjeta vuelve cuando corresponde.
+  // Recién llegado de importar (antes de que el efecto de arriba lo anote): también espera.
+  const arriving = importArriving || readImporting() || (pathname === "/ficha-tecnica" && hasPendingImport(scope))
+  if (step.quiet || covered || step.waitWhile?.({ ficha, ingredients, recipes, mermaActive, start: startRef.current, saved, importArriving: arriving })) return confirmDialog
 
   // Paso a paso dentro de la pantalla.
   // En el celular la barra de navegación inferior (56px + margen) tapa el borde de abajo: la
