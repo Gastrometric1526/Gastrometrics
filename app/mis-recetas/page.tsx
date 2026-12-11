@@ -48,6 +48,7 @@ import {
   FileDown,
 } from "lucide-react"
 import { RecipeImportDialog } from "@/components/recipe-import-dialog"
+import { takePendingFile } from "@/lib/pending-file"
 import { Sidebar } from "@/components/sidebar"
 import { MisRecetasTour } from "@/components/page-tours"
 import { RecipeCard } from "@/components/recipe-card"
@@ -163,6 +164,19 @@ export default function MisRecetasPage() {
     const params = new URLSearchParams(searchParams.toString())
     params.delete("saved")
     router.replace(params.size ? `/mis-recetas?${params}` : "/mis-recetas")
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams])
+  // ?import=file: un libro de Excel que llega de Ingredientes → Importar con su receta (docs/394).
+  const [recipeImportFile, setRecipeImportFile] = useState<File | null>(null)
+  useEffect(() => {
+    if (searchParams.get("import") !== "file") return
+    const file = takePendingFile("recipe")
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete("import")
+    router.replace(params.size ? `/mis-recetas?${params}` : "/mis-recetas")
+    if (!file) return
+    setRecipeImportFile(file)
+    setShowRecipeImport(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
   // ?import=1 (desde "Tu camino" del Dashboard, docs/148): abre directo la importación.
@@ -684,7 +698,15 @@ export default function MisRecetasPage() {
       <div className="flex-1 p-2 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
           <MisRecetasTour onOpenImport={() => setShowRecipeImport(true)} hasRecipes={!isLoading && recipes.length > 0} />
-          <RecipeImportDialog open={showRecipeImport} onOpenChange={setShowRecipeImport} businessId={businessId} />
+          <RecipeImportDialog
+            open={showRecipeImport}
+            onOpenChange={(o) => {
+              setShowRecipeImport(o)
+              if (!o) setRecipeImportFile(null)
+            }}
+            businessId={businessId}
+            initialFile={recipeImportFile}
+          />
           {justImported && (
             <div className="mb-4 rounded-lg border border-primary/40 bg-primary-soft/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>

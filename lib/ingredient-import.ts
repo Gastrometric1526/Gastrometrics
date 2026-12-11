@@ -7,7 +7,8 @@
  */
 
 import { matchUnitLabel } from "@/lib/ingredient-labels"
-import { units } from "@/types/ingredient"
+import { units, type Unit } from "@/types/ingredient"
+import { UNIT_BASE } from "@/lib/recipe-import/match-ingredients"
 
 /** Alias de encabezado por campo, en los 6 idiomas de la app. */
 export const INGREDIENT_COLUMN_ALIASES = {
@@ -116,6 +117,8 @@ export function splitPastedList(text: string): string[][] {
 }
 
 function looksLikeHeaderRow(cells: string[]): boolean {
+  // Un título de una sola celda («Lista de precios — diciembre») no es encabezado (docs/394).
+  if (cells.filter((c) => c.trim()).length < 2) return false
   const taken = new Set<string>()
   const name = findColumn(cells, "name", taken)
   const price = findColumn(cells, "price", taken)
@@ -210,6 +213,28 @@ export function mapIngredientRows(matrix: unknown[][], options: { currency?: str
       })
       continue
     }
+    // Columna «Conversión» con la UNIDAD de receta, no un número (docs/394, libro real de
+    // escuela): «LITRO · Precio 586.56 · Contenido neto 1000 · Conversión ml» = 1000 ml a
+    // 586.56. Antes entraba como 1000 LITROS: el precio por litro quedaba 1000 veces bajo.
+    const conversionUnit = !(conversion > 0) ? readUnitCell(at(row, "conversion")).unit : null
+    const usageUnit = recipeUnit ?? conversionUnit
+    const usageContent = parseLocaleNumber(at(row, "content"))
+    if (usageUnit && usageContent > 0) {
+      const purchase = readUnitCell(at(row, "unit")).unit
+      const from = purchase ? UNIT_BASE[purchase as Unit] : null
+      const to = UNIT_BASE[usageUnit as Unit]
+      const factor = from && to && from.dimension === to.dimension ? from.factor / to.factor : 1
+      out.push({
+        name,
+        unit: usageUnit,
+        price: parseLocaleNumber(priceRaw, options.currency),
+        // «LITRO · 1 · ml»: un contenido chico en la unidad grande es 1 litro, no 1 ml.
+        content: factor > 1 && usageContent <= 10 ? usageContent * factor : usageContent,
+        category: at(row, "category"),
+        supplier: at(row, "supplier"),
+      })
+      continue
+    }
     const unitCell = readUnitCell(at(row, "unit"))
     const contentRaw = at(row, "content")
     // "Contenido" puede traer la unidad pegada ("5 kg") si no hay columna de unidad.
@@ -283,4 +308,26 @@ function guessHeaders(rows: string[][]): string[] {
  */
 export function hasSuspiciousContent(row: Pick<ImportedIngredientRow, "unit" | "content" | "price">): boolean {
   return (row.unit === "gramos" || row.unit === "mililitros") && row.price > 0 && row.content > 0 && row.content < 5
+}
+
+/**
+ * ¿La hoja es una lista de ingredientes con precio? (docs/394: un libro puede traer la
+ * receta y la base de ingredientes). Devuelve los campos reconocidos y cuántas filas con
+ * nombre tiene, o null si no tiene encabezados de lista.
+ */
+export function ingredientListInfo(matrix: unknown[][]): { fields: IngredientField[]; rows: number } | null {
+  const rows = matrix.map((r) => r.map((c) => String(c ?? "").trim())).filter((r) => r.some(Boolean))
+  const headerRow = findHeaderRow(rows)
+  if (headerRow < 0) return null
+  const taken = new Set<string>()
+  const fields: IngredientField[] = []
+  for (const field of ["name", "price", "unit", "conversion", "recipeUnit", "content", "category", "supplier"] as IngredientField[]) {
+    const h = findColumn(rows[headerRow], field, taken)
+    if (h) {
+      taken.add(h)
+      fields.push(field)
+    }
+  }
+  const named = mapIngredientRows(rows.slice(headerRow)).filter((r) => r.name && /\p{L}{2}/u.test(r.name)).length
+  return { fields, rows: named }
 }

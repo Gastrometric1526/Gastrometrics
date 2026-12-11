@@ -73,6 +73,8 @@ import { getRecipes, ensureRecipesLoaded } from "@/lib/storage/recipes"
 import type { Recipe } from "@/types/recipe"
 // Excel (xlsx + exceljs, ~370 KB comprimidos) se carga al importar o exportar, no al abrir la pantalla (docs/359).
 import { mapIngredientRows, splitPastedList, parseLocaleNumber, pickIngredientSheet, hasSuspiciousContent, type ImportedIngredientRow } from "@/lib/ingredient-import"
+import { classifyWorkbook } from "@/lib/workbook-kind"
+import { setPendingFile, takePendingFile } from "@/lib/pending-file"
 import { guessCategory } from "@/lib/recipe-import/guess-category"
 import { getCurrentCurrencyCode } from "@/lib/currency"
 import { parseReceiptText } from "@/lib/receipt-import"
@@ -212,6 +214,29 @@ export default function IngredientesPage() {
     router.replace(params.size ? `/ingredientes?${params}` : "/ingredientes")
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
+  // ?import=file: un libro de Excel que llega de Importar receta con su lista de
+  // ingredientes (docs/394) se abre directo en la vista previa.
+  useEffect(() => {
+    if (searchParams.get("import") !== "file") return
+    const file = takePendingFile("ingredients")
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete("import")
+    router.replace(params.size ? `/ingredientes?${params}` : "/ingredientes")
+    if (!file) return
+    setShowImportDialog(true)
+    setImportFile(file)
+    void processImportFile(file)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams])
+  // El libro también (o solo) trae una receta (docs/394): se ofrece llevarla a Mis Recetas.
+  const [workbookRecipe, setWorkbookRecipe] = useState<{ file: File; recipeOnly: boolean } | null>(null)
+  const [recipeFileAfter, setRecipeFileAfter] = useState<File | null>(null)
+  const sendRecipeToImport = (file: File) => {
+    setPendingFile("recipe", file)
+    setShowImportDialog(false)
+    setRecipeFileAfter(null)
+    router.push(`/mis-recetas?import=file${businessId ? `&business=${encodeURIComponent(businessId)}` : ""}`)
+  }
   // Revisar alérgenos sugeridos (docs/324); ?review=allergens la abre (aviso del Dashboard).
   const [showAllergenReview, setShowAllergenReview] = useState(false)
   useEffect(() => {
@@ -529,6 +554,7 @@ export default function IngredientesPage() {
   const processImportFile = async (file: File) => {
     // Cualquier formato (docs/345): una foto o un PDF se leen como ticket o factura; Word,
     // RTF, HTML o texto, como una lista pegada; el resto, como hoja de cálculo.
+    setWorkbookRecipe(null)
     const kind = documentKind(file)
     if (kind === "image" || kind === "pdf") {
       setImportFile(null)
@@ -557,11 +583,17 @@ export default function IngredientesPage() {
     try {
       const { parseWorkbookSheets } = await import("@/lib/excel-utils")
       const sheets = await parseWorkbookSheets(file)
-      const index = pickIngredientSheet(sheets)
+      // Qué trae cada hoja (docs/394): la lista de ingredientes, una receta o las dos.
+      const kinds = classifyWorkbook(sheets)
+      const index = kinds.ingredientSheet >= 0 ? kinds.ingredientSheet : pickIngredientSheet(sheets)
+      const recipeOnly = kinds.recipeSheets.length > 0 && kinds.ingredientSheet < 0
+      setWorkbookRecipe(kinds.recipeSheets.length ? { file, recipeOnly } : null)
       setImportSheets(sheets)
       setImportSheet(index)
-      const rows = mapIngredientRows(sheets[index]?.rows ?? [], { currency: getCurrentCurrencyCode() })
+      // Solo una receta: sus líneas no son ingredientes con precio de compra; se ofrece importarla.
+      const rows = recipeOnly ? [] : mapIngredientRows(sheets[index]?.rows ?? [], { currency: getCurrentCurrencyCode() })
       setImportRows(rows)
+      if (recipeOnly) return
       showInfo(
         t("ingredientes_toast_file_processed_title"),
         t("ingredientes_toast_file_processed_desc").replace("{count}", String(rows.length)),
@@ -893,6 +925,9 @@ export default function IngredientesPage() {
 
       showSuccess(t("ingredientes_toast_import_success_title"), message)
       if (importedCount > 0) setImportedCount(importedCount)
+      // Libro con receta además de la lista: el siguiente paso abre esa receta (docs/394).
+      setRecipeFileAfter(workbookRecipe && !workbookRecipe.recipeOnly ? workbookRecipe.file : null)
+      setWorkbookRecipe(null)
 
       setShowImportDialog(false)
       setImportFile(null)
@@ -1508,11 +1543,17 @@ export default function IngredientesPage() {
                   <p className="text-xs text-text-3">{t("ingredientes_next_recipes_desc")}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <Link href={`/mis-recetas?import=1${businessId ? `&business=${businessId}` : ""}`}>
-                    <Button size="sm">
-                      {t("ingredientes_next_recipes_cta")}
+                  {recipeFileAfter ? (
+                    <Button size="sm" onClick={() => sendRecipeToImport(recipeFileAfter)}>
+                      {t("ingredientes_import_recipe_cta")}
                     </Button>
-                  </Link>
+                  ) : (
+                    <Link href={`/mis-recetas?import=1${businessId ? `&business=${businessId}` : ""}`}>
+                      <Button size="sm">
+                        {t("ingredientes_next_recipes_cta")}
+                      </Button>
+                    </Link>
+                  )}
                   <Button size="sm" variant="ghost" onClick={() => setImportedCount(0)} aria-label={t("common_close")}>
                     <X className="h-4 w-4" />
                   </Button>
@@ -2393,11 +2434,25 @@ export default function IngredientesPage() {
                         setImportRows([])
                         setFromReceipt(false)
                         setImportSheets([])
+                        setWorkbookRecipe(null)
                       }}
                     >
                       <X className="h-4 w-4" />
                     </Button>
                   </div>
+
+                  {workbookRecipe && (
+                    <div className="rounded-lg border border-primary/40 bg-primary-soft/40 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <p className="text-sm text-foreground">
+                        {t(workbookRecipe.recipeOnly ? "ingredientes_import_is_recipe" : "ingredientes_import_has_recipe")}
+                      </p>
+                      {workbookRecipe.recipeOnly && (
+                        <Button size="sm" className="shrink-0" onClick={() => sendRecipeToImport(workbookRecipe.file)}>
+                          {t("ingredientes_import_recipe_cta")}
+                        </Button>
+                      )}
+                    </div>
+                  )}
 
                   {importRows.length > 0 && (() => {
                     const reasons = importRows.map((row, i) => importSkipReason(row, i))

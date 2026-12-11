@@ -55,10 +55,14 @@ describe("ficha técnica de escuela en Excel (.xlsm, docs/152)", () => {
     const r = parseRecipeText(spreadsheetToRecipeText(rows))
     expect(r.name).toBe("Galletas de prueba")
     expect(r.servings).toBe(45)
-    expect(r.ingredients.map((i) => [i.name, i.quantity, i.baseAmount, i.unitCost])).toEqual([
-      ["Mantequilla - Sin Sal", 226, 226, 0.28],
-      ["Harina - De Trigo Panadero", 500, 500, 0.02],
+    expect(r.ingredients.map((i) => [i.name, i.quantity, i.baseAmount])).toEqual([
+      ["Mantequilla - Sin Sal", 226, 226],
+      ["Harina - De Trigo Panadero", 500, 500],
     ])
+    // Con la columna «Extensión» el costo sale de la línea (62.63 / 226), más exacto que el
+    // «L0.28» redondeado que se ve (docs/394).
+    expect(r.ingredients[0].unitCost).toBeCloseTo(62.63 / 226, 6)
+    expect(r.ingredients[1].unitCost).toBeCloseTo(10.47 / 500, 6)
     expect(r.procedure).toEqual(["Precalienta el horno a 190°C y forra dos bandejas.", "Bate la mantequilla con el azúcar hasta que esté cremosa."])
   })
 })

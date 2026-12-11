@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx"
 import ExcelJS from "exceljs"
+import { sheetMatrix, workbookSheets } from "@/lib/sheet-matrix"
 
 export interface ExcelParseResult {
   data: any[]
@@ -45,12 +46,15 @@ function decodeTextBuffer(buffer: ArrayBuffer): string {
  */
 export async function parseSpreadsheetMatrix(file: File): Promise<unknown[][]> {
   const buffer = await file.arrayBuffer()
-  const workbook = isPlainTextFile(file.name)
-    ? XLSX.read(decodeTextBuffer(buffer), { type: "string" })
-    : XLSX.read(new Uint8Array(buffer), { type: "array" })
-  const sheet = workbook.Sheets[workbook.SheetNames[0]]
-  if (!sheet) return []
-  return XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", blankrows: false, raw: false }) as unknown[][]
+  if (isPlainTextFile(file.name)) {
+    const workbook = XLSX.read(decodeTextBuffer(buffer), { type: "string" })
+    const sheet = workbook.Sheets[workbook.SheetNames[0]]
+    if (!sheet) return []
+    return XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", blankrows: false, raw: false }) as unknown[][]
+  }
+  // Valor real de los números, no el texto redondeado que se ve (docs/394).
+  const workbook = XLSX.read(new Uint8Array(buffer), { type: "array", cellNF: true })
+  return sheetMatrix(workbook.Sheets[workbook.SheetNames[0]])
 }
 
 /**
@@ -60,9 +64,12 @@ export async function parseSpreadsheetMatrix(file: File): Promise<unknown[][]> {
  */
 export async function parseWorkbookSheets(file: File): Promise<{ name: string; rows: unknown[][] }[]> {
   const buffer = await file.arrayBuffer()
-  const workbook = isPlainTextFile(file.name)
-    ? XLSX.read(decodeTextBuffer(buffer), { type: "string" })
-    : XLSX.read(new Uint8Array(buffer), { type: "array", bookVBA: false })
+  if (!isPlainTextFile(file.name)) {
+    // Valor real de los números, no el texto redondeado que se ve (docs/394): una ficha con
+    // formato de moneda a 2 decimales perdía hasta un 20 % del costo de cada ingrediente.
+    return workbookSheets(XLSX.read(new Uint8Array(buffer), { type: "array", bookVBA: false, cellNF: true }))
+  }
+  const workbook = XLSX.read(decodeTextBuffer(buffer), { type: "string" })
   return workbook.SheetNames.map((name) => ({
     name,
     rows: XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, defval: "", blankrows: false, raw: false }) as unknown[][],

@@ -26,6 +26,8 @@ import { setPendingImport } from "@/lib/recipe-import/pending-import"
 import { detectRecipeLanguage, OCR_AVAILABLE, OCR_LANG, LOW_CONFIDENCE, type OcrLine } from "@/lib/recipe-import/ocr-constants"
 import { spreadsheetToRecipeText, hasRecipeTable } from "@/lib/recipe-import/spreadsheet"
 import { useOcrUsage } from "@/lib/ocr-usage"
+import { classifyWorkbook } from "@/lib/workbook-kind"
+import { setPendingFile } from "@/lib/pending-file"
 import type { PdfDocumentInfo } from "@/lib/recipe-import/pdf"
 import { RECIPE_URL_ERROR_CODES, type RecipeUrlErrorCode } from "@/lib/recipe-import/url-recipe"
 import { Camera, FileText, ImageIcon, Link2, Loader2, Upload, AlertTriangle, ScanText } from "lucide-react"
@@ -75,10 +77,13 @@ export function RecipeImportDialog({
   open,
   onOpenChange,
   businessId,
+  initialFile,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   businessId?: string | null
+  /** Archivo que llega de Ingredientes → Importar (un libro con receta y lista, docs/394). */
+  initialFile?: File | null
 }) {
   const { user } = useAuth()
   const lastImport = useRef<{ format: string; name: string }>({ format: "texto", name: "" })
@@ -116,6 +121,10 @@ export function RecipeImportDialog({
   // El idioma se detecta solo y por defecto se asume el de la app; el selector queda
   // escondido detrás de "Cambiar" (docs/149).
   const [showLangPicker, setShowLangPicker] = useState(false)
+  // Lista de ingredientes con precios dentro del libro de Excel (docs/394): se ofrece
+  // llevarla a Ingredientes → Importar. listOnly: el libro no trae ninguna receta.
+  const [workbookList, setWorkbookList] = useState<{ file: File; count: number; sheet: string; listOnly: boolean } | null>(null)
+  const handledInitial = useRef<File | null>(null)
 
   const byId = useMemo(() => new Map(ingredients.map((i) => [i.id, i])), [ingredients])
 
@@ -141,6 +150,7 @@ export function RecipeImportDialog({
     setShowLangPicker(false)
     setShowUrl(false)
     setUrl("")
+    setWorkbookList(null)
   }
 
   const convert = (row: Pick<Row, "dimension" | "baseAmount" | "rawQuantity">, unit: Unit) => {
@@ -342,13 +352,21 @@ export function RecipeImportDialog({
       try {
         const { parseWorkbookSheets } = await import("@/lib/excel-utils")
         const sheets = await parseWorkbookSheets(file)
+        // Qué trae cada hoja (docs/394): una lista de precios no se lee como receta.
+        const kinds = classifyWorkbook(sheets)
         const pages = sheets.map((sh, i) => {
           const text = spreadsheetToRecipeText(sh.rows)
           const parsed = parseRecipeText(text)
           const real = parsed.ingredients.filter((ing) => ing.quantity > 0 && ing.dimension && ing.unitLabel).length
-          return { number: i + 1, text, title: parsed.name || sh.name, ingredientCount: hasRecipeTable(sh.rows) ? real : 0 }
+          const isRecipe = kinds.sheets[i].kind === "recipe" && hasRecipeTable(sh.rows)
+          return { number: i + 1, text, title: parsed.name || sh.name, ingredientCount: isRecipe ? real : 0 }
         })
         const recipeSheets = pages.filter((pg) => pg.ingredientCount > 0)
+        if (kinds.ingredientSheet >= 0) {
+          const list = { file, count: kinds.sheets[kinds.ingredientSheet].count, sheet: sheets[kinds.ingredientSheet].name, listOnly: !recipeSheets.length }
+          setWorkbookList(list)
+          if (list.listOnly) return
+        }
         const chosen = recipeSheets[0] ?? pages[0]
         if (recipeSheets.length > 1) {
           pdfRef.current = file
@@ -414,6 +432,40 @@ export function RecipeImportDialog({
     }
   }
 
+  // Un libro que llega desde Ingredientes → Importar (docs/394) se lee al abrir.
+  useEffect(() => {
+    if (!open || !initialFile || handledInitial.current === initialFile) return
+    handledInitial.current = initialFile
+    void onFile(initialFile)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, initialFile])
+
+  /** Lleva el mismo libro a Ingredientes → Importar, que elige la hoja de la lista (docs/394). */
+  const sendListToIngredients = () => {
+    if (!workbookList) return
+    setPendingFile("ingredients", workbookList.file)
+    onOpenChange(false)
+    reset()
+    const business = businessId && businessId !== "main" ? `&business=${encodeURIComponent(businessId)}` : ""
+    router.push(`/ingredientes?import=file${business}`)
+  }
+
+  const workbookListBanner = workbookList ? (
+    <div className="rounded-lg border border-primary/40 bg-primary-soft/40 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="space-y-1">
+        <p className="text-sm font-semibold text-foreground">
+          {t(workbookList.listOnly ? "recipe_import_list_only_title" : "recipe_import_list_also_title").replace("{n}", String(workbookList.count))}
+        </p>
+        <p className="text-xs text-text-3">
+          {t(workbookList.listOnly ? "recipe_import_list_only_desc" : "recipe_import_list_also_desc").replace("{sheet}", workbookList.sheet)}
+        </p>
+      </div>
+      <Button size="sm" className="shrink-0" onClick={sendListToIngredients}>
+        {t("recipe_import_list_cta")}
+      </Button>
+    </div>
+  ) : null
+
   /** Selecciona una línea dudosa dentro del texto para corregirla. */
   const focusLine = (line: string) => {
     const area = textRef.current
@@ -461,10 +513,15 @@ export function RecipeImportDialog({
     try {
       const now = new Date().toISOString()
       const items = []
+      // El mismo ingrediente dos veces en la ficha (chispas en la masa y encima, docs/394):
+      // se crea una sola vez y las dos líneas lo usan.
+      const createdByName = new Map<string, string>()
       for (const row of rows) {
         if (row.choice === SKIP || !row.name.trim()) continue
         let id = row.choice
-        if (row.choice === CREATE) {
+        const createKey = `${row.name.trim().toLowerCase()}::${row.newUnit}`
+        if (row.choice === CREATE && createdByName.has(createKey)) id = createdByName.get(createKey)!
+        else if (row.choice === CREATE) {
           const price = Math.max(0, Number(row.price.replace(",", ".")) || 0)
           const created = await addIngredient(
             {
@@ -479,6 +536,7 @@ export function RecipeImportDialog({
             businessId,
           )
           id = created.id
+          createdByName.set(createKey, id)
         }
         items.push({ ingredientId: id, quantity: Number(row.quantity.replace(",", ".")) || 0, note: row.note })
       }
@@ -555,6 +613,7 @@ export function RecipeImportDialog({
         </DialogHeader>
 
         {pdfPagePicker}
+        {workbookListBanner}
 
         {!parsed ? (
           <div className="space-y-3">

@@ -87,12 +87,13 @@ const UNIT_ALIASES: Record<string, UnitDef> = {
   tablespoon: U("volume", 15), tablespoons: U("volume", 15), spsk: U("volume", 15), cs: U("volume", 15),
   cdta: U("volume", 5), cdtas: U("volume", 5), cdita: U("volume", 5), cditas: U("volume", 5), cucharadita: U("volume", 5), cucharaditas: U("volume", 5),
   tsp: U("volume", 5), teaspoon: U("volume", 5), teaspoons: U("volume", 5), tsk: U("volume", 5),
+  qt: U("volume", 946.353), quart: U("volume", 946.353), quarts: U("volume", 946.353), pt: U("volume", 473.176), pint: U("volume", 473.176), pints: U("volume", 473.176),
   gal: U("volume", 3785.41), galon: U("volume", 3785.41), galones: U("volume", 3785.41), gallon: U("volume", 3785.41), gallons: U("volume", 3785.41),
   // unidades contables
   unidad: U("count", 1), unidades: U("count", 1), und: U("count", 1), unds: U("count", 1), u: U("count", 1), ud: U("count", 1), uds: U("count", 1),
   pza: U("count", 1), pzas: U("count", 1), pieza: U("count", 1), piezas: U("count", 1), pc: U("count", 1), pcs: U("count", 1),
   piece: U("count", 1), pieces: U("count", 1), unit: U("count", 1), units: U("count", 1), stk: U("count", 1), unite: U("count", 1), unites: U("count", 1),
-  unidade: U("count", 1),
+  unidade: U("count", 1), unid: U("count", 1), unids: U("count", 1), pz: U("count", 1), ea: U("count", 1), each: U("count", 1),
   diente: U("count", 1), dientes: U("count", 1), clove: U("count", 1), cloves: U("count", 1), hoja: U("count", 1), hojas: U("count", 1),
   rama: U("count", 1), ramas: U("count", 1), lata: U("count", 1), latas: U("count", 1), can: U("count", 1), cans: U("count", 1),
   sobre: U("count", 1), sobres: U("count", 1), paquete: U("count", 1), paquetes: U("count", 1), atado: U("count", 1), manojo: U("count", 1),
@@ -198,6 +199,9 @@ function readUnit(rest: string): { unit: UnitDef | null; label: string; rest: st
     const def = UNIT_ALIASES[key]
     // "a"/"to" son palabras, no unidades; "u" solo vale si va sola.
     if (def) return { unit: def, label: rest.slice(0, m[0].length), rest: rest.slice(m[0].length).trim() }
+    // "un" (abreviatura de unidad en las fichas, y la de la app) solo si va sola:
+    // en "1 un poco de sal" es un artículo (docs/394).
+    if (key === "un" && !rest.slice(m[0].length).trim()) return { unit: U("count", 1), label: rest.slice(0, m[0].length), rest: "" }
   }
   return { unit: null, label: "", rest }
 }
@@ -248,8 +252,27 @@ function moneyIn(rest: string): number | null {
   const m = rest.match(/[$€₡£¥₲]\s*(\d+(?:[.,]\d+)*)/)
   if (!m) return null
   const raw = m[1]
-  const n = /[.,]\d{1,2}$/.test(raw) ? Number(raw.replace(/[.,](?=\d{3}(?:[.,]|$))/g, "").replace(",", ".")) : Number(raw.replace(/[.,]/g, ""))
+  const seps = raw.match(/[.,]/g) ?? []
+  let n: number
+  if (!seps.length) n = Number(raw)
+  else if (new Set(seps).size > 1) {
+    // "1,234.5678" / "1.234,56": el último separador es el decimal
+    const cut = Math.max(raw.lastIndexOf(","), raw.lastIndexOf("."))
+    n = Number(`${raw.slice(0, cut).replace(/[.,]/g, "")}.${raw.slice(cut + 1)}`)
+  } else if (seps.length > 1) n = Number(raw.replace(/[.,]/g, "")) // "1.500.000"
+  else {
+    // Un solo separador: "1.500" (miles) solo con 3 cifras detrás y sin "0" delante; si
+    // no, decimal: "0.1936" es el costo de un gramo, no 1936 (docs/394).
+    const [int, dec] = raw.split(/[.,]/)
+    n = dec.length === 3 && int !== "0" ? Number(int + dec) : Number(`${int}.${dec}`)
+  }
   return Number.isFinite(n) && n > 0 ? n : null
+}
+
+/** Unidad escrita en una celda ("g", "kg", "tazas", "un"): dimensión y factor a g/ml/unidad. */
+export function unitFromLabel(label: string): { dimension: Dimension; factor: number } | null {
+  const u = readUnit(label.trim())
+  return u.unit && !u.rest ? u.unit : null
 }
 
 /** Una línea de ingrediente → cantidad, unidad y nombre. null si no parece un ingrediente. */

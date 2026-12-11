@@ -10,7 +10,7 @@
 import type { Ingredient, Unit } from "@/types/ingredient"
 import { stripAccents, type Dimension, type ParsedIngredient } from "./parse-recipe"
 
-const UNIT_BASE: Record<Unit, { dimension: Dimension; factor: number }> = {
+export const UNIT_BASE: Record<Unit, { dimension: Dimension; factor: number }> = {
   gramos: { dimension: "mass", factor: 1 },
   kilogramos: { dimension: "mass", factor: 1000 },
   onzas: { dimension: "mass", factor: 28.3495 },
