@@ -106,7 +106,9 @@ openai_api_key = "env(OPENAI_API_KEY)"
 # Email testing server. Emails sent with the local dev setup are not actually sent - rather, they
 # are monitored, and you can view the emails that would have been sent from the web interface.
 [local_smtp]
-enabled = true
+# Apagado (docs/395): ninguna prueba lee estos correos (la app manda con Resend y las cuentas
+# se crean con la llave de servicio), y su puerto 54324 chocó en GitHub y tumbó el arranque.
+enabled = false
 # Port to use for the email testing server web interface.
 port = 54324
 # Uncomment to expose additional ports for testing user applications that send emails.

@@ -8,8 +8,7 @@ import { useLanguage } from "@/contexts/language-context"
 import { requestedTourMatches } from "@/lib/tour-links"
 import { withTourFlows } from "@/lib/tour-flows"
 import { hintsOff, turnOffHints } from "@/lib/hints"
-import { journeyControlsTours, readJourney } from "@/lib/journey"
-import { hasActiveMembership } from "@/lib/plan-access"
+import { pageTourWaits, readJourney } from "@/lib/journey"
 
 export type TourStep = {
   id: string
@@ -211,8 +210,9 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
     const journey = readJourney()
     // Se saltó el tutorial (pedido del dueño, docs/380): ningún tutorial se abre solo. Las
     // pistas de una acción nueva siguen (tienen su propio interruptor).
-    if (!requested && !isHint && journey?.skipped === true) return
-    if (!requested && !ignoreJourney && journeyControlsTours(journey) && !hasActiveMembership()) return
+    // También para un invitado del equipo: desde docs/263 él hace el recorrido guiado, y su
+    // tutorial de página se abría solo además del recorrido (docs/395).
+    if (!requested && pageTourWaits(journey, { isHint, ignoreJourney })) return
     if (isHint && hintsOff()) return
     // Una pista nunca se abre encima de otro tutorial: espera a que se cierre (docs/219).
     const open = (attempts: number) => {

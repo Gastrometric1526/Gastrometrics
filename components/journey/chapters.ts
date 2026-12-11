@@ -24,6 +24,11 @@ export type JourneyLive = {
   start: { ingredients: number; recipes: number }
   /** Señales de guardado confirmado (p. ej. "merma-saved", "recipe-saved"). */
   saved: string[]
+  /**
+   * Acaba de volver de importar una receta y la Ficha todavía la está llenando (docs/395): no
+   * se vuelve a preguntar «¿importar o crear?» mientras tanto.
+   */
+  importArriving: boolean
 }
 
 export type CoachStep = {
@@ -39,6 +44,16 @@ export type CoachStep = {
   jumps?: { when: (live: JourneyLive) => boolean; goTo: string }[]
   then?: string
   back?: string
+  /**
+   * Mientras se cumple, la tarjeta no se muestra (el seguimiento sigue, con sus `jumps`). P. ej.
+   * la receta importada todavía se está cargando en la Ficha (docs/395).
+   */
+  waitWhile?: (live: JourneyLive) => boolean
+  /**
+   * Lo resaltado es una ventana grande que ya se explica sola (la de importar): no se pone una
+   * tarjeta encima que tape sus botones; el recorrido espera callado a que termine (docs/395).
+   */
+  quiet?: boolean
   /**
    * Modo repaso (reiniciar el tutorial, docs/337): el paso no aporta si solo se mira
    * («Toca Siguiente», «Toca Agregar»), así que no se muestra.
@@ -108,6 +123,7 @@ export const CHAPTER_STEPS: Record<string, CoachStep[]> = {
       ready: (live) => live.ingredients > live.start.ingredients,
       then: "import-done",
       back: "choose",
+      quiet: true,
     },
     { id: "import-done", selector: null, title: "journey_ing_import_done_title", description: "journey_ing_import_done_desc", advance: "next", then: "end" },
     { id: "open", selector: '[data-tour="ing-new"]', title: "journey_ing_open_title", description: "journey_ing_open_desc", tip: "journey_ing_open_tip", advance: "click", back: "choose" },
@@ -189,6 +205,8 @@ export const CHAPTER_STEPS: Record<string, CoachStep[]> = {
         { label: "journey_ficha_choose_manual", goTo: "subrecipe" },
       ],
       reviewNext: "subrecipe",
+      // Volvió de importar y la receta todavía se está cargando: no se pregunta de nuevo (docs/395).
+      waitWhile: (live) => live.importArriving,
       // Volvió de importar: la ficha ya trae nombre e ingredientes, solo falta revisarla.
       jumps: [{ when: (live) => live.ficha.hasName && live.ficha.linesWithIngredient > 0, goTo: "subrecipe-imported" }],
     },
