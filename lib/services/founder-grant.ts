@@ -57,7 +57,7 @@ async function founderRecipeCounts(ended: [string, string][]): Promise<Map<strin
   const ids = ended.map(([id]) => id)
   const [recipes, trash] = await Promise.all([
     selectAll<{ owner_id: string; created_at: string }>((from, to) => admin.from("recipes").select("owner_id, created_at").in("owner_id", ids).not("name", "in", exampleNamesFor("recipes")).range(from, to)),
-    selectAll<{ owner_id: string; deleted_at: string }>((from, to) => admin.from("recipes_trash").select("owner_id, deleted_at").in("owner_id", ids).not("recipe_data->>name", "in", exampleNamesFor("recipes")).range(from, to)),
+    selectAll<{ owner_id: string; deleted_at: string }>((from, to) => admin.from("recipes_trash").select("owner_id, deleted_at").in("owner_id", ids).not("data->>name", "in", exampleNamesFor("recipes")).range(from, to)),
   ])
   if (recipes.error) throw recipes.error
   if (trash.error) throw trash.error

@@ -84,7 +84,7 @@ import { hondurasTime, sendOwnerNotification } from "@/lib/services/notify-owner
 
 // Muchos correos en serie con pausa entre envíos (lib/services/send-email.ts): se pide
 // el máximo de Vercel Hobby para que la ejecución no se corte a la mitad.
-export const maxDuration = 60
+export const maxDuration = 300
 
 const FOUR_HOURS_IN_SECONDS = 4 * 60 * 60
 
@@ -105,8 +105,9 @@ interface RunState {
   sent: number
 }
 
-// 60 s de Vercel menos margen para registrar la corrida y responder.
-const RUN_TIME_BUDGET_MS = 45_000
+// 300 s de Vercel (Fluid compute, gratis en Hobby) menos margen para que el paso que esté corriendo
+// termine y se registre la corrida. Con 60 s se saltaban los últimos pasos cada día (docs/390).
+const RUN_TIME_BUDGET_MS = 240_000
 
 /** Corre un paso del cron sin dejar que su error cancele los demás. Sin tiempo, se salta. */
 async function step<T>(run: RunState, name: string, fn: () => Promise<T>): Promise<T | { error: string }> {

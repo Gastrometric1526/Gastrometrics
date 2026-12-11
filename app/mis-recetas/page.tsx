@@ -1032,7 +1032,7 @@ export default function MisRecetasPage() {
               } ${bulk.active ? "pb-28" : ""}`}
             >
               {filteredAndSortedRecipes.map((recipe) => (
-                <div key={recipe.id} className="relative">
+                <div key={recipe.id} className={`relative${bulk.active ? " pl-10" : ""}`}>
                 <RecipeCard
                   recipe={recipe}
                   businessId={businessId}
@@ -1051,12 +1051,14 @@ export default function MisRecetasPage() {
                     onClick={() => bulk.toggle(recipe.id)}
                     aria-pressed={bulk.ids.has(recipe.id)}
                     aria-label={t("bulk_select_item").replace("{name}", recipe.name)}
-                    className={`absolute inset-0 z-10 flex items-start justify-start rounded-lg p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                      bulk.ids.has(recipe.id) ? "bg-primary/10 ring-2 ring-primary" : "bg-background/30 hover:bg-primary/5"
+                    className={`absolute inset-0 z-10 rounded-lg text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      bulk.ids.has(recipe.id) ? "bg-primary/10 ring-2 ring-primary" : "hover:bg-primary/5"
                     }`}
                   >
+                    {/* La casilla va en su propia columna a la izquierda: nunca encima del nombre (docs/390). */}
                     <span
-                      className={`flex h-6 w-6 items-center justify-center rounded-md border-2 ${
+                      data-bulk-check=""
+                      className={`absolute left-2 top-4 flex h-6 w-6 items-center justify-center rounded-md border-2 ${
                         bulk.ids.has(recipe.id) ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/50 bg-card"
                       }`}
                     >

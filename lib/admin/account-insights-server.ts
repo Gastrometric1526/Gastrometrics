@@ -87,7 +87,7 @@ export async function getAccountInsights(userId: string) {
       .or(ownedOr);
     // El ingrediente y la receta de ejemplo los siembra la app: no cuentan (docs/379).
     if (table === "recipes" || table === "ingredients") query = query.not("name", "in", exampleNamesFor(table));
-    if (table === "recipes_trash") query = query.not("recipe_data->>name", "in", exampleNamesFor("recipes"));
+    if (table === "recipes_trash") query = query.not("data->>name", "in", exampleNamesFor("recipes"));
     const { count } = await query;
     return count ?? 0;
   };

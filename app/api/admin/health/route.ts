@@ -11,6 +11,7 @@
  */
 
 import { NextResponse } from "next/server"
+import { emailProblemsNeedAttention } from "@/lib/admin/email-problems"
 import { Resend } from "resend"
 import { hasAdminSession } from "@/lib/admin-auth"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
@@ -179,7 +180,7 @@ export async function GET(request: Request) {
   if ("healthy" in webhook && webhook.configured && !webhook.healthy) problems.push("webhook")
   if ("error" in webhook && webhook.error) problems.push("webhook")
   for (const c of crons) if (c.ok === false || c.late) problems.push(`cron:${c.job}`)
-  if (provider.available && provider.problems.length > 0) problems.push("emails")
+  if (provider.available && emailProblemsNeedAttention(provider.problems, now)) problems.push("emails")
   for (const i of config.items) if (!i.set) problems.push(`config:${i.key}`)
   for (const m of migrations) if (!m.ok) problems.push(`migration:${m.id}`)
 
