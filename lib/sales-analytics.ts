@@ -15,6 +15,7 @@ import type { BusinessExpenses } from "@/types/business"
 import type { Ingredient } from "@/types/ingredient"
 import type { Menu } from "@/lib/types/menus"
 import { taxIncludedIn } from "@/lib/food-cost-pricing"
+import { saleCommissionAmount } from "@/lib/recipe-pricing"
 import { LEGACY_PRICING_METHOD } from "@/types/business"
 import { inPeriodDays, localDayOf } from "@/lib/date-format"
 
@@ -31,6 +32,8 @@ export interface DishPerformance {
    * costo y el margen se miden sobre la venta neta (revenue − tax), igual que en la Ficha.
    */
   tax?: number
+  /** Comisión sobre la venta (docs/384), con la regla de la Ficha (saleCommissionAmount). */
+  commission?: number
   theoreticalCost: number
   contributionMargin: number
   contributionMarginPercent: number
@@ -87,7 +90,9 @@ export function linkedContribution(dishes: DishPerformance[]): { netRevenue: num
   const linked = dishes.filter((d) => d.linked)
   const netRevenue = linked.reduce((sum, d) => sum + netOf(d), 0)
   const theoreticalCost = linked.reduce((sum, d) => sum + d.theoreticalCost, 0)
-  const contributionMargin = netRevenue - theoreticalCost
+  // La comisión también se resta (docs/384), igual que en la Ficha.
+  const commission = linked.reduce((sum, d) => sum + (d.commission || 0), 0)
+  const contributionMargin = netRevenue - commission - theoreticalCost
   return {
     netRevenue,
     theoreticalCost,
@@ -121,11 +126,13 @@ function aggregateLines(lines: SalesImportLine[], recipes: Recipe[], menus: Menu
     const name = recipe?.name || menu?.name || line.rawDishName
 
     const tax = line.netOfTax ? 0 : saleTaxIncluded(line.revenue, recipe)
+    const commission = saleCommissionAmount(line.revenue, recipe)
     const existing = map.get(key)
     if (existing) {
       existing.quantitySold += line.quantity
       existing.revenue += line.revenue
       existing.tax = (existing.tax || 0) + tax
+      existing.commission = (existing.commission || 0) + commission
       existing.theoreticalCost += line.theoreticalCost
     } else {
       map.set(key, {
@@ -134,6 +141,7 @@ function aggregateLines(lines: SalesImportLine[], recipes: Recipe[], menus: Menu
         quantitySold: line.quantity,
         revenue: line.revenue,
         tax,
+        commission,
         theoreticalCost: line.theoreticalCost,
         contributionMargin: 0,
         contributionMarginPercent: 0,
@@ -147,7 +155,7 @@ function aggregateLines(lines: SalesImportLine[], recipes: Recipe[], menus: Menu
   return Array.from(map.values())
     .map((d) => {
       const netRevenue = d.revenue - (d.tax || 0)
-      const contributionMargin = netRevenue - d.theoreticalCost
+      const contributionMargin = netRevenue - (d.commission || 0) - d.theoreticalCost
       return {
         ...d,
         contributionMargin,

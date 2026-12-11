@@ -25,7 +25,7 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit"
 import { recordReferralAtSignup } from "@/lib/services/referrals"
 import { REFERRAL } from "@/lib/referrals"
 import { sendConfirmationEmail } from "@/lib/services/confirmation-email"
-import { sanitizeAcquisition } from "@/lib/acquisition"
+import { freshAcquisition, sanitizeAcquisition } from "@/lib/acquisition"
 
 export async function POST(request: Request) {
   // Límite por IP contra registro masivo (cuentas de spam, o correr Resend a cero
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   const acceptedTerms = body?.acceptedTerms === true
   const profile = body?.profile || {}
   const preferredLanguage = normalizeEmailLang(profile.preferredLanguage)
-  const acquisition = sanitizeAcquisition(body?.acquisition)
+  const acquisition = freshAcquisition(sanitizeAcquisition(body?.acquisition))
 
   if (!email || !password) {
     return NextResponse.json({ error: "Falta el correo o la contraseña." }, { status: 400 })

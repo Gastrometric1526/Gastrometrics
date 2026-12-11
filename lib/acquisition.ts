@@ -66,7 +66,14 @@ export function shouldAttachToAccount(account: { createdAt: string | null | unde
   return Number.isFinite(created) && now.getTime() - created < DAY
 }
 
-export function campaignLabel(a: { source?: string | null; campaign?: string | null } | null | undefined): string {
+/** La campaña guardada solo cuenta 90 días: vencida, no llega al registro (docs/384). */
+export function freshAcquisition(a: Acquisition | null, now = new Date()): Acquisition | null {
+  if (!a) return null
+  return now.getTime() - Date.parse(a.at) <= ACQUISITION_TTL_DAYS * DAY ? a : null
+}
+
+/** «fuente / campaña / anuncio»: cada utm_content por separado, para comparar anuncios (docs/384). */
+export function campaignLabel(a: { source?: string | null; campaign?: string | null; content?: string | null } | null | undefined): string {
   if (!a || (!a.source && !a.campaign)) return "(sin campaña)"
-  return [a.source, a.campaign].filter(Boolean).join(" / ")
+  return [a.source, a.campaign, a.content].filter(Boolean).join(" / ")
 }

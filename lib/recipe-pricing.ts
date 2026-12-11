@@ -37,6 +37,16 @@ function commissionFraction(recipe: Recipe): number {
   return Math.min(Math.max(recipe.salesCommissionPercent || 0, 0), 90) / 100
 }
 
+/**
+ * Comisión de una venta de esa receta (docs/384): la misma fracción que la Ficha resta en
+ * unitMarginAmount, sobre lo cobrado. Finanzas, el punto de equilibrio y el Menu Engineering
+ * la restan del margen; antes no, y el equilibrio salía con menos platos de los necesarios.
+ */
+export function saleCommissionAmount(revenue: number, recipe: Recipe | undefined): number {
+  if (!recipe || !(revenue > 0)) return 0
+  return revenue * commissionFraction(recipe)
+}
+
 /** Precio de venta unitario sugerido para un costo unitario dado (misma fórmula que la Ficha Técnica). */
 export function suggestedUnitPrice(recipe: Recipe, unitCost: number, ctx: PricingContext): number {
   if (!(unitCost > 0)) return 0

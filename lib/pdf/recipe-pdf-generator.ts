@@ -20,6 +20,8 @@ import { priceBreakdown, unitCostPercent, unitMarginAmount, unitMarginPercent } 
 import { recordPdfExport } from "@/lib/pdf/track-export"
 import { isBarClassification } from "@/lib/beverage"
 import { drawDishTags } from "./dish-tags-pdf"
+import { getIngredients } from "@/lib/storage/ingredients"
+import { withCurrentLineCosts } from "@/lib/recipe-lines"
 
 // ============== HELPERS ==============
 
@@ -1598,8 +1600,11 @@ export function generatePDFFilename(recipe: Recipe, type: PDFExportType): string
   return `${typePrefix}_${recipeName}_v${version}_${dateStr}_${timeStr}.pdf`
 }
 
-export function downloadRecipePDF(recipe: Recipe, options: PDFExportOptions): void {
+export function downloadRecipePDF(savedRecipe: Recipe, options: PDFExportOptions): void {
   try {
+    // Líneas y totales con los precios actuales, de una sola fuente (docs/384): antes la tabla
+    // podía traer el costo viejo de las líneas y las cifras el total nuevo.
+    const recipe = withCurrentLineCosts(savedRecipe, new Map(getIngredients(savedRecipe.businessId ?? null).map((i) => [i.id, i])))
     const doc = generateRecipePDF(recipe, options)
     const filename = generatePDFFilename(recipe, options.type)
     doc.save(filename)

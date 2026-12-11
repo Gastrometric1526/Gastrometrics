@@ -18,6 +18,7 @@ import { ensurePurchaseOrdersLoaded, getPurchaseOrders } from "@/lib/storage/pur
 import { ensureInvoicesLoaded, getInvoices } from "@/lib/storage/invoices"
 import { ensureSalesImportsLoaded, getSalesImports } from "@/lib/storage/sales-imports"
 import { generateRecipePDF } from "@/lib/pdf/recipe-pdf-generator"
+import { withCurrentLineCosts } from "@/lib/recipe-lines"
 import { generateMenuPDF } from "@/lib/pdf/menu-pdf-generator"
 import type { Business } from "@/types/business"
 import type { SalesImport } from "@/types/sales-import"
@@ -154,7 +155,8 @@ export async function exportAccountBackup(onProgress?: (p: ExportProgress) => vo
     const recipesFolder = scopeFolder?.folder("recetas")
     for (const recipe of recipes) {
       try {
-        const doc = generateRecipePDF(recipe, {
+        // Mismas cifras que la Ficha: líneas y total con los precios actuales (docs/384).
+        const doc = generateRecipePDF(withCurrentLineCosts(recipe, new Map(ingredients.map((i) => [i.id, i]))), {
           type: "administrative",
           includeImage: true,
           includeCosts: true,

@@ -17,7 +17,7 @@ import { computeYieldTest } from "./yield-test"
 import { describe, expect, it } from "vitest"
 import { usableContentAfterMerma } from "./merma-categories"
 import { foodCostBasePrice, coverCommission, taxIncludedIn } from "./food-cost-pricing"
-import { suggestedUnitPrice, unitMarginPercent, applyPriceRule } from "./recipe-pricing"
+import { suggestedUnitPrice, unitMarginPercent, unitMarginAmount, applyPriceRule } from "./recipe-pricing"
 import { accumulateRecipeConsumption, indexById, mermaGrossFactor, type ConsumptionMap } from "./recipe-consumption"
 import { buildImportLines, emptyTicket } from "./manual-sales"
 import {
@@ -273,10 +273,10 @@ describe("D. Ventas", () => {
     expect(p.revenue - (p.tax || 0)).toBeCloseTo(203.4783, 4)
     expect(p.theoreticalCost).toBe(50)
   })
-  it("D-04 · Plato sin receta no es costo cero: margen solo con lo vinculado = (203.48 − 50) ÷ 203.48 = 75.43 %", () => {
+  it("D-04 · Plato sin receta no es costo cero: margen solo con lo vinculado = (203.48 − 23.40 de comisión − 50) ÷ 203.48 = 63.93 % (comisión restada desde docs/384, regla de docs/188)", () => {
     const m = linkedContribution(dishes)
     expect(m.netRevenue).toBeCloseTo(203.4783, 4)
-    expect(m.contributionMarginPercent).toBeCloseTo(75.427, 3)
+    expect(m.contributionMarginPercent).toBeCloseTo(63.927, 3)
   })
   it("D-05 · Cobertura: 18 de 221.48 netos no tienen receta = 8.13 %", () => {
     const c = salesCoverage(dishes)
@@ -305,11 +305,11 @@ describe("D. Ventas", () => {
     const r = Object.fromEntries(classifyMenuEngineering(dishes).map((x) => [x.name, x.classification]))
     expect(r).toEqual({ A: "vaca", B: "puzzle", C: "estrella" })
   })
-  it("D-08 · El historial por período usa la misma regla que Finanzas: 75.43 %, no (252 − 50) ÷ 252 = 80.16 %", () => {
+  it("D-08 · El historial por período usa la misma regla que Finanzas: 63.93 %, no (252 − 50) ÷ 252 = 80.16 %", () => {
     const totals = periodsTotals(aggregateSalesByPeriod([imp], [pizza], [], "month"))
     expect(totals.revenue).toBe(252)
     expect(totals.marginPercent).toBeCloseTo(linkedContribution(dishes).contributionMarginPercent, 9)
-    expect(totals.marginPercent).toBeCloseTo(75.427, 3)
+    expect(totals.marginPercent).toBeCloseTo(63.927, 3)
     expect(totals.unlinkedPercent).toBeCloseTo(salesCoverage(dishes).unlinkedPercent, 9)
   })
 })
@@ -586,5 +586,20 @@ describe("J. Pronóstico, presupuesto y personal (docs/322)", () => {
     const shifts = Array.from({ length: 11 }, (_, i) => ({ id: String(i), staffId: "a", date: `2026-11-${20 + i}`, start: "08:00", end: "16:00", hours: 8, rate: 50 }))
     expect(laborCostForFinance(shifts, "2026-11-01", "2026-11-30", 12000)).toEqual({ cost: 4400, fromShifts: true })
     expect(laborShiftCoverage(shifts, "2026-11-01", "2026-11-30", "2026-12-10").partial).toBe(true)
+  })
+  it("J-07 · Venta de L 115 con 15 % ISV incluido, costo L 35 y comisión 10 %: margen L 53.50 (igual que la Ficha); con L 3600 de gastos fijos, equilibrio 68 platos (no 56)", () => {
+    const plato = { id: "pl", name: "Plato", pricingMethod: "food_cost", isv: 15, salesCommissionPercent: 10, yieldAmount: 1, costPerServing: 35, unitPrice: 115 } as unknown as Recipe
+    const line = { id: "l", rawDishName: "Plato", recipeId: "pl", quantity: 1, unitPrice: 115, revenue: 115, theoreticalCost: 35 }
+    const imp = { id: "j7", businessId: "main", fileName: "", importedAt: "2026-12-01T20:00:00Z", periodStart: "2026-12-01", periodEnd: "2026-12-01", totalRevenue: 115, totalTheoreticalCost: 35, lineCount: 1, unmatchedDishNames: [], lines: [line] } as unknown as SalesImport
+    const dishes = aggregateSalesByDish([imp], [plato])
+    // A mano: neto 115 ÷ 1.15 = 100; comisión 10 % de 115 = 11.50; margen 100 − 11.50 − 35 = 53.50.
+    expect(dishes[0].contributionMargin).toBeCloseTo(53.5, 9)
+    expect(dishes[0].contributionMargin).toBeCloseTo(unitMarginAmount(plato, 115, 35), 9)
+    const linked = linkedContribution(dishes)
+    expect(linked.contributionMargin).toBeCloseTo(53.5, 9)
+    const r = breakEvenFromPeriod({ fixedCosts: 3600, linkedNetRevenue: linked.netRevenue, linkedContribution: linked.contributionMargin, dishesSold: 1, guests: 0 })
+    // 3600 ÷ 53.50 = 67.29 → 68 platos.
+    expect(r?.units).toBeCloseTo(67.2897, 4)
+    expect(Math.ceil(r!.units)).toBe(68)
   })
 })

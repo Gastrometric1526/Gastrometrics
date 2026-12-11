@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { ACQUISITION_TTL_DAYS, campaignLabel, parseAcquisition, pickStoredAcquisition, sanitizeAcquisition, shouldAttachToAccount } from "./acquisition"
+import { ACQUISITION_TTL_DAYS, campaignLabel, freshAcquisition, parseAcquisition, pickStoredAcquisition, sanitizeAcquisition, shouldAttachToAccount } from "./acquisition"
 
 const NOW = new Date("2026-12-10T12:00:00Z")
 
@@ -50,7 +50,28 @@ describe("campaña de la primera visita", () => {
 
   it("nombre para /admin: fuente / campaña, o «sin campaña»", () => {
     expect(campaignLabel({ source: "google", campaign: "costeo-dic26" })).toBe("google / costeo-dic26")
+    // Cada anuncio por separado (utm_content), para decidir cuál sigue.
+    expect(campaignLabel({ source: "google", campaign: "costeo-dic26", content: "calculadora" })).toBe("google / costeo-dic26 / calculadora")
+    expect(campaignLabel({ source: "instagram", campaign: "costeo-dic26", content: "reel1" })).toBe("instagram / costeo-dic26 / reel1")
     expect(campaignLabel({ source: "meta", campaign: null })).toBe("meta")
     expect(campaignLabel(null)).toBe("(sin campaña)")
+  })
+})
+
+describe("campaña vencida", () => {
+  const now = new Date("2026-12-11T12:00:00Z")
+  const stored = (daysAgo: number) =>
+    sanitizeAcquisition({ source: "google", medium: "cpc", campaign: "costeo-dic26", at: new Date(now.getTime() - daysAgo * 86_400_000).toISOString() })
+
+  it("dentro de los 90 días se usa al registrarse", () => {
+    expect(freshAcquisition(stored(89), now)?.campaign).toBe("costeo-dic26")
+  })
+
+  it("después de 90 días ya no llega al registro", () => {
+    expect(freshAcquisition(stored(ACQUISITION_TTL_DAYS + 1), now)).toBeNull()
+  })
+
+  it("sin campaña guardada, nada", () => {
+    expect(freshAcquisition(null, now)).toBeNull()
   })
 })

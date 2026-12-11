@@ -1,4 +1,5 @@
 import { getRecipes, saveRecipes, getRecipeById } from "./storage/recipes"
+import { repriceRecipeLines } from "@/lib/recipe-lines"
 import { getIngredients, updateIngredient, getIngredientByRecipeId } from "./storage/ingredients"
 import { syncSubRecipeToIngredient } from "./subrecipe/core"
 import { getFromStorage, saveToStorage, STORAGE_KEYS } from "./storage/core"
@@ -143,6 +144,9 @@ function runCostCascade(
         const ing = item.ingredientId ? ingredientsById.get(item.ingredientId) : undefined
         if (ing) newCost += item.quantity * (ing.pricing?.pricePerUnit || 0)
       }
+      // Las líneas también (docs/384): la Ficha y el PDF suman su extensión. Antes solo se
+      // cambiaba el total y la Ficha seguía mostrando el costo y el precio viejos.
+      recipe.ingredients = repriceRecipeLines(recipe.ingredients ?? [], ingredientsById)
       recipe.totalCost = newCost
       recipe.costPerServing = recipe.yieldAmount > 0 ? newCost / recipe.yieldAmount : newCost
 
