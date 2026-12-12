@@ -30,7 +30,7 @@ import { useLanguage } from "@/contexts/language-context"
 import { PhoneFrame, PhoneScreen, mediaLang } from "@/components/landing-showcase"
 import type { TranslationKey } from "@/lib/i18n/translations"
 import { TRUSTPILOT_URL } from "@/lib/site-links"
-import { SectionHeading, reveal, useInViewOnce } from "@/components/marketing-ui"
+import { PUBLIC_H2, SectionHeading, reveal, useInViewOnce } from "@/components/marketing-ui"
 
 // ─── Franja de confianza ────────────────────────────────────────────────────
 
@@ -321,7 +321,7 @@ export function LandingClosing() {
       <div className="relative max-w-[1200px] mx-auto overflow-hidden rounded-3xl bg-foreground px-6 py-14 md:px-16 md:py-20 text-center">
         <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(50%_80%_at_50%_0%,hsl(var(--primary)/0.35),transparent_70%)]" />
         <div className="relative space-y-6">
-          <h2 className="text-3xl md:text-[46px] font-semibold tracking-[-0.04em] text-background max-w-2xl mx-auto leading-[1.08] text-balance">
+          <h2 className={`${PUBLIC_H2} text-background max-w-2xl mx-auto`}>
             {t("landing_closing_title")}
           </h2>
           <p className="text-background/70 max-w-xl mx-auto">{t("landing_closing_desc")}</p>

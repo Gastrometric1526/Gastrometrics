@@ -20,7 +20,7 @@ import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { GmFinance, GmImport, GmInventory, GmSales, GmTechSheet, type GmIcon } from "@/components/icons/gm-icons"
-import { SectionHeading } from "@/components/marketing-ui"
+import { PUBLIC_KICKER, SectionHeading } from "@/components/marketing-ui"
 import { LaptopFrame, PhoneFrame, PhoneScreen, mediaLang, useReducedMotion } from "@/components/landing-showcase"
 import { useLanguage } from "@/contexts/language-context"
 import type { TranslationKey } from "@/lib/i18n/translations"
@@ -86,7 +86,7 @@ function StopText({ stop, active }: { stop: Stop; active: boolean }) {
           <dd className="mt-1 text-sm text-text-3 leading-relaxed">{t(key(stop.id, "today"))}</dd>
         </div>
         <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
-          <dt className="text-xs font-semibold text-primary">{t("landing_stage_with")}</dt>
+          <dt className={`${PUBLIC_KICKER}`}>{t("landing_stage_with")}</dt>
           <dd className="mt-1 text-sm text-foreground leading-relaxed">{t(key(stop.id, "with"))}</dd>
         </div>
       </dl>

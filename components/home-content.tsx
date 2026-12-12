@@ -1,5 +1,6 @@
 "use client"
 
+import { PUBLIC_H2, PUBLIC_KICKER } from "@/components/marketing-ui"
 import { LandingStage } from "@/components/landing-stage"
 import dynamic from "next/dynamic"
 import { LandingHoursSaved } from "@/components/landing-hours-saved"
@@ -48,8 +49,8 @@ export function HomeContent() {
           <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_80%_10%,hsl(var(--primary)/0.10),transparent_70%)]" />
           <div className="relative max-w-[1200px] mx-auto px-4 sm:px-6 md:px-10 pt-12 md:pt-20 pb-16 md:pb-24 space-y-12 md:space-y-16">
             <div className="space-y-6 text-center max-w-3xl mx-auto">
-              <p className="text-xs font-semibold text-primary">{t("landing_hero_kicker")}</p>
-              <h1 className="text-[40px] leading-[1.04] md:text-6xl xl:text-[72px] font-semibold tracking-[-0.045em] text-balance">
+              <p className={`${PUBLIC_KICKER}`}>{t("landing_hero_kicker")}</p>
+              <h1 className="text-[34px] leading-[1.06] md:text-5xl xl:text-[56px] font-semibold tracking-[-0.042em] text-balance">
                 <span className="text-foreground">{t("landing_stage_hero_line1")}</span>{" "}
                 <span className="text-primary">{t("landing_stage_hero_line2")}</span>
               </h1>
@@ -103,7 +104,7 @@ export function HomeContent() {
         {/* Planes reales — los cinco de lib/plans.ts, Sous Chef destacado en negro. */}
         <section className="max-w-[1200px] mx-auto px-6 md:px-10 py-16 md:py-24 space-y-10">
           <div className="max-w-2xl space-y-3">
-            <h2 className="text-3xl md:text-[40px] font-semibold tracking-[-0.038em] text-foreground">{t("landing_plans_title")}</h2>
+            <h2 className={`${PUBLIC_H2} text-foreground`}>{t("landing_plans_title")}</h2>
             <p className="text-text-3">{t("landing_plans_subtitle")}</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -168,7 +169,7 @@ export function HomeContent() {
         {/* FAQ — no forma parte del paquete de diseño, se conserva porque responde
             preguntas reales de compra (privacidad, POS, monedas, planes). */}
         <section className="max-w-[1200px] mx-auto px-6 md:px-10 py-16 md:py-24 space-y-10">
-          <h2 className="text-3xl md:text-[40px] font-semibold tracking-[-0.038em] text-foreground text-center">{t("landing_faq_title")}</h2>
+          <h2 className={`${PUBLIC_H2} text-foreground text-center`}>{t("landing_faq_title")}</h2>
 
           <div className="grid gap-8 md:grid-cols-2 max-w-6xl mx-auto">
             <Card className="border-hairline bg-card">

@@ -13,7 +13,7 @@ import { resourceArticles } from "@/lib/resource-articles"
 import { useLanguage } from "@/contexts/language-context"
 import { ChefHat, Calculator, Package, UtensilsCrossed, ShoppingCart, BarChart3, ArrowRight, CheckCircle2, BookOpen, ListChecks } from "lucide-react"
 import { GmFinance, GmImport, GmPos, GmShifts } from "@/components/icons/gm-icons"
-import { CtaBand, MarketingPage, PAGE_WIDTH, PageHero, RealPdf, RealScreen, Reveal, SectionHeading } from "@/components/marketing-ui"
+import { PUBLIC_KICKER, CtaBand, MarketingPage, PAGE_WIDTH, PageHero, RealPdf, RealScreen, Reveal, SectionHeading } from "@/components/marketing-ui"
 
 const icons: Record<string, React.ComponentType<{ className?: string }>> = {
   "fichas-tecnicas": ChefHat,
@@ -49,20 +49,13 @@ function Shot({ shot }: { shot: FeatureScreenshotDef }) {
 export function CaracteristicasDetailContent({ feature }: { feature: FeaturePageDef }) {
   const { t } = useLanguage()
 
-  const Icon = icons[feature.slug] ?? ChefHat
   const relatedArticle = resourceArticles.find((a) => a.relatedFeatureSlug === feature.slug)
   const [mainShot, ...moreShots] = feature.screenshots
   const others = featurePages.filter((f) => f.slug !== feature.slug)
 
   return (
     <MarketingPage>
-      <PageHero kicker={t(feature.taglineKey)} title={t(feature.titleKey)} subtitle={t(feature.introKey)} back={{ href: "/about", label: t("feat_back_to_about") }}>
-        <div className="flex justify-center pt-1">
-          <span className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center">
-            <Icon className="h-6 w-6 text-primary" />
-          </span>
-        </div>
-      </PageHero>
+      <PageHero kicker={t(feature.taglineKey)} title={t(feature.titleKey)} subtitle={t(feature.introKey)} back={{ href: "/about", label: t("feat_back_to_about") }} />
 
       {mainShot && (
         <div className={`${PAGE_WIDTH} pb-16 md:pb-20`}>
@@ -97,7 +90,7 @@ export function CaracteristicasDetailContent({ feature }: { feature: FeaturePage
               ))
             ) : (
               <Reveal className="rounded-2xl border border-hairline bg-card p-6 md:p-8 space-y-4">
-                <p className="text-xs font-semibold text-primary">{t("feat_summary_title")}</p>
+                <p className={`${PUBLIC_KICKER}`}>{t("feat_summary_title")}</p>
                 <ul className="space-y-3">
                   {feature.highlightKeys.map((key) => (
                     <li key={key} className="flex items-start gap-3 text-foreground">

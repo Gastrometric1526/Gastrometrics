@@ -1,5 +1,6 @@
 "use client"
 
+import { PUBLIC_H2, PUBLIC_KICKER } from "@/components/marketing-ui"
 import { useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
 import { Plus, Trash2, ArrowRight, ArrowLeft } from "lucide-react"
@@ -142,8 +143,8 @@ export function LandingRecipeDemo() {
   return (
     <section id="calculadora" className="max-w-[820px] mx-auto px-6 md:px-10 py-16 md:py-20 scroll-mt-16">
       <div className="text-center space-y-2 mb-8">
-        <p className="text-xs font-semibold text-primary">{t("landing_calc_kicker")}</p>
-        <h2 className="text-3xl md:text-[40px] font-semibold tracking-[-0.038em] text-foreground leading-[1.08]">
+        <p className={`${PUBLIC_KICKER}`}>{t("landing_calc_kicker")}</p>
+        <h2 className={`${PUBLIC_H2} text-foreground`}>
           {t("landing_calc_title")}
         </h2>
         <p className="text-text-3 max-w-xl mx-auto">{t("landing_calc_subtitle")}</p>

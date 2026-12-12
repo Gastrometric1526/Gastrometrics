@@ -10,7 +10,7 @@ import { resourceArticles } from "@/lib/resource-articles"
 import { useLanguage } from "@/contexts/language-context"
 import { ArrowRight, BookOpen, Calculator } from "lucide-react"
 import { mediaLang } from "@/components/landing-showcase"
-import { CtaBand, MarketingPage, PAGE_WIDTH, PageHero, Reveal } from "@/components/marketing-ui"
+import { PUBLIC_KICKER, CtaBand, MarketingPage, PAGE_WIDTH, PageHero, Reveal } from "@/components/marketing-ui"
 
 /** Pantalla real que acompaña a cada guía, según el módulo relacionado. */
 const SCREEN_BY_FEATURE: Record<string, { screen: string; focus: string }> = {
@@ -50,7 +50,7 @@ export function RecursosContent() {
                     )}
                   </div>
                   <div className="flex flex-1 flex-col gap-3 p-6">
-                    <p className="text-xs font-semibold text-primary inline-flex items-center gap-1.5">
+                    <p className={`${PUBLIC_KICKER} inline-flex items-center gap-1.5`}>
                       <BookOpen className="h-3.5 w-3.5" /> {t("resource_guide_label")}
                     </p>
                     <h2 className="text-lg font-semibold text-foreground leading-snug text-balance">{t(article.titleKey)}</h2>

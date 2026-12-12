@@ -63,11 +63,19 @@ export function Reveal({ children, delay = 0, className = "", id, as: Tag = "div
   )
 }
 
+/**
+ * Sistema visual del sitio público (docs/401): un solo tamaño de título de sección (30 px en el
+ * celular, 40 en computadora) y la etiqueta sobre el título en gris, no en naranja: el naranja
+ * queda para las acciones. Toda página pública usa estas dos clases, nunca tamaños a mano.
+ */
+export const PUBLIC_H2 = "text-3xl md:text-[40px] font-semibold tracking-[-0.038em] leading-[1.08] text-balance"
+export const PUBLIC_KICKER = "text-sm font-medium text-text-3"
+
 export function SectionHeading({ kicker, title, subtitle, center = false }: { kicker?: string; title: string; subtitle?: string; center?: boolean }) {
   return (
     <div className={"max-w-2xl space-y-3 " + (center ? "mx-auto text-center" : "")}>
-      {kicker && <p className="text-xs font-semibold text-primary">{kicker}</p>}
-      <h2 className="text-3xl md:text-[40px] font-semibold tracking-[-0.038em] text-foreground leading-[1.08] text-balance">{title}</h2>
+      {kicker && <p className={PUBLIC_KICKER}>{kicker}</p>}
+      <h2 className={`${PUBLIC_H2} text-foreground`}>{title}</h2>
       {subtitle && <p className="text-text-3 text-pretty">{subtitle}</p>}
     </div>
   )
@@ -118,8 +126,8 @@ export function PageHero({
           </Link>
         )}
         <div className={`${r.className} space-y-5 ${center ? "text-center max-w-3xl mx-auto" : "max-w-3xl"}`} style={r.style}>
-          {kicker && <p className="text-xs font-semibold text-primary">{kicker}</p>}
-          <h1 className="text-[36px] leading-[1.06] md:text-5xl xl:text-[56px] font-semibold tracking-[-0.042em] text-foreground text-balance">
+          {kicker && <p className={PUBLIC_KICKER}>{kicker}</p>}
+          <h1 className="text-[34px] leading-[1.06] md:text-5xl xl:text-[56px] font-semibold tracking-[-0.042em] text-foreground text-balance">
             {title}
             {accent && (
               <>
@@ -188,7 +196,7 @@ export function CtaBand({ title, desc, primary, secondary, note }: { title: stri
       <Reveal className="relative max-w-[1200px] mx-auto overflow-hidden rounded-3xl bg-foreground px-6 py-14 md:px-16 md:py-16 text-center">
         <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(50%_80%_at_50%_0%,hsl(var(--primary)/0.35),transparent_70%)]" />
         <div className="relative space-y-6">
-          <h2 className="text-3xl md:text-[42px] font-semibold tracking-[-0.04em] text-background max-w-2xl mx-auto leading-[1.08] text-balance">{title}</h2>
+          <h2 className={`${PUBLIC_H2} text-background max-w-2xl mx-auto`}>{title}</h2>
           {desc && <p className="text-background/70 max-w-xl mx-auto">{desc}</p>}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link href={primary.href}>
