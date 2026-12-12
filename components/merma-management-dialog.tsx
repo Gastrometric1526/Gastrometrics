@@ -431,7 +431,7 @@ export function MermaManagementDialog({
           }
           disabled={!mermaSystemActive || !canCustom}
         >
-          <SelectTrigger className="w-24">
+          <SelectTrigger className="w-auto min-w-24 shrink-0 whitespace-nowrap">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -350,7 +350,7 @@ export function IngredientsTable({
                         value={ingredient.presentation || ""}
                         onValueChange={(val) => handlePresentationChange(ingredient, val as Presentation)}
                       >
-                        <SelectTrigger className="w-[120px] mx-auto h-9">
+                        <SelectTrigger className="w-auto min-w-[120px] mx-auto h-9 whitespace-nowrap">
                           <SelectValue placeholder={t("ingredientes_select_placeholder")} />
                         </SelectTrigger>
                         <SelectContent>
@@ -389,7 +389,7 @@ export function IngredientsTable({
                         value={ingredient.unit}
                         onValueChange={(val) => handleUnitChange(ingredient, val as Unit)}
                       >
-                        <SelectTrigger className="w-[140px] mx-auto h-9">
+                        <SelectTrigger className="w-auto min-w-[140px] mx-auto h-9 whitespace-nowrap">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
