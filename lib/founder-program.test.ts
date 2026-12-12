@@ -90,7 +90,7 @@ describe("founderStatus y revocar (docs/396)", () => {
   })
 })
 
-// Pedido del dueño (docs/403): una fundadora que borró su cuenta (o la borró /admin) deja de
+// Pedido del dueño (docs/404): una fundadora que borró su cuenta (o la borró /admin) deja de
 // contar y libera su lugar. La borrada del todo ya no existe; aquí, la que está en sus 30 días
 // de gracia. También a las que ya estaban así (se calcula al leer, sin marca guardada).
 describe("fundadora con la cuenta borrada", () => {

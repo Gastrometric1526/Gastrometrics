@@ -84,7 +84,7 @@ export type FounderGrantMeta = {
 export type FounderStatus = "active" | "to_review" | "kept" | "released" | "revoked" | "deleted"
 
 /**
- * La cuenta pidió eliminarse (sus 30 días de gracia, docs/165). Pedido del dueño (docs/403): deja
+ * La cuenta pidió eliminarse (sus 30 días de gracia, docs/165). Pedido del dueño (docs/404): deja
  * de contar como fundadora y su lugar pasa a la siguiente cuenta, igual que en `accountOrdinal`.
  * La borrada del todo (por ella o desde /admin) ya no existe, así que tampoco cuenta. Se calcula
  * al leer, sin marca guardada: vale también para las que ya estaban así, y si reactiva su

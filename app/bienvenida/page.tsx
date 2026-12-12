@@ -1,0 +1,238 @@
+"use client"
+
+/**
+ * Bienvenida paso a paso antes del Dashboard (pedido del dueño, docs/404): entre crear la cuenta y
+ * el Dashboard, en dos pasos se traen los ingredientes y las recetas que la persona ya tiene, para
+ * que el Dashboard llegue con sus números. Cada paso abre el importador real (Ingredientes, Mis
+ * Recetas, Ficha Técnica) con una barra de avance (`OnboardingBar`) que trae de vuelta aquí.
+ * «Saltar» guarda la marca en la cuenta y no vuelve nunca; terminarla, igual. Reglas en
+ * `lib/onboarding.ts`.
+ */
+
+import { Suspense, useEffect, useMemo, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { Check } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { GastrometricsLogo } from "@/components/gastrometrics-logo"
+import { useAuth } from "@/contexts/auth-context"
+import { useLanguage } from "@/contexts/language-context"
+import { ensureIngredientsLoaded, useIngredients } from "@/lib/storage/ingredients"
+import { ensureRecipesLoaded, isSubRecipe, useRecipes } from "@/lib/storage/recipes"
+import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
+import { isExampleIngredientName, isExampleRecipeName } from "@/lib/example-seed"
+import { onboardingCheckedKey, saveOnboardingState, setOnboardingActive, type OnboardingStep } from "@/lib/onboarding"
+
+type Screen = "hello" | OnboardingStep | "done"
+
+function screenFrom(param: string | null): Screen {
+  if (param === "1") return 1
+  if (param === "2") return 2
+  if (param === "listo") return "done"
+  return "hello"
+}
+
+function WelcomeContent() {
+  const { user, userProfile, authChecked } = useAuth()
+  const { t } = useLanguage()
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const screen = screenFrom(searchParams.get("paso"))
+  const [checked, setChecked] = useState(screen !== "hello")
+  const [leaving, setLeaving] = useState(false)
+  const allIngredients = useIngredients()
+  const allRecipes = useRecipes()
+
+  useEffect(() => {
+    if (authChecked && !user) router.replace("/login")
+  }, [authChecked, user, router])
+
+  useEffect(() => {
+    if (!user) return
+    void ensureIngredientsLoaded().catch(() => null)
+    void ensureRecipesLoaded().catch(() => null)
+  }, [user])
+
+  // Entrar a /bienvenida sin paso: solo si de verdad le toca (si no, al Dashboard).
+  useEffect(() => {
+    if (!user || screen !== "hello" || checked) return
+    let cancelled = false
+    fetch("/api/account/onboarding", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { due: false }))
+      .catch(() => ({ due: false }))
+      .then((body: { due?: boolean }) => {
+        if (cancelled) return
+        if (body.due) setChecked(true)
+        else router.replace("/dashboard")
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [user, screen, checked, router])
+
+  const ingredients = useMemo(
+    () => allIngredients.filter((i) => i.category !== SUBRECIPE_CLASSIFICATION && !isExampleIngredientName(i.name)).length,
+    [allIngredients],
+  )
+  const recipes = useMemo(() => allRecipes.filter((r) => !isSubRecipe(r) && !isExampleRecipeName(r.name)).length, [allRecipes])
+
+  const go = (next: Screen) => router.push(next === "hello" ? "/bienvenida" : `/bienvenida?paso=${next === "done" ? "listo" : next}`)
+  const open = (step: OnboardingStep, href: string) => {
+    setOnboardingActive(step)
+    router.push(href)
+  }
+  const leave = async (status: "skipped" | "done") => {
+    setLeaving(true)
+    setOnboardingActive(null)
+    await saveOnboardingState(status)
+    try {
+      if (user) sessionStorage.setItem(onboardingCheckedKey(user.id), "1")
+    } catch {}
+    router.replace("/dashboard")
+  }
+
+  if (!user || !checked) return <div className="min-h-screen bg-background" aria-hidden="true" />
+
+  const firstName = (userProfile?.fullName || (user.user_metadata?.full_name as string | undefined) || "").trim().split(/\s+/)[0]
+  const stepIndex = screen === "hello" ? 0 : screen === "done" ? 3 : screen
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,hsl(var(--primary)/0.10),transparent_70%)]" />
+      <main className="relative mx-auto flex min-h-screen w-full max-w-xl flex-col px-4 py-8 sm:py-12">
+        <header className="mb-8 flex items-center justify-between gap-3">
+          <GastrometricsLogo className="h-8 w-auto" />
+          {screen !== "done" && (
+            <Button variant="ghost" size="sm" onClick={() => void leave("skipped")} disabled={leaving}>
+              {t("welcome_skip")}
+            </Button>
+          )}
+        </header>
+
+        {/* Avance: Paso 1 de 2 · Paso 2 de 2 */}
+        <ol className="mb-6 grid grid-cols-2 gap-2" aria-label={t("welcome_progress_label")}>
+          {([1, 2] as const).map((n) => (
+            <li key={n} className="space-y-1.5">
+              <span className={"block h-1.5 rounded-full " + (stepIndex >= n ? "bg-primary" : "bg-muted")} />
+              <span className={"block text-xs " + (stepIndex === n ? "font-medium text-foreground" : "text-muted-foreground")}>
+                {t(n === 1 ? "welcome_step1_short" : "welcome_step2_short")}
+              </span>
+            </li>
+          ))}
+        </ol>
+
+        <Card className="border-border bg-card">
+          <CardContent className="space-y-6 p-6 sm:p-8">
+            {screen === "hello" && (
+              <>
+                <div className="space-y-3">
+                  <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                    {firstName ? t("welcome_hello_title_name").replace("{name}", firstName) : t("welcome_hello_title")}
+                  </h1>
+                  <p className="text-muted-foreground">{t("welcome_hello_desc")}</p>
+                </div>
+                <ul className="space-y-3">
+                  {(["welcome_hello_point1", "welcome_hello_point2", "welcome_hello_point3"] as const).map((key) => (
+                    <li key={key} className="flex items-start gap-3 text-sm text-foreground">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                      {t(key)}
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  <Button variant="outline" onClick={() => void leave("skipped")} disabled={leaving}>
+                    {t("welcome_skip")}
+                  </Button>
+                  <Button onClick={() => go(1)}>{t("welcome_start")}</Button>
+                </div>
+              </>
+            )}
+
+            {screen === 1 && (
+              <>
+                <div className="space-y-3">
+                  <p className="text-sm font-medium text-muted-foreground">{t("welcome_step_of").replace("{n}", "1")}</p>
+                  <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("welcome_step1_title")}</h1>
+                  <p className="text-muted-foreground">{t("welcome_step1_desc")}</p>
+                  {ingredients > 0 && (
+                    <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+                      <Check className="h-4 w-4 text-primary" aria-hidden="true" />
+                      {t("welcome_have_ingredients").replace("{n}", String(ingredients))}
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Button onClick={() => open(1, "/ingredientes?import=1")}>{t("welcome_step1_import")}</Button>
+                  <Button variant="outline" onClick={() => open(1, "/ingredientes")}>
+                    {t("welcome_step1_manual")}
+                  </Button>
+                  <Button variant="ghost" onClick={() => go(2)}>
+                    {ingredients > 0 ? t("welcome_next") : t("welcome_step1_none")}
+                  </Button>
+                </div>
+              </>
+            )}
+
+            {screen === 2 && (
+              <>
+                <div className="space-y-3">
+                  <p className="text-sm font-medium text-muted-foreground">{t("welcome_step_of").replace("{n}", "2")}</p>
+                  <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("welcome_step2_title")}</h1>
+                  <p className="text-muted-foreground">{t("welcome_step2_desc")}</p>
+                  {recipes > 0 && (
+                    <p className="flex items-center gap-2 text-sm font-medium text-foreground">
+                      <Check className="h-4 w-4 text-primary" aria-hidden="true" />
+                      {t("welcome_have_recipes").replace("{n}", String(recipes))}
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Button onClick={() => open(2, "/mis-recetas?import=1")}>{t("welcome_step2_import")}</Button>
+                  <Button variant="outline" onClick={() => open(2, "/ficha-tecnica")}>
+                    {t("welcome_step2_manual")}
+                  </Button>
+                  <Button variant="ghost" onClick={() => go("done")}>
+                    {recipes > 0 ? t("welcome_next") : t("welcome_step2_none")}
+                  </Button>
+                </div>
+                <button type="button" onClick={() => go(1)} className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+                  {t("welcome_back")}
+                </button>
+              </>
+            )}
+
+            {screen === "done" && (
+              <>
+                <div className="space-y-3">
+                  <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{t("welcome_done_title")}</h1>
+                  <p className="text-muted-foreground">
+                    {ingredients + recipes > 0
+                      ? t("welcome_done_desc").replace("{ingredients}", String(ingredients)).replace("{recipes}", String(recipes))
+                      : t("welcome_done_empty")}
+                  </p>
+                </div>
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  <Button variant="outline" onClick={() => go(2)} disabled={leaving}>
+                    {t("welcome_back")}
+                  </Button>
+                  <Button onClick={() => void leave("done")} disabled={leaving}>
+                    {t("welcome_go_dashboard")}
+                  </Button>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+        <p className="mt-4 text-center text-xs text-muted-foreground">{t("welcome_later_hint")}</p>
+      </main>
+    </div>
+  )
+}
+
+export default function WelcomePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-background" aria-hidden="true" />}>
+      <WelcomeContent />
+    </Suspense>
+  )
+}

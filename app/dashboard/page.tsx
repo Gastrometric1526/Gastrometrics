@@ -69,6 +69,7 @@ import { getOrSeedExampleRecipe } from "@/lib/services/seed-example-recipe"
 import { formatDate, formatDateTime } from "@/lib/date-format"
 import { PublicReviews } from "@/components/public-reviews"
 import { unitMarginPercent } from "@/lib/recipe-pricing"
+import { WelcomeGate } from "@/components/welcome-gate"
 
 export default function DashboardPage() {
   const { isLoggedIn, authChecked, user } = useAuth()
@@ -674,6 +675,8 @@ export default function DashboardPage() {
     <div className="flex min-h-screen bg-background">
       {/* El mesero (solo POS) entra directo al salón (docs/302). */}
       <PosOnlyRedirect />
+      {/* Bienvenida paso a paso antes del Dashboard, una sola vez (docs/404). */}
+      <WelcomeGate enabled />
       <OnboardingTour />
       <WhatsNewDialog />
       <NotificationDetailDialog entry={notificationDetail} onClose={() => setNotificationDetail(null)} />

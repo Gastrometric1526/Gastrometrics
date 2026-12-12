@@ -30,7 +30,7 @@ async function freshAccount(): Promise<string> {
   const { data: list } = await db.auth.admin.listUsers({ perPage: 1000 })
   const old = list?.users.find((u) => u.email === EMAIL)
   if (old) await db.auth.admin.deleteUser(old.id)
-  const { data, error } = await db.auth.admin.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true, user_metadata: { full_name: "Recorrido de Prueba" } })
+  const { data, error } = await db.auth.admin.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true, user_metadata: { full_name: "Recorrido de Prueba", gm_onboarding: { status: "skipped", at: "2026-12-12T00:00:00.000Z" } } })
   if (error || !data.user) throw error ?? new Error("sin cuenta")
   return data.user.id
 }

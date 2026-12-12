@@ -408,7 +408,7 @@ export async function DELETE(request: Request) {
 
     const { error: deleteError } = await admin.auth.admin.deleteUser(userId)
     if (deleteError) throw deleteError
-    // Si era fundadora, su lugar pasa ya a la siguiente cuenta (docs/403).
+    // Si era fundadora, su lugar pasa ya a la siguiente cuenta (docs/404).
     await passFounderSeatOn(target?.user?.app_metadata)
 
     return NextResponse.json({ ok: true })

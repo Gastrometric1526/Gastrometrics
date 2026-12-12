@@ -1,0 +1,124 @@
+/**
+ * Bienvenida paso a paso antes del Dashboard (pedido del dueño, docs/404), con una cuenta vacía:
+ * - Al entrar, el Dashboard no se ve: va directo a /bienvenida.
+ * - Paso 1 → Ingredientes con la ventana de importar y la barra «Paso 1 de 2»; al importar,
+ *   «Siguiente» lleva al paso 2; el paso 2 dice cuántos ingredientes ya tiene.
+ * - «Ir al Dashboard» la termina; al volver al Dashboard (otra sesión) no vuelve a salir.
+ * - Otra cuenta vacía que toca «Saltar» tampoco la vuelve a ver.
+ * Corre contra el Supabase local (docs/357) con sus propias cuentas.
+ */
+
+import { createClient } from "@supabase/supabase-js"
+import type { Browser, BrowserContext, Page } from "@playwright/test"
+import { test, expect, localEnv, isLocal, signIn, collectErrors } from "./fixtures"
+import { CHANGELOG } from "../../lib/changelog"
+import es from "../../lib/i18n/locales/es"
+
+test.describe.configure({ mode: "serial", retries: 0 })
+test.skip(!isLocal(), "Solo contra el Supabase local de Docker.")
+
+const env = localEnv()
+const admin = () => createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+
+async function freshAccount(email: string, password: string): Promise<string> {
+  const db = admin()
+  const { data: list } = await db.auth.admin.listUsers({ perPage: 1000 })
+  const old = list?.users.find((u) => u.email === email)
+  if (old) await db.auth.admin.deleteUser(old.id)
+  const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: "Bienvenida Prueba" } })
+  if (error || !data.user) throw error ?? new Error("sin cuenta")
+  return data.user.id
+}
+
+/** Lo demás ya visto (Novedades, pistas, invitaciones, fundadoras), para ver solo la bienvenida. */
+async function quietContext(browser: Browser, owner: string): Promise<BrowserContext> {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] }, viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" })
+  await context.addInitScript(
+    ({ owner, version }) => {
+      try {
+        localStorage.setItem("gm_hints_off", "1")
+        localStorage.setItem(`changelog_seen_${owner}`, version)
+        localStorage.setItem(`gm_feedback_ask:${owner}`, JSON.stringify({ moments: {}, questions: {}, lastAskAt: Date.now() }))
+        localStorage.setItem(`gm_invites:${owner}`, JSON.stringify({ allOff: true, offAt: 9e15 }))
+        localStorage.setItem(`gm_founder_checked:${owner}`, "1")
+      } catch {}
+    },
+    { owner, version: CHANGELOG[0].version },
+  )
+  return context
+}
+
+const ids: string[] = []
+test.afterAll(async () => {
+  for (const id of ids) await admin().auth.admin.deleteUser(id)
+})
+
+test("cuenta vacía: bienvenida antes del Dashboard, importar en el paso 1 y no vuelve al terminar", async ({ browser }) => {
+  const email = "e2e-bienvenida@gastrometrics.test"
+  const password = `e2e-bienvenida-${Date.now()}`
+  const owner = await freshAccount(email, password)
+  ids.push(owner)
+  const context = await quietContext(browser, owner)
+  const page: Page = await context.newPage()
+  const errors = collectErrors(page)
+  await signIn(page, email, password)
+
+  await page.goto("/dashboard")
+  await page.waitForURL(/\/bienvenida/, { timeout: 30_000 })
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Bienvenida")
+  await page.getByRole("button", { name: es.welcome_start }).click()
+
+  await expect(page.getByRole("heading", { name: es.welcome_step1_title })).toBeVisible()
+  await page.getByRole("button", { name: es.welcome_step1_import }).click()
+  await page.waitForURL(/\/ingredientes/)
+  await expect(page.locator("[data-onboarding-bar]")).toContainText(es.welcome_step_of.replace("{n}", "1"))
+  const dialog = page.locator('[data-journey="ing-import-dialog"]')
+  await expect(dialog).toBeVisible({ timeout: 20_000 })
+  await dialog.locator("#ingredient-paste").fill("Tomate, 1 kg, 1.50\nCebolla, 1 kg, 1.20")
+  await dialog.getByRole("button", { name: es.ingredientes_paste_button }).click()
+  await dialog.getByRole("button", { name: es.ingredientes_import_submit_button }).click()
+  await expect(dialog).toBeHidden({ timeout: 30_000 })
+  // Sin el recorrido guiado encima mientras se está en la bienvenida.
+  await expect(page.locator("[data-gm-page-tour]")).toHaveCount(0)
+
+  await page.locator("[data-onboarding-bar]").getByRole("link", { name: es.welcome_next }).click()
+  await page.waitForURL(/paso=2/)
+  await expect(page.getByRole("heading", { name: es.welcome_step2_title })).toBeVisible()
+  await page.getByRole("button", { name: es.welcome_step2_none }).click()
+  await expect(page.getByRole("heading", { name: es.welcome_done_title })).toBeVisible()
+  await expect(page.getByText(es.welcome_done_desc.replace("{ingredients}", "2").replace("{recipes}", "0"))).toBeVisible()
+  await page.getByRole("button", { name: es.welcome_go_dashboard }).click()
+  await page.waitForURL(/\/dashboard/)
+
+  // Otra sesión del navegador: el Dashboard sale directo, sin volver a la bienvenida.
+  await page.evaluate(() => sessionStorage.clear())
+  await page.goto("/dashboard", { waitUntil: "networkidle" })
+  await page.waitForTimeout(1500)
+  expect(new URL(page.url()).pathname).toBe("/dashboard")
+  expect(errors).toEqual([])
+  await context.close()
+})
+
+test("cuenta vacía que toca «Saltar»: no la vuelve a ver aunque siga sin datos", async ({ browser }) => {
+  const email = "e2e-bienvenida-saltar@gastrometrics.test"
+  const password = `e2e-saltar-${Date.now()}`
+  const owner = await freshAccount(email, password)
+  ids.push(owner)
+  const context = await quietContext(browser, owner)
+  const page = await context.newPage()
+  await signIn(page, email, password)
+
+  await page.goto("/dashboard")
+  await page.waitForURL(/\/bienvenida/, { timeout: 30_000 })
+  await page.getByRole("button", { name: es.welcome_skip }).first().click()
+  await page.waitForURL(/\/dashboard/)
+
+  await page.evaluate(() => sessionStorage.clear())
+  await page.goto("/dashboard", { waitUntil: "networkidle" })
+  await page.waitForTimeout(1500)
+  expect(new URL(page.url()).pathname).toBe("/dashboard")
+  // Entrar a /bienvenida a mano tampoco la muestra: va al Dashboard.
+  await page.goto("/bienvenida")
+  await page.waitForURL(/\/dashboard/, { timeout: 15_000 })
+  await context.close()
+})

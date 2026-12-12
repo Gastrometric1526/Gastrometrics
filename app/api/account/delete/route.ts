@@ -107,7 +107,7 @@ export async function POST(request: Request) {
 
     // Aviso al celular del dueño (docs/295): tiene 30 días para reactivarla.
     await sendActivityPush({ user: { id: userId, email: user.email }, module: "cuenta", action: "delete_requested" })
-    // Si era fundadora, su lugar pasa ya a la siguiente cuenta (docs/403).
+    // Si era fundadora, su lugar pasa ya a la siguiente cuenta (docs/404).
     await passFounderSeatOn(user.app_metadata)
     return NextResponse.json({ ok: true })
   } catch (error) {

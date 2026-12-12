@@ -374,7 +374,7 @@ export async function listFounders(now = Date.now()): Promise<FounderRow[]> {
   ])
   const profileRows = (profiles.data ?? []) as { id: string; full_name: string | null; deletion_requested_at: string | null }[]
   const nameOf = new Map(profileRows.map((p) => [p.id, p.full_name]))
-  // Pidió eliminar su cuenta: ya no ocupa lugar (docs/403), igual que en accountOrdinal.
+  // Pidió eliminar su cuenta: ya no ocupa lugar (docs/404), igual que en accountOrdinal.
   const deletedIds = new Set(profileRows.filter((p) => p.deletion_requested_at).map((p) => p.id))
   const planOf = new Map(((plans.data ?? []) as { account_id: string; plan_slug: string | null; plan_expires_at: string | null }[]).map((p) => [p.account_id, p]))
   const rows: FounderRow[] = founders.map(({ id, email, grant }) => {
@@ -403,7 +403,7 @@ export function sortFounderRows(rows: FounderRow[]): FounderRow[] {
 }
 
 /**
- * Al borrar una cuenta (ella misma o /admin, pedido del dueño, docs/403): si era fundadora con
+ * Al borrar una cuenta (ella misma o /admin, pedido del dueño, docs/404): si era fundadora con
  * lugar, el lugar pasa en el momento a la siguiente cuenta, sin esperar la tarea diaria (que de
  * todos modos lo haría, también para las borradas antes de este cambio). Nunca rompe el borrado.
  */

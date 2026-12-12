@@ -73,14 +73,17 @@ const admin = createClient(url, serviceKey, { auth: { persistSession: false, aut
 // aviso fijo de arriba tapa los botones al desplazarse).
 const legalVersion = fs.readFileSync(path.join(root, "lib", "legal.ts"), "utf8").match(/CURRENT_LEGAL_VERSION\s*=\s*["']([^"']+)["']/)?.[1]
 
+// La bienvenida antes del Dashboard (docs/404) ya vista: las pruebas entran directo al Dashboard.
+const ONBOARDING_SEEN = { gm_onboarding: { status: "skipped", at: "2026-12-12T00:00:00.000Z" } }
+
 async function ensureUser(email, pwd, fullName, plan) {
   const { data: list } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })
   let user = list?.users.find((u) => u.email === email)
   if (user) {
-    const { error } = await admin.auth.admin.updateUserById(user.id, { password: pwd, email_confirm: true })
+    const { error } = await admin.auth.admin.updateUserById(user.id, { password: pwd, email_confirm: true, user_metadata: { ...(user.user_metadata || {}), ...ONBOARDING_SEEN } })
     if (error) throw error
   } else {
-    const { data, error } = await admin.auth.admin.createUser({ email, password: pwd, email_confirm: true, user_metadata: { full_name: fullName } })
+    const { data, error } = await admin.auth.admin.createUser({ email, password: pwd, email_confirm: true, user_metadata: { full_name: fullName, ...ONBOARDING_SEEN } })
     if (error) throw error
     user = data.user
   }

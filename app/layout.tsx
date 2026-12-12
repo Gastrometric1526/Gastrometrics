@@ -16,6 +16,7 @@ import { ServiceWorkerRegistration } from "@/components/service-worker-registrat
 import { TeamPreviewBanner } from "@/components/team-preview-banner"
 import { LegalUpdateBanner } from "@/components/legal-update-banner"
 import { CompleteProfileGate } from "@/components/complete-profile-gate"
+import { OnboardingBar } from "@/components/onboarding-bar"
 import { BusinessLockOverlay } from "@/components/business-lock-overlay"
 import { ThemeInitializer } from "@/components/theme-initializer"
 import { themeBootScript } from "@/lib/theme-boot"
@@ -138,6 +139,8 @@ export default function RootLayout({
                   <LegalUpdateBanner />
                   {/* Entrar con Google: completar el perfil antes de usar la app (docs/254) */}
                   <CompleteProfileGate />
+                  {/* Bienvenida paso a paso: barra de avance en las pantallas que abre (docs/404) */}
+                  <OnboardingBar />
                   <AnalyticsTracker />
                   <EmailClickTracker />
                   <PresenceTracker />

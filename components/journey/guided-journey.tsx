@@ -28,6 +28,7 @@ import { ACCOUNT_SKIP_KEY, saveAccountSkip } from "@/lib/journey-account"
 import { useLanguage } from "@/contexts/language-context"
 import { getActiveMemberScope, hasActiveMembership, hasFeatureAccess } from "@/lib/plan-access"
 import { getActivePreviewMember } from "@/lib/storage/team-preview"
+import { onboardingState, readOnboardingActive } from "@/lib/onboarding"
 import type { FeatureKey } from "@/lib/plans"
 import { ensureIngredientsLoaded, useIngredients } from "@/lib/storage/ingredients"
 import { ensureRecipesLoaded, isSubRecipe, useRecipes } from "@/lib/storage/recipes"
@@ -217,7 +218,12 @@ export function GuidedJourney() {
   // /business/main/... es el espacio principal (p. ej. Órdenes de compra), no un negocio.
   const ownerInBusiness = !member && (!!scope || /^\/business\/(?!main(\/|$))/.test(pathname))
   // La Vista previa de Equipo del dueño no corre el recorrido: se guardaría en el suyo.
-  const enabled = !!user && loaded && scopeReady && isJourneyRoute(pathname) && !ownerInBusiness && !previewing
+  // Mientras la persona está en la bienvenida paso a paso (docs/404), la guía es su barra.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const onboarding = useMemo(() => readOnboardingActive() !== null, [pathname])
+  // Quien pasó por la bienvenida (docs/404) ya fue saludado: el primer paso no repite «¡Bienvenido!».
+  const welcomed = !!onboardingState(user?.user_metadata as Record<string, unknown> | undefined)
+  const enabled = !!user && loaded && scopeReady && isJourneyRoute(pathname) && !ownerInBusiness && !previewing && !onboarding
 
   // Al entrar a otro espacio: se cargan sus datos y se fija ahí el punto de partida, para que
   // los ingredientes que ya tenía no cuenten como recién guardados.
@@ -969,8 +975,8 @@ export function GuidedJourney() {
             {closeButton}
             <div className="p-4 pb-3">
               {header}
-              <h3 className="mb-1 pr-4 text-base font-bold text-foreground text-balance">{t(step.title)}</h3>
-              <p className="text-sm leading-relaxed text-muted-foreground text-pretty">{t(step.description)}</p>
+              <h3 className="mb-1 pr-4 text-base font-bold text-foreground text-balance">{t(welcomed && step.id === "hello" ? "journey_welcome_after_title" : step.title)}</h3>
+              <p className="text-sm leading-relaxed text-muted-foreground text-pretty">{t(welcomed && step.id === "hello" ? "journey_welcome_after_desc" : step.description)}</p>
               {step.tip && (
                 <div className="mt-3 flex gap-2 rounded-lg bg-primary/5 p-2.5 text-xs leading-relaxed text-foreground">
                   <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
