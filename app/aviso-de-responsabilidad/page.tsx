@@ -9,6 +9,7 @@ import { AvisoDeResponsabilidadContent } from "@/components/aviso-de-responsabil
 // const metadata` de abajo solo es válido en un Server Component.
 
 export const metadata = {
+  alternates: { canonical: "/aviso-de-responsabilidad" },
   title: "Aviso de Responsabilidad — Gastrometrics",
   description: "Aviso de Responsabilidad de Gastrometrics: naturaleza orientativa de los cálculos, exclusión de garantías y limitación de responsabilidad.",
 }

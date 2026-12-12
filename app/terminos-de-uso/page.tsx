@@ -37,6 +37,7 @@ import { TerminosDeUsoContent } from "@/components/terminos-de-uso-content"
 // <title>, y delega todo el JSX real al componente cliente.
 
 export const metadata = {
+  alternates: { canonical: "/terminos-de-uso" },
   title: "Términos de Uso — Gastrometrics",
   description: "Términos de Uso de Gastrometrics: alcance del servicio, responsabilidades, limitación de responsabilidad y ley aplicable.",
 }

@@ -16,6 +16,7 @@ const PUBLIC_PAGES = [
   "/signup",
   "/terminos-de-uso",
   "/politica-privacidad",
+  "/aviso-de-responsabilidad",
   // Páginas por tipo de negocio (docs/403).
   "/para/reposteria",
   "/para/restaurantes",

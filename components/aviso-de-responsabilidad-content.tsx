@@ -1,6 +1,6 @@
 "use client"
 
-import { MarketingPage } from "@/components/marketing-ui"
+import { MarketingPage, PUBLIC_H1 } from "@/components/marketing-ui"
 import { useLanguage } from "@/contexts/language-context"
 
 export function AvisoDeResponsabilidadContent() {
@@ -10,9 +10,9 @@ export function AvisoDeResponsabilidadContent() {
     <MarketingPage>
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[360px] bg-[radial-gradient(60%_60%_at_80%_0%,hsl(var(--primary)/0.08),transparent_70%)]" />
 
-      <div className="relative mx-auto px-4 sm:px-6 pt-12 md:pt-16 pb-20 max-w-3xl space-y-10">
+      <div className="relative mx-auto px-4 sm:px-6 pt-10 md:pt-16 pb-20 max-w-3xl space-y-10">
         <div className="space-y-3">
-          <h1 className="text-[34px] md:text-5xl font-semibold tracking-[-0.04em] leading-[1.08] text-foreground text-balance">{t("aviso_page_title")}</h1>
+          <h1 className={PUBLIC_H1}>{t("aviso_page_title")}</h1>
           <p className="text-muted-foreground">{t("aviso_subtitle")}</p>
           <p className="text-muted-foreground">{t("aviso_last_updated")}</p>
           <p className="text-sm font-medium text-foreground bg-muted/50 rounded-md px-3 py-2">{t("aviso_binding_notice")}</p>

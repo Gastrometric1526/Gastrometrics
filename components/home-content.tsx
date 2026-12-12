@@ -6,7 +6,7 @@ import { MarketingHeader } from "@/components/marketing-header"
 import { MarketingFooter } from "@/components/marketing-footer"
 import { InstallAppButton } from "@/components/install-app-button"
 import { Button } from "@/components/ui/button"
-import { RealScreen } from "@/components/marketing-ui"
+import { RealScreen, PUBLIC_H1 } from "@/components/marketing-ui"
 import { useLanguage } from "@/contexts/language-context"
 import { LandingRecipeDemo } from "@/components/landing-recipe-demo"
 import { PublicReviews } from "@/components/public-reviews"
@@ -39,7 +39,7 @@ export function HomeContent() {
           <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_80%_10%,hsl(var(--primary)/0.08),transparent_70%)]" />
           <div className="relative max-w-[1200px] mx-auto px-4 sm:px-6 md:px-10 pt-12 md:pt-20 pb-16 md:pb-24 space-y-12 md:space-y-16">
             <div className="space-y-6 text-center max-w-3xl mx-auto">
-              <h1 className="text-[34px] leading-[1.06] md:text-5xl xl:text-[56px] font-semibold tracking-[-0.042em] text-foreground text-balance">
+              <h1 className={PUBLIC_H1}>
                 {t("hp_hero_title")}
               </h1>
               <p className="text-lg text-text-3 max-w-2xl mx-auto text-pretty">{t("hp_hero_desc")}</p>

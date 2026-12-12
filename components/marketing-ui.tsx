@@ -70,6 +70,8 @@ export function Reveal({ children, delay = 0, className = "", id, as: Tag = "div
  */
 export const PUBLIC_H2 = "text-3xl md:text-[40px] font-semibold tracking-[-0.038em] leading-[1.08] text-balance"
 export const PUBLIC_KICKER = "text-sm font-medium text-text-3"
+/** Título principal de toda página pública (PageHero y los documentos legales, docs/406). */
+export const PUBLIC_H1 = "text-[34px] leading-[1.06] md:text-5xl xl:text-[56px] font-semibold tracking-[-0.042em] text-foreground text-balance"
 
 export function SectionHeading({ kicker, title, subtitle, center = false }: { kicker?: string; title: string; subtitle?: string; center?: boolean }) {
   return (
@@ -130,7 +132,7 @@ export function PageHero({
         )}
         <div className={`${r.className} ${compact ? "space-y-3" : "space-y-5"} ${center ? "text-center max-w-3xl mx-auto" : "max-w-3xl"}`} style={r.style}>
           {kicker && <p className={PUBLIC_KICKER}>{kicker}</p>}
-          <h1 className="text-[34px] leading-[1.06] md:text-5xl xl:text-[56px] font-semibold tracking-[-0.042em] text-foreground text-balance">
+          <h1 className={PUBLIC_H1}>
             {title}
             {accent && (
               <>

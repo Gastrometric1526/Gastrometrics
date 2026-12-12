@@ -11,7 +11,7 @@ import Link from "next/link"
 import { featurePages, type FeaturePageDef, type FeatureScreenshotDef } from "@/lib/feature-pages"
 import { resourceArticles } from "@/lib/resource-articles"
 import { useLanguage } from "@/contexts/language-context"
-import { ChefHat, Calculator, Package, UtensilsCrossed, ShoppingCart, BarChart3, ArrowRight, CheckCircle2, BookOpen, ListChecks } from "lucide-react"
+import { ChefHat, Calculator, Package, UtensilsCrossed, ShoppingCart, BarChart3, ArrowRight, CheckCircle2, ListChecks } from "lucide-react"
 import { GmFinance, GmImport, GmPos, GmShifts } from "@/components/icons/gm-icons"
 import { PUBLIC_KICKER, CtaBand, MarketingPage, PAGE_WIDTH, PageHero, RealPdf, RealScreen, Reveal, SectionHeading } from "@/components/marketing-ui"
 
@@ -126,13 +126,8 @@ export function CaracteristicasDetailContent({ feature }: { feature: FeaturePage
               href={`/recursos/${relatedArticle.slug}`}
               className="group flex flex-col sm:flex-row sm:items-center gap-4 justify-between rounded-2xl border border-hairline bg-card p-5 md:p-6 hover:border-primary/40 transition-colors"
             >
-              <span className="flex items-center gap-3 text-foreground">
-                <span className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                  <BookOpen className="h-5 w-5 text-primary" />
-                </span>
-                <span className="text-sm">
-                  {t("resource_related_article_prefix")} <span className="font-semibold">{t(relatedArticle.titleKey)}</span>
-                </span>
+              <span className="text-sm text-foreground">
+                {t("resource_related_article_prefix")} <span className="font-semibold">{t(relatedArticle.titleKey)}</span>
               </span>
               <span className="text-sm font-medium text-primary inline-flex items-center gap-1 shrink-0">
                 {t("resource_read_article")} <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />

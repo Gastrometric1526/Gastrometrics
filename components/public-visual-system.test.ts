@@ -12,7 +12,7 @@ const publicFiles = readdirSync(dir).filter(
   (f) =>
     /\.tsx$/.test(f) &&
     !f.includes(".test.") &&
-    (f.startsWith("landing-") || f === "home-content.tsx" || f === "marketing-ui.tsx" || f === "not-found-content.tsx" || f === "industry-content.tsx" || f === "plans-comparison.tsx" ||
+    (f.startsWith("landing-") || f === "home-content.tsx" || f === "marketing-ui.tsx" || f === "not-found-content.tsx" || f === "industry-content.tsx" || ["terminos-de-uso", "politica-privacidad", "aviso-de-responsabilidad"].some((p) => f === `${p}-content.tsx`) || f === "plans-comparison.tsx" ||
       ["about", "caracteristicas-detail", "contacto", "food-cost-calculator", "planes", "recursos", "resource-article", "reviews-page"].some((p) => f === `${p}-content.tsx`)),
 )
 const read = (f: string) => readFileSync(join(dir, f), "utf8")
@@ -44,6 +44,20 @@ describe("sistema visual del sitio público (docs/401)", () => {
         const mobile = h1.match(/className="(?:[^"]*\s)?text-\[(\d+)px\]/)
         if (mobile) expect(Number(mobile[1]), `${f} celular`).toBeLessThanOrEqual(38)
       }
+    }
+  })
+
+  // docs/406: sin cuadritos de ícono de adorno (un ícono en un cuadro naranja claro).
+  it("no hay íconos de adorno en un cuadro de color", () => {
+    for (const f of publicFiles) {
+      expect(read(f).match(/className="[^"]*\bw-1[0-2] h-1[0-2]\b[^"]*bg-primary\/10[^"]*"|className="[^"]*\bh-1[0-2] w-1[0-2]\b[^"]*bg-primary\/10[^"]*"/g) ?? [], f).toEqual([])
+    }
+  })
+
+  // docs/406: un solo estilo de título principal. El /contacto con sesión vive dentro de la app.
+  it("todo título principal usa PUBLIC_H1", () => {
+    for (const f of publicFiles.filter((x) => x !== "contacto-content.tsx")) {
+      expect(read(f).match(/<h1 className="/g) ?? [], f).toEqual([])
     }
   })
 })

@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { MarketingPage, PAGE_WIDTH } from "@/components/marketing-ui"
+import { MarketingPage, PAGE_WIDTH, PUBLIC_H1 } from "@/components/marketing-ui"
 import { useLanguage } from "@/contexts/language-context"
 
 /** Página 404 propia y traducida (docs/400); antes Next mostraba su aviso en inglés y sin marca. */
@@ -13,7 +13,7 @@ export function NotFoundContent() {
       <section className={`${PAGE_WIDTH} py-20 md:py-28`}>
         <div className="max-w-2xl mx-auto text-center space-y-5">
           <p className="text-sm font-semibold text-text-3">404</p>
-          <h1 className="text-[30px] leading-[1.1] md:text-5xl font-semibold tracking-[-0.04em] text-foreground text-balance">
+          <h1 className={PUBLIC_H1}>
             {t("notfound_title")}
           </h1>
           <p className="text-lg text-text-3 text-pretty">{t("notfound_desc")}</p>

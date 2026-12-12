@@ -31,6 +31,7 @@ import { PoliticaPrivacidadContent } from "@/components/politica-privacidad-cont
 // components/terminos-de-uso-content.tsx, ver docs/45).
 
 export const metadata = {
+  alternates: { canonical: "/politica-privacidad" },
   title: "Política de Privacidad — Gastrometrics",
   description: "Cómo Gastrometrics recopila, usa y protege tus datos — alineado a GDPR, CCPA, LGPD, PIPEDA y las leyes de protección de datos de Centroamérica.",
 }
