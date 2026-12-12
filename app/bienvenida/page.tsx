@@ -21,7 +21,7 @@ import { ensureIngredientsLoaded, useIngredients } from "@/lib/storage/ingredien
 import { ensureRecipesLoaded, isSubRecipe, useRecipes } from "@/lib/storage/recipes"
 import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
 import { isExampleIngredientName, isExampleRecipeName } from "@/lib/example-seed"
-import { onboardingCheckedKey, saveOnboardingState, setOnboardingActive, type OnboardingStep } from "@/lib/onboarding"
+import { onboardingCheckedKey, saveOnboardingState, setOnboardingActive, trackWelcome, type OnboardingStep } from "@/lib/onboarding"
 
 type Screen = "hello" | OnboardingStep | "done"
 
@@ -69,8 +69,10 @@ function WelcomeContent() {
         if (!cancelled) body = await ask()
       }
       if (cancelled) return
-      if (body.due) setChecked(true)
-      else router.replace("/dashboard")
+      if (body.due) {
+        setChecked(true)
+        trackWelcome("shown")
+      } else router.replace("/dashboard")
     })()
     return () => {
       cancelled = true
@@ -86,11 +88,13 @@ function WelcomeContent() {
   const go = (next: Screen) => router.push(next === "hello" ? "/bienvenida" : `/bienvenida?paso=${next === "done" ? "listo" : next}`)
   const open = (step: OnboardingStep, href: string) => {
     setOnboardingActive(step)
+    trackWelcome(href.includes("import=1") ? (`import:${step}` as const) : (`manual:${step}` as const))
     router.push(href)
   }
   const leave = async (status: "skipped" | "done") => {
     setLeaving(true)
     setOnboardingActive(null)
+    trackWelcome(status === "done" ? "done" : screen === 1 || screen === 2 ? (`skipped:${screen}` as const) : "skipped:hello")
     await saveOnboardingState(status)
     try {
       if (user) sessionStorage.setItem(onboardingCheckedKey(user.id), "1")

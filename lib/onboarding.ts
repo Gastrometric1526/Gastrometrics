@@ -74,3 +74,18 @@ export async function saveOnboardingState(status: OnboardingState["status"]): Pr
 
 /** Ya se revisó en esta sesión del navegador (para no tapar el Dashboard cada vez). */
 export const onboardingCheckedKey = (userId: string) => `gm_onboarding_checked:${userId}`
+
+/** Anota un paso de la bienvenida para /admin (docs/408); en segundo plano, nunca bloquea. */
+export function trackWelcome(event: import("@/lib/welcome-metrics").WelcomeEvent): void {
+  if (typeof window === "undefined") return
+  try {
+    fetch("/api/account/onboarding", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify({ event }),
+    }).catch(() => {})
+  } catch {
+    // La medición nunca rompe la bienvenida.
+  }
+}

@@ -35,6 +35,7 @@ vi.mock("@/components/admin/ocr-usage-panel", () => ({ OcrUsagePanel: stub("ocr"
 vi.mock("@/components/admin/usage-events-panel", () => ({ UsageEventsPanel: stub("usage-events") }))
 vi.mock("@/components/admin/business-health-panel", () => ({ BusinessHealthPanel: stub("inactive") }))
 vi.mock("@/components/admin/activation-panel", () => ({ ActivationPanel: stub("activation") }))
+vi.mock("@/components/admin/welcome-panel", () => ({ WelcomePanel: stub("welcome") }))
 vi.mock("@/components/admin/referrals-panel", () => ({ ReferralsPanel: stub("referrals") }))
 vi.mock("@/components/admin/product-updates-panel", () => ({ ProductUpdatesPanel: stub("news") }))
 vi.mock("@/components/admin/legal-update-panel", () => ({ LegalUpdatePanel: stub("legal") }))
@@ -125,7 +126,7 @@ describe("/admin con 5 espacios (docs/292)", () => {
     const expected: [string, string[], string, string, string][] = [
       ["mensajes", ["chat", "mensajes", "recuperar", "encuestas", "resenas", "novedades", "legal"], "support", "legal", "legal"],
       ["personas", ["lista", "cifras", "historial", "fundadoras"], "accounts", "historial", "history"],
-      ["numeros", ["dinero", "numeros", "app", "etapas", "retencion", "activacion", "usuarios", "pdf", "inactivos", "referidos", "embudo", "correos", "importaciones"], "revenue", "correos", "email-clicks"],
+      ["numeros", ["dinero", "numeros", "app", "etapas", "retencion", "activacion", "bienvenida", "usuarios", "pdf", "inactivos", "referidos", "embudo", "correos", "importaciones"], "revenue", "correos", "email-clicks"],
       ["sistema", ["salud", "acceso", "herramientas", "guia"], "health", "herramientas", "export"],
     ]
     for (const [id, all, firstPanel, other, otherPanel] of expected) {

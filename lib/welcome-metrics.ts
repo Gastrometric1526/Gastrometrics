@@ -1,0 +1,88 @@
+/**
+ * Medición de la bienvenida antes del Dashboard (docs/408, bienvenida de docs/404).
+ * Cada evento se guarda una vez por cuenta en `product_events` como `welcome:<tipo>`, con
+ * la cuenta en `business_id` (POST /api/account/onboarding). /admin → Números → Bienvenida
+ * los resume con `summarizeWelcome`, contando cuentas y no clics.
+ */
+
+export const WELCOME_EVENTS = [
+  "shown",
+  "import:1",
+  "manual:1",
+  "import:2",
+  "manual:2",
+  "skipped:hello",
+  "skipped:1",
+  "skipped:2",
+  "done",
+] as const
+
+export type WelcomeEvent = (typeof WELCOME_EVENTS)[number]
+export const WELCOME_EVENT_PREFIX = "welcome:"
+
+export function isWelcomeEvent(value: unknown): value is WelcomeEvent {
+  return typeof value === "string" && (WELCOME_EVENTS as readonly string[]).includes(value)
+}
+
+export function welcomeEventName(event: WelcomeEvent): string {
+  return `${WELCOME_EVENT_PREFIX}${event}`
+}
+
+export interface WelcomeSummary {
+  shown: number
+  done: number
+  skipped: number
+  pending: number
+  skippedAt: { hello: number; "1": number; "2": number }
+  import1: number
+  manual1: number
+  import2: number
+  manual2: number
+  withData: number
+  donePercent: number
+  skippedPercent: number
+  withDataPercent: number
+}
+
+const pct = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 100) : 0)
+
+/**
+ * `rows`: filas de `product_events` con `welcome:*`. `accountsWithData`: cuentas que hoy
+ * tienen ingredientes o recetas propias (sin los de ejemplo).
+ */
+export function summarizeWelcome(rows: { event_name: string; business_id: string | null }[], accountsWithData: Set<string>): WelcomeSummary {
+  const byAccount = new Map<string, Set<string>>()
+  for (const r of rows) {
+    if (!r.business_id || !r.event_name.startsWith(WELCOME_EVENT_PREFIX)) continue
+    const kind = r.event_name.slice(WELCOME_EVENT_PREFIX.length)
+    if (!byAccount.has(r.business_id)) byAccount.set(r.business_id, new Set())
+    byAccount.get(r.business_id)!.add(kind)
+  }
+  const s: WelcomeSummary = {
+    shown: 0, done: 0, skipped: 0, pending: 0,
+    skippedAt: { hello: 0, "1": 0, "2": 0 },
+    import1: 0, manual1: 0, import2: 0, manual2: 0,
+    withData: 0, donePercent: 0, skippedPercent: 0, withDataPercent: 0,
+  }
+  for (const [account, kinds] of byAccount) {
+    if (!kinds.has("shown")) continue
+    s.shown++
+    if (kinds.has("done")) s.done++
+    else {
+      const at = (["hello", "1", "2"] as const).filter((step) => kinds.has(`skipped:${step}`)).pop()
+      if (at) {
+        s.skipped++
+        s.skippedAt[at]++
+      } else s.pending++
+    }
+    if (kinds.has("import:1")) s.import1++
+    if (kinds.has("manual:1")) s.manual1++
+    if (kinds.has("import:2")) s.import2++
+    if (kinds.has("manual:2")) s.manual2++
+    if (accountsWithData.has(account)) s.withData++
+  }
+  s.donePercent = pct(s.done, s.shown)
+  s.skippedPercent = pct(s.skipped, s.shown)
+  s.withDataPercent = pct(s.withData, s.shown)
+  return s
+}

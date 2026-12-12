@@ -34,6 +34,7 @@ import { RevenuePanel } from "@/components/admin/revenue-panel"
 import { HealthPanel } from "@/components/admin/health-panel"
 import { RetentionPanel } from "@/components/admin/retention-panel"
 import { FunnelPanel } from "@/components/admin/funnel-panel"
+import { WelcomePanel } from "@/components/admin/welcome-panel"
 import { AccountHistoryPanel } from "@/components/admin/account-history-panel"
 import { FoundersPanel } from "@/components/admin/founders-panel"
 import { AdminSearch } from "@/components/admin/admin-search"
@@ -312,6 +313,7 @@ function AdminPageInner() {
     "crecimiento:etapas": <FunnelPanel />,
     "crecimiento:retencion": <RetentionPanel />,
     "crecimiento:activacion": <ActivationPanel />,
+    "crecimiento:bienvenida": <WelcomePanel />,
     "crecimiento:usuarios": <TopUsersPanel />,
     "crecimiento:pdf": <PdfExportsPanel />,
     "crecimiento:inactivos": <BusinessHealthPanel />,

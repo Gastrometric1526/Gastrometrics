@@ -3,6 +3,7 @@ import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { exampleNamesFor } from "@/lib/example-seed"
 import { onboardingState, welcomeDue } from "@/lib/onboarding"
+import { isWelcomeEvent, welcomeEventName } from "@/lib/welcome-metrics"
 
 // Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
 export const dynamic = "force-dynamic"
@@ -41,4 +42,33 @@ export async function GET() {
     console.error("[api/account/onboarding] No se pudo revisar la bienvenida:", error)
     return NextResponse.json({ due: false, known: false })
   }
+}
+
+/**
+ * Registra un paso de la bienvenida para medirla en /admin (docs/408): solo la cuenta de la
+ * sesión, solo eventos de la lista y una vez por cuenta y evento. Nunca rompe la bienvenida.
+ */
+export async function POST(request: Request) {
+  const { data } = await getSupabaseServerClient().auth.getUser()
+  const user = data.user
+  if (!user) return NextResponse.json({ ok: false }, { status: 401 })
+  const body = await request.json().catch(() => null)
+  if (!isWelcomeEvent(body?.event)) return NextResponse.json({ ok: false }, { status: 400 })
+  const eventName = welcomeEventName(body.event)
+  try {
+    const admin = getSupabaseAdminClient()
+    const { count, error } = await admin
+      .from("product_events")
+      .select("id", { count: "exact", head: true })
+      .eq("event_name", eventName)
+      .eq("business_id", user.id)
+    if (error) throw error
+    if ((count ?? 0) === 0) {
+      const { error: insertError } = await admin.from("product_events").insert({ event_name: eventName, business_id: user.id } as never) // product_events no está en types/database.ts
+      if (insertError) throw insertError
+    }
+  } catch (error) {
+    console.error("[api/account/onboarding] No se pudo registrar el paso:", error)
+  }
+  return NextResponse.json({ ok: true })
 }

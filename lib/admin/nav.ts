@@ -78,6 +78,8 @@ export const ADMIN_SECTIONS: Record<AdminTab, AdminSection> = {
       { id: "etapas", label: "admin_sub_account_funnel", desc: "admin_subdesc_etapas", group: "admin_group_accounts" },
       { id: "retencion", label: "admin_sub_retention", desc: "admin_subdesc_retencion", group: "admin_group_accounts" },
       { id: "activacion", label: "admin_tab_activation", desc: "admin_subdesc_activacion", group: "admin_group_accounts" },
+      // Bienvenida antes del Dashboard, medida (docs/408).
+      { id: "bienvenida", label: "admin_sub_welcome", desc: "admin_subdesc_bienvenida", group: "admin_group_accounts" },
       { id: "usuarios", label: "admin_sub_top_users", desc: "admin_subdesc_usuarios", group: "admin_group_accounts" },
       // Qué PDF descargó cada cuenta y cuándo (docs/291).
       { id: "pdf", label: "admin_block_pdf", desc: "admin_subdesc_pdf", group: "admin_group_accounts" },
@@ -325,7 +327,7 @@ export const ADMIN_SPACES: AdminSpace[] = [
     groups: [
       { label: "admin_group_money", parts: [{ tab: "ingresos", sub: "dinero" }] },
       { label: "admin_group_overview", parts: parts("crecimiento", ["numeros", "app"]) },
-      { label: "admin_group_accounts", parts: parts("crecimiento", ["etapas", "retencion", "activacion", "usuarios", "pdf", "inactivos"]) },
+      { label: "admin_group_accounts", parts: parts("crecimiento", ["etapas", "retencion", "activacion", "bienvenida", "usuarios", "pdf", "inactivos"]) },
       { label: "admin_group_growth", parts: parts("crecimiento", ["referidos", "embudo", "correos", "importaciones"]) },
     ],
   },
