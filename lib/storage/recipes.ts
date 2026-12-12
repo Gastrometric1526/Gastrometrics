@@ -288,6 +288,8 @@ export async function saveRecipe(recipe: Recipe, businessId?: string | null): Pr
       ...sanitizedRecipe,
       businessId: businessId || "main",
       metadata: {
+        // docs/415: se conserva el resto (importedFrom, syncedFrom…); antes se perdía al guardar.
+        ...sanitizedRecipe.metadata,
         createdAt: sanitizedRecipe.metadata?.createdAt || new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         version: existing ? (sanitizedRecipe.metadata?.version || 0) + 1 : 1,

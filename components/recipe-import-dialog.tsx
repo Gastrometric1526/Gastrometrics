@@ -31,6 +31,20 @@ import { setPendingFile } from "@/lib/pending-file"
 import type { PdfDocumentInfo } from "@/lib/recipe-import/pdf"
 import { RECIPE_URL_ERROR_CODES, type RecipeUrlErrorCode } from "@/lib/recipe-import/url-recipe"
 import { formatDate } from "@/lib/date-format"
+import { collectRecipes } from "@/lib/recipe-import/split-recipes"
+import { planBulkImport, priceFromSheet, saveBulkImport, type BulkImportResult } from "@/lib/recipe-import/bulk-import"
+import { useRecipes, saveRecipe } from "@/lib/storage/recipes"
+import { getDefaultPricingPercentages } from "@/lib/pricing-percentages"
+import { getEffectivePricingDefaults } from "@/lib/storage/businesses"
+import { pricingContextFor } from "@/lib/recalculate"
+import { DEFAULT_PRICING_METHOD, DEFAULT_TARGET_FOOD_COST_PERCENT } from "@/types/business"
+import { formatCurrency } from "@/lib/currency"
+import { trackEvent } from "@/lib/analytics/track-event"
+import { Checkbox } from "@/components/ui/checkbox"
+import { CostOnly } from "@/components/cost-gate"
+
+/** Una de las recetas de un documento con varias (docs/415). */
+type MultiRecipe = { text: string; parsed: ParsedRecipe; selected: boolean }
 
 /** Una receta de la página leída (docs/398). */
 type UrlRecipeChoice = { name: string; yield: string; author: string; image: string; text: string }
@@ -52,6 +66,8 @@ const newImportKey = (): string =>
 import { Camera, FileText, ImageIcon, Link2, Loader2, Upload, AlertTriangle, ScanText, ArrowLeft, PencilLine } from "lucide-react"
 
 const CREATE = "__create__"
+/** Páginas escaneadas que se leen de una vez al buscar varias recetas (docs/415). */
+const MAX_SCAN_PAGES = 20
 const SKIP = "__skip__"
 
 interface Row {
@@ -135,7 +151,12 @@ export function RecipeImportDialog({
   const [rows, setRows] = useState<Row[]>([])
   // Idioma con que se emparejan los nombres (el de la receta, si se nota): también para los sugeridos.
   const [matchLang, setMatchLang] = useState<string>(language)
-  const [busy, setBusy] = useState<null | "ocr" | "save" | "url">(null)
+  const [busy, setBusy] = useState<null | "ocr" | "save" | "url" | "bulk">(null)
+  // Varias recetas en el mismo documento (docs/415): se eligen y se guardan juntas.
+  const [multi, setMulti] = useState<MultiRecipe[] | null>(null)
+  const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null)
+  const [bulkResult, setBulkResult] = useState<BulkImportResult | null>(null)
+  const recipes = useRecipes(businessId)
   // Desde un enlace (docs/393): el servidor baja la página y devuelve la receta como texto
   // docs/412: primero se elige cómo traer la receta (foto, archivo, texto, enlace o desde cero)
   const [mode, setMode] = useState<ImportMode>("menu")
@@ -190,6 +211,9 @@ export function RecipeImportDialog({
     setUrlChoices([])
     urlOrigin.current = null
     setWorkbookList(null)
+    setMulti(null)
+    setBulkProgress(null)
+    setBulkResult(null)
   }
 
   const convert = (row: Pick<Row, "dimension" | "baseAmount" | "rawQuantity">, unit: Unit) => {
@@ -197,21 +221,21 @@ export function RecipeImportDialog({
     return { quantity: converted === null ? String(row.rawQuantity || "") : String(converted), needsReview: converted === null && row.rawQuantity > 0 }
   }
 
-  /**
-   * Costo unitario escrito en la ficha ("Harina 0.500 Kg $11.00") → precio por la unidad
-   * de compra del ingrediente nuevo (docs/151). Vacío si la ficha no traía costo.
-   */
-  const priceFromSheet = (p: ParsedRecipe["ingredients"][number], unit: Unit): string => {
-    if (!p.unitCost || !p.baseAmount || !(p.quantity > 0)) return ""
-    const perBase = p.unitCost / (p.baseAmount / p.quantity) // por g, ml o unidad
-    const unitBase = unit === "kilogramos" || unit === "litros" ? 1000 : 1
-    const price = Math.round(perBase * unitBase * 100) / 100
-    return price > 0 ? String(price) : ""
-  }
-
   const latinFallback = OCR_LANG[language] && OCR_LANG[language] !== "chi_sim" ? OCR_LANG[language] : "eng"
 
-  const analyze = (source: string) => {
+  /** Si el documento trae 2 o más recetas, se ofrecen para elegir (docs/415). */
+  const offerMulti = (texts: string[]): boolean => {
+    if (texts.length < 2) return false
+    setParsed(null)
+    setMulti(texts.map((text) => ({ text, parsed: parseRecipeText(text), selected: true })))
+    return true
+  }
+
+  /** `single`: la persona eligió revisar una sola receta del documento (camino de siempre). */
+  const analyze = (source: string, single = false) => {
+    if (!single && offerMulti(collectRecipes([source]))) return
+    // Revisar una sola del documento deja la lista para volver a ella (docs/415).
+    if (!single) setMulti(null)
     const result = parseRecipeText(source)
     // El emparejamiento con la base usa el idioma en que está escrita la receta (la
     // palabra principal va primero en español y al final en inglés); si no se nota, el de la app.
@@ -337,7 +361,53 @@ export function RecipeImportDialog({
     setBusy(null)
     pdfRef.current = file
     setPdfInfo(info)
+    // Varias recetas en las páginas con texto (docs/415): una receta puede seguir en la página siguiente.
+    const pageTexts = info.pages.map((pg) => pg.text).filter((x): x is string => Boolean(x))
+    if (offerMulti(collectRecipes(pageTexts))) {
+      setOcr(null)
+      setText(pageTexts.join("\n\n"))
+      return
+    }
     await loadPdfPage(file, info, info.suggested, lang)
+  }
+
+  /**
+   * PDF escaneado de varias páginas (docs/415): se leen todas con el OCR (hasta
+   * MAX_SCAN_PAGES) y se buscan las recetas en el texto de todas juntas.
+   */
+  const scannedPages = pdfInfo && pdfInfo.kind !== "sheet" ? pdfInfo.pages.filter((pg) => !pg.text) : []
+  const readAllPdfPages = async () => {
+    const file = pdfRef.current
+    if (!file || !pdfInfo) return
+    const pages = pdfInfo.pages.slice(0, MAX_SCAN_PAGES)
+    setBusy("ocr")
+    setOcrProgress(0)
+    const texts: string[] = []
+    try {
+      const { ocrPdfPage } = await import("@/lib/recipe-import/pdf")
+      for (const [i, pg] of pages.entries()) {
+        if (pg.text) {
+          texts.push(pg.text)
+        } else {
+          logOcrRead("recipe")
+          const result = await ocrPdfPage(file, pg.number, ocrLang, latinFallback, (p) => setOcrProgress((i + p) / pages.length))
+          texts.push(result.text)
+        }
+        setOcrProgress((i + 1) / pages.length)
+      }
+    } catch (error) {
+      console.error("[recipe-import] PDF OCR (todas):", error)
+      toast({ title: t("recipe_import_pdf_error"), variant: "destructive" })
+      setBusy(null)
+      return
+    }
+    setBusy(null)
+    if (offerMulti(collectRecipes(texts))) {
+      setOcr(null)
+      setText(texts.join("\n\n"))
+      return
+    }
+    toast({ title: t("recipe_import_multi_none") })
   }
 
   /** Selector de página de un PDF de varias páginas (en la lectura y en la revisión). */
@@ -407,6 +477,11 @@ export function RecipeImportDialog({
           if (list.listOnly) return
         }
         const chosen = recipeSheets[0] ?? pages[0]
+        // Una receta por hoja (docs/415): con 2 o más, se eligen y se traen juntas.
+        if (offerMulti(recipeSheets.map((pg) => pg.text))) {
+          setOcr(null)
+          return
+        }
         if (recipeSheets.length > 1) {
           pdfRef.current = file
           setPdfInfo({ pages: recipeSheets, totalPages: sheets.length, suggested: chosen.number, kind: "sheet" })
@@ -661,6 +736,81 @@ export function RecipeImportDialog({
   }
 
   const created = rows.filter((r) => r.choice === CREATE)
+
+  const recipeLink = (id?: string) => {
+    const business = businessId && businessId !== "main" ? businessId : null
+    if (id) return `/ficha-tecnica/${id}?business=${encodeURIComponent(business ?? "main")}&mode=edit`
+    return business ? `/mis-recetas?business=${encodeURIComponent(business)}` : "/mis-recetas"
+  }
+  const goTo = (href: string) => {
+    onOpenChange(false)
+    reset()
+    router.push(href)
+  }
+  const multiName = (m: MultiRecipe, i: number) => m.parsed.name.trim() || t("recipe_import_multi_untitled").replace("{n}", String(i + 1))
+  const selectedMulti = multi?.filter((m) => m.selected) ?? []
+
+  /**
+   * Varias recetas de una vez (docs/415): se guardan directo en Mis Recetas, cada una con su
+   * costo y su precio sugerido; los ingredientes nuevos se crean una sola vez. Con una sola
+   * elegida, sigue el camino de siempre (revisar y abrir en la Ficha).
+   */
+  const confirmMulti = async () => {
+    if (!multi || busy) return
+    const chosen = multi.map((m, i) => ({ ...m, name: multiName(m, i) })).filter((m) => m.selected)
+    if (!chosen.length) return
+    if (chosen.length === 1) return analyze(chosen[0].text, true)
+    setBusy("bulk")
+    setBulkProgress({ done: 0, total: chosen.length })
+    try {
+      const business = businessId || "main"
+      const detected = detectRecipeLanguage(chosen.map((c) => c.text).join("\n"))
+      const lang = (detected && SUPPORTED_LANGUAGES.find((l) => OCR_LANG[l.code] === detected)?.code) || language
+      const origin = {
+        method: lastImport.current.format,
+        importedAt: new Date().toISOString(),
+        ...(lastImport.current.name ? { file: lastImport.current.name } : {}),
+      }
+      const plan = planBulkImport(chosen.map((c) => ({ ...c.parsed, name: c.name })), ingredients, lang, origin)
+      const defaults = getEffectivePricingDefaults(business)
+      const result = await saveBulkImport({
+        plan,
+        businessId,
+        existingRecipes: recipes,
+        base: ingredients,
+        pricing: {
+          pricingMethod: defaults.pricingMethod || DEFAULT_PRICING_METHOD,
+          targetFoodCostPercent: defaults.targetFoodCostPercent || DEFAULT_TARGET_FOOD_COST_PERCENT,
+          percentages: getDefaultPricingPercentages(business),
+          ctx: pricingContextFor(business),
+        },
+        addIngredient,
+        saveRecipe,
+        onProgress: (done, total) => setBulkProgress({ done, total }),
+      })
+      if (result.saved.length) {
+        trackEvent("first_recipe_created", business)
+        if (user) {
+          logActivity({
+            user,
+            businessId: businessId && businessId !== "main" ? businessId : null,
+            module: "recetas",
+            action: "imported",
+            entityLabel: result.saved.map((r) => r.name).join(", "),
+            metadata: { count: result.saved.length, newIngredients: result.newIngredients, format: lastImport.current.format, file: lastImport.current.name },
+          })
+        }
+      }
+      setBulkResult(result)
+      setMulti(null)
+    } catch (error) {
+      console.error("[recipe-import] Varias recetas:", error)
+      toast({ title: t("recipe_import_save_error"), variant: "destructive" })
+    } finally {
+      setBusy(null)
+      setBulkProgress(null)
+    }
+  }
   const [photoZoom, setPhotoZoom] = useState(false)
   /** Línea leída con poca confianza por el OCR: conviene compararla con la foto. */
   const isDoubtful = (row: Row) => {
@@ -709,8 +859,8 @@ export function RecipeImportDialog({
           <DialogDescription>{t("recipe_import_desc")}</DialogDescription>
         </DialogHeader>
 
-        {pdfPagePicker}
-        {workbookListBanner}
+        {!multi && !bulkResult && pdfPagePicker}
+        {!bulkResult && workbookListBanner}
 
         {/* Siempre montados: el menú y cada forma los usan. */}
         <input
@@ -725,7 +875,100 @@ export function RecipeImportDialog({
         <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onInputChange} />
         <input ref={photoPickRef} type="file" accept="image/*" className="hidden" onChange={onInputChange} />
 
-        {!parsed && mode === "menu" ? (
+        {bulkResult ? (
+          <div className="space-y-3" data-testid="recipe-import-multi-result">
+            <p className="text-sm font-semibold text-foreground">
+              {t("recipe_import_multi_done_title").replace("{n}", String(bulkResult.saved.length))}
+            </p>
+            {bulkResult.saved.length > 0 && (
+              <ul className="divide-y rounded-lg border">
+                {bulkResult.saved.map((r) => (
+                  <li key={r.id} className="space-y-0.5 px-3 py-2">
+                    <button type="button" onClick={() => goTo(recipeLink(r.id))} className="block text-left text-sm font-medium text-primary hover:underline break-words">
+                      {r.name}
+                    </button>
+                    <CostOnly>
+                      <p className="text-xs text-muted-foreground">
+                        {t("recipe_import_multi_cost").replace("{cost}", formatCurrency(r.costPerServing)).replace("{price}", formatCurrency(r.unitPrice))}
+                      </p>
+                    </CostOnly>
+                    {r.toReview > 0 && (
+                      <p className="flex items-center gap-1.5 text-xs text-warning">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                        {t("recipe_import_multi_review_qty").replace("{n}", String(r.toReview))}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {bulkResult.newIngredients > 0 && (
+              <p className="text-xs text-muted-foreground">{t("recipe_import_multi_new_ingredients").replace("{n}", String(bulkResult.newIngredients))}</p>
+            )}
+            {bulkResult.withoutPrice > 0 && (
+              <p className="text-xs text-warning">{t("recipe_import_multi_without_price").replace("{n}", String(bulkResult.withoutPrice))}</p>
+            )}
+            {bulkResult.skipped.length > 0 && (
+              <p className="text-xs text-muted-foreground">{t("recipe_import_multi_skipped").replace("{names}", bulkResult.skipped.join(", "))}</p>
+            )}
+            {bulkResult.failed.length > 0 && (
+              <p className="text-xs text-destructive">{t("recipe_import_multi_failed").replace("{names}", bulkResult.failed.join(", "))}</p>
+            )}
+          </div>
+        ) : multi && !parsed ? (
+          <div className="space-y-3" data-testid="recipe-import-multi">
+            {!initialFile && (
+              <button type="button" onClick={() => { reset(); setMode("menu") }} className="flex items-center gap-1.5 text-sm text-primary hover:underline" disabled={busy !== null}>
+                <ArrowLeft className="h-4 w-4" />
+                {t("recipe_import_menu_back")}
+              </button>
+            )}
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-foreground">{t("recipe_import_multi_title").replace("{n}", String(multi.length))}</p>
+              <p className="text-xs text-muted-foreground">{t("recipe_import_multi_desc")}</p>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={busy !== null}
+              onClick={() => {
+                const all = selectedMulti.length === multi.length
+                setMulti((prev) => prev && prev.map((m) => ({ ...m, selected: !all })))
+              }}
+            >
+              {selectedMulti.length === multi.length ? t("recipe_import_multi_clear") : t("recipe_import_multi_all")}
+            </Button>
+            <ul className="space-y-2">
+              {multi.map((m, i) => (
+                <li key={i} className="flex items-start gap-3 rounded-lg border p-3">
+                  <Checkbox
+                    id={`recipe-import-multi-${i}`}
+                    checked={m.selected}
+                    disabled={busy !== null}
+                    className="mt-0.5"
+                    onCheckedChange={(v) => setMulti((prev) => prev && prev.map((x, j) => (j === i ? { ...x, selected: v === true } : x)))}
+                  />
+                  <label htmlFor={`recipe-import-multi-${i}`} className="min-w-0 flex-1 cursor-pointer">
+                    <span className="block text-sm font-medium text-foreground break-words">{multiName(m, i)}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {t("recipe_import_multi_ingredients").replace("{n}", String(m.parsed.ingredients.filter((x) => x.quantity > 0).length))}
+                    </span>
+                  </label>
+                  <Button type="button" variant="ghost" size="sm" className="shrink-0" onClick={() => analyze(m.text, true)} disabled={busy !== null}>
+                    {t("recipe_import_multi_review_one")}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            {busy === "bulk" && bulkProgress && (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {t("recipe_import_multi_saving").replace("{done}", String(bulkProgress.done)).replace("{total}", String(bulkProgress.total))}
+              </p>
+            )}
+          </div>
+        ) : !parsed && mode === "menu" ? (
           <div className="grid gap-2" data-testid="recipe-import-menu">
             {IMPORT_OPTIONS.filter((o) => o.mode !== "photo" || OCR_AVAILABLE).map((o) => (
               <button
@@ -886,6 +1129,13 @@ export function RecipeImportDialog({
                   {t("recipe_import_ocr_done").replace("{c}", String(ocr.confidence))}
                 </p>
                 <p className="text-xs text-muted-foreground">{t("recipe_import_ocr_review_hint")}</p>
+                {scannedPages.length >= 2 && (
+                  // PDF escaneado de varias páginas (docs/415): buscar varias recetas en todas.
+                  <Button type="button" size="sm" variant="outline" onClick={readAllPdfPages} disabled={busy !== null}>
+                    <ScanText className="h-4 w-4 mr-2" />
+                    {t("recipe_import_multi_scan_all").replace("{n}", String(Math.min(scannedPages.length, MAX_SCAN_PAGES)))}
+                  </Button>
+                )}
                 {ocrLangUsed && (photoRef.current || pdfRef.current) && ocrLang !== ocrLangUsed ? (
                   <Button
                     type="button"
@@ -1133,7 +1383,16 @@ export function RecipeImportDialog({
         )}
 
         <DialogFooter className="gap-2 sm:gap-0">
-          {parsed ? (
+          {bulkResult ? (
+            <Button onClick={() => goTo(recipeLink())}>{t("recipe_import_multi_go")}</Button>
+          ) : multi && !parsed ? (
+            <Button onClick={confirmMulti} disabled={busy !== null || selectedMulti.length === 0} data-testid="recipe-import-multi-confirm">
+              {busy === "bulk" && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {selectedMulti.length === 1
+                ? t("recipe_import_multi_confirm_one")
+                : t("recipe_import_multi_confirm").replace("{n}", String(selectedMulti.length))}
+            </Button>
+          ) : parsed ? (
             <>
               <Button variant="ghost" onClick={() => setParsed(null)} disabled={busy !== null}>
                 {t("recipe_import_back")}

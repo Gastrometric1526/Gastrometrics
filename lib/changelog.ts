@@ -33,6 +33,61 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Varias recetas de un mismo archivo: se eligen y se guardan juntas con su costo (docs/415).
+    version: "2026-12-12b",
+    tutorialHref: tourHref("mis-recetas"),
+    content: {
+      es: {
+        title: "Trae varias recetas de un mismo archivo",
+        items: [
+          "En Mis Recetas → «Importar receta», sube un PDF (con texto o escaneado), un Word, un texto o un Excel con una receta por hoja: si trae varias recetas, te mostramos la lista para elegir cuáles traer.",
+          "Se guardan juntas directo en Mis Recetas, cada una con su costo y su precio sugerido. Un ingrediente nuevo que sale en varias recetas se crea una sola vez.",
+          "Al terminar ves la lista de lo que se importó. Si eliges una sola, sigue como siempre: la revisas y se abre en la Ficha Técnica.",
+        ],
+      },
+      en: {
+        title: "Bring several recipes from one file",
+        items: [
+          "In My Recipes → \"Import recipe\", upload a PDF (with text or scanned), a Word file, a text file or an Excel with one recipe per sheet: if it has several recipes, we show you the list so you can choose which ones to bring.",
+          "They're saved together straight to My Recipes, each with its cost and suggested price. A new ingredient that appears in several recipes is created only once.",
+          "When it's done you see the list of what was imported. If you choose just one, it works as always: you review it and it opens in the Recipe Sheet.",
+        ],
+      },
+      da: {
+        title: "Hent flere opskrifter fra én fil",
+        items: [
+          "Under Mine opskrifter → \"Importér opskrift\" kan du uploade en PDF (med tekst eller scannet), en Word-fil, en tekstfil eller en Excel med én opskrift pr. ark: har den flere opskrifter, viser vi listen, så du kan vælge, hvilke du vil hente.",
+          "De gemmes samlet direkte i Mine opskrifter, hver med sin kostpris og foreslåede pris. En ny ingrediens, der optræder i flere opskrifter, oprettes kun én gang.",
+          "Til sidst ser du listen over det, der blev importeret. Vælger du kun én, fungerer det som altid: du tjekker den, og den åbnes i opskriftsarket.",
+        ],
+      },
+      fr: {
+        title: "Importez plusieurs recettes d'un même fichier",
+        items: [
+          "Dans Mes recettes → « Importer une recette », téléversez un PDF (avec texte ou scanné), un Word, un texte ou un Excel avec une recette par feuille : s'il contient plusieurs recettes, nous vous montrons la liste pour choisir celles à importer.",
+          "Elles sont enregistrées ensemble directement dans Mes recettes, chacune avec son coût et son prix suggéré. Un nouvel ingrédient présent dans plusieurs recettes n'est créé qu'une fois.",
+          "À la fin, vous voyez la liste de ce qui a été importé. Si vous n'en choisissez qu'une, rien ne change : vous la vérifiez et elle s'ouvre dans la fiche technique.",
+        ],
+      },
+      pt: {
+        title: "Traga várias receitas de um mesmo arquivo",
+        items: [
+          "Em Minhas Receitas → \"Importar receita\", envie um PDF (com texto ou escaneado), um Word, um texto ou um Excel com uma receita por aba: se tiver várias receitas, mostramos a lista para você escolher quais trazer.",
+          "Elas são salvas juntas direto em Minhas receitas, cada uma com seu custo e preço sugerido. Um ingrediente novo que aparece em várias receitas é criado uma só vez.",
+          "No final você vê a lista do que foi importado. Se escolher só uma, segue como sempre: você revisa e ela abre na ficha técnica.",
+        ],
+      },
+      zh: {
+        title: "从一个文件导入多个配方",
+        items: [
+          "在「我的配方」→「导入配方」中，上传 PDF（文字版或扫描版）、Word、文本，或每个工作表一个配方的 Excel：如果里面有多个配方，我们会列出来，让你选择要导入哪些。",
+          "它们会一起直接保存到我的配方，每个都带有成本和建议售价。在多个配方中出现的新食材只创建一次。",
+          "完成后可以看到导入内容的列表。如果只选一个，流程照旧：检查后在技术配方表中打开。",
+        ],
+      },
+    },
+  },
+  {
     // Menú de Importar receta, foto con su texto leído y bienvenida que importa ahí mismo (docs/412).
     version: "2026-12-12a",
     tutorialHref: tourHref("mis-recetas"),

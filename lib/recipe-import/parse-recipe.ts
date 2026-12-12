@@ -366,10 +366,10 @@ const H_INGREDIENTS = /^(ingredientes?|ingredients?|ingr[eé]dients?|ingrediense
 const H_STEPS = /^(preparaci[oó]n|procedimiento|elaboraci[oó]n|instrucciones|pasos|modo de (preparo|fazer|preparaci[oó]n)|preparo|m[eé]todo|method|directions|instructions|steps|preparation|pr[eé]paration|[ée]tapes|fremgangsm[aå]de|tilberedning|做法|步骤|制作方法|制作)(?![a-z])/i
 const H_NOTES = /^(notas?|tips?|consejos|observaciones|notes?|astuces|dicas|observa[cç][oõ]es|bem[æa]rk|noter|备注|小贴士)(?![a-z])/i
 const YIELD = /(rinde|rendimiento|porciones|raciones|sirve|serves|servings|yield|makes|portions?|personas|pax|udbytte|portioner|rendement|rende|por[cç][oõ]es|pessoas|personnes|couverts|rendimento|份|人份)/i
-const TITLE_PREFIX =
+export const TITLE_PREFIX =
   /^(receta|nombre(?: de la receta| del plat(?:o|illo))?|t[ií]tulo|recipe(?: name)?|title|recette|nom de la recette|receita|nome da (?:prepara[cç][aã]o|receita)|opskrift(?:ens navn)?|菜名|名称)\s*[:：]\s*/i
 
-function headerOf(line: string): "ingredients" | "steps" | "notes" | null {
+export function headerOf(line: string): "ingredients" | "steps" | "notes" | null {
   const plain = line.replace(/[:：\-–=#*_]+\s*$/, "").replace(/^[#*_\s]+/, "").trim()
   // Encabezado de tabla largo: "Ingredientes Cantidad Unidad Costo Unitario Importe"
   if (plain.length > 40) {
@@ -382,7 +382,7 @@ function headerOf(line: string): "ingredients" | "steps" | "notes" | null {
   return null
 }
 
-function parseYield(line: string): { amount: number; hint: "porciones" | "unidades" } | null {
+export function parseYield(line: string): { amount: number; hint: "porciones" | "unidades" } | null {
   if (!YIELD.test(line) || line.length > 60 || line.includes("%")) return null
   if (/\d\s*(?:kg|g|l|lt|ml|lb|oz)\b/i.test(line)) return null // "Rendimento: 12kg" es peso, no porciones
   const n = line.match(/(\d+(?:[.,]\d+)?)/)
@@ -393,7 +393,7 @@ function parseYield(line: string): { amount: number; hint: "porciones" | "unidad
   return { amount, hint }
 }
 
-function looksLikeIngredient(line: string): boolean {
+export function looksLikeIngredient(line: string): boolean {
   const l = normalizeLine(stripBullet(line))
   if (!l || l.length > 90) return false
   if (new RegExp(`^${RANGE}`).test(l)) return true
