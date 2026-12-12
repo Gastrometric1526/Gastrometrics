@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { founderDecision, FOUNDER_PROGRAM } from "./founder-program"
+import { founderDecision, founderHoldsSeat, founderStatus, revokedFounderGrant, FOUNDER_PROGRAM } from "./founder-program"
 
 const base = {
   accountCreatedAt: "2026-10-12T10:00:00-06:00",
@@ -43,5 +43,49 @@ describe("founderDecision (100 cocinas fundadoras)", () => {
   it("el plan es Chef Ejecutivo", () => {
     expect(FOUNDER_PROGRAM.planSlug).toBe("chef-ejecutivo")
     expect(FOUNDER_PROGRAM.maxAccounts).toBe(100)
+  })
+})
+
+describe("founderStatus y revocar (docs/396)", () => {
+  const day = 86_400_000
+  const at = "2026-11-01T10:00:00.000Z"
+  const t0 = new Date(at).getTime()
+
+  it("en sus 30 días está «active»; al terminar sin revisar, «to_review»", () => {
+    expect(founderStatus({ at }, t0 + 5 * day)).toBe("active")
+    expect(founderStatus({ at }, t0 + 31 * day)).toBe("to_review")
+  })
+
+  it("la revisión de la tarea manda: «kept» o «released»", () => {
+    expect(founderStatus({ at, seat: "kept" }, t0 + 40 * day)).toBe("kept")
+    expect(founderStatus({ at, seat: "released" }, t0 + 40 * day)).toBe("released")
+  })
+
+  it("revocar a una fundadora en su período: libera el lugar, la marca como revisada y guarda quién y cuándo", () => {
+    const now = t0 + 3 * day
+    const next = revokedFounderGrant({ at, ordinal: 12 }, now, "Daniel")
+    expect(next).toEqual({ at, ordinal: 12, seat: "revoked", revoked_at: new Date(now).toISOString(), revoked_by: "Daniel", reviewed_at: new Date(now).toISOString() })
+    expect(founderStatus(next!, now)).toBe("revoked")
+  })
+
+  it("una que conservó su lugar también se puede revocar, y conserva su fecha de revisión", () => {
+    const next = revokedFounderGrant({ at, seat: "kept", reviewed_at: "2026-12-02T00:00:00.000Z" }, t0 + 45 * day, "Daniel")
+    expect(next?.seat).toBe("revoked")
+    expect(next?.reviewed_at).toBe("2026-12-02T00:00:00.000Z")
+  })
+
+  it("no se revoca dos veces ni a quien ya liberó su lugar", () => {
+    expect(revokedFounderGrant({ at, seat: "revoked" }, t0, "Daniel")).toBeNull()
+    expect(revokedFounderGrant({ at, seat: "released" }, t0, "Daniel")).toBeNull()
+    expect(revokedFounderGrant({}, t0, "Daniel")).toBeNull()
+  })
+
+  it("ocupa lugar: en período, conservó, o terminó con las recetas mínimas aunque falte la revisión", () => {
+    expect(founderHoldsSeat({ at }, 0, t0 + day)).toBe(true)
+    expect(founderHoldsSeat({ at, seat: "kept" }, 0, t0 + 40 * day)).toBe(true)
+    expect(founderHoldsSeat({ at }, FOUNDER_PROGRAM.minRecipesToKeepSeat, t0 + 31 * day)).toBe(true)
+    expect(founderHoldsSeat({ at }, FOUNDER_PROGRAM.minRecipesToKeepSeat - 1, t0 + 31 * day)).toBe(false)
+    expect(founderHoldsSeat({ at, seat: "revoked" }, 9, t0 + day)).toBe(false)
+    expect(founderHoldsSeat({ at, seat: "released" }, 0, t0 + 40 * day)).toBe(false)
   })
 })

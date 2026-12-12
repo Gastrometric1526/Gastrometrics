@@ -2,7 +2,7 @@
 
 /** /admin → Sistema (docs/195): base de datos, webhook de Stripe, tareas programadas, correos y configuración. */
 
-import { Activity, Database, Webhook, Timer, Mail, Settings2, CheckCircle2, AlertTriangle } from "lucide-react"
+import { Activity, Database, Webhook, Timer, Mail, Settings2, CheckCircle2, AlertTriangle, Clock } from "lucide-react"
 import { useLanguage } from "@/contexts/language-context"
 import { formatDateTime } from "@/lib/date-format"
 import type { TranslationKey } from "@/lib/i18n/translations"
@@ -27,6 +27,7 @@ export interface HealthResponse {
     | { configured: boolean; livemode: boolean | null; healthy: boolean; endpoints: { url: string; events: string[]; status: string; needs: { url?: string; enabled_events?: string[] } | null }[]; checkedAt: string }
     | { error: string }
   crons: { job: string; schedule: string; lastRunAt: string | null; ok: boolean | null; failedSteps: string[]; late: boolean }[]
+  dailySteps?: { step: string; failing: boolean; lastOkAt: string | null; failingSince: string | null }[]
   appEmails: { total7d: number; byType: { type: string; count: number }[] }
   provider:
     | { available: true; sampled: number; counts: Record<string, number>; last24h: number; problems: { to: string; subject: string; at: string; status: string }[] }
@@ -150,6 +151,32 @@ export function HealthPanel() {
           }))}
         />
       </AdminCard>
+
+      {/* Cada paso de la tarea diaria: el último día que salió bien (docs/396). */}
+      {data.dailySteps && data.dailySteps.length > 0 && (
+        <AdminCard title={t("admin_health_steps_title")} icon={Clock} help={t("admin_health_steps_help")}>
+          <ul className="divide-y divide-border">
+            {[...data.dailySteps]
+              .sort((a, b) => Number(b.failing) - Number(a.failing))
+              .map((s) => (
+                <li key={s.step} className="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="text-sm text-foreground">
+                    {tt(`admin_cron_step_${s.step}`)}
+                    <span className="ml-2 text-xs text-muted-foreground">{s.step}</span>
+                  </span>
+                  <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    {s.failing ? (
+                      <StatusPill status="bad" label={t("admin_health_step_failing_since").replace("{date}", s.failingSince ? formatDateTime(s.failingSince) : "—")} />
+                    ) : (
+                      <StatusPill status={s.lastOkAt ? "ok" : "unknown"} label={s.lastOkAt ? t("admin_health_ok") : t("admin_health_no_record")} />
+                    )}
+                    <span>{t("admin_health_step_last_ok").replace("{date}", s.lastOkAt ? formatDateTime(s.lastOkAt) : t("admin_health_step_never"))}</span>
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </AdminCard>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <AdminCard

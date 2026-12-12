@@ -43,3 +43,33 @@ export function latestCronRuns(rows: { event_name: string; created_at: string }[
     }
   })
 }
+
+export type CronStepState = { step: string; failing: boolean; lastOkAt: string | null; failingSince: string | null }
+
+/**
+ * Por cada paso de una tarea, el último día que salió bien y desde cuándo falla (docs/396), con
+ * los mismos registros «cron:…». Cada registro es el estado de la tarea después de esa corrida
+ * (un reintento guarda los pasos que siguen fallando), así que un paso salió bien en una corrida
+ * si no está en su lista de fallas. `rows` va de la más nueva a la más vieja.
+ */
+export function cronStepHistory(rows: { event_name: string; created_at: string }[], job: string, steps: readonly string[]): CronStepState[] {
+  const prefix = `${CRON_EVENT_PREFIX}${job}:`
+  const runs = rows
+    .filter((r) => r.event_name.startsWith(prefix))
+    .map((r) => {
+      const status = r.event_name.slice(prefix.length)
+      return { at: r.created_at, failed: new Set(status.startsWith("fail:") ? status.slice(5).split(",").filter(Boolean) : []) }
+    })
+  return steps.map((step) => {
+    const lastOk = runs.find((r) => !r.failed.has(step))
+    const failing = runs.length > 0 && runs[0].failed.has(step)
+    let failingSince: string | null = null
+    if (failing) {
+      for (const r of runs) {
+        if (!r.failed.has(step)) break
+        failingSince = r.at
+      }
+    }
+    return { step, failing, lastOkAt: lastOk?.at ?? null, failingSince }
+  })
+}

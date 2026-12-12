@@ -117,7 +117,7 @@ vi.mock("@/lib/services/notify-owner", () => ({
   hondurasTime: () => "hoy",
 }))
 
-import { runFounderGrant, runFounderSeatReviews } from "./founder-grant"
+import { revokeFounder, runFounderGrant, runFounderSeatReviews } from "./founder-grant"
 import { FOUNDER_PROGRAM } from "@/lib/founder-program"
 
 describe("runFounderGrant con llamadas simultáneas (docs/163)", () => {
@@ -205,6 +205,29 @@ describe("runFounderGrant con llamadas simultáneas (docs/163)", () => {
       db.recipes = [...recipesFor("c0", 4, at), { owner_id: "c0", created_at: at, name: "Ejemplo: Pollo a la plancha" }]
       const result = await runFounderGrant("u1", now)
       expect(result).toMatchObject({ action: "grant", ordinal: 100 })
+    })
+
+    it("una fundadora revocada libera su lugar aunque su período siga (docs/396)", async () => {
+      db.others = full()
+      db.others[0].meta = { founder_grant: { at: new Date(now - 3 * day).toISOString(), ordinal: 1, seat: "revoked" } }
+      const result = await runFounderGrant("u1", now)
+      expect(result).toMatchObject({ action: "grant", ordinal: 100 })
+    })
+
+    it("revocar: marca la cuenta, no toca su plan y no se repite (docs/396)", async () => {
+      db.metadata = { founder_grant: { at: new Date(now - 3 * day).toISOString(), ordinal: 7 }, other: 1 }
+      db.plans.set("u1", { account_id: "u1", plan_slug: "chef-ejecutivo", stripe_subscription_id: null, plan_expires_at: "2026-12-30T00:00:00.000Z" })
+      const first = await revokeFounder("u1", "Daniel", now)
+      expect(first).toMatchObject({ ok: true, ordinal: 7 })
+      expect(db.metadata).toMatchObject({ other: 1, founder_grant: { seat: "revoked", revoked_by: "Daniel", ordinal: 7 } })
+      expect(db.plans.get("u1")).toMatchObject({ plan_slug: "chef-ejecutivo", plan_expires_at: "2026-12-30T00:00:00.000Z" })
+      expect(await revokeFounder("u1", "Daniel", now)).toMatchObject({ ok: false, reason: "not_revocable" })
+    })
+
+    it("revocar una cuenta que nunca fue fundadora no hace nada", async () => {
+      db.metadata = {}
+      expect(await revokeFounder("u1", "Daniel", now)).toMatchObject({ ok: false, reason: "not_revocable" })
+      expect(db.metadata).toEqual({})
     })
 
     it("con 5 recetas dentro del período conserva su lugar", async () => {

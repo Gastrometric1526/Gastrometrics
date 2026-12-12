@@ -11,13 +11,13 @@
  */
 
 import { NextResponse } from "next/server"
-import { CRON_JOBS, overdueCronJobs } from "@/lib/cron-jobs"
+import { CRON_JOBS, DAILY_STEP_KEYS, overdueCronJobs } from "@/lib/cron-jobs"
 import { emailProblemsNeedAttention } from "@/lib/admin/email-problems"
 import { Resend } from "resend"
 import { hasAdminSession } from "@/lib/admin-auth"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { checkStripeWebhook, type WebhookHealthResult } from "@/lib/services/stripe-webhook-health"
-import { CRON_EVENT_PREFIX, latestCronRuns } from "@/lib/services/cron-runs"
+import { CRON_EVENT_PREFIX, cronStepHistory, latestCronRuns, type CronStepState } from "@/lib/services/cron-runs"
 import { selectAll } from "@/lib/admin/select-all"
 
 export const dynamic = "force-dynamic"
@@ -118,6 +118,20 @@ export async function GET(request: Request) {
     console.error("[api/admin/health] crons:", error)
   }
 
+  // Cada paso de «Correos y procesos diarios»: último día bueno y desde cuándo falla (docs/396).
+  let dailySteps: CronStepState[] = []
+  try {
+    const { data } = await admin
+      .from("product_events")
+      .select("event_name, created_at")
+      .like("event_name", `${CRON_EVENT_PREFIX}activation-emails:%`)
+      .order("created_at", { ascending: false })
+      .limit(120)
+    dailySteps = cronStepHistory((data ?? []) as { event_name: string; created_at: string }[], "activation-emails", DAILY_STEP_KEYS)
+  } catch (error) {
+    console.error("[api/admin/health] pasos de la tarea diaria:", error)
+  }
+
   // Correos que registró la app (últimos 7 días)
   const since7d = new Date(now - 7 * 24 * HOUR).toISOString()
   const [activationSent, reengagementSent] = await Promise.all([
@@ -192,6 +206,7 @@ export async function GET(request: Request) {
     database,
     webhook,
     crons,
+    dailySteps,
     appEmails: { total7d: appEmails.length, byType: [...appEmailsByType.entries()].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count) },
     provider,
   }

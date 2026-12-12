@@ -14,6 +14,8 @@ import { getPlanBySlug } from "@/lib/plans";
 import { isTesterEmail } from "@/lib/tester-allowlist";
 import { getStripeClient, isStripeConfigured } from "@/lib/stripe/client";
 import { CLICK_PREFIX } from "@/lib/email-tracking";
+import { mergeAccountEmails } from "@/lib/admin/account-emails";
+import { providerEmailsFor } from "@/lib/services/provider-emails";
 import type { FeatureKey } from "@/lib/plans";
 import { adminReferralSummary } from "@/lib/services/referrals";
 import type { PaymentRecord } from "@/lib/payment-notice";
@@ -213,6 +215,14 @@ export async function getAccountInsights(userId: string) {
     .map((e: any) => ({ campaign: String(e.email_type).slice(CLICK_PREFIX.length), at: e.sent_at as string }))
     .sort((a, b) => b.at.localeCompare(a.at))
 
+  // Todos los correos con su asunto y estado del proveedor, y los avisos de cuenta (docs/396).
+  const providerEmails = await providerEmailsFor(authUser.email)
+  const emailLog = mergeAccountEmails(
+    emails.map((e) => ({ kind: e.kind, type: e.type, at: e.at })),
+    providerEmails ?? [],
+    emailClicks,
+  )
+
   // Uso del plan contra sus límites y funciones pagadas que nunca abrió (docs/172).
   const planDef = getPlanBySlug(planSlug)
   const visited = new Set(usage.moduleVisits.map((m) => m.module))
@@ -381,6 +391,8 @@ export async function getAccountInsights(userId: string) {
     },
     emails,
     emailClicks,
+    emailLog,
+    emailProviderAvailable: providerEmails !== null,
     feedback: feedback.data ?? [],
     limits: {
       businessesUsed: (businesses ?? []).length,

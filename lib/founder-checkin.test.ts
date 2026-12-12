@@ -19,6 +19,8 @@ describe("correo personal de fin de mes gratis (docs/378)", () => {
 
   it("distingue cocina fundadora e invitado; el resto no lo recibe", () => {
     expect(checkinKind({ founder_grant: { at: "2026-11-10" } })).toBe("founder")
+    // Revocada desde /admin (docs/396): ya no recibe el correo de fundadora.
+    expect(checkinKind({ founder_grant: { at: "2026-11-10", seat: "revoked" } })).toBeNull()
     expect(checkinKind({ referral: { by: "x", code: "c", at: "2026-11-10", status: "pending", giftAt: "2026-11-10" } })).toBe("invitee")
     // Invitado sin regalo aplicado: no tiene mes gratis.
     expect(checkinKind({ referral: { by: "x", code: "c", at: "2026-11-10", status: "pending" } })).toBe(null)

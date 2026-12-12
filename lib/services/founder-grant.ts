@@ -15,7 +15,7 @@
  */
 
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
-import { FOUNDER_PROGRAM, founderDecision, founderPeriodEnd, founderSeatReleased, type FounderDecision } from "@/lib/founder-program"
+import { FOUNDER_PROGRAM, founderDecision, founderHoldsSeat, founderPeriodEnd, founderSeatReleased, founderStatus, revokedFounderGrant, type FounderDecision, type FounderGrantMeta, type FounderStatus } from "@/lib/founder-program"
 import { sendPlanChangedEmail } from "@/lib/services/notify-billing"
 import { recordPlanChangeNotice } from "@/lib/services/plan-change-notice"
 import { sendOwnerNotification, hondurasTime } from "@/lib/services/notify-owner"
@@ -28,22 +28,25 @@ import { exampleNamesFor } from "@/lib/example-seed"
  * Cuentas con el correo confirmado (Supabase Auth) y, de las fundadoras, cuándo se les dio
  * el plan (app_metadata.founder_grant.at).
  */
-async function confirmedAccounts(): Promise<{ ids: Set<string>; founders: Map<string, string> }> {
+async function confirmedAccounts(): Promise<{ ids: Set<string>; founders: Map<string, string>; revoked: Set<string> }> {
   const admin = getSupabaseAdminClient()
   const ids = new Set<string>()
   const founders = new Map<string, string>()
+  // Revocadas desde /admin (docs/396): ya no ocupan lugar, sin importar su período ni sus recetas.
+  const revoked = new Set<string>()
   for (let page = 1; ; page++) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 })
     if (error) throw error
     for (const u of data.users) {
       if (!isConfirmedAccount(u)) continue
       ids.add(u.id)
-      const at = ((u.app_metadata as Record<string, unknown> | undefined)?.founder_grant as { at?: string } | undefined)?.at
-      if (at) founders.set(u.id, at)
+      const grant = (u.app_metadata as Record<string, unknown> | undefined)?.founder_grant as FounderGrantMeta | undefined
+      if (grant?.seat === "revoked") revoked.add(u.id)
+      else if (grant?.at) founders.set(u.id, grant.at)
     }
     if (data.users.length < 200) break
   }
-  return { ids, founders }
+  return { ids, founders, revoked }
 }
 
 /**
@@ -151,6 +154,31 @@ export async function runFounderSeatReviews(now = Date.now()): Promise<{ reviewe
   return { reviewed: pending.length, released }
 }
 
+/**
+ * Revocar a una fundadora desde /admin (pedido del dueño, docs/396): deja de contar entre las 100
+ * y su lugar pasa a la siguiente cuenta (la ruta corre después `runPendingFounderGrants`). Su
+ * plan no cambia: conserva Chef Ejecutivo hasta el fin de sus 30 días, sin correo ni aviso.
+ */
+export async function revokeFounder(
+  accountId: string,
+  by: string,
+  now = Date.now(),
+): Promise<{ ok: true; ordinal: number | null; email: string | null } | { ok: false; reason: "not_found" | "not_revocable" | "error" }> {
+  const admin = getSupabaseAdminClient()
+  const { data, error } = await admin.auth.admin.getUserById(accountId)
+  const user = data?.user
+  if (error || !user) return { ok: false, reason: "not_found" }
+  const meta = (user.app_metadata || {}) as Record<string, unknown>
+  const next = revokedFounderGrant((meta.founder_grant as FounderGrantMeta | undefined) ?? {}, now, by)
+  if (!next) return { ok: false, reason: "not_revocable" }
+  const { error: updateError } = await admin.auth.admin.updateUserById(accountId, { app_metadata: { ...meta, founder_grant: next } })
+  if (updateError) {
+    console.error("[founder-grant] No se pudo revocar la fundadora:", updateError)
+    return { ok: false, reason: "error" }
+  }
+  return { ok: true, ordinal: next.ordinal ?? null, email: user.email ?? null }
+}
+
 export type FounderGrantResult = FounderDecision & { ordinal?: number; planSlug?: string }
 
 async function accountOrdinal(createdAt: string, accountId: string, now: number): Promise<number | null> {
@@ -159,7 +187,7 @@ async function accountOrdinal(createdAt: string, accountId: string, now: number)
   // las que pidieron su eliminación (30 días de gracia) se excluyen aquí.
   // Y solo las confirmadas (docs/201), sin las fundadoras que liberaron su lugar (docs/289).
   try {
-    const [{ ids: confirmed, founders }, { data, error }] = await Promise.all([
+    const [{ ids: confirmed, founders, revoked }, { data, error }] = await Promise.all([
       confirmedAccounts(),
       selectAll<{ id: string }>((from, to) =>
         admin.from("profiles").select("id").lte("created_at", createdAt).is("deletion_requested_at", null).order("created_at").range(from, to),
@@ -168,7 +196,7 @@ async function accountOrdinal(createdAt: string, accountId: string, now: number)
     if (error) throw error
     founders.delete(accountId)
     const released = await releasedFounderIds(founders, now)
-    return (data ?? []).filter((p) => confirmed.has(p.id) && !released.has(p.id)).length
+    return (data ?? []).filter((p) => confirmed.has(p.id) && !released.has(p.id) && !revoked.has(p.id)).length
   } catch (error) {
     console.error("[founder-grant] No se pudo contar las cuentas:", error)
     return null
@@ -302,4 +330,71 @@ export async function runPendingFounderGrants(now = Date.now()): Promise<{ check
     if (result.action === "skip" && result.reason === "over_limit") break
   }
   return { checked: data?.length ?? 0, granted }
+}
+
+export type FounderRow = {
+  id: string
+  email: string | null
+  name: string | null
+  ordinal: number | null
+  grantedAt: string
+  periodEnd: string
+  recipes: number
+  status: FounderStatus
+  holdsSeat: boolean
+  planSlug: string | null
+  planExpiresAt: string | null
+  revokedAt: string | null
+  revokedBy: string | null
+}
+
+/**
+ * /admin → Personas → Fundadoras (docs/396): todas las cuentas que recibieron el programa, con
+ * sus recetas dentro de sus 30 días, si siguen ocupando lugar y en qué está cada una. Primero las
+ * que esperan la revisión diaria; después, la más reciente primero.
+ */
+export async function listFounders(now = Date.now()): Promise<FounderRow[]> {
+  const admin = getSupabaseAdminClient()
+  const founders: { id: string; email: string | null; grant: FounderGrantMeta & { at: string } }[] = []
+  for (let page = 1; ; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 })
+    if (error) throw error
+    for (const u of data.users) {
+      const grant = (u.app_metadata as Record<string, unknown> | undefined)?.founder_grant as FounderGrantMeta | undefined
+      if (grant?.at) founders.push({ id: u.id, email: u.email ?? null, grant: grant as FounderGrantMeta & { at: string } })
+    }
+    if (data.users.length < 200) break
+  }
+  if (founders.length === 0) return []
+  const ids = founders.map((f) => f.id)
+  const [counts, profiles, plans] = await Promise.all([
+    founderRecipeCounts(founders.map((f) => [f.id, f.grant.at])),
+    admin.from("profiles").select("id, full_name").in("id", ids),
+    admin.from("account_plans").select("account_id, plan_slug, plan_expires_at").in("account_id", ids),
+  ])
+  const nameOf = new Map(((profiles.data ?? []) as { id: string; full_name: string | null }[]).map((p) => [p.id, p.full_name]))
+  const planOf = new Map(((plans.data ?? []) as { account_id: string; plan_slug: string | null; plan_expires_at: string | null }[]).map((p) => [p.account_id, p]))
+  const rows: FounderRow[] = founders.map(({ id, email, grant }) => {
+    const recipes = grant.seat ? (grant.recipes ?? counts.get(id) ?? 0) : (counts.get(id) ?? 0)
+    return {
+      id,
+      email,
+      name: nameOf.get(id) ?? null,
+      ordinal: grant.ordinal ?? null,
+      grantedAt: grant.at,
+      periodEnd: new Date(founderPeriodEnd(grant.at)).toISOString(),
+      recipes,
+      status: founderStatus(grant, now),
+      holdsSeat: founderHoldsSeat(grant, recipes, now),
+      planSlug: planOf.get(id)?.plan_slug ?? null,
+      planExpiresAt: planOf.get(id)?.plan_expires_at ?? null,
+      revokedAt: grant.revoked_at ?? null,
+      revokedBy: grant.revoked_by ?? null,
+    }
+  })
+  return sortFounderRows(rows)
+}
+
+export function sortFounderRows(rows: FounderRow[]): FounderRow[] {
+  return [...rows].sort((a, b) => Number(b.status === "to_review") - Number(a.status === "to_review") || b.grantedAt.localeCompare(a.grantedAt))
 }

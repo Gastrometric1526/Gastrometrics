@@ -66,3 +66,48 @@ export function founderDecision(input: {
   if (elapsed < FOUNDER_PROGRAM.delayMs) return { action: "wait", waitMs: FOUNDER_PROGRAM.delayMs - elapsed }
   return { action: "grant", expiresAt: new Date(input.now + FOUNDER_PROGRAM.durationDays * 86_400_000).toISOString() }
 }
+
+/**
+ * Lo que guarda `app_metadata.founder_grant` (sin migración). `seat` lo pone la revisión
+ * diaria («kept»/«released», docs/296) o el dueño al revocar desde /admin («revoked», docs/396).
+ */
+export type FounderGrantMeta = {
+  at?: string
+  ordinal?: number
+  seat?: "kept" | "released" | "revoked"
+  recipes?: number
+  reviewed_at?: string
+  revoked_at?: string
+  revoked_by?: string
+}
+
+export type FounderStatus = "active" | "to_review" | "kept" | "released" | "revoked"
+
+/** En qué está una fundadora: en sus 30 días, esperando la revisión diaria o ya resuelta. */
+export function founderStatus(grant: FounderGrantMeta, now: number): FounderStatus {
+  if (grant.seat) return grant.seat
+  if (!grant.at) return "active"
+  return now < founderPeriodEnd(grant.at) ? "active" : "to_review"
+}
+
+/**
+ * ¿Ocupa uno de los 100 lugares? La misma regla que la posición de las cuentas nuevas
+ * (`accountOrdinal`): revocada o liberada no; terminada sin revisar, según sus recetas.
+ */
+export function founderHoldsSeat(grant: FounderGrantMeta, recipesInPeriod: number, now: number): boolean {
+  if (grant.seat === "revoked" || grant.seat === "released") return false
+  if (grant.seat === "kept" || !grant.at) return true
+  return !founderSeatReleased({ grantedAt: grant.at, recipesInPeriod, now })
+}
+
+/**
+ * Revocar desde /admin (pedido del dueño, docs/396): deja de contar entre las 100 al momento y
+ * su lugar pasa a la siguiente cuenta. Su plan NO cambia: conserva Chef Ejecutivo hasta el fin de
+ * sus 30 días. Queda revisada, para que la tarea diaria no la vuelva a evaluar. Devuelve null si
+ * no hay lugar que liberar (nunca fue fundadora, ya revocada o ya lo liberó).
+ */
+export function revokedFounderGrant(grant: FounderGrantMeta, now: number, by: string): FounderGrantMeta | null {
+  if (!grant.at || grant.seat === "revoked" || grant.seat === "released") return null
+  const iso = new Date(now).toISOString()
+  return { ...grant, seat: "revoked", revoked_at: iso, revoked_by: by, reviewed_at: grant.reviewed_at ?? iso }
+}

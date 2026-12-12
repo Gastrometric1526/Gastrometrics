@@ -35,6 +35,7 @@ import { HealthPanel } from "@/components/admin/health-panel"
 import { RetentionPanel } from "@/components/admin/retention-panel"
 import { FunnelPanel } from "@/components/admin/funnel-panel"
 import { AccountHistoryPanel } from "@/components/admin/account-history-panel"
+import { FoundersPanel } from "@/components/admin/founders-panel"
 import { AdminSearch } from "@/components/admin/admin-search"
 import { GuidePanel } from "@/components/admin/guide-panel"
 import { AdminToday } from "@/components/admin/admin-today"
@@ -304,6 +305,7 @@ function AdminPageInner() {
     "cuentas:lista": <AccountsPanel />,
     "cuentas:cifras": <StatsPanel feedbackCounts={feedbackCounts} stats={stats} />,
     "cuentas:historial": <AccountHistoryPanel />,
+    "cuentas:fundadoras": <FoundersPanel />,
     "ingresos:dinero": <RevenuePanel estimatedMrrUsdCents={stats?.estimatedMrrUsdCents} />,
     "crecimiento:numeros": <OverviewNumbers goTo={go} />,
     "crecimiento:app": <AppOverviewPanel />,

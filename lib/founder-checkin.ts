@@ -35,7 +35,9 @@ export function checkinDue(endsAtIso: string, now: number): boolean {
 export type CheckinKind = "founder" | "invitee"
 
 export function checkinKind(appMetadata: Record<string, unknown>): CheckinKind | null {
-  if (appMetadata.founder_grant) return "founder"
+  const grant = appMetadata.founder_grant as { seat?: string } | undefined
+  // Revocada desde /admin (docs/396): conserva el plan, pero no se le escribe como fundadora.
+  if (grant && grant.seat !== "revoked") return "founder"
   const referral = appMetadata.referral as { giftAt?: string } | undefined
   if (referral?.giftAt) return "invitee"
   return null

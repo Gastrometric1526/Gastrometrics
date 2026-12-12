@@ -61,6 +61,7 @@ export const ADMIN_SECTIONS: Record<AdminTab, AdminSection> = {
       { id: "lista", label: "admin_block_lista", desc: "admin_subdesc_lista" },
       { id: "cifras", label: "admin_block_cifras", desc: "admin_subdesc_cifras" },
       { id: "historial", label: "admin_block_historial", desc: "admin_subdesc_historial" },
+      { id: "fundadoras", label: "admin_block_fundadoras", desc: "admin_subdesc_fundadoras" },
     ],
   },
   ingresos: { id: "ingresos", label: "admin_area_ingresos", desc: "admin_tabdesc_revenue", short: "admin_area_ingresos_short", howTo: ["admin_howto_ingresos"] },
@@ -315,7 +316,7 @@ export const ADMIN_SPACES: AdminSpace[] = [
       { label: "admin_group_broadcast", parts: parts("comunicacion", ["novedades", "legal"]) },
     ],
   },
-  { id: "personas", label: "admin_space_personas", desc: "admin_space_personas_desc", howTo: ["admin_howto_cuentas"], groups: [{ parts: parts("cuentas", ["lista", "cifras", "historial"]) }] },
+  { id: "personas", label: "admin_space_personas", desc: "admin_space_personas_desc", howTo: ["admin_howto_cuentas"], groups: [{ parts: parts("cuentas", ["lista", "cifras", "historial", "fundadoras"]) }] },
   {
     id: "numeros",
     label: "admin_space_numeros",

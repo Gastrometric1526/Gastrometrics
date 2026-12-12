@@ -52,6 +52,12 @@ import { AccountMessageHistory } from "@/components/admin/account-message-histor
 
 const DAY_MS = 86_400_000
 
+/** «first_recipe_reminder» → «First recipe reminder», para correos sin asunto del proveedor. */
+const humanizeType = (type: string) => {
+  const text = type.replace(/[_-]+/g, " ").trim()
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : "—"
+}
+
 // Función del plan → módulo de la app (para «funciones pagadas que nunca abrió»).
 const FEATURE_TO_MODULE: Record<string, string> = {
   inventory: "inventario",
@@ -286,7 +292,7 @@ export function AccountInsightsPanel({ userId, businesses }: { userId: string; b
     }
   };
 
-  const { account, plan, usage, content, team, emails, feedback, emailClicks, limits, activation, recentActivity, billing, surveyAnswers, referral, paymentConfirmations, imports, manualDownloads, pdfDownloads = [], support } = data;
+  const { account, plan, usage, content, team, feedback, emailClicks, emailLog, emailProviderAvailable, limits, activation, recentActivity, billing, surveyAnswers, referral, paymentConfirmations, imports, manualDownloads, pdfDownloads = [], support } = data;
   const accountAge = daysSince(account.createdAt) ?? 0;
   const lastSeen =
     usage.lastSeenAt || usage.lastActivityAt || account.lastSignInAt;
@@ -543,7 +549,9 @@ export function AccountInsightsPanel({ userId, businesses }: { userId: string; b
                   .concat(
                     plan.founderGrant.seat === "released" || plan.founderGrant.seat === "kept"
                       ? ` · ${t(plan.founderGrant.seat === "released" ? "admin_insights_founder_released" : "admin_insights_founder_kept").replace("{k}", String(plan.founderGrant.recipes ?? 0))}`
-                      : "",
+                      : plan.founderGrant.seat === "revoked"
+                        ? ` · ${t("admin_insights_founder_revoked").replace("{date}", date(plan.founderGrant.revoked_at)).replace("{who}", plan.founderGrant.revoked_by || "—")}`
+                        : "",
                   )}
               />
             )}
@@ -1018,26 +1026,48 @@ export function AccountInsightsPanel({ userId, businesses }: { userId: string; b
 
       <GroupTitle>{t("admin_insights_group_contact")}</GroupTitle>
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+        {/* Cada correo que recibió: automáticos de la app y avisos de cuenta, con su estado (docs/396). */}
         <Section
           icon={Mail}
-          title={`${t("admin_insights_section_emails")} (${emails.length})`}
+          title={`${t("admin_insights_section_emails")} (${emailLog.length})`}
         >
           <p className="text-xs text-muted-foreground">
             {t("admin_insights_email_clicks").replace("{n}", String(emailClicks.length))}
             {emailClicks[0] ? ` · ${emailClicks[0].campaign} (${date(emailClicks[0].at)})` : ""}
+            {!emailProviderAvailable ? ` · ${t("admin_insights_email_no_provider")}` : ""}
           </p>
-          {emails.length ? (
-            <ul className="max-h-48 space-y-1 overflow-y-auto text-sm">
-              {emails.map((e, i) => (
-                <li key={i} className="flex justify-between gap-2">
-                  <span className="truncate text-foreground">{e.type}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {date(e.at)}
-                    {e.clicked ? ` · ${t("admin_insights_clicked")}` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
+          {emailLog.length ? (
+            <div className="max-h-[24rem] overflow-auto rounded-md border border-border">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-card text-left text-xs text-muted-foreground">
+                  <tr>
+                    <th className="px-2 py-1.5 font-medium">{t("admin_insights_email_col_when")}</th>
+                    <th className="px-2 py-1.5 font-medium">{t("admin_insights_email_col_email")}</th>
+                    <th className="px-2 py-1.5 font-medium">{t("admin_insights_email_col_status")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {emailLog.map((e, i) => (
+                    <tr key={i} className="border-t border-border align-top">
+                      <td className="whitespace-nowrap px-2 py-1.5 text-xs text-muted-foreground">{dateTime(e.at)}</td>
+                      <td className="px-2 py-1.5">
+                        <span className="block break-words text-foreground">{e.subject || humanizeType(e.type || "")}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {t(`admin_email_kind_${e.kind}` as TranslationKey)}
+                          {e.subject && e.type ? ` · ${e.type}` : ""}
+                        </span>
+                      </td>
+                      <td className="px-2 py-1.5 text-xs">
+                        <span className={e.status === "bounced" || e.status === "failed" || e.status === "complained" ? "text-destructive" : "text-foreground"}>
+                          {e.status ? t(`admin_health_email_${e.status}` as TranslationKey) : "—"}
+                        </span>
+                        {e.clicked && e.status !== "clicked" ? <span className="block text-success">{t("admin_insights_clicked")}</span> : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
             <p className="text-sm text-muted-foreground">
               {t("admin_insights_none")}

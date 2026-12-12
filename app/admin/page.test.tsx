@@ -46,6 +46,7 @@ vi.mock("@/components/admin/health-panel", () => ({ HealthPanel: stub("health") 
 vi.mock("@/components/admin/retention-panel", () => ({ RetentionPanel: stub("retention") }))
 vi.mock("@/components/admin/funnel-panel", () => ({ FunnelPanel: stub("funnel") }))
 vi.mock("@/components/admin/account-history-panel", () => ({ AccountHistoryPanel: stub("history") }))
+vi.mock("@/components/admin/founders-panel", () => ({ FoundersPanel: stub("founders") }))
 vi.mock("@/components/admin/recovery-panel", () => ({ RecoveryPanel: stub("recovery") }))
 
 import AdminPage from "./page"
@@ -123,7 +124,7 @@ describe("/admin con 5 espacios (docs/292)", () => {
     await flush()
     const expected: [string, string[], string, string, string][] = [
       ["mensajes", ["chat", "mensajes", "recuperar", "encuestas", "resenas", "novedades", "legal"], "support", "legal", "legal"],
-      ["personas", ["lista", "cifras", "historial"], "accounts", "historial", "history"],
+      ["personas", ["lista", "cifras", "historial", "fundadoras"], "accounts", "historial", "history"],
       ["numeros", ["dinero", "numeros", "app", "etapas", "retencion", "activacion", "usuarios", "pdf", "inactivos", "referidos", "embudo", "correos", "importaciones"], "revenue", "correos", "email-clicks"],
       ["sistema", ["salud", "acceso", "herramientas", "guia"], "health", "herramientas", "export"],
     ]
