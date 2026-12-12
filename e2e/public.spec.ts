@@ -177,3 +177,54 @@ test("la primera vista de la visita se anota con el idioma del navegador, no con
   expect(views).toEqual(["en"])
   await context.close()
 })
+
+// docs/411: en el registro, la lista de país tapaba la primera o la última opción en el celular:
+// llegaba hasta el borde de la pantalla (debajo de la barra del navegador) y las flechas de
+// desplazamiento ocupaban el lugar de una opción y movían la lista al pasar el dedo.
+for (const [width, height] of [[390, 844], [390, 560], [1280, 800]] as const) {
+  test(`registro ${width}×${height}: la lista de país deja ver enteras la primera y la última opción (docs/411)`, async ({ page, isMobile }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto("/signup")
+    await page.getByLabel(/nombre completo/i).fill("Prueba Lista")
+    await page.getByLabel(/correo electrónico/i).fill("lista@gastrometrics.test")
+    const passwords = page.locator("input[type=password]")
+    await passwords.nth(0).fill("Clave-de-prueba-123")
+    await passwords.nth(1).fill("Clave-de-prueba-123")
+    await page.getByRole("button", { name: /siguiente/i }).click()
+    await page.getByRole("combobox").first().click()
+    const list = page.getByRole("listbox")
+    await expect(list).toBeVisible()
+    await page.waitForTimeout(400)
+    const check = (edge: "first" | "last") =>
+      page.evaluate((edge) => {
+        const viewport = document.querySelector("[data-radix-select-viewport]") as HTMLElement
+        viewport.scrollTop = edge === "first" ? 0 : viewport.scrollHeight
+        const options = viewport.querySelectorAll("[role=option]")
+        const option = options[edge === "first" ? 0 : options.length - 1]
+        const r = option.getBoundingClientRect()
+        const box = viewport.parentElement!.getBoundingClientRect()
+        const gap = 8
+        if (box.top < gap || box.bottom > innerHeight - gap) return `la lista se sale de la pantalla: ${box.top | 0}-${box.bottom | 0} de ${innerHeight}`
+        for (const y of [r.top + 2, r.top + r.height / 2, r.bottom - 2]) {
+          const el = document.elementFromPoint(r.left + r.width / 2, y)
+          if (!el || !option.contains(el)) return `tapada por ${el?.outerHTML.slice(0, 80)}`
+        }
+        return null
+      }, edge)
+    expect(await check("first"), "primera opción").toBeNull()
+    expect(await check("last"), "última opción").toBeNull()
+    // En pantallas táctiles la lista se desliza con el dedo: sin franjas de flecha que tapen una
+    // opción o muevan la lista al tocar cerca de ellas.
+    if (isMobile) {
+      for (const edge of ["first", "last"] as const) {
+        await check(edge)
+        const arrows = await page.evaluate(() =>
+          [...document.querySelectorAll("[data-radix-select-viewport] ~ *, * ~ [data-radix-select-viewport]")]
+            .map((el) => (el === document.querySelector("[data-radix-select-viewport]") ? null : el))
+            .filter((el): el is Element => !!el && el.tagName !== "STYLE" && el.getBoundingClientRect().height > 0).length,
+        )
+        expect(arrows, `flechas de desplazamiento visibles (${edge})`).toBe(0)
+      }
+    }
+  })
+}
