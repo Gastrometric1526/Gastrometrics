@@ -32,11 +32,10 @@ import type { PdfDocumentInfo } from "@/lib/recipe-import/pdf"
 import { RECIPE_URL_ERROR_CODES, type RecipeUrlErrorCode } from "@/lib/recipe-import/url-recipe"
 import { formatDate } from "@/lib/date-format"
 import { collectRecipes } from "@/lib/recipe-import/split-recipes"
-import { planBulkImport, priceFromSheet, saveBulkImport, type BulkImportResult } from "@/lib/recipe-import/bulk-import"
+// Guardar varias recetas (docs/415) se carga al tocar «Traer»: no pesa al abrir Mis Recetas.
+import type { BulkImportResult } from "@/lib/recipe-import/bulk-import"
+import { priceFromSheet } from "@/lib/recipe-import/price-from-sheet"
 import { useRecipes, saveRecipe } from "@/lib/storage/recipes"
-import { getDefaultPricingPercentages } from "@/lib/pricing-percentages"
-import { getEffectivePricingDefaults } from "@/lib/storage/businesses"
-import { pricingContextFor } from "@/lib/recalculate"
 import { DEFAULT_PRICING_METHOD, DEFAULT_TARGET_FOOD_COST_PERCENT } from "@/types/business"
 import { formatCurrency } from "@/lib/currency"
 import { trackEvent } from "@/lib/analytics/track-event"
@@ -771,6 +770,12 @@ export function RecipeImportDialog({
         importedAt: new Date().toISOString(),
         ...(lastImport.current.name ? { file: lastImport.current.name } : {}),
       }
+      const [{ planBulkImport, saveBulkImport }, { getDefaultPricingPercentages }, { getEffectivePricingDefaults }, { pricingContextFor }] = await Promise.all([
+        import("@/lib/recipe-import/bulk-import"),
+        import("@/lib/pricing-percentages"),
+        import("@/lib/storage/businesses"),
+        import("@/lib/recalculate"),
+      ])
       const plan = planBulkImport(chosen.map((c) => ({ ...c.parsed, name: c.name })), ingredients, lang, origin)
       const defaults = getEffectivePricingDefaults(business)
       const result = await saveBulkImport({

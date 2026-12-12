@@ -21,22 +21,11 @@ import { suggestedUnitPrice, type PricingContext } from "@/lib/recipe-pricing"
 import type { ParsedIngredient, ParsedRecipe } from "./parse-recipe"
 import { convertToUnit, defaultUnitFor, findBestMatch } from "./match-ingredients"
 import { guessCategory } from "./guess-category"
+import { priceFromSheet } from "./price-from-sheet"
 import { buildImportedRows, type PendingImportIngredient, type PendingRecipeImport } from "./pending-import"
 
 /** Clasificación con que entran las recetas traídas juntas (se cambia en su Ficha). */
 export const BULK_IMPORT_CLASSIFICATION = "Línea caliente (Cuisine chaude)"
-
-/**
- * Precio escrito en la ficha ("Harina 0.500 Kg $11.00") → precio por la unidad de compra
- * del ingrediente nuevo (docs/151). Vacío si la ficha no traía costo.
- */
-export function priceFromSheet(p: Pick<ParsedIngredient, "unitCost" | "baseAmount" | "quantity">, unit: Unit): string {
-  if (!p.unitCost || !p.baseAmount || !(p.quantity > 0)) return ""
-  const perBase = p.unitCost / (p.baseAmount / p.quantity) // por g, ml o unidad
-  const unitBase = unit === "kilogramos" || unit === "litros" ? 1000 : 1
-  const price = Math.round(perBase * unitBase * 100) / 100
-  return price > 0 ? String(price) : ""
-}
 
 export interface NewIngredientPlan {
   /** Id provisional ("new:0") con que lo usan las recetas del plan. */
