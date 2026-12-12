@@ -89,3 +89,32 @@ describe("founderStatus y revocar (docs/396)", () => {
     expect(founderHoldsSeat({ at, seat: "released" }, 0, t0 + 40 * day)).toBe(false)
   })
 })
+
+// Pedido del dueño (docs/403): una fundadora que borró su cuenta (o la borró /admin) deja de
+// contar y libera su lugar. La borrada del todo ya no existe; aquí, la que está en sus 30 días
+// de gracia. También a las que ya estaban así (se calcula al leer, sin marca guardada).
+describe("fundadora con la cuenta borrada", () => {
+  const day = 86_400_000
+  const at = "2026-11-01T10:00:00.000Z"
+  const t0 = new Date(at).getTime()
+
+  it("en su mes, con eliminación pedida, ya no ocupa lugar y sale como «deleted»", () => {
+    expect(founderHoldsSeat({ at }, 0, t0 + 5 * day, { deleted: true })).toBe(false)
+    expect(founderStatus({ at }, t0 + 5 * day, { deleted: true })).toBe("deleted")
+  })
+
+  it("también si ya había conservado su lugar o estaba por revisar", () => {
+    expect(founderHoldsSeat({ at, seat: "kept" }, 9, t0 + 40 * day, { deleted: true })).toBe(false)
+    expect(founderHoldsSeat({ at }, 9, t0 + 31 * day, { deleted: true })).toBe(false)
+  })
+
+  it("sin eliminación pedida, todo sigue igual", () => {
+    expect(founderHoldsSeat({ at }, 0, t0 + 5 * day)).toBe(true)
+    expect(founderHoldsSeat({ at }, 0, t0 + 5 * day, { deleted: false })).toBe(true)
+    expect(founderStatus({ at }, t0 + 5 * day, { deleted: false })).toBe("active")
+  })
+
+  it("una revocada sigue diciendo «revoked» aunque después borre su cuenta", () => {
+    expect(founderStatus({ at, seat: "revoked" }, t0 + 5 * day, { deleted: true })).toBe("revoked")
+  })
+})

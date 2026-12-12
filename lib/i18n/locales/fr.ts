@@ -7193,6 +7193,7 @@ const fr: Record<string, string> = {
   admin_founders_status_kept: "A gardé sa place",
   admin_founders_status_released: "A libéré sa place",
   admin_founders_status_revoked: "Retirée",
+  admin_founders_status_deleted: "Compte supprimé",
   admin_founders_recipes: "{n} recettes sur {min}",
   admin_founders_until: "jusqu'au {date}",
   admin_founders_revoked_line: "Retirée le {date} par {who}",

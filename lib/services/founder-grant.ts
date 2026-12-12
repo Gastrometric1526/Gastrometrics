@@ -369,10 +369,13 @@ export async function listFounders(now = Date.now()): Promise<FounderRow[]> {
   const ids = founders.map((f) => f.id)
   const [counts, profiles, plans] = await Promise.all([
     founderRecipeCounts(founders.map((f) => [f.id, f.grant.at])),
-    admin.from("profiles").select("id, full_name").in("id", ids),
+    admin.from("profiles").select("id, full_name, deletion_requested_at").in("id", ids),
     admin.from("account_plans").select("account_id, plan_slug, plan_expires_at").in("account_id", ids),
   ])
-  const nameOf = new Map(((profiles.data ?? []) as { id: string; full_name: string | null }[]).map((p) => [p.id, p.full_name]))
+  const profileRows = (profiles.data ?? []) as { id: string; full_name: string | null; deletion_requested_at: string | null }[]
+  const nameOf = new Map(profileRows.map((p) => [p.id, p.full_name]))
+  // Pidió eliminar su cuenta: ya no ocupa lugar (docs/403), igual que en accountOrdinal.
+  const deletedIds = new Set(profileRows.filter((p) => p.deletion_requested_at).map((p) => p.id))
   const planOf = new Map(((plans.data ?? []) as { account_id: string; plan_slug: string | null; plan_expires_at: string | null }[]).map((p) => [p.account_id, p]))
   const rows: FounderRow[] = founders.map(({ id, email, grant }) => {
     const recipes = grant.seat ? (grant.recipes ?? counts.get(id) ?? 0) : (counts.get(id) ?? 0)
@@ -384,8 +387,8 @@ export async function listFounders(now = Date.now()): Promise<FounderRow[]> {
       grantedAt: grant.at,
       periodEnd: new Date(founderPeriodEnd(grant.at)).toISOString(),
       recipes,
-      status: founderStatus(grant, now),
-      holdsSeat: founderHoldsSeat(grant, recipes, now),
+      status: founderStatus(grant, now, { deleted: deletedIds.has(id) }),
+      holdsSeat: founderHoldsSeat(grant, recipes, now, { deleted: deletedIds.has(id) }),
       planSlug: planOf.get(id)?.plan_slug ?? null,
       planExpiresAt: planOf.get(id)?.plan_expires_at ?? null,
       revokedAt: grant.revoked_at ?? null,
@@ -397,4 +400,20 @@ export async function listFounders(now = Date.now()): Promise<FounderRow[]> {
 
 export function sortFounderRows(rows: FounderRow[]): FounderRow[] {
   return [...rows].sort((a, b) => Number(b.status === "to_review") - Number(a.status === "to_review") || b.grantedAt.localeCompare(a.grantedAt))
+}
+
+/**
+ * Al borrar una cuenta (ella misma o /admin, pedido del dueño, docs/403): si era fundadora con
+ * lugar, el lugar pasa en el momento a la siguiente cuenta, sin esperar la tarea diaria (que de
+ * todos modos lo haría, también para las borradas antes de este cambio). Nunca rompe el borrado.
+ */
+export async function passFounderSeatOn(appMetadata: Record<string, unknown> | undefined | null): Promise<number> {
+  const grant = appMetadata?.founder_grant as FounderGrantMeta | undefined
+  if (!grant?.at || grant.seat === "revoked" || grant.seat === "released") return 0
+  try {
+    return (await runPendingFounderGrants()).granted
+  } catch (error) {
+    console.error("[founder-grant] No se pudo pasar el lugar de la fundadora borrada:", error)
+    return 0
+  }
 }

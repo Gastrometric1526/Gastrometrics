@@ -7205,6 +7205,7 @@ const en: Record<string, string> = {
   admin_founders_status_kept: "Kept the seat",
   admin_founders_status_released: "Released the seat",
   admin_founders_status_revoked: "Revoked",
+  admin_founders_status_deleted: "Account deleted",
   admin_founders_recipes: "{n} of {min} recipes",
   admin_founders_until: "until {date}",
   admin_founders_revoked_line: "Revoked on {date} by {who}",

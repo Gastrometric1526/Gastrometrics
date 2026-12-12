@@ -7189,6 +7189,7 @@ const da: Record<string, string> = {
   admin_founders_status_kept: "Beholdt pladsen",
   admin_founders_status_released: "Frigav pladsen",
   admin_founders_status_revoked: "Tilbagekaldt",
+  admin_founders_status_deleted: "Konto slettet",
   admin_founders_recipes: "{n} af {min} opskrifter",
   admin_founders_until: "til {date}",
   admin_founders_revoked_line: "Tilbagekaldt {date} af {who}",

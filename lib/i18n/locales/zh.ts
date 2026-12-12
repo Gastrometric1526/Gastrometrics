@@ -7154,6 +7154,7 @@ const zh: Record<string, string> = {
   admin_founders_status_kept: "保留名额",
   admin_founders_status_released: "已释放名额",
   admin_founders_status_revoked: "已收回",
+  admin_founders_status_deleted: "账户已删除",
   admin_founders_recipes: "{n}/{min} 个配方",
   admin_founders_until: "至 {date}",
   admin_founders_revoked_line: "{date} 由 {who} 收回",

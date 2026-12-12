@@ -7229,6 +7229,7 @@ const es = {
   admin_founders_status_kept: "Conservó su lugar",
   admin_founders_status_released: "Liberó su lugar",
   admin_founders_status_revoked: "Revocada",
+  admin_founders_status_deleted: "Cuenta borrada",
   admin_founders_recipes: "{n} de {min} recetas",
   admin_founders_until: "hasta el {date}",
   admin_founders_revoked_line: "Revocada el {date} por {who}",

@@ -34,6 +34,7 @@ import { plans } from "@/lib/plans"
 import { referralCountsFor } from "@/lib/services/referrals"
 import { isOnline, onlineFirst } from "@/lib/admin/online-first"
 import { exampleNamesFor } from "@/lib/example-seed"
+import { passFounderSeatOn } from "@/lib/services/founder-grant"
 
 const PAGE_SIZE = 25
 
@@ -407,6 +408,8 @@ export async function DELETE(request: Request) {
 
     const { error: deleteError } = await admin.auth.admin.deleteUser(userId)
     if (deleteError) throw deleteError
+    // Si era fundadora, su lugar pasa ya a la siguiente cuenta (docs/403).
+    await passFounderSeatOn(target?.user?.app_metadata)
 
     return NextResponse.json({ ok: true })
   } catch (error) {

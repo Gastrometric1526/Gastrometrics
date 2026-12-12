@@ -81,10 +81,21 @@ export type FounderGrantMeta = {
   revoked_by?: string
 }
 
-export type FounderStatus = "active" | "to_review" | "kept" | "released" | "revoked"
+export type FounderStatus = "active" | "to_review" | "kept" | "released" | "revoked" | "deleted"
+
+/**
+ * La cuenta pidió eliminarse (sus 30 días de gracia, docs/165). Pedido del dueño (docs/403): deja
+ * de contar como fundadora y su lugar pasa a la siguiente cuenta, igual que en `accountOrdinal`.
+ * La borrada del todo (por ella o desde /admin) ya no existe, así que tampoco cuenta. Se calcula
+ * al leer, sin marca guardada: vale también para las que ya estaban así, y si reactiva su
+ * cuenta vuelve a contar.
+ */
+export type FounderAccountState = { deleted?: boolean }
 
 /** En qué está una fundadora: en sus 30 días, esperando la revisión diaria o ya resuelta. */
-export function founderStatus(grant: FounderGrantMeta, now: number): FounderStatus {
+export function founderStatus(grant: FounderGrantMeta, now: number, account: FounderAccountState = {}): FounderStatus {
+  if (grant.seat === "revoked") return grant.seat
+  if (account.deleted) return "deleted"
   if (grant.seat) return grant.seat
   if (!grant.at) return "active"
   return now < founderPeriodEnd(grant.at) ? "active" : "to_review"
@@ -94,7 +105,8 @@ export function founderStatus(grant: FounderGrantMeta, now: number): FounderStat
  * ¿Ocupa uno de los 100 lugares? La misma regla que la posición de las cuentas nuevas
  * (`accountOrdinal`): revocada o liberada no; terminada sin revisar, según sus recetas.
  */
-export function founderHoldsSeat(grant: FounderGrantMeta, recipesInPeriod: number, now: number): boolean {
+export function founderHoldsSeat(grant: FounderGrantMeta, recipesInPeriod: number, now: number, account: FounderAccountState = {}): boolean {
+  if (account.deleted) return false
   if (grant.seat === "revoked" || grant.seat === "released") return false
   if (grant.seat === "kept" || !grant.at) return true
   return !founderSeatReleased({ grantedAt: grant.at, recipesInPeriod, now })

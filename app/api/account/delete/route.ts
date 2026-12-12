@@ -27,6 +27,7 @@ import { NextResponse } from "next/server"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { rememberAccountIdentity, snapshotBeforeSafely } from "@/lib/services/account-snapshots"
+import { passFounderSeatOn } from "@/lib/services/founder-grant"
 
 export const maxDuration = 60
 import { getStripeClient, isStripeConfigured } from "@/lib/stripe/client"
@@ -106,6 +107,8 @@ export async function POST(request: Request) {
 
     // Aviso al celular del dueño (docs/295): tiene 30 días para reactivarla.
     await sendActivityPush({ user: { id: userId, email: user.email }, module: "cuenta", action: "delete_requested" })
+    // Si era fundadora, su lugar pasa ya a la siguiente cuenta (docs/403).
+    await passFounderSeatOn(user.app_metadata)
     return NextResponse.json({ ok: true })
   } catch (error) {
     console.error("[api/account/delete] Error eliminando la cuenta:", error)

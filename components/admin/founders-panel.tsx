@@ -20,7 +20,7 @@ import type { FounderRow } from "@/lib/services/founder-grant"
 import { AdminCard, EmptyState, ErrorState, KpiCard, KpiGrid, LoadingBlock, StatusPill, type Status, useAdminData } from "@/components/admin/ui"
 import { AccountLink } from "@/components/admin/account-link"
 
-const STATUS: Record<FounderStatus, Status> = { active: "ok", to_review: "warn", kept: "ok", released: "unknown", revoked: "bad" }
+const STATUS: Record<FounderStatus, Status> = { active: "ok", to_review: "warn", kept: "ok", released: "unknown", revoked: "bad", deleted: "unknown" }
 
 export function FoundersPanel() {
   const { t } = useLanguage()
@@ -75,7 +75,7 @@ export function FoundersPanel() {
         ) : (
           <ul className="divide-y divide-border">
             {founders.map((f) => {
-              const revocable = f.status !== "revoked" && f.status !== "released"
+              const revocable = f.status !== "revoked" && f.status !== "released" && f.status !== "deleted"
               return (
                 <li key={f.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 space-y-1">

@@ -7192,6 +7192,7 @@ const pt: Record<string, string> = {
   admin_founders_status_kept: "Manteve o lugar",
   admin_founders_status_released: "Liberou o lugar",
   admin_founders_status_revoked: "Revogada",
+  admin_founders_status_deleted: "Conta excluída",
   admin_founders_recipes: "{n} de {min} receitas",
   admin_founders_until: "até {date}",
   admin_founders_revoked_line: "Revogada em {date} por {who}",
