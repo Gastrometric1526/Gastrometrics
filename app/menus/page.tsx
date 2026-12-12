@@ -56,6 +56,7 @@ import { DishLabelModePicker, useDishLabelMode } from "@/components/dish-label-m
 import { pdfDishData } from "@/lib/pdf/dish-tags-export"
 import { FileDown, Lock } from "lucide-react"
 import { MenuWizard } from "@/components/menu-wizard"
+import { useContinueParam } from "@/hooks/use-continue-param"
 import type { Menu } from "@/lib/types/menus"
 import type { Recipe } from "@/types/recipe"
 import { AuthGuard } from "@/components/auth-guard"
@@ -124,6 +125,12 @@ export default function MenusPage() {
       .filter((menu) => menu.name.toLowerCase().includes(searchQuery.toLowerCase()))
       .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
   }, [menus, searchQuery])
+
+  // ?continuar=1 («Continúa donde lo dejaste», docs/407): menú nuevo con su borrador.
+  useContinueParam(() => {
+    setEditingMenu(null)
+    setShowEditor(true)
+  })
 
   const handleEditMenu = (menu: Menu) => {
     setEditingMenu(menu)

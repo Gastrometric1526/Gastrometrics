@@ -461,10 +461,6 @@ const es = {
   dashboard_add_business: "Agregar negocio",
   dashboard_empty_state_title: "Así funciona Gastrometrics",
   dashboard_empty_state_desc: "Carga tus ingredientes con su costo real, arma una receta con ellos y el sistema calcula solo el costo total, el costo por porción y el margen de cada plato — sin hojas de cálculo.",
-  dashboard_empty_state_cta: "Cargar mi primer ingrediente",
-  dashboard_empty_state_example_cta: "Ver un ejemplo primero",
-  dashboard_empty_state_example_error_title: "No se pudo crear el ejemplo",
-  dashboard_empty_state_example_error_desc: "Intenta de nuevo en unos segundos.",
   dashboard_quick_manual_sales: "Registrar ventas",
   dashboard_quick_manual_sales_desc: "Anota tus ventas del día, sin necesidad de un POS",
   dashboard_access_now: "Acceder ahora",
@@ -7456,6 +7452,16 @@ const es = {
   welcome_bar_step2: "Guarda tu receta y toca Siguiente para terminar.",
   journey_welcome_after_title: "Este es tu Dashboard",
   journey_welcome_after_desc: "Desde aquí te llevamos a cada módulo, paso a paso. Cada etapa se activa con lo que vas haciendo.",
+  dashboard_empty_state_import: "Importar mis ingredientes",
+  dashboard_empty_state_manual: "Agregar uno por uno",
+  continue_title: "Continúa donde lo dejaste",
+  continue_kind_recipe: "Receta sin guardar",
+  continue_kind_ingredient: "Ingrediente sin guardar",
+  continue_kind_menu: "Menú sin guardar",
+  continue_kind_purchase_order: "Orden de compra sin guardar",
+  continue_kind_inventory: "Registro de inventario sin guardar",
+  continue_saved_at: "Guardado el {date}",
+  continue_action: "Continuar",
 }
 
 export default es

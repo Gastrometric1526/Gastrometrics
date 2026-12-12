@@ -25,12 +25,13 @@ import {
   Activity,
   Building2,
   Pencil,
-  Loader2,
+  Upload,
   AlertTriangle,
   Tag,
   TrendingUp,
 } from "lucide-react"
 import { SettingsDialog } from "@/components/settings-dialog"
+import { ContinueCard } from "@/components/continue-card"
 import { Sidebar } from "@/components/sidebar"
 import { useTheme } from "next-themes"
 import { ActivityTracker } from "@/lib/activity-tracker"
@@ -65,7 +66,6 @@ import { getRecipes, ensureRecipesLoaded, isSubRecipe } from "@/lib/storage/reci
 import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
 import { getIngredients, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
 import { ensureInventoryLoaded, getInventory } from "@/lib/storage/inventory"
-import { getOrSeedExampleRecipe } from "@/lib/services/seed-example-recipe"
 import { formatDate, formatDateTime } from "@/lib/date-format"
 import { PublicReviews } from "@/components/public-reviews"
 import { unitMarginPercent } from "@/lib/recipe-pricing"
@@ -97,7 +97,6 @@ export default function DashboardPage() {
   // Detalle de una notificación al tocarla (docs/208).
   const [notificationDetail, setNotificationDetail] = useState<ActivityLogEntry | null>(null)
   const [unreadNotifications, setUnreadNotifications] = useState(0)
-  const [isSeedingExample, setIsSeedingExample] = useState(false)
   // "Qué hacer hoy" — se llena dentro de calculateCurrentStats (más abajo), no en un
   // efecto propio, para que se refresque gratis en cada uno de los puntos que ya
   // recalculan `stats` sin tener que tocar todos esos call sites por separado.
@@ -585,26 +584,6 @@ export default function DashboardPage() {
     [router],
   )
 
-  // Botón "Ver un ejemplo primero" del estado vacío — crea (o reutiliza, si ya existe)
-  // el ingrediente + receta de ejemplo de esta cuenta y abre la receta ya en modo
-  // edición, para que se vea el costo/margen calculado sin escribir nada primero. Ver
-  // lib/services/seed-example-recipe.ts.
-  const handleSeeExample = useCallback(async () => {
-    if (!user) return
-    setIsSeedingExample(true)
-    try {
-      const recipeId = await getOrSeedExampleRecipe(user.id, language)
-      router.push(`/ficha-tecnica/${recipeId}?business=main&mode=edit`)
-    } catch (error) {
-      console.error("Error creando la receta de ejemplo:", error)
-      toast({
-        title: t("dashboard_empty_state_example_error_title"),
-        description: t("dashboard_empty_state_example_error_desc"),
-        variant: "destructive",
-      })
-      setIsSeedingExample(false)
-    }
-  }, [user, language, router, toast, t])
 
   const roundToNextHundred = (num: number) => {
     return Math.ceil(num / 100) * 100
@@ -758,30 +737,24 @@ export default function DashboardPage() {
                     <p className="text-base text-text-3 max-w-2xl">{t("dashboard_empty_state_desc")}</p>
                   </div>
                   <div className="flex flex-col sm:flex-row gap-2 shrink-0">
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      onClick={handleSeeExample}
-                      disabled={isSeedingExample}
-                      className="w-full md:w-auto"
-                    >
-                      {isSeedingExample ? (
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      ) : (
-                        <ChefHat className="h-4 w-4 mr-2" />
-                      )}
-                      {t("dashboard_empty_state_example_cta")}
+                    {/* Sin «Ver un ejemplo primero» (decisión del dueño, docs/407): lo recomendado es
+                        importar; a mano, el tutorial guía en Ingredientes. */}
+                    <Button asChild variant="outline" size="lg" className="w-full md:w-auto">
+                      <Link href="/ingredientes">{t("dashboard_empty_state_manual")}</Link>
                     </Button>
-                    <Link href="/ingredientes" className="shrink-0">
-                      <Button size="lg" className="w-full md:w-auto">
-                        <Plus className="h-4 w-4 mr-2" />
-                        {t("dashboard_empty_state_cta")}
-                      </Button>
-                    </Link>
+                    <Button asChild size="lg" className="w-full md:w-auto">
+                      <Link href="/ingredientes?import=1">
+                        <Upload className="h-4 w-4 mr-2" />
+                        {t("dashboard_empty_state_import")}
+                      </Link>
+                    </Button>
                   </div>
                 </div>
               </div>
             )}
+
+            {/* Lo que quedó a medias (borradores), docs/407. */}
+            <ContinueCard />
 
             {/* "Qué hacer hoy" — a diferencia de los 4 KPIs de abajo (conteos
                 generales, siempre neutros), estas tres tarjetas son accionables: cada

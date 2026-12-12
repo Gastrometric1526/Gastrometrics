@@ -74,6 +74,7 @@ import { buildPackageContentLookup, inventoryItemValue } from "@/lib/inventory-v
 import { formatDate, toIsoDate } from "@/lib/date-format"
 import { getPackageContent } from "@/lib/beverage"
 import { suggestedRestockQuantity } from "@/lib/inventory-status"
+import { useContinueParam } from "@/hooks/use-continue-param"
 
 export function PurchaseOrderPage() {
   const router = useRouter()
@@ -459,6 +460,8 @@ export function PurchaseOrderPage() {
     setIsSuggestedFromMenu(false)
     setIsCreateDialogOpen(true)
   }
+  // ?continuar=1 («Continúa donde lo dejaste», docs/407): orden nueva con su borrador.
+  useContinueParam(handleCreateOrder)
 
   // Genera una orden pre-llenada a partir de los ingredientes con stock bajo/crítico
   // (mismo status que ya calcula Inventario, ver types/inventory.ts). No se guarda nada

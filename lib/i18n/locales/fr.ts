@@ -457,10 +457,6 @@ const fr: Record<string, string> = {
   dashboard_add_business: "Ajouter un établissement",
   dashboard_empty_state_title: "Voici comment fonctionne Gastrometrics",
   dashboard_empty_state_desc: "Chargez vos ingrédients avec leur coût réel, construisez une recette avec eux, et le système calcule automatiquement le coût total, le coût par portion et la marge de chaque plat — sans tableur.",
-  dashboard_empty_state_cta: "Charger mon premier ingrédient",
-  dashboard_empty_state_example_cta: "Voir un exemple d'abord",
-  dashboard_empty_state_example_error_title: "Impossible de créer l'exemple",
-  dashboard_empty_state_example_error_desc: "Réessayez dans quelques secondes.",
   dashboard_quick_manual_sales: "Enregistrer des ventes",
   dashboard_quick_manual_sales_desc: "Notez vos ventes du jour, sans caisse POS",
   dashboard_access_now: "Accéder maintenant",
@@ -7420,6 +7416,16 @@ const fr: Record<string, string> = {
   welcome_bar_step2: "Enregistrez votre recette et touchez Suivant pour terminer.",
   journey_welcome_after_title: "Voici votre Dashboard",
   journey_welcome_after_desc: "D'ici, nous vous guidons dans chaque module, étape par étape. Chaque étape se débloque au fil de vos actions.",
+  dashboard_empty_state_import: "Importer mes ingrédients",
+  dashboard_empty_state_manual: "Ajouter un par un",
+  continue_title: "Reprenez là où vous vous êtes arrêté",
+  continue_kind_recipe: "Recette non enregistrée",
+  continue_kind_ingredient: "Ingrédient non enregistré",
+  continue_kind_menu: "Menu non enregistré",
+  continue_kind_purchase_order: "Bon de commande non enregistré",
+  continue_kind_inventory: "Saisie d'inventaire non enregistrée",
+  continue_saved_at: "Enregistré le {date}",
+  continue_action: "Continuer",
 }
 
 export default fr

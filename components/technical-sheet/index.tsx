@@ -2216,7 +2216,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
               </div>
               {isEditMode ? (
                 <Select value={pricingMethod} onValueChange={handlePricingMethodChange}>
-                  <SelectTrigger id="pricingMethod" className="w-64">
+                  <SelectTrigger id="pricingMethod" className="w-full sm:w-64">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

@@ -56,6 +56,7 @@ import {
 } from "lucide-react"
 import { presentations } from "@/types/ingredient"
 import { RegisterInventoryModal } from "@/components/inventory/register-inventory-modal"
+import { useContinueParam } from "@/hooks/use-continue-param"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getBusinessById } from "@/lib/storage/businesses"
 import { downloadInventorySnapshotPDF, downloadCurrentInventoryPDF } from "@/lib/pdf/inventory-pdf-generator"
@@ -500,6 +501,9 @@ export default function InventoryPage() {
       })
     }
   }
+
+  // ?continuar=1 («Continúa donde lo dejaste», docs/407): registro nuevo con su borrador.
+  useContinueParam(() => setIsRegisterModalOpen(true))
 
   const handleRegisterInventoryClick = () => {
     if (ingredients.length === 0) {

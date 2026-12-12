@@ -98,6 +98,7 @@ import { AllergenReviewBanner, AllergenReviewDialog } from "@/components/allerge
 import { formatUnitPrice } from "@/lib/currency"
 import { fileDate } from "@/lib/date-format"
 import { useFormDraft } from "@/hooks/use-form-draft"
+import { useContinueParam } from "@/hooks/use-continue-param"
 import { DraftRestoredNotice } from "@/components/draft-restored-notice"
 import { useConfirmDialog } from "@/components/confirm-dialog"
 import { DetailPanel } from "@/components/detail-panel"
@@ -205,6 +206,8 @@ export default function IngredientesPage() {
   const [showImportDialog, setShowImportDialog] = useState(false)
   // Tras importar ingredientes, se sugiere el siguiente paso: traer las recetas (docs/148).
   const [importedCount, setImportedCount] = useState(0)
+  // ?continuar=1 («Continúa donde lo dejaste», docs/407): abre el formulario con el borrador.
+  useContinueParam(() => setShowAddDialog(true))
   // ?import=1 (desde "Tu camino" del Dashboard): abre directo la importación.
   useEffect(() => {
     if (searchParams.get("import") !== "1") return
@@ -1790,7 +1793,7 @@ export default function IngredientesPage() {
                 {ingredients.length === 0 && (
                   <p className="text-sm text-muted-foreground text-center -mt-4 mb-6 max-w-md">{t("ingredientes_empty_import_hint")}</p>
                 )}
-                <div className={`flex flex-col sm:flex-row gap-4 ${ingredients.length === 0 ? "sm:flex-row-reverse" : ""}`}>
+                <div className={`flex gap-4 ${ingredients.length === 0 ? "flex-col-reverse sm:flex-row-reverse" : "flex-col sm:flex-row"}`}>
                   <Button
                     variant={ingredients.length === 0 ? "outline" : "default"}
                     onClick={() => setShowAddDialog(true)}

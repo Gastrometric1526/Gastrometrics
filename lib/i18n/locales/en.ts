@@ -457,10 +457,6 @@ const en: Record<string, string> = {
   dashboard_add_business: "Add Business",
   dashboard_empty_state_title: "How Gastrometrics works",
   dashboard_empty_state_desc: "Load your ingredients with their real cost, build a recipe with them, and the system automatically calculates the total cost, cost per serving, and margin for every dish — no spreadsheets.",
-  dashboard_empty_state_cta: "Load my first ingredient",
-  dashboard_empty_state_example_cta: "See an example first",
-  dashboard_empty_state_example_error_title: "Couldn't create the example",
-  dashboard_empty_state_example_error_desc: "Try again in a few seconds.",
   dashboard_quick_manual_sales: "Log Sales",
   dashboard_quick_manual_sales_desc: "Log your day's sales, no POS needed",
   dashboard_access_now: "Access now",
@@ -7432,6 +7428,16 @@ const en: Record<string, string> = {
   welcome_bar_step2: "Save your recipe and tap Next to finish.",
   journey_welcome_after_title: "This is your Dashboard",
   journey_welcome_after_desc: "From here we'll take you through each module, step by step. Each stage unlocks as you go.",
+  dashboard_empty_state_import: "Import my ingredients",
+  dashboard_empty_state_manual: "Add one by one",
+  continue_title: "Pick up where you left off",
+  continue_kind_recipe: "Unsaved recipe",
+  continue_kind_ingredient: "Unsaved ingredient",
+  continue_kind_menu: "Unsaved menu",
+  continue_kind_purchase_order: "Unsaved purchase order",
+  continue_kind_inventory: "Unsaved inventory entry",
+  continue_saved_at: "Saved {date}",
+  continue_action: "Continue",
 }
 
 export default en

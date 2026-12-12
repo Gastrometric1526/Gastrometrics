@@ -456,10 +456,6 @@ const zh: Record<string, string> = {
   dashboard_add_business: "添加商户",
   dashboard_empty_state_title: "Gastrometrics 是这样运作的",
   dashboard_empty_state_desc: "录入食材及其真实成本，用这些食材搭建配方，系统会自动计算每道菜的总成本、每份成本和利润——无需使用表格。",
-  dashboard_empty_state_cta: "录入我的第一个食材",
-  dashboard_empty_state_example_cta: "先看一个示例",
-  dashboard_empty_state_example_error_title: "无法创建示例",
-  dashboard_empty_state_example_error_desc: "请几秒后重试。",
   dashboard_quick_manual_sales: "记录销售",
   dashboard_quick_manual_sales_desc: "记录你当天的销售，无需POS系统",
   dashboard_access_now: "立即访问",
@@ -7381,6 +7377,16 @@ const zh: Record<string, string> = {
   welcome_bar_step2: "保存配方后点按“下一步”完成。",
   journey_welcome_after_title: "这是你的 Dashboard",
   journey_welcome_after_desc: "我们将从这里带你逐步了解每个模块。每个阶段会随着你的操作逐步开启。",
+  dashboard_empty_state_import: "导入我的食材",
+  dashboard_empty_state_manual: "逐个添加",
+  continue_title: "从上次离开的地方继续",
+  continue_kind_recipe: "未保存的配方",
+  continue_kind_ingredient: "未保存的食材",
+  continue_kind_menu: "未保存的套餐",
+  continue_kind_purchase_order: "未保存的采购订单",
+  continue_kind_inventory: "未保存的库存记录",
+  continue_saved_at: "保存于 {date}",
+  continue_action: "继续",
 }
 
 export default zh

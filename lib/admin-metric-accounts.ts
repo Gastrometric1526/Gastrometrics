@@ -3,7 +3,7 @@
  * alta (auth.users), si pagan hoy (plan de pago con suscripción real de Stripe, mismo
  * criterio que /api/admin/stats; los testers con plan regalado no cuentan) y su primer
  * costo (primera receta guardada con costo > 0, sin contar la receta de ejemplo que la
- * app siembra sola, lib/services/seed-example-recipe.ts).
+ * app sembraba con «Ver un ejemplo primero», quitado en docs/407; las cuentas viejas aún pueden tenerlos).
  *
  * Solo cuentas con el correo confirmado (docs/201): sin confirmar no son usuarios.
  */

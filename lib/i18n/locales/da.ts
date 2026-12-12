@@ -457,10 +457,6 @@ const da: Record<string, string> = {
   dashboard_add_business: "Tilføj virksomhed",
   dashboard_empty_state_title: "Sådan fungerer Gastrometrics",
   dashboard_empty_state_desc: "Indlæs dine ingredienser med deres reelle omkostning, byg en opskrift med dem, og systemet beregner automatisk den samlede omkostning, omkostning pr. portion og avancen for hver ret — uden regneark.",
-  dashboard_empty_state_cta: "Indlæs min første ingrediens",
-  dashboard_empty_state_example_cta: "Se et eksempel først",
-  dashboard_empty_state_example_error_title: "Kunne ikke oprette eksemplet",
-  dashboard_empty_state_example_error_desc: "Prøv igen om lidt.",
   dashboard_quick_manual_sales: "Registrer salg",
   dashboard_quick_manual_sales_desc: "Registrer dagens salg, uden et POS-system",
   dashboard_access_now: "Åbn nu",
@@ -7416,6 +7412,16 @@ const da: Record<string, string> = {
   welcome_bar_step2: "Gem din opskrift, og tryk på Næste for at afslutte.",
   journey_welcome_after_title: "Dette er dit Dashboard",
   journey_welcome_after_desc: "Herfra fører vi dig gennem hvert modul, trin for trin. Hvert trin låses op, efterhånden som du går videre.",
+  dashboard_empty_state_import: "Importér mine ingredienser",
+  dashboard_empty_state_manual: "Tilføj én ad gangen",
+  continue_title: "Fortsæt hvor du slap",
+  continue_kind_recipe: "Opskrift ikke gemt",
+  continue_kind_ingredient: "Ingrediens ikke gemt",
+  continue_kind_menu: "Menu ikke gemt",
+  continue_kind_purchase_order: "Indkøbsordre ikke gemt",
+  continue_kind_inventory: "Lagerregistrering ikke gemt",
+  continue_saved_at: "Gemt {date}",
+  continue_action: "Fortsæt",
 }
 
 export default da

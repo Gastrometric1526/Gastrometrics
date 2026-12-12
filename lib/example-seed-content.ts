@@ -1,5 +1,5 @@
 /**
- * Textos del ingrediente y la receta de ejemplo (lib/services/seed-example-recipe.ts), aparte
+ * Textos del ingrediente y la receta de ejemplo (los creaba «Ver un ejemplo primero», quitado en docs/407; se siguen usando para no contarlos como datos propios), aparte
  * para que el servidor también los lea: /admin reconoce los datos de ejemplo por estos nombres
  * y no los cuenta como creados por la persona (lib/example-seed.ts, docs/379). Si cambia un
  * nombre aquí, los ejemplos ya sembrados con el nombre viejo vuelven a contar: hay que
