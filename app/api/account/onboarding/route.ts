@@ -11,14 +11,15 @@ export const dynamic = "force-dynamic"
  * ¿Le toca la bienvenida paso a paso antes del Dashboard? (pedido del dueño, docs/404). Se decide
  * aquí, con lo que la cuenta tiene guardado de verdad, y no con la caché del navegador: una caché
  * vacía o que todavía no cargó no puede mandar a la bienvenida a quien ya tiene recetas. Solo la
- * cuenta de la sesión; ante cualquier error, no.
+ * cuenta de la sesión; ante cualquier error, no. `known` dice si de verdad se pudo revisar: sin
+ * sesión todavía (justo después de entrar) o con un error, el navegador vuelve a preguntar después.
  */
 export async function GET() {
   const { data } = await getSupabaseServerClient().auth.getUser()
   const user = data.user
-  if (!user) return NextResponse.json({ due: false })
+  if (!user) return NextResponse.json({ due: false, known: false })
   const state = onboardingState(user.user_metadata as Record<string, unknown> | undefined)
-  if (state) return NextResponse.json({ due: false })
+  if (state) return NextResponse.json({ due: false, known: true })
   try {
     const admin = getSupabaseAdminClient()
     const [ingredients, recipes, businesses, membership] = await Promise.all([
@@ -35,9 +36,9 @@ export async function GET() {
       recipes: recipes.data ?? [],
       businesses: businesses.count ?? 0,
     })
-    return NextResponse.json({ due })
+    return NextResponse.json({ due, known: true })
   } catch (error) {
     console.error("[api/account/onboarding] No se pudo revisar la bienvenida:", error)
-    return NextResponse.json({ due: false })
+    return NextResponse.json({ due: false, known: false })
   }
 }

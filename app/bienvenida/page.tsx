@@ -57,14 +57,21 @@ function WelcomeContent() {
   useEffect(() => {
     if (!user || screen !== "hello" || checked) return
     let cancelled = false
-    fetch("/api/account/onboarding", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : { due: false }))
-      .catch(() => ({ due: false }))
-      .then((body: { due?: boolean }) => {
-        if (cancelled) return
-        if (body.due) setChecked(true)
-        else router.replace("/dashboard")
-      })
+    const ask = (): Promise<{ due?: boolean; known?: boolean }> =>
+      fetch("/api/account/onboarding", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : { due: false }))
+        .catch(() => ({ due: false }))
+    void (async () => {
+      // Si la sesión todavía no llegó al servidor, se reintenta unas veces (como WelcomeGate).
+      let body = await ask()
+      for (let attempt = 1; !body.known && attempt < 4 && !cancelled; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 700 * attempt))
+        if (!cancelled) body = await ask()
+      }
+      if (cancelled) return
+      if (body.due) setChecked(true)
+      else router.replace("/dashboard")
+    })()
     return () => {
       cancelled = true
     }

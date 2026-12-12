@@ -25,20 +25,32 @@ export function WelcomeGate({ enabled }: { enabled: boolean }) {
     } catch {}
     let cancelled = false
     setCovering(true)
-    fetch("/api/account/onboarding", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : { due: false }))
-      .catch(() => ({ due: false }))
-      .then((body: { due?: boolean }) => {
-        if (cancelled) return
-        if (body.due) {
-          router.replace("/bienvenida")
-          return
-        }
+    // Justo después de entrar, la sesión puede no haber llegado al servidor: se reintenta unas
+    // veces (la capa sigue tapando) antes de dejar ver el Dashboard.
+    const ask = (): Promise<{ due?: boolean; known?: boolean }> =>
+      fetch("/api/account/onboarding", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : { due: false }))
+        .catch(() => ({ due: false }))
+    const run = async () => {
+      let body = await ask()
+      for (let attempt = 1; !body.known && attempt < 4 && !cancelled; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 700 * attempt))
+        if (!cancelled) body = await ask()
+      }
+      if (cancelled) return
+      if (body.due) {
+        router.replace("/bienvenida")
+        return
+      }
+      // Solo si el servidor de verdad revisó la cuenta; si no, se vuelve a preguntar la próxima vez.
+      if (body.known) {
         try {
           sessionStorage.setItem(key, "1")
         } catch {}
-        setCovering(false)
-      })
+      }
+      setCovering(false)
+    }
+    void run()
     return () => {
       cancelled = true
     }
