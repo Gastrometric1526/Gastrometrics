@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "Cómo funciona Gastrometrics — Fichas técnicas, costeo, inventario y menús",
   description:
     "Un recorrido por cada módulo de Gastrometrics: fichas técnicas, ingredientes e inventario, menús, órdenes de compra, estadísticas y multi-negocio.",
+  alternates: { canonical: "/about" },
   openGraph: {
     title: "Cómo funciona Gastrometrics — Fichas técnicas, costeo, inventario y menús",
     description:

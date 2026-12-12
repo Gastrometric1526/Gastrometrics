@@ -12,7 +12,7 @@ const publicFiles = readdirSync(dir).filter(
   (f) =>
     /\.tsx$/.test(f) &&
     !f.includes(".test.") &&
-    (f.startsWith("landing-") || f === "home-content.tsx" || f === "marketing-ui.tsx" || f === "not-found-content.tsx" ||
+    (f.startsWith("landing-") || f === "home-content.tsx" || f === "marketing-ui.tsx" || f === "not-found-content.tsx" || f === "industry-content.tsx" || f === "plans-comparison.tsx" ||
       ["about", "caracteristicas-detail", "contacto", "food-cost-calculator", "planes", "recursos", "resource-article", "reviews-page"].some((p) => f === `${p}-content.tsx`)),
 )
 const read = (f: string) => readFileSync(join(dir, f), "utf8")

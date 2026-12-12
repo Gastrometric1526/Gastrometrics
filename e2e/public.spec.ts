@@ -16,6 +16,12 @@ const PUBLIC_PAGES = [
   "/signup",
   "/terminos-de-uso",
   "/politica-privacidad",
+  // Páginas por tipo de negocio (docs/403).
+  "/para/reposteria",
+  "/para/restaurantes",
+  "/para/catering",
+  "/para/cafeterias-y-bares",
+  "/para/food-trucks",
 ]
 
 for (const path of PUBLIC_PAGES) {
@@ -95,4 +101,22 @@ test("el menú del sitio lleva a Precios, también en el celular (docs/402)", as
   if (isMobile) await page.getByRole("button", { name: "Abrir el menú" }).click()
   await page.getByRole("link", { name: "Precios", exact: true }).first().click()
   await expect(page).toHaveURL(/\/planes$/)
+})
+
+test("Planes compara los planes función por función: el POS propio desde Sous Chef (docs/403)", async ({ page }) => {
+  await page.goto("/planes")
+  const table = page.locator("#comparar table")
+  await expect(table).toBeVisible()
+  const posRow = table.locator("tr", { has: page.getByRole("rowheader", { name: "POS propio" }) })
+  const cells = posRow.locator("td")
+  await expect(cells).toHaveCount(5)
+  await expect(cells.nth(0)).toHaveText("No incluido")
+  await expect(cells.nth(3)).toHaveText("Incluido")
+})
+
+test("la portada lleva a la página de cada tipo de negocio (docs/403)", async ({ page }) => {
+  await page.goto("/")
+  await page.locator("a[href=\"/para/reposteria\"]").first().click()
+  await expect(page).toHaveURL(/\/para\/reposteria$/)
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("repostería")
 })

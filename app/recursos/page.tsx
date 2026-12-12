@@ -5,6 +5,7 @@ import { RecursosContent } from "@/components/recursos-content"
 export const metadata: Metadata = {
   title: "Recursos — Gastrometrics",
   description: "Guías prácticas de costeo, fichas técnicas e inventario para restaurantes.",
+  alternates: { canonical: "/recursos" },
   openGraph: {
     title: "Recursos — Gastrometrics",
     description: "Guías prácticas de costeo, fichas técnicas e inventario para restaurantes.",

@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { CtaBand, MarketingPage, PAGE_WIDTH, PageHero, Reveal } from "@/components/marketing-ui"
 import { PlansGrid } from "@/components/plans-grid"
+import { PlansComparison } from "@/components/plans-comparison"
 import { useLanguage } from "@/contexts/language-context"
 import { PublicReviews } from "@/components/public-reviews"
 import { PublicFaq } from "@/components/public-faq"
@@ -45,6 +46,9 @@ export function PlanesContent() {
         </Reveal>
 
         <PlansGrid />
+
+        {/* Función por función, desde lib/plans.ts (docs/403). */}
+        <PlansComparison />
 
         {/* Opiniones reales, filtrables por tipo de negocio (docs/173); solo con 3 o más publicadas. */}
         <div className="mt-16">

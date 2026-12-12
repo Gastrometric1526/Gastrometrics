@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   title: "Gastrometrics — Gestión para restaurantes: costeo, inventario, compras, ventas y finanzas",
   description:
     "Recetas, ingredientes, compras, inventario, ventas y finanzas conectados en un solo lugar. Importa lo que ya tienes (Excel, PDF, foto o texto) y empieza gratis, sin tarjeta.",
+  alternates: { canonical: "/" },
   openGraph: {
     title: "Gastrometrics — Gestión para restaurantes: costeo, inventario, compras, ventas y finanzas",
     description:

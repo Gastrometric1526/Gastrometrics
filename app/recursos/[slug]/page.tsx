@@ -22,6 +22,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
     title,
     description,
     openGraph: { title, description },
+    alternates: { canonical: `/recursos/${article.slug}` },
   }
 }
 

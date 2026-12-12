@@ -14,6 +14,7 @@ import { useLanguage } from "@/contexts/language-context"
 import type { TranslationKey } from "@/lib/i18n/translations"
 import { BUTTER_DEMO, butterDemo, type ButterRecipeKey } from "@/lib/landing-butter-demo"
 import { getLocalizedPlans } from "@/lib/plans"
+import { industrySlugByKey } from "@/lib/industry-pages"
 
 const money = (n: number) => `$${n.toFixed(2)}`
 
@@ -168,9 +169,12 @@ export function LandingUses() {
         <SectionHeading title={t("hp_uses_title")} center />
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {USES.map((u) => (
-            <li key={u} className="rounded-xl border border-hairline bg-card p-4 space-y-2">
-              <p className="font-semibold text-foreground">{t(`hp_use_${u}` as TranslationKey)}</p>
-              <p className="text-sm text-text-3">{t(`hp_use_${u}_desc` as TranslationKey)}</p>
+            <li key={u}>
+              <Link href={`/para/${industrySlugByKey[u]}`} className="group flex h-full flex-col gap-2 rounded-xl border border-hairline bg-card p-4 hover:border-primary/40 transition-colors">
+                <span className="font-semibold text-foreground group-hover:text-primary">{t(`hp_use_${u}` as TranslationKey)}</span>
+                <span className="text-sm text-text-3 flex-1">{t(`hp_use_${u}_desc` as TranslationKey)}</span>
+                <ArrowRight className="h-4 w-4 text-primary" aria-hidden="true" />
+              </Link>
             </li>
           ))}
         </ul>

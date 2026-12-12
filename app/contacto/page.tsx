@@ -5,6 +5,7 @@ import { ContactoContent } from "@/components/contacto-content"
 export const metadata: Metadata = {
   title: "Contacto — Gastrometrics",
   description: "Escribinos una sugerencia, una queja o un reporte de error, o contactanos directo por correo.",
+  alternates: { canonical: "/contacto" },
   openGraph: {
     title: "Contacto — Gastrometrics",
     description: "Escribinos una sugerencia, una queja o un reporte de error, o contactanos directo por correo.",

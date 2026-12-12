@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next"
 import { featurePages } from "@/lib/feature-pages"
 import { resourceArticles } from "@/lib/resource-articles"
 import { seoLandings } from "@/lib/seo-landings"
+import { industryPages } from "@/lib/industry-pages"
 import { canonicalSiteUrl } from "@/lib/site-url"
 
 // Sitemap real — no existía ninguno antes (ver docs/72). Solo rutas públicas
@@ -31,7 +32,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Páginas de búsqueda por idioma (docs/173).
   const softwareRoutes = seoLandings.map((l) => `/software/${l.slug}`)
 
-  return [...staticRoutes, ...featureRoutes, ...resourceRoutes, ...softwareRoutes].map((path) => ({
+  // Páginas por tipo de negocio (docs/403).
+  const industryRoutes = industryPages.map((p) => `/para/${p.slug}`)
+
+  return [...staticRoutes, ...featureRoutes, ...resourceRoutes, ...softwareRoutes, ...industryRoutes].map((path) => ({
     url: `${siteUrl}${path}`,
     lastModified: now,
   }))
