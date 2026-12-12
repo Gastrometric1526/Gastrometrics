@@ -101,9 +101,10 @@ test("portada: mover el precio de la mantequilla actualiza el costo de las recet
   await expect(demo.getByText("−$364.00")).toBeVisible()
 })
 
-test("portada: el título dice que se importa, la app en uso va de fondo y ya no está «Pruébalo sin cuenta» (docs/418)", async ({ page }) => {
+test("portada: titular del dueño con importar justo debajo, la app en uso va de fondo y ya no está «Pruébalo sin cuenta» (docs/418)", async ({ page }) => {
   await page.goto("/")
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Excel")
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Una buena cocina también debe ser un buen negocio")
+  await expect(page.getByRole("link", { name: /Trae tus recetas e ingredientes desde Excel o cualquier documento/ })).toBeVisible()
   const first = page.getByTestId("hero-backdrop").locator("img").first()
   await expect(first).toHaveAttribute("src", /\/landing\/es\/phone-importar\.webp$/)
   await expect.poll(() => first.evaluate((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0)).toBe(true)
@@ -187,6 +188,9 @@ test("la primera vista de la visita se anota con el idioma del navegador, no con
     if (r.url().endsWith("/api/track") && r.method() === "POST") views.push(JSON.parse(r.postData() || "{}").language)
   })
   await page.goto("/planes", { waitUntil: "networkidle" })
+  // La vista sale cuando ya bajaron los textos del idioma: puede llegar después de «networkidle».
+  await expect.poll(() => views).toEqual(["en"])
+  await page.waitForTimeout(1000)
   expect(views).toEqual(["en"])
   await context.close()
 })

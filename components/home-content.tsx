@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowRight, Upload } from "lucide-react"
+import { ArrowRight, Check, Upload } from "lucide-react"
 import { MarketingHeader } from "@/components/marketing-header"
 import { MarketingFooter } from "@/components/marketing-footer"
 import { InstallAppButton } from "@/components/install-app-button"
@@ -22,8 +22,9 @@ import {
 } from "@/components/landing-home"
 
 // Portada (docs/418, pedido del dueño después de docs/409): «me gustaba más con ese montón de
-// animaciones y un poquito de datos gastronómicos». Portada con la app en uso de fondo y el
-// mensaje principal, importar (docs/256) → la Ficha armándose sola (docs/196) → datos de la
+// animaciones y un poquito de datos gastronómicos». Portada con la app en uso de fondo, el
+// titular del dueño («Una buena cocina también debe ser un buen negocio»: lo que la persona
+// consigue, sin prometer resultados) e importar justo debajo (docs/256) → la Ficha armándose sola (docs/196) → datos de la
 // industria con su fuente → la mantequilla con lo que se pierde por semana y por mes → importar
 // en detalle → de una receta a toda la operación (docs/330) → tipos de cocina → planes →
 // reseñas (desde 3) → cierre. «Pruébalo sin cuenta» salió (decisión del dueño, docs/418).
@@ -40,21 +41,37 @@ export function HomeContent() {
           <LandingHeroBackdrop />
           <div className="relative max-w-[1200px] mx-auto px-4 sm:px-6 md:px-10 pt-14 md:pt-24 pb-20 md:pb-32 min-h-[min(760px,calc(100svh-64px))] flex items-center">
             <div className="space-y-6 text-center max-w-3xl mx-auto">
-              <Link href="#importar" className="inline-flex flex-wrap items-center justify-center gap-1.5 text-sm text-foreground">
-                <Upload className="h-4 w-4 text-primary" aria-hidden="true" />
-                <span className="font-medium">{t("hp_hero_formats_label")}</span>
-                {["Excel", "CSV", "PDF", t("hp_fmt_photo"), t("hp_fmt_receipt"), t("hp_fmt_text")].map((f) => (
-                  <span key={f} className="rounded-full border border-hairline bg-card px-2.5 py-0.5 text-xs font-medium">
-                    {f}
-                  </span>
-                ))}
-              </Link>
               <h1 className={PUBLIC_H1}>{t("hp_hero_title")}</h1>
+              {/* Importar, justo debajo del titular (docs/256, docs/418). */}
+              <Link
+                href="#importar"
+                className="mx-auto flex max-w-2xl flex-col items-center gap-2.5 rounded-2xl border border-primary/30 bg-card/90 px-4 py-3 shadow-sm hover:border-primary/60 sm:px-5"
+              >
+                <span className="inline-flex items-center gap-2 text-base font-semibold text-foreground text-balance">
+                  <Upload className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  {t("hp_hero_import_line")}
+                </span>
+                <span className="flex flex-wrap justify-center gap-1.5">
+                  {["Excel", "CSV", "PDF", t("hp_fmt_photo"), t("hp_fmt_receipt"), t("hp_fmt_text")].map((f) => (
+                    <span key={f} className="rounded-full border border-hairline bg-canvas-alt px-2.5 py-0.5 text-xs font-medium text-foreground">
+                      {f}
+                    </span>
+                  ))}
+                </span>
+              </Link>
               <p className="text-lg text-foreground/80 max-w-2xl mx-auto text-pretty">{t("hp_hero_desc")}</p>
+              <ul className="mx-auto grid w-fit grid-cols-2 gap-x-4 gap-y-2 text-left text-sm font-medium text-foreground sm:flex sm:w-auto sm:flex-wrap sm:justify-center sm:gap-x-5">
+                {(["hp_hero_point_costs", "hp_hero_point_margins", "hp_hero_point_resources", "hp_hero_point_finances"] as const).map((k) => (
+                  <li key={k} className="inline-flex items-center gap-1.5">
+                    <Check className="h-4 w-4 text-primary" aria-hidden="true" />
+                    {t(k)}
+                  </li>
+                ))}
+              </ul>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
                 <Link href="/signup">
                   <Button size="lg" className="text-base px-7 h-12">
-                    {t("hp_hero_cta_import")} <ArrowRight className="ml-1.5 h-4 w-4" />
+                    {t("hp_hero_cta_start")} <ArrowRight className="ml-1.5 h-4 w-4" />
                   </Button>
                 </Link>
                 <Link href="#ficha">
@@ -64,6 +81,7 @@ export function HomeContent() {
                 </Link>
               </div>
               <p className="text-sm text-foreground/75">{t("hp_hero_micro")}</p>
+              <p className="text-sm italic text-foreground/75">{t("hp_hero_signature")}</p>
             </div>
           </div>
         </section>
