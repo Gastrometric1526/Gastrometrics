@@ -85,6 +85,7 @@ import { setPendingFile, takePendingFile } from "@/lib/pending-file"
 import { guessCategory } from "@/lib/recipe-import/guess-category"
 import { getCurrentCurrencyCode } from "@/lib/currency"
 import { parseReceiptText } from "@/lib/receipt-import"
+import { saveImported } from "@/lib/ingredient-import-save"
 import { detectReceiptSupplier, matchImportRow, supplierKey, withReceiptAlias, type MatchResult } from "@/lib/ingredient-match"
 import { SUPPORTED_LANGUAGES } from "@/lib/i18n/translations"
 import { DEFAULT_SUPPLIER_NAMES } from "@/lib/i18n/default-supplier"
@@ -512,7 +513,8 @@ export function IngredientImportDialog({
       const updatedIngredients = [...ingredients.map((ing) => aliased.get(ing.id) ?? ing), ...newIngredients]
       setIngredients(updatedIngredients)
 
-      await saveIngredients(updatedIngredients, businessId)
+      // Sin precios que recalcular no se espera al servidor (docs/414): la lista ya está en pantalla.
+      await saveImported(() => saveIngredients(updatedIngredients, businessId), priceUpdates.length)
 
       // Precios actualizados desde el ticket: misma función que al editar un precio a mano,
       // que recalcula en cascada las recetas que usan ese ingrediente.
@@ -643,8 +645,14 @@ export function IngredientImportDialog({
     }
   }
 
+  // El lector de Excel se descarga al abrir la ventana, no al elegir el archivo (docs/414).
+  useEffect(() => {
+    if (open) void import("@/lib/excel-utils").catch(() => undefined)
+  }, [open])
+
   // Archivo que llega de afuera (soltado en la página o desde Importar receta): se lee al abrir.
   const handledInitial = useRef<File | null>(null)
+
   useEffect(() => {
     if (!open || !initialFile || handledInitial.current === initialFile) return
     handledInitial.current = initialFile
