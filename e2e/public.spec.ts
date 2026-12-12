@@ -120,3 +120,21 @@ test("la portada lleva a la página de cada tipo de negocio (docs/403)", async (
   await expect(page).toHaveURL(/\/para\/reposteria$/)
   await expect(page.getByRole("heading", { level: 1 })).toContainText("repostería")
 })
+
+test("calculadora: el campo del costo se ve sin bajar y, en computadora, también el precio sugerido (docs/405)", async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 1366, height: 680 })
+  await page.goto("/calculadora-food-cost")
+  const cost = page.locator("#calc-cost")
+  await expect(cost).toBeInViewport({ ratio: 1 })
+  await cost.fill("100")
+  if (!isMobile) await expect(page.getByText("Precio sugerido", { exact: true })).toBeInViewport()
+})
+
+test("los artículos no llevan la captura de la app en medio del texto (docs/405)", async ({ page }) => {
+  await page.goto("/recursos/como-calcular-food-cost-restaurante")
+  const lastSection = page.locator("article section[id^='s']").last()
+  const figure = page.locator("article figure")
+  await expect(figure).toHaveCount(1)
+  const [sectionBox, figureBox] = [await lastSection.boundingBox(), await figure.boundingBox()]
+  expect(figureBox!.y).toBeGreaterThan(sectionBox!.y)
+})

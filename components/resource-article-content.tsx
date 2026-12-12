@@ -2,8 +2,9 @@
 
 /**
  * Artículo de /recursos/[slug], rediseñado en docs/196: portada como el resto del sitio, texto
- * a ancho de lectura con índice lateral en escritorio, la pantalla REAL del módulo relacionado
- * a mitad del artículo y el cierre de la landing.
+ * a ancho de lectura con índice lateral en escritorio y el cierre de la landing. Desde docs/405 la
+ * pantalla REAL del módulo relacionado va al final, junto al enlace a la función: nada de venta en
+ * medio del artículo.
  */
 
 import Link from "next/link"
@@ -17,7 +18,6 @@ export function ResourceArticleContent({ article }: { article: ResourceArticleDe
   const { t } = useLanguage()
   const relatedFeature = article.relatedFeatureSlug ? getFeaturePage(article.relatedFeatureSlug) : null
   const shot = relatedFeature?.screenshots.find((s) => s.screen !== "pdf")
-  const middle = Math.ceil(article.sections.length / 2)
 
   return (
     <MarketingPage>
@@ -42,21 +42,20 @@ export function ResourceArticleContent({ article }: { article: ResourceArticleDe
         <article className="max-w-[720px] space-y-10">
           <p className="text-lg text-foreground leading-relaxed text-pretty">{t(article.introKey)}</p>
           {article.sections.map((section, i) => (
-            <div key={section.headingKey} className="space-y-10">
-              <Reveal as="section" id={`s${i + 1}`} className="scroll-mt-24 space-y-3">
-                <h2 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">{t(section.headingKey)}</h2>
-                <p className="text-text-3 leading-relaxed whitespace-pre-line text-pretty">{t(section.bodyKey)}</p>
-              </Reveal>
-              {shot && relatedFeature && i === middle - 1 && (
-                <Reveal as="section">
-                  <figure className="space-y-3">
-                    <RealScreen screen={shot.screen} alt={t(shot.altKey)} url={`gastrometrics.org${shot.route}`} focus={shot.focus} />
-                    <figcaption className="text-sm text-text-3 text-center text-pretty">{t(shot.captionKey)}</figcaption>
-                  </figure>
-                </Reveal>
-              )}
-            </div>
+            <Reveal as="section" key={section.headingKey} id={`s${i + 1}`} className="scroll-mt-24 space-y-3">
+              <h2 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">{t(section.headingKey)}</h2>
+              <p className="text-text-3 leading-relaxed whitespace-pre-line text-pretty">{t(section.bodyKey)}</p>
+            </Reveal>
           ))}
+
+          {shot && relatedFeature && (
+            <Reveal as="section">
+              <figure className="space-y-3">
+                <RealScreen screen={shot.screen} alt={t(shot.altKey)} url={`gastrometrics.org${shot.route}`} focus={shot.focus} />
+                <figcaption className="text-sm text-text-3 text-center text-pretty">{t(shot.captionKey)}</figcaption>
+              </figure>
+            </Reveal>
+          )}
 
           {relatedFeature && (
             <Reveal>

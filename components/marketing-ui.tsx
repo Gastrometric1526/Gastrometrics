@@ -102,6 +102,7 @@ export function PageHero({
   subtitle,
   back,
   center = true,
+  compact = false,
   children,
 }: {
   kicker?: string
@@ -111,6 +112,8 @@ export function PageHero({
   subtitle?: string
   back?: { href: string; label: string }
   center?: boolean
+  /** Portada baja para las herramientas (calculadora): la herramienta queda arriba del pliegue (docs/405). */
+  compact?: boolean
   children?: React.ReactNode
 }) {
   const [ref, seen] = useInViewOnce<HTMLDivElement>(0.05)
@@ -118,14 +121,14 @@ export function PageHero({
   return (
     <section className="relative overflow-hidden">
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(60%_60%_at_80%_0%,hsl(var(--primary)/0.10),transparent_70%)]" />
-      <div ref={ref} className={`relative ${PAGE_WIDTH} pt-10 md:pt-16 pb-10 md:pb-14`}>
+      <div ref={ref} className={`relative ${PAGE_WIDTH} ${compact ? "pt-6 md:pt-10 pb-6 md:pb-8" : "pt-10 md:pt-16 pb-10 md:pb-14"}`}>
         {back && (
           <Link href={back.href} className="inline-flex items-center gap-1.5 text-sm text-text-3 hover:text-foreground mb-6">
             <ArrowLeft className="h-4 w-4" />
             {back.label}
           </Link>
         )}
-        <div className={`${r.className} space-y-5 ${center ? "text-center max-w-3xl mx-auto" : "max-w-3xl"}`} style={r.style}>
+        <div className={`${r.className} ${compact ? "space-y-3" : "space-y-5"} ${center ? "text-center max-w-3xl mx-auto" : "max-w-3xl"}`} style={r.style}>
           {kicker && <p className={PUBLIC_KICKER}>{kicker}</p>}
           <h1 className="text-[34px] leading-[1.06] md:text-5xl xl:text-[56px] font-semibold tracking-[-0.042em] text-foreground text-balance">
             {title}
@@ -191,7 +194,25 @@ export function RealPdf({ alt, className = "" }: { alt: string; className?: stri
 }
 
 /** Cierre oscuro con un solo llamado a la acción (mismo que el de la landing). */
-export function CtaBand({ title, desc, primary, secondary, note }: { title: string; desc?: string; primary: { href: string; label: string }; secondary?: { href: string; label: string }; note?: string }) {
+export function CtaBand({ title, desc, primary, secondary, note, quiet = false }: { title: string; desc?: string; primary: { href: string; label: string }; secondary?: { href: string; label: string }; note?: string; /** Invitación discreta al final de una herramienta: tarjeta clara, sin banda oscura (docs/405). */ quiet?: boolean }) {
+  if (quiet) {
+    return (
+      <section className={`${PAGE_WIDTH} py-12 md:py-16`}>
+        <Reveal className="max-w-3xl mx-auto rounded-2xl border border-hairline bg-card p-6 md:p-8 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+          <div className="space-y-2">
+            <h2 className="text-xl font-semibold tracking-[-0.02em] text-foreground text-balance">{title}</h2>
+            {desc && <p className="text-sm text-text-3 text-pretty">{desc}</p>}
+            {note && <p className="text-xs text-text-3">{note}</p>}
+          </div>
+          <Link href={primary.href} className="shrink-0">
+            <Button variant="outline" className="w-full md:w-auto">
+              {primary.label} <ArrowRight className="ml-1.5 h-4 w-4" />
+            </Button>
+          </Link>
+        </Reveal>
+      </section>
+    )
+  }
   return (
     <section className="px-4 sm:px-6 md:px-10 py-16 md:py-20">
       <Reveal className="relative max-w-[1200px] mx-auto overflow-hidden rounded-3xl bg-foreground px-6 py-14 md:px-16 md:py-16 text-center">
