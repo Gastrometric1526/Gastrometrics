@@ -2,7 +2,7 @@
  * Bajar una página web que pidió una persona sin abrir la puerta a la red interna (SSRF,
  * docs/393; reglas de seguridad de docs/312). Solo del servidor.
  *
- * - Solo http/https, puertos 80/443, sin usuario ni contraseña en el enlace.
+ * - Solo https al puerto 443 (desde docs/398; antes también http/80), sin usuario ni contraseña en el enlace.
  * - El nombre se resuelve con DNS y se rechaza si CUALQUIER dirección es privada, de
  *   loopback, link-local, de metadatos (169.254.169.254, fd00:ec2::254) o reservada. La
  *   comprobación va dentro de la misma conexión (`lookup` de http/https), así que la IP que
@@ -24,6 +24,7 @@ export type SafeFetchErrorCode =
   | "not_html"
   | "http_error"
   | "too_many_redirects"
+  | "insecure"
   | "network"
 
 export class SafeFetchError extends Error {
@@ -113,7 +114,9 @@ export function checkUrl(raw: string): URL {
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") throw new SafeFetchError("invalid_url")
   if (url.username || url.password) throw new SafeFetchError("invalid_url")
-  if (url.port && url.port !== "80" && url.port !== "443") throw new SafeFetchError("blocked")
+  // Solo https al puerto 443 (docs/398): sin http, ni de entrada ni en una redirección
+  if (url.protocol === "http:") throw new SafeFetchError("insecure")
+  if (url.port && url.port !== "443") throw new SafeFetchError("blocked")
   const host = url.hostname.replace(/^\[|\]$/g, "")
   if (!host) throw new SafeFetchError("invalid_url")
   if (net.isIP(host)) {

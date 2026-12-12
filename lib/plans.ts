@@ -98,6 +98,7 @@ export const plans: Plan[] = [
       "Merma por categoría, con recálculo de tus recetas",
       "Exportar PDF de cocina (ingredientes y procedimiento, sin costos)",
       "Alérgenos y tipo de plato (vegano, sin gluten, con res…), con íconos en tus fichas y tu carta",
+      "Importa recetas desde un enlace: 3 al mes",
     ],
     locked: [
       "Actualización de precios desde tickets o listas",
@@ -128,6 +129,7 @@ export const plans: Plan[] = [
       "PDF administrativo (con costos y rentabilidad)",
       "Actualiza precios con la foto del ticket o la lista de tu proveedor",
       "Recibir revisando contra la factura, devoluciones al proveedor y prueba de rendimiento por cortes",
+      "Importa recetas desde un enlace: 5 al mes",
     ],
     locked: ["Inventario y auto-sugerencia de órdenes", "Menús", "Estadísticas y Finanzas avanzadas", "Multi-negocio"],
     maxBusinesses: 1,
@@ -151,6 +153,7 @@ export const plans: Plan[] = [
       "Estadísticas de uso (panorama, proveedores y merma)",
       "Registro manual de ventas (sin necesidad de un POS)",
       "Pronóstico de ventas, lista de lo que te falta y horario del personal (en tus negocios)",
+      "Importa recetas desde un enlace: 10 al mes",
     ],
     locked: ["Finanzas completas (P&L, importación de POS, Menu Engineering)", "Multi-negocio", "Usuarios extra"],
     maxBusinesses: 1,
@@ -175,6 +178,7 @@ export const plans: Plan[] = [
       "Dashboard financiero histórico",
       "Hasta 2 negocios sincronizados",
       "Hasta 2 usuarios: tú y 1 persona de tu equipo",
+      "Importa recetas desde un enlace, sin límite",
     ],
     locked: ["Multi-negocio masivo (+5)", "Soporte prioritario", "Más de 2 usuarios"],
     maxBusinesses: 2,
@@ -197,6 +201,7 @@ export const plans: Plan[] = [
       "Onboarding personalizado",
       "Importación de datos asistida",
       "PDF con la marca de tu negocio, sin GastroMetrics",
+      "Importa recetas desde un enlace, sin límite",
     ],
     locked: [],
     maxBusinesses: 5,
@@ -236,4 +241,17 @@ export function getLocalizedPlan(plan: Plan, language: LanguageCode): Plan {
 
 export function getLocalizedPlans(language: LanguageCode): Plan[] {
   return plans.map((plan) => getLocalizedPlan(plan, language))
+}
+
+/**
+ * Recetas importadas desde un enlace por mes calendario (UTC), por cuenta que paga (decisión del
+ * dueño, docs/398). null = sin límite. Solo cuentan las lecturas que salieron bien. El resto de
+ * la importación (archivo, foto, texto, Excel) sigue abierta y sin cuota (docs/153).
+ */
+export const URL_IMPORT_MONTHLY_LIMIT: Record<string, number | null> = {
+  foodie: 3,
+  "home-cook": 5,
+  "chef-de-partie": 10,
+  "sous-chef": null,
+  "chef-ejecutivo": null,
 }

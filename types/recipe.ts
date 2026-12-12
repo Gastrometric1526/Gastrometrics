@@ -126,6 +126,14 @@ export interface RecipeIngredient {
   notes?: string
 }
 
+export interface RecipeImportOrigin {
+  method: string
+  importedAt: string
+  url?: string
+  author?: string
+  file?: string
+}
+
 export interface RecipeMetadata {
   createdAt: string
   updatedAt: string
@@ -133,6 +141,11 @@ export interface RecipeMetadata {
   copiedFrom?: string
   migratedFrom?: string
   migratedAt?: string
+  /**
+   * De dónde vino una receta importada (docs/398): método («enlace», «archivo», «foto»…),
+   * fecha y, si vino de una página, su dirección y su autor. Solo se muestra en los detalles.
+   */
+  importedFrom?: RecipeImportOrigin
   /**
    * Copia migrada que se mantiene igual a su original (docs/264): al guardar la original, esta
    * se actualiza sola. `ingredientMap` recuerda a qué ingrediente del destino se unió cada uno.

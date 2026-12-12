@@ -18,11 +18,23 @@ export interface WebRecipe {
   ingredients: string[]
   steps: string[]
   image: string
+  /** Autor que declara la página (docs/398), para los datos de origen. */
+  author?: string
 }
 
+/** Tope de ingredientes y de pasos de una receta leída de una página (docs/398). */
+export const MAX_RECIPE_LINES = 200
+
+/** Todas las recetas de la página (docs/398): la persona elige cuál importar. */
+export type WebRecipesResult =
+  | { source: "jsonld" | "microdata"; recipes: WebRecipe[] }
+  | { source: "text"; text: string }
+  | { source: "too_many_lines" }
+  | null
+
 /** Lo que puede salir mal al importar desde un enlace; la pantalla muestra `recipe_url_error_<code>`. */
-export type RecipeUrlErrorCode = "auth" | "rate_limited" | "invalid_url" | "blocked" | "unreachable" | "not_html" | "too_large" | "no_recipe"
-export const RECIPE_URL_ERROR_CODES: RecipeUrlErrorCode[] = ["auth", "rate_limited", "invalid_url", "blocked", "unreachable", "not_html", "too_large", "no_recipe"]
+export type RecipeUrlErrorCode = "auth" | "rate_limited" | "invalid_url" | "blocked" | "unreachable" | "not_html" | "too_large" | "no_recipe" | "insecure" | "too_many_lines" | "quota_reached" | "busy"
+export const RECIPE_URL_ERROR_CODES: RecipeUrlErrorCode[] = ["auth", "rate_limited", "invalid_url", "blocked", "unreachable", "not_html", "too_large", "no_recipe", "insecure", "too_many_lines", "quota_reached", "busy"]
 
 export type WebRecipeResult = { source: "jsonld" | "microdata"; recipe: WebRecipe } | { source: "text"; text: string } | null
 
@@ -58,25 +70,27 @@ function isRecipeType(type: unknown): boolean {
   return types.some((t) => typeof t === "string" && /(^|[/:])Recipe$/i.test(t.trim()))
 }
 
-/** Busca el primer objeto Recipe en cualquier nivel (listas, @graph, mainEntity…). */
-function findRecipe(node: unknown, depth = 0): Record<string, unknown> | null {
-  if (!node || typeof node !== "object" || depth > 8) return null
+/** Todos los objetos Recipe en cualquier nivel (listas, @graph, mainEntity…), en orden. */
+function findRecipes(node: unknown, out: Record<string, unknown>[] = [], depth = 0): Record<string, unknown>[] {
+  if (!node || typeof node !== "object" || depth > 8) return out
   if (Array.isArray(node)) {
-    for (const item of node) {
-      const found = findRecipe(item, depth + 1)
-      if (found) return found
-    }
-    return null
+    for (const item of node) findRecipes(item, out, depth + 1)
+    return out
   }
   const obj = node as Record<string, unknown>
-  if (isRecipeType(obj["@type"])) return obj
-  for (const value of Object.values(obj)) {
-    if (value && typeof value === "object") {
-      const found = findRecipe(value, depth + 1)
-      if (found) return found
-    }
+  if (isRecipeType(obj["@type"])) {
+    out.push(obj)
+    return out
   }
-  return null
+  for (const value of Object.values(obj)) if (value && typeof value === "object") findRecipes(value, out, depth + 1)
+  return out
+}
+
+/** Autor: texto, Person/Organization o lista de ellos. */
+function authorOf(value: unknown): string {
+  if (Array.isArray(value)) return value.map(authorOf).filter(Boolean).join(", ")
+  if (value && typeof value === "object") return clean((value as Record<string, unknown>).name ?? "")
+  return clean(value)
 }
 
 function firstText(value: unknown): string {
@@ -123,7 +137,8 @@ function instructionList(value: unknown, depth = 0): string[] {
   return []
 }
 
-function fromJsonLd(html: string): WebRecipe | null {
+function fromJsonLd(html: string): WebRecipe[] {
+  const out: WebRecipe[] = []
   const blocks = html.matchAll(/<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)
   for (const block of blocks) {
     const raw = block[1]
@@ -141,19 +156,20 @@ function fromJsonLd(html: string): WebRecipe | null {
         continue
       }
     }
-    const recipe = findRecipe(data)
-    if (!recipe) continue
-    const ingredients = stringList(recipe.recipeIngredient ?? recipe.ingredients)
-    if (!ingredients.length) continue
-    return {
-      name: firstText(recipe.name ?? recipe.headline),
-      yield: firstText(recipe.recipeYield ?? recipe.yield),
-      ingredients,
-      steps: instructionList(recipe.recipeInstructions),
-      image: imageOf(recipe.image),
+    for (const recipe of findRecipes(data)) {
+      const ingredients = stringList(recipe.recipeIngredient ?? recipe.ingredients)
+      if (!ingredients.length) continue
+      out.push({
+        name: firstText(recipe.name ?? recipe.headline),
+        yield: firstText(recipe.recipeYield ?? recipe.yield),
+        ingredients,
+        steps: instructionList(recipe.recipeInstructions),
+        image: imageOf(recipe.image),
+        author: authorOf(recipe.author),
+      })
     }
   }
-  return null
+  return out
 }
 
 // ─── 2. Microdata ───
@@ -177,10 +193,13 @@ function itemprops(html: string, prop: string): string[] {
   return out
 }
 
-function fromMicrodata(html: string): WebRecipe | null {
-  const at = html.search(/itemtype\s*=\s*["'][^"']*schema\.org\/Recipe["']/i)
-  if (at < 0) return null
-  const scope = html.slice(at)
+function fromMicrodata(html: string): WebRecipe[] {
+  // Cada receta va desde su itemtype hasta el de la siguiente
+  const starts = [...html.matchAll(/itemtype\s*=\s*["'][^"']*schema\.org\/Recipe["']/gi)].map((m) => m.index ?? 0)
+  return starts.map((at, i) => microdataRecipe(html.slice(at, starts[i + 1] ?? html.length))).filter((r): r is WebRecipe => r !== null)
+}
+
+function microdataRecipe(scope: string): WebRecipe | null {
   const ingredients = [...itemprops(scope, "recipeIngredient"), ...itemprops(scope, "ingredients")].map(clean).filter(Boolean)
   if (!ingredients.length) return null
   const steps = itemprops(scope, "recipeInstructions").flatMap((inner) => {
@@ -193,6 +212,7 @@ function fromMicrodata(html: string): WebRecipe | null {
     ingredients,
     steps,
     image: imageOf(itemprops(scope, "image")[0] ?? ""),
+    author: clean(itemprops(scope, "author")[0] ?? ""),
   }
 }
 
@@ -206,18 +226,47 @@ function mainText(html: string): string {
   return title && !text.startsWith(title) ? `${title}\n${text}` : text
 }
 
-/** Lee la receta de una página. `null` si la página no tiene una receta reconocible. */
-export function extractRecipeFromHtml(html: string): WebRecipeResult {
-  const jsonld = fromJsonLd(html)
-  if (jsonld) return { source: "jsonld", recipe: jsonld }
-  const micro = fromMicrodata(html)
-  if (micro) return { source: "microdata", recipe: micro }
+/** Sin repetidas (mismo nombre y mismos ingredientes) y sin las de más de MAX_RECIPE_LINES líneas. */
+function usable(recipes: WebRecipe[]): { recipes: WebRecipe[]; tooBig: boolean } {
+  const seen = new Set<string>()
+  let tooBig = false
+  const out = recipes.filter((r) => {
+    if (r.ingredients.length > MAX_RECIPE_LINES || r.steps.length > MAX_RECIPE_LINES) {
+      tooBig = true
+      return false
+    }
+    const key = r.name.toLowerCase() + "|" + r.ingredients.join("|").toLowerCase()
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+  return { recipes: out, tooBig }
+}
+
+/** Todas las recetas de una página (docs/398). `null` si no tiene ninguna reconocible. */
+export function extractRecipesFromHtml(html: string): WebRecipesResult {
+  let tooBig = false
+  for (const [source, found] of [["jsonld", fromJsonLd(html)], ["microdata", fromMicrodata(html)]] as const) {
+    const u = usable(found)
+    if (u.recipes.length) return { source, recipes: u.recipes }
+    tooBig ||= u.tooBig
+  }
+  if (tooBig) return { source: "too_many_lines" }
   const text = mainText(html)
-  // Solo se acepta si el lector de texto encuentra una receta (ingredientes con cantidad)
   const parsed = parseRecipeText(text)
+  if (parsed.ingredients.length > MAX_RECIPE_LINES) return { source: "too_many_lines" }
   const withQuantity = parsed.ingredients.filter((i) => i.quantity > 0)
   return withQuantity.length >= 2 ? { source: "text", text: text.slice(0, 20000) } : null
 }
+
+/** Lee la primera receta de una página. `null` si la página no tiene una receta reconocible. */
+export function extractRecipeFromHtml(html: string): WebRecipeResult {
+  const all = extractRecipesFromHtml(html)
+  if (!all || all.source === "too_many_lines") return null
+  if (all.source === "text") return all
+  return { source: all.source, recipe: all.recipes[0] }
+}
+
 
 // ─── Texto para el importador ───
 

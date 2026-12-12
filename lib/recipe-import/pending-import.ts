@@ -6,7 +6,7 @@
 
 import type { Ingredient } from "@/types/ingredient"
 import { unitAbbreviations } from "@/types/ingredient"
-import type { Recipe, RecipeIngredient } from "@/types/recipe"
+import type { Recipe, RecipeImportOrigin, RecipeIngredient } from "@/types/recipe"
 
 export interface PendingImportIngredient {
   ingredientId: string // ya existe en la base (o se acaba de crear)
@@ -22,6 +22,8 @@ export interface PendingRecipeImport {
   procedure: string[]
   observations: string[]
   ingredients: PendingImportIngredient[]
+  /** De dónde vino (docs/398): queda en `metadata.importedFrom` de la receta. */
+  origin?: RecipeImportOrigin
 }
 
 const keyFor = (businessId?: string | null) => `gm_recipe_import:${businessId || "main"}`

@@ -30,6 +30,25 @@ import { classifyWorkbook } from "@/lib/workbook-kind"
 import { setPendingFile } from "@/lib/pending-file"
 import type { PdfDocumentInfo } from "@/lib/recipe-import/pdf"
 import { RECIPE_URL_ERROR_CODES, type RecipeUrlErrorCode } from "@/lib/recipe-import/url-recipe"
+import { formatDate } from "@/lib/date-format"
+
+/** Una receta de la página leída (docs/398). */
+type UrlRecipeChoice = { name: string; yield: string; author: string; image: string; text: string }
+type UrlImportResponse = {
+  code?: string
+  recipes?: UrlRecipeChoice[]
+  url?: string
+  quota?: { used: number | null; limit: number | null }
+  limit?: number | null
+  used?: number | null
+  resetsAt?: string
+}
+
+/** Llave de una lectura: si el pedido se repite, el servidor no la cuenta dos veces. */
+const newImportKey = (): string =>
+  typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (Number(c) ^ (Math.random() * 16) >> (Number(c) / 4)).toString(16))
 import { Camera, FileText, ImageIcon, Link2, Loader2, Upload, AlertTriangle, ScanText } from "lucide-react"
 
 const CREATE = "__create__"
@@ -108,6 +127,10 @@ export function RecipeImportDialog({
   // Desde un enlace (docs/393): el servidor baja la página y devuelve la receta como texto
   const [showUrl, setShowUrl] = useState(false)
   const [url, setUrl] = useState("")
+  // Varias recetas en la misma página (docs/398): la persona elige una
+  const [urlChoices, setUrlChoices] = useState<UrlRecipeChoice[]>([])
+  const [urlQuota, setUrlQuota] = useState<{ used: number | null; limit: number | null } | null>(null)
+  const urlOrigin = useRef<{ url: string; author: string } | null>(null)
   const [ocrProgress, setOcrProgress] = useState(0)
   const [ocrLang, setOcrLang] = useState(OCR_LANG[language] || "spa")
   const [ocr, setOcr] = useState<OcrState | null>(null)
@@ -150,6 +173,8 @@ export function RecipeImportDialog({
     setShowLangPicker(false)
     setShowUrl(false)
     setUrl("")
+    setUrlChoices([])
+    urlOrigin.current = null
     setWorkbookList(null)
   }
 
@@ -394,43 +419,82 @@ export function RecipeImportDialog({
   }
 
   /**
-   * Receta desde un enlace (docs/393): la página se lee en el servidor (JSON-LD, microdata o
-   * texto) y vuelve como texto; desde aquí sigue el mismo camino que el texto pegado. En
-   * todos los planes y sin cuota: solo se registra la lectura (docs/153).
+   * Receta desde un enlace (docs/393, docs/398): la página se lee en el servidor (JSON-LD,
+   * microdata o texto) y vuelven todas sus recetas como texto; si hay varias, la persona elige.
+   * Desde aquí sigue el mismo camino que el texto pegado. Cuota mensual por plan: el servidor
+   * solo descuenta si se leyó una receta; cada clic lleva su llave para no contar dos veces.
    */
   const readUrl = async () => {
     const link = url.trim()
     if (!link || busy) return
     setBusy("url")
+    setUrlChoices([])
+    const notCharged = t("recipe_url_not_charged")
     try {
       const res = await fetch("/api/recipe-import/url", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url: link, language }),
+        body: JSON.stringify({ url: link, language, businessId: businessId ?? null, key: newImportKey() }),
       })
-      const data = (await res.json().catch(() => ({}))) as { text?: string; code?: string }
-      if (!res.ok || !data.text) {
+      const data = (await res.json().catch(() => ({}))) as UrlImportResponse
+      if (!res.ok || !data.recipes?.length) {
         const code = (RECIPE_URL_ERROR_CODES as string[]).includes(data.code ?? "") ? (data.code as RecipeUrlErrorCode) : "unreachable"
-        toast({ title: t("recipe_url_error_title"), description: t(`recipe_url_error_${code}` as never), variant: "destructive" })
+        let description = t(`recipe_url_error_${code}` as never) as string
+        if (code === "quota_reached") {
+          description = description
+            .replace("{limit}", String(data.limit ?? ""))
+            .replace("{date}", data.resetsAt ? formatDate(data.resetsAt) : "")
+          setUrlQuota({ used: data.used ?? data.limit ?? null, limit: data.limit ?? null })
+        }
+        toast({ title: t("recipe_url_error_title"), description: `${description} ${notCharged}`, variant: "destructive" })
         return
       }
       logOcrRead("url")
+      if (data.quota) setUrlQuota(data.quota)
       let host = link
       try {
-        host = new URL(/^https?:/i.test(link) ? link : `https://${link}`).hostname
+        host = new URL(data.url || (/^https?:/i.test(link) ? link : `https://${link}`)).hostname
       } catch {
         /* se guarda tal cual */
       }
       lastImport.current = { format: "enlace", name: host }
+      urlOrigin.current = { url: data.url || link, author: "" }
       setOcr(null)
-      setText(data.text)
-      analyze(data.text)
+      if (data.recipes.length > 1) {
+        setUrlChoices(data.recipes)
+        return
+      }
+      pickUrlRecipe(data.recipes[0])
     } catch {
-      toast({ title: t("recipe_url_error_title"), description: t("recipe_url_error_unreachable"), variant: "destructive" })
+      toast({ title: t("recipe_url_error_title"), description: `${t("recipe_url_error_unreachable")} ${notCharged}`, variant: "destructive" })
     } finally {
       setBusy(null)
     }
   }
+
+  /** Una de las recetas de la página (docs/398): entra al lector como texto pegado. */
+  const pickUrlRecipe = (choice: UrlRecipeChoice) => {
+    urlOrigin.current = { url: urlOrigin.current?.url ?? "", author: choice.author || "" }
+    setUrlChoices([])
+    setText(choice.text)
+    analyze(choice.text)
+  }
+
+  // Cuántas lleva este mes, al abrir «Desde un enlace» (docs/398)
+  useEffect(() => {
+    if (!showUrl) return
+    let cancelled = false
+    const business = businessId && businessId !== "main" ? `?business=${encodeURIComponent(businessId)}` : ""
+    fetch(`/api/recipe-import/url${business}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((q: { used: number | null; limit: number | null } | null) => {
+        if (!cancelled && q) setUrlQuota(q)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [showUrl, businessId])
 
   // Un libro que llega desde Ingredientes → Importar (docs/394) se lee al abrir.
   useEffect(() => {
@@ -549,6 +613,15 @@ export function RecipeImportDialog({
         procedure: steps.split("\n").map((s) => s.trim()).filter(Boolean),
         observations: parsed.notes,
         ingredients: items,
+        origin: {
+          method: lastImport.current.format,
+          importedAt: new Date().toISOString(),
+          ...(lastImport.current.format === "enlace" && urlOrigin.current
+            ? { url: urlOrigin.current.url, ...(urlOrigin.current.author ? { author: urlOrigin.current.author } : {}) }
+            : lastImport.current.name
+              ? { file: lastImport.current.name }
+              : {}),
+        },
       })
       // Receta importada en el registro real (docs/208): la ve /admin con su formato.
       if (user) {
@@ -711,7 +784,40 @@ export function RecipeImportDialog({
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">{t("recipe_url_hint")}</p>
+                {urlQuota && urlQuota.limit !== null && urlQuota.used !== null && (
+                  <p className="text-xs text-muted-foreground" data-testid="recipe-url-quota">
+                    {t("recipe_url_quota_left")
+                      .replace("{left}", String(Math.max(0, urlQuota.limit - urlQuota.used)))
+                      .replace("{limit}", String(urlQuota.limit))}{" "}
+                    {urlQuota.used >= urlQuota.limit && (
+                      <a href="/mi-plan" className="text-primary hover:underline">
+                        {t("recipe_url_quota_upgrade")}
+                      </a>
+                    )}
+                  </p>
+                )}
               </form>
+            )}
+
+            {urlChoices.length > 1 && (
+              <div className="space-y-2 rounded-lg border p-3" data-testid="recipe-url-choices">
+                <p className="text-sm font-medium text-foreground">{t("recipe_url_choose_title").replace("{n}", String(urlChoices.length))}</p>
+                <p className="text-xs text-muted-foreground">{t("recipe_url_choose_desc")}</p>
+                <ul className="space-y-2">
+                  {urlChoices.map((choice, i) => (
+                    <li key={i}>
+                      <Button type="button" variant="outline" className="h-auto min-h-9 w-full justify-start whitespace-normal py-2 text-left" onClick={() => pickUrlRecipe(choice)}>
+                        <span className="block">
+                          <span className="block text-sm text-foreground">{choice.name || t("recipe_url_choice_untitled").replace("{n}", String(i + 1))}</span>
+                          {(choice.yield || choice.author) && (
+                            <span className="block text-xs text-muted-foreground">{[choice.yield, choice.author].filter(Boolean).join(" · ")}</span>
+                          )}
+                        </span>
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
 
             {busy === "ocr" && (

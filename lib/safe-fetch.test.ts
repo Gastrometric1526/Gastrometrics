@@ -37,11 +37,15 @@ describe("revisar el enlace", () => {
     "rechaza %s",
     (url) => expect(() => checkUrl(url)).toThrow("invalid_url"),
   )
-  it.each(["http://127.0.0.1/", "http://[::1]/", "http://169.254.169.254/latest/meta-data", "http://localhost/", "http://site.example:8080/", "http://2130706433/", "http://0x7f.1/"])(
+  it.each(["https://127.0.0.1/", "https://[::1]/", "https://169.254.169.254/latest/meta-data", "https://localhost/", "https://site.example:8080/", "https://site.example:80/", "https://2130706433/", "https://0x7f.1/"])(
     "bloquea %s",
     (url) => expect(() => checkUrl(url)).toThrow("blocked"),
   )
   it("acepta una página pública", () => expect(checkUrl("https://recetas.example/arroz").hostname).toBe("recetas.example"))
+  it("solo https (docs/398): http y el puerto 80 no se leen", () => {
+    expect(() => checkUrl("http://recetas.example/arroz")).toThrow("insecure")
+    expect(checkUrl("https://recetas.example:443/arroz").hostname).toBe("recetas.example")
+  })
 })
 
 describe("DNS vigilado", () => {
@@ -103,9 +107,15 @@ describe("bajar la página", () => {
   it("una redirección a una IP privada o a metadatos se bloquea sin conectarse", async () => {
     for (const location of ["http://127.0.0.1/admin", "http://169.254.169.254/latest/meta-data/", "http://[::1]/", "file:///etc/passwd"]) {
       const t = scripted(reply(302, { location }), reply(200, HTML, "secreto"))
-      await expect(safeFetchHtml("https://site.example/r", { transport: t })).rejects.toMatchObject({ code: expect.stringMatching(/blocked|invalid_url/) })
+      await expect(safeFetchHtml("https://site.example/r", { transport: t })).rejects.toMatchObject({ code: expect.stringMatching(/blocked|invalid_url|insecure/) })
       expect(t.urls).toHaveLength(1)
     }
+  })
+
+  it("una redirección a http se corta sin conectarse (docs/398)", async () => {
+    const t = scripted(reply(301, { location: "http://site.example/r" }), reply(200, HTML, "ok"))
+    await expect(safeFetchHtml("https://site.example/r", { transport: t })).rejects.toMatchObject({ code: "insecure" })
+    expect(t.urls).toHaveLength(1)
   })
 
   it("más de 3 redirecciones se cortan", async () => {

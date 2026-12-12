@@ -53,6 +53,7 @@ export const EXPORT_TABLES: ExportTable[] = [
   { name: "security_rate_limits", order: ["key"] },
   // Avisos de Stripe ya procesados (docs/377, migración 0043).
   byId("stripe_events"),
+  byId("url_import_reservations"),
 ]
 
 /** Fuentes que no son tablas: cuentas de acceso, Stripe y archivos guardados. */

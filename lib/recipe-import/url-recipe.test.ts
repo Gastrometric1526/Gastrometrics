@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { readFileSync } from "fs"
 import { join } from "path"
-import { extractRecipeFromHtml, recipeToText, webRecipeText } from "./url-recipe"
+import { extractRecipeFromHtml, extractRecipesFromHtml, MAX_RECIPE_LINES, recipeToText, webRecipeText } from "./url-recipe"
 import { parseRecipeText } from "./parse-recipe"
 
 /** Receta desde un enlace (docs/393): páginas de ejemplo en __fixtures__/web. */
@@ -89,5 +89,48 @@ describe("la receta entra al mismo lector que el texto pegado", () => {
 
   it("un rendimiento sin número no se escribe", () => {
     expect(recipeToText({ ...recipe, yield: "una bandeja" })).not.toContain("Rinde")
+  })
+})
+
+describe("varias recetas en una página y tope de líneas (docs/398)", () => {
+  const ld = (o: unknown) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`
+  const recipe = (name: string, n = 2, author?: unknown) => ({ "@type": "Recipe", name, author, recipeIngredient: Array.from({ length: n }, (_, i) => `${i + 1} g de sal`), recipeInstructions: ["Mezclar"] })
+
+  it("devuelve todas las recetas de la página: en @graph, en lista y en bloques separados, sin repetir", () => {
+    const html = ld({ "@graph": [recipe("Arroz"), { "@type": "WebPage" }, recipe("Frijoles")] }) + ld([recipe("Tortillas")]) + ld(recipe("Arroz"))
+    const result = extractRecipesFromHtml(html)
+    expect(result?.source).toBe("jsonld")
+    if (result?.source !== "jsonld") return
+    expect(result.recipes.map((r) => r.name)).toEqual(["Arroz", "Frijoles", "Tortillas"])
+  })
+
+  it("lee el autor (texto, persona u organización)", () => {
+    const html = ld([recipe("A", 2, { "@type": "Person", name: "Ana López" }), recipe("B", 2, [{ name: "Cocina Sur" }]), recipe("C", 2, "Luis")])
+    const result = extractRecipesFromHtml(html)
+    if (result?.source !== "jsonld") throw new Error("sin jsonld")
+    expect(result.recipes.map((r) => r.author)).toEqual(["Ana López", "Cocina Sur", "Luis"])
+  })
+
+  it("varias recetas en microdata", () => {
+    const md = (name: string) => `<div itemscope itemtype="https://schema.org/Recipe"><h2 itemprop="name">${name}</h2><li itemprop="recipeIngredient">1 taza de agua</li></div>`
+    const result = extractRecipesFromHtml(md("Café") + md("Té"))
+    expect(result?.source).toBe("microdata")
+    if (result?.source !== "microdata") return
+    expect(result.recipes.map((r) => r.name)).toEqual(["Café", "Té"])
+  })
+
+  it(`una receta con más de ${MAX_RECIPE_LINES} ingredientes o pasos no se lee`, () => {
+    expect(MAX_RECIPE_LINES).toBe(200)
+    const big = extractRecipesFromHtml(ld([recipe("Enorme", 201), recipe("Normal")]))
+    if (big?.source !== "jsonld") throw new Error("sin jsonld")
+    expect(big.recipes.map((r) => r.name)).toEqual(["Normal"])
+    expect(extractRecipesFromHtml(ld(recipe("Enorme", 201)))).toEqual({ source: "too_many_lines" })
+    const steps = { ...recipe("Pasos"), recipeInstructions: Array.from({ length: 201 }, (_, i) => `Paso ${i}`) }
+    expect(extractRecipesFromHtml(ld(steps))).toEqual({ source: "too_many_lines" })
+  })
+
+  it("extractRecipeFromHtml sigue dando la primera", () => {
+    const result = extractRecipeFromHtml(ld([recipe("Uno"), recipe("Dos")]))
+    expect(result?.source === "jsonld" && result.recipe.name).toBe("Uno")
   })
 })

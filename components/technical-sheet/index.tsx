@@ -353,6 +353,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
           procedure: pendingImport.procedure.length ? pendingImport.procedure : [""],
           observations: pendingImport.observations,
           ingredients: [...rows, ...empty.ingredients],
+          metadata: pendingImport.origin ? { ...empty.metadata, importedFrom: pendingImport.origin } : empty.metadata,
         })
         toast({ title: t("recipe_import_applied_title"), description: t("recipe_import_applied_desc") })
       } else if (isNewRecipe && userId && importAppliedForRef.current !== businessId) {

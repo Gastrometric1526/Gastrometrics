@@ -1,94 +1,206 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-/** Importar receta desde un enlace (docs/393): sesión, límite de uso y errores con código. Sin red. */
-const state = vi.hoisted(() => ({ user: null as null | { id: string }, fetch: vi.fn() }))
+/**
+ * Importar receta desde un enlace (docs/393, docs/398): sesión, topes, cuota mensual por plan,
+ * varias recetas y errores con código. Sin red ni base.
+ */
+const state = vi.hoisted(() => ({
+  user: null as null | { id: string },
+  fetch: vi.fn(),
+  billing: { accountId: "owner", planSlug: "foodie" },
+  reserve: vi.fn(),
+  commit: vi.fn(),
+  release: vi.fn(),
+  used: vi.fn(),
+  durable: vi.fn(),
+}))
 
 vi.mock("@/lib/supabase/server", () => ({
   getSupabaseServerClient: () => ({ auth: { getUser: async () => ({ data: { user: state.user } }) } }),
 }))
 vi.mock("@/lib/safe-fetch", async (original) => ({ ...(await original<typeof import("@/lib/safe-fetch")>()), safeFetchHtml: state.fetch }))
+vi.mock("@/lib/services/url-import-quota", () => ({
+  billingAccountFor: async () => state.billing,
+  reserveUrlImport: state.reserve,
+  commitUrlImport: state.commit,
+  releaseUrlImport: state.release,
+  urlImportsUsed: state.used,
+}))
+vi.mock("@/lib/durable-rate-limit", () => ({ durableRecordFailure: state.durable }))
 
-import { POST } from "./route"
+import { GET, POST } from "./route"
 import { SafeFetchError } from "@/lib/safe-fetch"
 
 let ip = 0
 const send = (body: unknown, from = `10.9.0.${++ip}`) =>
   POST(new Request("http://localhost/api/recipe-import/url", { method: "POST", headers: { "x-forwarded-for": from }, body: JSON.stringify(body) }))
 
-const RECIPE_PAGE = `<script type="application/ld+json">{"@type":"Recipe","name":"Arroz","recipeYield":"4","recipeIngredient":["500 g de arroz","1 l de caldo"],"recipeInstructions":["Cocinar"]}</script>`
+const ld = (o: unknown) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`
+const RECIPE = { "@type": "Recipe", name: "Arroz", recipeYield: "4", author: { name: "Ana" }, recipeIngredient: ["500 g de arroz", "1 l de caldo"], recipeInstructions: ["Cocinar"] }
+const RECIPE_PAGE = ld(RECIPE)
+const KEY = "8a6e0f5e-3b1d-4c55-9a1e-0f6f2c1d9b10"
 
 beforeEach(() => {
   state.user = null
+  state.billing = { accountId: "owner", planSlug: "foodie" }
   state.fetch.mockReset()
+  state.reserve.mockReset().mockResolvedValue({ state: "ok", used: 0 })
+  state.commit.mockReset().mockResolvedValue(1)
+  state.release.mockReset().mockResolvedValue(undefined)
+  state.used.mockReset().mockResolvedValue(0)
+  state.durable.mockReset().mockResolvedValue(0)
 })
 
 describe("POST /api/recipe-import/url", () => {
   it("sin sesión no baja nada", async () => {
     const res = await send({ url: "https://recetas.example/arroz" })
     expect(res.status).toBe(401)
-    expect(await res.json()).toEqual({ code: "auth" })
+    expect(await res.json()).toEqual({ code: "auth", charged: false })
     expect(state.fetch).not.toHaveBeenCalled()
   })
 
-  it("con sesión devuelve la receta como texto en el idioma de la persona", async () => {
+  it("con sesión devuelve las recetas como texto, con su origen, y cuenta una lectura", async () => {
     state.user = { id: "u-ok" }
     state.fetch.mockResolvedValue({ url: "https://recetas.example/arroz", html: RECIPE_PAGE })
-    const res = await send({ url: "recetas.example/arroz", language: "es" })
+    const res = await send({ url: "recetas.example/arroz", language: "es", key: KEY })
     expect(res.status).toBe(200)
     const data = await res.json()
     expect(data.source).toBe("jsonld")
     expect(data.text).toContain("Ingredientes:")
-    expect(data.text).toContain("500 g de arroz")
-    expect(state.fetch).toHaveBeenCalledWith("https://recetas.example/arroz") // sin http: se asume https
+    expect(data.recipes).toHaveLength(1)
+    expect(data.recipes[0]).toMatchObject({ name: "Arroz", author: "Ana" })
+    expect(data.url).toBe("https://recetas.example/arroz")
+    expect(data.quota).toEqual({ used: 1, limit: 3 })
+    expect(state.fetch).toHaveBeenCalledWith("https://recetas.example/arroz") // sin esquema: https
+    expect(state.reserve).toHaveBeenCalledWith({ key: KEY, accountId: "owner", month: expect.stringMatching(/^\d{4}-\d{2}$/), limit: 3 })
+    expect(state.commit).toHaveBeenCalledWith(KEY)
   })
 
-  it("limita los pedidos por cuenta", async () => {
+  it("un enlace http se lee como https", async () => {
+    state.user = { id: "u-http" }
+    state.fetch.mockResolvedValue({ url: "https://recetas.example/a", html: RECIPE_PAGE })
+    await send({ url: "http://recetas.example/a" })
+    expect(state.fetch).toHaveBeenCalledWith("https://recetas.example/a")
+  })
+
+  it("varias recetas: devuelve todas para elegir, con una sola lectura contada", async () => {
+    state.user = { id: "u-many" }
+    state.fetch.mockResolvedValue({ url: "x", html: ld([RECIPE, { ...RECIPE, name: "Frijoles" }]) })
+    const data = await (await send({ url: "https://recetas.example/a" })).json()
+    expect(data.recipes.map((r: { name: string }) => r.name)).toEqual(["Arroz", "Frijoles"])
+    expect(data.recipes[1].text).toContain("Frijoles")
+    expect(state.commit).toHaveBeenCalledTimes(1)
+  })
+
+  it("con el tope del mes no baja la página y dice cuándo vuelve", async () => {
     state.user = { id: "u-limit" }
-    state.fetch.mockResolvedValue({ url: "x", html: RECIPE_PAGE })
-    const codes: number[] = []
-    for (let i = 0; i < 22; i++) codes.push((await send({ url: "https://recetas.example/a" })).status)
-    expect(codes.slice(0, 20).every((c) => c === 200)).toBe(true)
-    expect(codes[20]).toBe(429)
-    expect(await (await send({ url: "https://recetas.example/a" })).json()).toEqual({ code: "rate_limited" })
+    state.reserve.mockResolvedValue({ state: "limit", used: 3 })
+    const res = await send({ url: "https://recetas.example/a" })
+    expect(res.status).toBe(429)
+    const data = await res.json()
+    expect(data).toMatchObject({ code: "quota_reached", charged: false, limit: 3, used: 3 })
+    expect(data.resetsAt).toMatch(/T00:00:00.000Z$/)
+    expect(state.fetch).not.toHaveBeenCalled()
   })
 
-  it("limita los pedidos por IP aunque cambie la cuenta", async () => {
+  it("Sous Chef y Chef Ejecutivo no tienen tope (pero la lectura se registra)", async () => {
+    state.user = { id: "u-sous" }
+    state.billing = { accountId: "owner", planSlug: "sous-chef" }
     state.fetch.mockResolvedValue({ url: "x", html: RECIPE_PAGE })
-    const statuses: number[] = []
-    for (let i = 0; i < 41; i++) {
-      state.user = { id: `u-ip-${i}` }
-      statuses.push((await send({ url: "https://recetas.example/a" }, "10.8.8.8")).status)
-    }
-    expect(statuses[39]).toBe(200)
-    expect(statuses[40]).toBe(429)
+    const data = await (await send({ url: "https://recetas.example/a" })).json()
+    expect(state.reserve.mock.calls[0][0].limit).toBeNull()
+    expect(data.quota).toEqual({ used: 1, limit: null })
+  })
+
+  it("otra lectura en curso de la misma cuenta: espera", async () => {
+    state.user = { id: "u-busy" }
+    state.reserve.mockResolvedValue({ state: "busy", used: 1 })
+    const res = await send({ url: "https://recetas.example/a" })
+    expect(res.status).toBe(429)
+    expect(await res.json()).toEqual({ code: "busy", charged: false })
+  })
+
+  it("la misma llave ya confirmada no vuelve a contar", async () => {
+    state.user = { id: "u-again" }
+    state.reserve.mockResolvedValue({ state: "done", used: 2 })
+    state.fetch.mockResolvedValue({ url: "x", html: RECIPE_PAGE })
+    const res = await send({ url: "https://recetas.example/a", key: KEY })
+    expect(res.status).toBe(200)
+    expect(state.commit).not.toHaveBeenCalled()
+  })
+
+  it("sin la migración 0049 deja importar sin cuota", async () => {
+    state.user = { id: "u-nomig" }
+    state.reserve.mockResolvedValue({ state: "unavailable", used: null })
+    state.fetch.mockResolvedValue({ url: "x", html: RECIPE_PAGE })
+    const res = await send({ url: "https://recetas.example/a" })
+    expect(res.status).toBe(200)
+    expect((await res.json()).quota).toEqual({ used: null, limit: 3 })
+  })
+
+  it("topes técnicos por cuenta (5 por minuto, 30 por hora) guardados en la base", async () => {
+    state.user = { id: "u-rate" }
+    state.durable.mockImplementation(async (key: string) => (key.includes(":min:") ? 60 : 0))
+    const res = await send({ url: "https://recetas.example/a" })
+    expect(res.status).toBe(429)
+    expect(await res.json()).toEqual({ code: "rate_limited", charged: false })
+    const limits = state.durable.mock.calls.map((c) => c[1].maxAttempts).sort((a: number, b: number) => a - b)
+    expect(limits).toEqual([5, 30])
+    expect(state.reserve).not.toHaveBeenCalled()
   })
 
   it.each([
     ["blocked", 400, "blocked"],
+    ["insecure", 400, "insecure"],
     ["invalid_url", 400, "invalid_url"],
     ["not_html", 422, "not_html"],
     ["too_large", 422, "too_large"],
     ["timeout", 502, "unreachable"],
     ["http_error", 502, "unreachable"],
-  ] as const)("el error %s sale solo como código", async (error, status, code) => {
+  ] as const)("el error %s sale como código, suelta la reserva y no descuenta", async (error, status, code) => {
     state.user = { id: `u-err-${error}` }
     state.fetch.mockRejectedValue(new SafeFetchError(error))
-    const res = await send({ url: "https://recetas.example/a" })
+    const res = await send({ url: "https://recetas.example/a", key: KEY })
     expect(res.status).toBe(status)
-    expect(await res.json()).toEqual({ code })
+    expect(await res.json()).toEqual({ code, charged: false })
+    expect(state.release).toHaveBeenCalledWith(KEY)
+    expect(state.commit).not.toHaveBeenCalled()
   })
 
-  it("una página sin receta", async () => {
+  it("una página sin receta no descuenta", async () => {
     state.user = { id: "u-norecipe" }
     state.fetch.mockResolvedValue({ url: "x", html: "<p>Hola</p>" })
     const res = await send({ url: "https://recetas.example/a" })
-    expect(await res.json()).toEqual({ code: "no_recipe" })
+    expect(await res.json()).toEqual({ code: "no_recipe", charged: false })
+    expect(state.commit).not.toHaveBeenCalled()
+    expect(state.release).toHaveBeenCalled()
   })
 
-  it("un enlace vacío o demasiado largo", async () => {
+  it("una receta de más de 200 líneas no se lee ni descuenta", async () => {
+    state.user = { id: "u-big" }
+    state.fetch.mockResolvedValue({ url: "x", html: ld({ ...RECIPE, recipeIngredient: Array.from({ length: 201 }, (_, i) => `${i} g de sal`) }) })
+    const res = await send({ url: "https://recetas.example/a" })
+    expect(await res.json()).toEqual({ code: "too_many_lines", charged: false })
+    expect(state.commit).not.toHaveBeenCalled()
+  })
+
+  it("un enlace vacío o demasiado largo no reserva nada", async () => {
     state.user = { id: "u-empty" }
     expect((await send({ url: "" })).status).toBe(400)
     expect((await send({ url: `https://x.example/${"a".repeat(3000)}` })).status).toBe(400)
     expect(state.fetch).not.toHaveBeenCalled()
+    expect(state.reserve).not.toHaveBeenCalled()
+  })
+})
+
+describe("GET /api/recipe-import/url (cuántas quedan)", () => {
+  it("sin sesión 401", async () => {
+    expect((await GET(new Request("http://localhost/api/recipe-import/url"))).status).toBe(401)
+  })
+  it("da usadas y tope de la cuenta que paga", async () => {
+    state.user = { id: "u-get" }
+    state.used.mockResolvedValue(2)
+    const res = await GET(new Request("http://localhost/api/recipe-import/url?business=b1"))
+    expect(await res.json()).toEqual({ used: 2, limit: 3 })
   })
 })

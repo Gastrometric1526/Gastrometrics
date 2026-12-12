@@ -95,6 +95,10 @@ import { getRecipeStepLabel } from "@/lib/recipe-step-labels"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Checkbox } from "@/components/ui/checkbox"
 import { formatDate } from "@/lib/date-format"
+import type { TranslationKey } from "@/lib/i18n/translations"
+
+/** Formas de importar con nombre traducido (docs/398). */
+const IMPORT_METHODS = new Set(["enlace", "excel", "csv", "pdf", "foto", "texto"])
 
 // Clasificaciones disponibles
 // BUG CORREGIDO: esta lista era una copia local con valores que no coinciden con ninguna
@@ -1479,7 +1483,27 @@ export default function MisRecetasPage() {
             : []
         }
         danger={detailsRecipe && seeCosts ? { key: "delete", label: t("misrecetas_menu_delete"), icon: Trash2, onClick: () => handleDelete(detailsRecipe) } : undefined}
-      />
+      >
+        {/* De dónde vino la receta importada (docs/398): solo aquí, en los detalles. */}
+        {detailsRecipe?.metadata?.importedFrom && (
+          <div className="rounded-md border border-border p-3 text-xs text-muted-foreground" data-testid="recipe-import-origin">
+            <p className="text-foreground">
+              {t("misrecetas_detail_imported")
+                .replace("{method}", IMPORT_METHODS.has(detailsRecipe.metadata.importedFrom.method) ? t(`import_method_${detailsRecipe.metadata.importedFrom.method}` as TranslationKey) : detailsRecipe.metadata.importedFrom.method)
+                .replace("{date}", formatDate(detailsRecipe.metadata.importedFrom.importedAt))}
+            </p>
+            {detailsRecipe.metadata.importedFrom.author && (
+              <p>{t("misrecetas_detail_imported_author").replace("{author}", detailsRecipe.metadata.importedFrom.author)}</p>
+            )}
+            {detailsRecipe.metadata.importedFrom.url && (
+              <a href={detailsRecipe.metadata.importedFrom.url} target="_blank" rel="noopener noreferrer nofollow" className="block break-all text-primary hover:underline">
+                {detailsRecipe.metadata.importedFrom.url}
+              </a>
+            )}
+            {detailsRecipe.metadata.importedFrom.file && <p className="break-all">{detailsRecipe.metadata.importedFrom.file}</p>}
+          </div>
+        )}
+      </DetailPanel>
 
       {pdfRecipe && (
         <RecipePDFExportDialog
