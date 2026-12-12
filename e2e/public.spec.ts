@@ -70,3 +70,13 @@ test("/admin se instala como su propia app y el resto como la app de cocina", as
   await page.goto("/login")
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest")
 })
+
+test("una dirección que no existe muestra la página 404 propia, con salida al inicio (docs/400)", async ({ page }) => {
+  const errors = collectPageErrors(page)
+  const response = await page.goto("/esta-pagina-no-existe", { waitUntil: "networkidle" })
+  expect(response?.status()).toBe(404)
+  await expect(page.getByRole("heading", { name: "No encontramos esta página" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Ir a la página de inicio" })).toHaveAttribute("href", "/")
+  await expectNoHorizontalOverflow(page)
+  expect(errors).toEqual([])
+})
