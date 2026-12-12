@@ -15,9 +15,9 @@ import { getPriceRoundingStep, roundUpToStep } from "@/lib/price-rounding"
 export const BUTTER_DEMO = { min: 4, max: 16, step: 0.5, initial: 8, targetFoodCost: 30, currency: "USD" } as const
 
 export const BUTTER_RECIPES = [
-  { key: "brownie", butterGrams: 25, otherCost: 0.35, price: 2.5 },
-  { key: "cookies", butterGrams: 15, otherCost: 0.12, price: 1.0 },
-  { key: "croissant", butterGrams: 30, otherCost: 0.2, price: 2.0 },
+  { key: "brownie", butterGrams: 25, otherCost: 0.35, price: 2.5, weeklyUnits: 120 },
+  { key: "cookies", butterGrams: 15, otherCost: 0.12, price: 1.0, weeklyUnits: 200 },
+  { key: "croissant", butterGrams: 30, otherCost: 0.2, price: 2.0, weeklyUnits: 150 },
 ] as const
 
 export type ButterRecipeKey = (typeof BUTTER_RECIPES)[number]["key"]
@@ -58,4 +58,19 @@ export function butterDemo(butterPricePerKg: number): ButterRecipeResult[] {
       short,
     }
   })
+}
+
+/** Semanas por mes: 52 ÷ 12. */
+const WEEKS_PER_MONTH = 52 / 12
+
+/**
+ * docs/418 (pedido del dueño): cuánto margen se va por semana y por mes si el precio de venta NO
+ * cambia cuando la mantequilla pasa de su precio inicial al de ahora, con las ventas de ejemplo de
+ * cada receta (`weeklyUnits`). Con el precio fijo, el margen baja exactamente lo que sube el costo.
+ * Negativo = la mantequilla bajó y se gana de más.
+ */
+export function butterWeeklyImpact(butterPricePerKg: number): { weekly: number; monthly: number } {
+  const delta = butterPricePerKg - BUTTER_DEMO.initial
+  const weekly = round2(BUTTER_RECIPES.reduce((sum, r) => sum + round2((r.butterGrams / 1000) * delta) * r.weeklyUnits, 0))
+  return { weekly: weekly === 0 ? 0 : weekly, monthly: round2(weekly * WEEKS_PER_MONTH) || 0 }
 }

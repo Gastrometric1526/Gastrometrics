@@ -96,6 +96,19 @@ test("portada: mover el precio de la mantequilla actualiza el costo de las recet
   await expect(demo.getByText("$0.75").first()).toBeVisible()
   // El precio de venta sube al sugerido, como en la app (docs/162, docs/410).
   await expect(demo.getByText("subió de $1.00 a $1.50").first()).toBeVisible()
+  // Lo que se pierde sin cambiar el precio, por semana y por mes (docs/418): $84 y $364 a $16 por kg.
+  await expect(demo.getByText("−$84.00")).toBeVisible()
+  await expect(demo.getByText("−$364.00")).toBeVisible()
+})
+
+test("portada: el título dice que se importa, la app en uso va de fondo y ya no está «Pruébalo sin cuenta» (docs/418)", async ({ page }) => {
+  await page.goto("/")
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Excel")
+  const first = page.getByTestId("hero-backdrop").locator("img").first()
+  await expect(first).toHaveAttribute("src", /\/landing\/es\/phone-importar\.webp$/)
+  await expect.poll(() => first.evaluate((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0)).toBe(true)
+  await expect(page.locator("#calculadora")).toHaveCount(0)
+  await expect(page.locator("#ficha")).toBeVisible()
 })
 
 for (const lang of ["es", "en", "fr", "pt"]) {

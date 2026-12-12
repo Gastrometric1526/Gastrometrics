@@ -12,7 +12,7 @@ import { ArrowRight } from "lucide-react"
 import { CtaBand, PAGE_WIDTH, PUBLIC_H2, PUBLIC_KICKER, RealScreen, Reveal, SectionHeading } from "@/components/marketing-ui"
 import { useLanguage } from "@/contexts/language-context"
 import type { TranslationKey } from "@/lib/i18n/translations"
-import { BUTTER_DEMO, butterDemo, type ButterRecipeKey } from "@/lib/landing-butter-demo"
+import { BUTTER_DEMO, butterDemo, butterWeeklyImpact, type ButterRecipeKey } from "@/lib/landing-butter-demo"
 import { getLocalizedPlans } from "@/lib/plans"
 import { industrySlugByKey } from "@/lib/industry-pages"
 
@@ -30,6 +30,7 @@ export function LandingButterDemo() {
   const id = useId()
   const [butter, setButter] = useState<number>(BUTTER_DEMO.initial)
   const rows = butterDemo(butter)
+  const impact = butterWeeklyImpact(butter)
 
   return (
     <section id="demo" className="scroll-mt-24 bg-canvas-alt border-y border-hairline">
@@ -89,10 +90,37 @@ export function LandingButterDemo() {
               </li>
             ))}
           </ul>
+          {/* docs/418 (pedido del dueño): lo que se va del margen por semana y por mes si el precio no cambia. */}
+          <ButterImpact weekly={impact.weekly} monthly={impact.monthly} />
           <p className="text-center text-xs text-text-3">{t("hp_demo_note")}</p>
         </div>
       </div>
     </section>
+  )
+}
+
+function ButterImpact({ weekly, monthly }: { weekly: number; monthly: number }) {
+  const { t } = useLanguage()
+  const gain = weekly < 0
+  const sign = weekly === 0 ? "" : gain ? "+" : "−"
+  const fmt = (n: number) => `${sign}${money(Math.abs(n))}`
+  const tone = weekly === 0 ? "text-foreground" : gain ? "text-success" : "text-destructive"
+  return (
+    <div className="rounded-xl border border-hairline bg-card p-4 sm:p-6 space-y-4" aria-live="polite">
+      <p className="text-sm font-medium text-foreground">{gain ? t("hp_demo_gain_title") : t("hp_demo_loss_title")}</p>
+      <div className="grid grid-cols-2 gap-3">
+        {[
+          { label: t("hp_demo_loss_week"), value: weekly },
+          { label: t("hp_demo_loss_month"), value: monthly },
+        ].map((b) => (
+          <div key={b.label} className="rounded-lg bg-canvas-alt p-3 sm:p-4">
+            <p className="text-xs text-text-3">{b.label}</p>
+            <p className={`whitespace-nowrap text-xl sm:text-3xl font-semibold tabular-nums tracking-[-0.03em] ${tone}`}>{fmt(b.value)}</p>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-text-3">{weekly === 0 ? t("hp_demo_loss_hint") : t("hp_demo_loss_note")}</p>
+    </div>
   )
 }
 

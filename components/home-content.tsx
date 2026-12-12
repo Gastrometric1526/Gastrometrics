@@ -6,10 +6,12 @@ import { MarketingHeader } from "@/components/marketing-header"
 import { MarketingFooter } from "@/components/marketing-footer"
 import { InstallAppButton } from "@/components/install-app-button"
 import { Button } from "@/components/ui/button"
-import { RealScreen, PUBLIC_H1 } from "@/components/marketing-ui"
+import { PAGE_WIDTH, PUBLIC_H1, SectionHeading } from "@/components/marketing-ui"
 import { useLanguage } from "@/contexts/language-context"
-import { LandingRecipeDemo } from "@/components/landing-recipe-demo"
 import { PublicReviews } from "@/components/public-reviews"
+import { LandingHeroBackdrop } from "@/components/landing-hero-backdrop"
+import { LandingHeroDemo } from "@/components/landing-hero-demo"
+import { LandingProblem } from "@/components/landing-sections"
 import {
   LandingButterDemo,
   LandingEcosystemFlow,
@@ -19,13 +21,12 @@ import {
   LandingUses,
 } from "@/components/landing-home"
 
-// Portada en 7 secciones (docs/402, brief del dueño): demostrar por qué vale la pena, no todo
-// lo que hace. Portada → un cambio, todas tus recetas → no empiezas de cero (antes del
-// ecosistema, docs/256) → de una receta a toda la operación (con el plan de cada bloque,
-// docs/330) → tipos de cocina → resumen de planes → cierre. «Pruébalo sin cuenta» sigue aquí
-// porque su receta pasa a la cuenta al registrarse (lib/landing-demo-carryover.ts). Lo que
-// salió: comparación y riesgo → /about y /planes; horas ahorradas y «Tu tiempo» → la
-// calculadora; cifras con fuente → /recursos; preguntas → /planes y /contacto.
+// Portada (docs/418, pedido del dueño después de docs/409): «me gustaba más con ese montón de
+// animaciones y un poquito de datos gastronómicos». Portada con la app en uso de fondo y el
+// mensaje principal, importar (docs/256) → la Ficha armándose sola (docs/196) → datos de la
+// industria con su fuente → la mantequilla con lo que se pierde por semana y por mes → importar
+// en detalle → de una receta a toda la operación (docs/330) → tipos de cocina → planes →
+// reseñas (desde 3) → cierre. «Pruébalo sin cuenta» salió (decisión del dueño, docs/418).
 export function HomeContent() {
   const { t } = useLanguage()
 
@@ -34,62 +35,63 @@ export function HomeContent() {
       <MarketingHeader />
 
       <main>
-        {/* 1 · Portada: qué es y para qué, un botón principal y una pantalla real. */}
+        {/* Portada: la app en uso de fondo, difuminada, y el mensaje principal: importar (docs/256). */}
         <section className="relative overflow-hidden">
-          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_80%_10%,hsl(var(--primary)/0.08),transparent_70%)]" />
-          <div className="relative max-w-[1200px] mx-auto px-4 sm:px-6 md:px-10 pt-12 md:pt-20 pb-16 md:pb-24 space-y-12 md:space-y-16">
+          <LandingHeroBackdrop />
+          <div className="relative max-w-[1200px] mx-auto px-4 sm:px-6 md:px-10 pt-14 md:pt-24 pb-20 md:pb-32 min-h-[min(760px,calc(100svh-64px))] flex items-center">
             <div className="space-y-6 text-center max-w-3xl mx-auto">
-              <h1 className={PUBLIC_H1}>
-                {t("hp_hero_title")}
-              </h1>
-              <p className="text-lg text-text-3 max-w-2xl mx-auto text-pretty">{t("hp_hero_desc")}</p>
-              {/* No se empieza de cero (pedido del dueño, docs/256): importar se ve desde la portada. */}
-              <Link
-                href="#importar"
-                className="inline-flex items-center gap-2 rounded-md border border-hairline bg-card px-4 py-2 text-sm font-medium text-foreground hover:border-foreground/30"
-              >
-                <Upload className="h-4 w-4 text-text-3" aria-hidden="true" />
-                {t("landing_hero_import_badge")}
+              <Link href="#importar" className="inline-flex flex-wrap items-center justify-center gap-1.5 text-sm text-foreground">
+                <Upload className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span className="font-medium">{t("hp_hero_formats_label")}</span>
+                {["Excel", "CSV", "PDF", t("hp_fmt_photo"), t("hp_fmt_receipt"), t("hp_fmt_text")].map((f) => (
+                  <span key={f} className="rounded-full border border-hairline bg-card px-2.5 py-0.5 text-xs font-medium">
+                    {f}
+                  </span>
+                ))}
               </Link>
+              <h1 className={PUBLIC_H1}>{t("hp_hero_title")}</h1>
+              <p className="text-lg text-foreground/80 max-w-2xl mx-auto text-pretty">{t("hp_hero_desc")}</p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
                 <Link href="/signup">
                   <Button size="lg" className="text-base px-7 h-12">
-                    {t("hp_hero_cta")} <ArrowRight className="ml-1.5 h-4 w-4" />
+                    {t("hp_hero_cta_import")} <ArrowRight className="ml-1.5 h-4 w-4" />
                   </Button>
                 </Link>
-                <Link href="#demo">
-                  <Button size="lg" variant="outline" className="text-base px-7 h-12">
+                <Link href="#ficha">
+                  <Button size="lg" variant="outline" className="text-base px-7 h-12 bg-card">
                     {t("hp_hero_how")}
                   </Button>
                 </Link>
               </div>
-              <p className="text-sm text-text-3">
-                {t("hp_hero_micro")} ·{" "}
-                <Link href="#calculadora" className="underline underline-offset-4 hover:text-foreground">
-                  {t("landing_hero_cta_secondary")}
-                </Link>
-              </p>
+              <p className="text-sm text-foreground/75">{t("hp_hero_micro")}</p>
             </div>
-            <RealScreen screen="ficha" alt={t("hp_hero_screen_alt")} url="gastrometrics.org/ficha-tecnica" priority className="max-w-5xl mx-auto" />
           </div>
         </section>
 
-        {/* 2 · Un cambio, todas tus recetas actualizadas. */}
+        {/* Así queda tu receta: la Ficha Técnica armándose sola (vuelve de docs/196). */}
+        <section id="ficha" className="scroll-mt-24">
+          <div className={`${PAGE_WIDTH} py-16 md:py-24 space-y-10`}>
+            <SectionHeading kicker={t("hp_sheet_kicker")} title={t("hp_sheet_title")} subtitle={t("hp_sheet_sub")} center />
+            <LandingHeroDemo />
+          </div>
+        </section>
+
+        {/* Datos de la industria, con su fuente y las cifras que suben al aparecer. */}
+        <LandingProblem />
+
+        {/* Un cambio, todas tus recetas, y cuánto se pierde por semana y por mes. */}
         <LandingButterDemo />
 
-        {/* Pruébalo con tu propia receta, sin cuenta (pasa a la cuenta al registrarse). */}
-        <LandingRecipeDemo />
-
-        {/* 3 · No necesitas comenzar desde cero. */}
+        {/* No necesitas comenzar desde cero. */}
         <LandingImport />
 
-        {/* 4 · De una receta a toda tu operación. */}
+        {/* De una receta a toda tu operación. */}
         <LandingEcosystemFlow />
 
-        {/* 5 · Una herramienta, diferentes cocinas. */}
+        {/* Una herramienta, diferentes cocinas. */}
         <LandingUses />
 
-        {/* 6 · Empieza con lo que necesitas. */}
+        {/* Empieza con lo que necesitas. */}
         <LandingPlansSummary />
 
         {/* Opiniones reales (docs/173): solo con 3 o más publicadas con permiso. */}
