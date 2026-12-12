@@ -23,6 +23,13 @@ const PUBLIC_PAGES = [
   "/para/catering",
   "/para/cafeterias-y-bares",
   "/para/food-trucks",
+  // Artículos de rentabilidad de /recursos (docs/419).
+  "/recursos/como-hacer-rentable-un-restaurante",
+  "/recursos/como-saber-que-platos-dejan-mas-ganancia",
+  "/recursos/como-calcular-punto-de-equilibrio-restaurante",
+  "/recursos/como-administrar-un-negocio-de-comida-desde-casa",
+  "/recursos/como-controlar-los-gastos-de-un-restaurante",
+  "/recursos/como-calcular-el-costo-de-un-pastel",
 ]
 
 for (const path of PUBLIC_PAGES) {

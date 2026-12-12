@@ -8,7 +8,8 @@
  */
 
 import Link from "next/link"
-import type { ResourceArticleDef } from "@/lib/resource-articles"
+import { RESOURCE_FIGURE_AFTER_SECTION, type ResourceArticleDef } from "@/lib/resource-articles"
+import { MenuEngineeringFigure } from "@/components/resource-figures"
 import { getFeaturePage } from "@/lib/feature-pages"
 import { useLanguage } from "@/contexts/language-context"
 import { ArrowRight } from "lucide-react"
@@ -17,7 +18,8 @@ import { CtaBand, MarketingPage, PAGE_WIDTH, PageHero, RealScreen, Reveal } from
 export function ResourceArticleContent({ article }: { article: ResourceArticleDef }) {
   const { t } = useLanguage()
   const relatedFeature = article.relatedFeatureSlug ? getFeaturePage(article.relatedFeatureSlug) : null
-  const shot = relatedFeature?.screenshots.find((s) => s.screen !== "pdf")
+  // docs/419: un artículo puede traer su propia captura (otra pantalla u otro encuadre).
+  const shot = article.screen ?? relatedFeature?.screenshots.find((s) => s.screen !== "pdf")
 
   return (
     <MarketingPage>
@@ -45,10 +47,11 @@ export function ResourceArticleContent({ article }: { article: ResourceArticleDe
             <Reveal as="section" key={section.headingKey} id={`s${i + 1}`} className="scroll-mt-24 space-y-3">
               <h2 className="text-2xl font-semibold tracking-[-0.02em] text-foreground">{t(section.headingKey)}</h2>
               <p className="text-text-3 leading-relaxed whitespace-pre-line text-pretty">{t(section.bodyKey)}</p>
+              {article.figure === "menu-engineering" && i === RESOURCE_FIGURE_AFTER_SECTION && <MenuEngineeringFigure />}
             </Reveal>
           ))}
 
-          {shot && relatedFeature && (
+          {shot && (
             <Reveal as="section">
               <figure className="space-y-3">
                 <RealScreen screen={shot.screen} alt={t(shot.altKey)} url={`gastrometrics.org${shot.route}`} focus={shot.focus} />

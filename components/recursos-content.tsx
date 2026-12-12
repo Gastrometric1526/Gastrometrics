@@ -18,6 +18,8 @@ const SCREEN_BY_FEATURE: Record<string, { screen: string; focus: string }> = {
   costeo: { screen: "precio", focus: "50% 30%" },
   "fichas-tecnicas": { screen: "ficha", focus: "50% 20%" },
   "ingredientes-inventario": { screen: "inventario", focus: "50% 40%" },
+  finanzas: { screen: "finanzas", focus: "50% 0%" },
+  "ordenes-compra": { screen: "ordenes", focus: "50% 20%" },
 }
 
 export function RecursosContent() {
@@ -31,7 +33,9 @@ export function RecursosContent() {
       <section className={`${PAGE_WIDTH} pb-8`}>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {resourceArticles.map((article, i) => {
-            const media = article.relatedFeatureSlug ? SCREEN_BY_FEATURE[article.relatedFeatureSlug] : undefined
+            const pick = article.card ?? article.screen
+            const own = pick ? { screen: pick.screen, focus: `${pick.focus?.[0] ?? 50}% ${pick.focus?.[1] ?? 0}%` } : undefined
+            const media = own ?? (article.relatedFeatureSlug ? SCREEN_BY_FEATURE[article.relatedFeatureSlug] : undefined)
             return (
               <Reveal key={article.slug} delay={i * 90}>
                 <Link href={`/recursos/${article.slug}`} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-hairline bg-card transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_20px_40px_-25px_rgba(15,23,42,0.35)]">

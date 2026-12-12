@@ -21,6 +21,17 @@
       "autoPort": true
     },
     {
+      "name": "gastrometrics-start",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "next",
+        "start",
+        "-p",
+        "3110"
+      ],
+      "port": 3110
+    },
+    {
       "name": "gastrometrics-local-e2e",
       "runtimeExecutable": "node",
       "runtimeArgs": [

@@ -25,6 +25,35 @@ export interface ResourceArticleDef {
   ctaBodyKey: TranslationKey
   // Link interno hacia la página de /caracteristicas correspondiente, si existe una.
   relatedFeatureSlug?: string
+  /**
+   * Captura propia del artículo (docs/419), en lugar de la primera de su página de
+   * /caracteristicas: otra pantalla del restaurante de ejemplo u otro encuadre de la misma.
+   * También es la imagen de su tarjeta en /recursos.
+   */
+  screen?: { screen: string; route: string; altKey: TranslationKey; captionKey: TranslationKey; focus?: [number, number] }
+  /** Imagen de la tarjeta en /recursos, si es otra que la captura del artículo (docs/419). */
+  card?: { screen: string; focus?: [number, number] }
+  /** Figura propia que va justo después de la sección del ejemplo (docs/419). */
+  figure?: "menu-engineering"
+}
+
+/** Índice de la sección que lleva el ejemplo calculado a mano (la figura va después). */
+export const RESOURCE_FIGURE_AFTER_SECTION = 2
+
+/** Artículo con las claves `resource_<clave>_*` de siempre: título, 4 secciones y cierre. */
+function article(slug: string, key: string, extra: Partial<ResourceArticleDef> = {}): ResourceArticleDef {
+  const k = (suffix: string) => `resource_${key}_${suffix}` as TranslationKey
+  return {
+    slug,
+    titleKey: k("title"),
+    taglineKey: k("tagline"),
+    metaDescriptionKey: k("meta_description"),
+    introKey: k("intro"),
+    sections: [1, 2, 3, 4].map((n) => ({ headingKey: k(`section${n}_heading`), bodyKey: k(`section${n}_body`) })),
+    ctaHeadingKey: k("cta_heading"),
+    ctaBodyKey: k("cta_body"),
+    ...extra,
+  }
 }
 
 export const resourceArticles: ResourceArticleDef[] = [
@@ -122,6 +151,27 @@ export const resourceArticles: ResourceArticleDef[] = [
     ctaHeadingKey: "resource_importar_cta_heading",
     ctaBodyKey: "resource_importar_cta_body",
   },
+  // Rentabilidad (docs/419): para quien busca cómo ganar con su cocina, no «software». Cada
+  // ejemplo está calculado a mano con las fórmulas de la app (buildSimplifiedPnL, computeCOGS,
+  // classifyMenuEngineering, breakEven, foodCostBasePrice + coverCommission + roundSalePrice);
+  // `lib/resource-articles.test.ts` rehace las cuentas con esas mismas funciones.
+  article("como-hacer-rentable-un-restaurante", "rentable", { relatedFeatureSlug: "finanzas", card: { screen: "reportes", focus: [50, 30] } }),
+  article("como-saber-que-platos-dejan-mas-ganancia", "platos", {
+    relatedFeatureSlug: "finanzas",
+    figure: "menu-engineering",
+    card: { screen: "menus", focus: [50, 30] },
+    screen: { screen: "finanzas", route: "/estadisticas", altKey: "feat_finanzas_shot1_alt", captionKey: "feat_finanzas_shot1_caption", focus: [50, 8] },
+  }),
+  article("como-calcular-punto-de-equilibrio-restaurante", "equilibrio", {
+    relatedFeatureSlug: "finanzas",
+    screen: { screen: "finanzas", route: "/estadisticas", altKey: "resource_equilibrio_shot_alt", captionKey: "resource_equilibrio_shot_caption", focus: [50, 38] },
+  }),
+  article("como-administrar-un-negocio-de-comida-desde-casa", "casa", { relatedFeatureSlug: "costeo" }),
+  article("como-controlar-los-gastos-de-un-restaurante", "gastos", { relatedFeatureSlug: "ordenes-compra" }),
+  article("como-calcular-el-costo-de-un-pastel", "pastel", {
+    relatedFeatureSlug: "costeo",
+    screen: { screen: "ficha", route: "/ficha-tecnica", altKey: "feat_fichas_shot1_alt", captionKey: "feat_fichas_shot1_caption", focus: [50, 20] },
+  }),
 ]
 
 export function getResourceArticle(slug: string): ResourceArticleDef | null {
