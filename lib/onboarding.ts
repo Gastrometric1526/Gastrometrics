@@ -73,6 +73,18 @@ export async function saveOnboardingState(status: OnboardingState["status"]): Pr
 }
 
 /** Ya se revisó en esta sesión del navegador (para no tapar el Dashboard cada vez). */
+/**
+ * En qué pantallas sale la barra de la bienvenida (`components/onboarding-bar.tsx`). La Ficha Técnica no
+ * (docs/413): la barra tapaba «Guardar receta» y su «Siguiente» salía sin guardar la receta importada.
+ * Al guardar, la Ficha lleva a Mis Recetas, donde la barra vuelve con «Siguiente».
+ */
+const ONBOARDING_BAR_ROUTES: Record<OnboardingStep, string[]> = { 1: ["/ingredientes"], 2: ["/mis-recetas"] }
+
+export function onboardingBarStep(active: OnboardingStep | null, pathname: string): OnboardingStep | null {
+  if (!active) return null
+  return ONBOARDING_BAR_ROUTES[active].some((r) => pathname === r || pathname.startsWith(r + "/")) ? active : null
+}
+
 export const onboardingCheckedKey = (userId: string) => `gm_onboarding_checked:${userId}`
 
 /** Anota un paso de la bienvenida para /admin (docs/408); en segundo plano, nunca bloquea. */

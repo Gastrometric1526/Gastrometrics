@@ -7419,6 +7419,8 @@ const zh: Record<string, string> = {
   recipe_import_menu_manual_desc: "在技术配方表中逐个输入食材。",
   recipe_import_menu_back: "其他导入方式",
   recipe_import_menu_pick_photo: "上传照片",
+  welcome_imported_ingredients: "完成：已导入 {n} 种食材。接下来导入你的配方。",
+  ficha_welcome_save_hint: "点击「保存配方」即可保存，并继续欢迎流程。",
 }
 
 export default zh

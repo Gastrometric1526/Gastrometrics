@@ -7494,6 +7494,8 @@ const es = {
   recipe_import_menu_manual_desc: "Escríbela en la Ficha Técnica, ingrediente por ingrediente.",
   recipe_import_menu_back: "Otras formas de importar",
   recipe_import_menu_pick_photo: "Subir foto",
+  welcome_imported_ingredients: "Listo: importaste {n} ingredientes. Ahora tus recetas.",
+  ficha_welcome_save_hint: "Toca «Guardar receta» para que quede guardada y seguir con la bienvenida.",
 }
 
 export default es

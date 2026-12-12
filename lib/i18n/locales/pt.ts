@@ -7457,6 +7457,8 @@ const pt: Record<string, string> = {
   recipe_import_menu_manual_desc: "Escreva na ficha técnica, ingrediente por ingrediente.",
   recipe_import_menu_back: "Outras formas de importar",
   recipe_import_menu_pick_photo: "Enviar foto",
+  welcome_imported_ingredients: "Pronto: você importou {n} ingredientes. Agora suas receitas.",
+  ficha_welcome_save_hint: "Toque em \"Salvar receita\" para guardá-la e continuar com as boas-vindas.",
 }
 
 export default pt

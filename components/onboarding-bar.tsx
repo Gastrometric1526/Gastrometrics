@@ -2,7 +2,7 @@
 
 /**
  * Barra de la bienvenida (docs/404): mientras la persona está en el paso 1 (Ingredientes) o el
- * paso 2 (Mis Recetas o la Ficha Técnica) de /bienvenida, abajo al centro dice en qué paso va y la
+ * paso 2 (Mis Recetas; en la Ficha Técnica no, docs/413) de /bienvenida, abajo al centro dice en qué paso va y la
  * lleva al siguiente. Solo en esas pantallas y solo si se llegó desde la bienvenida.
  */
 
@@ -12,9 +12,8 @@ import { usePathname } from "next/navigation"
 import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/contexts/language-context"
-import { readOnboardingActive, type OnboardingStep } from "@/lib/onboarding"
+import { onboardingBarStep, readOnboardingActive, type OnboardingStep } from "@/lib/onboarding"
 
-const ROUTES: Record<OnboardingStep, string[]> = { 1: ["/ingredientes"], 2: ["/mis-recetas", "/ficha-tecnica"] }
 
 export function OnboardingBar() {
   const { t } = useLanguage()
@@ -22,8 +21,7 @@ export function OnboardingBar() {
   const [step, setStep] = useState<OnboardingStep | null>(null)
 
   useEffect(() => {
-    const active = readOnboardingActive()
-    setStep(active && ROUTES[active].some((r) => pathname === r || pathname.startsWith(r + "/")) ? active : null)
+    setStep(onboardingBarStep(readOnboardingActive(), pathname))
   }, [pathname])
 
   if (!step) return null

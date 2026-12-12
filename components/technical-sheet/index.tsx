@@ -32,6 +32,7 @@ import { ActivityTracker } from "@/lib/activity-tracker"
 import { trackEvent } from "@/lib/analytics/track-event"
 import { getIngredients, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
 import { takePendingImport, buildImportedRows } from "@/lib/recipe-import/pending-import"
+import { readOnboardingActive } from "@/lib/onboarding"
 import { stopSyncingCopy, syncMigratedCopies } from "@/lib/subrecipe/migration"
 import { hasActiveMembership } from "@/lib/plan-access"
 import { getBusinessById, getEffectivePricingDefaults, setEffectivePricingDefaults } from "@/lib/storage/businesses"
@@ -297,6 +298,9 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   // apaga justo después de guardar la receta de verdad (para no re-crear el borrador
   // que se acaba de borrar mientras se navega a /mis-recetas).
   const isNewRecipe = mode === "new"
+  // Llegó desde la bienvenida (paso 2): junto a «Guardar receta» se recuerda guardar para seguir (docs/413).
+  const [fromWelcome, setFromWelcome] = useState(false)
+  useEffect(() => setFromWelcome(readOnboardingActive() === 2), [])
   const userId = user?.id
   const draftReadyRef = useRef(false)
   const draftDisabledRef = useRef(false)
@@ -2653,7 +2657,14 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         >
           {isNewRecipe && (
             <>
-              <p className="text-xs text-muted-foreground sm:mr-auto">{t("ficha_tecnica_draft_autosave_hint")}</p>
+              {fromWelcome ? (
+                // Desde la bienvenida (docs/413): la receta importada solo queda al guardarla.
+                <p role="note" className="text-sm font-medium text-primary sm:mr-auto" data-testid="ficha-welcome-save-hint">
+                  {t("ficha_welcome_save_hint")}
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground sm:mr-auto">{t("ficha_tecnica_draft_autosave_hint")}</p>
+              )}
               <Button variant="outline" onClick={() => setShowClearConfirm(true)} className="gap-2">
                 <Eraser className="h-4 w-4" />
                 {t("ficha_tecnica_clear_button")}

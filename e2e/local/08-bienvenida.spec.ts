@@ -78,14 +78,12 @@ test("cuenta vacía: bienvenida antes del Dashboard, importar en el paso 1 y no 
   await dialog.getByRole("button", { name: es.ingredientes_paste_button }).click()
   await dialog.getByRole("button", { name: es.ingredientes_import_submit_button }).click()
   await expect(dialog).toBeHidden({ timeout: 30_000 })
-  // De vuelta en el paso 1, con lo importado a la vista.
-  await expect(page.getByText(es.welcome_have_ingredients.replace("{n}", "2"))).toBeVisible({ timeout: 20_000 })
+  // docs/413: pasa solo al paso de recetas y confirma lo importado (no vuelve al paso 1).
+  await page.waitForURL(/paso=2/, { timeout: 20_000 })
+  await expect(page.getByRole("heading", { name: es.welcome_step2_title })).toBeVisible()
+  await expect(page.getByTestId("welcome-imported")).toHaveText(es.welcome_imported_ingredients.replace("{n}", "2"))
   // Sin el recorrido guiado encima mientras se está en la bienvenida.
   await expect(page.locator("[data-gm-page-tour]")).toHaveCount(0)
-
-  await page.getByRole("button", { name: es.welcome_next }).click()
-  await page.waitForURL(/paso=2/)
-  await expect(page.getByRole("heading", { name: es.welcome_step2_title })).toBeVisible()
   // Recetas: también aquí mismo, primero el menú de formas de importar (docs/412).
   await page.getByRole("button", { name: es.welcome_step2_import }).click()
   const recipeDialog = page.getByRole("dialog", { name: es.recipe_import_title })

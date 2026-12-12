@@ -7470,6 +7470,8 @@ const en: Record<string, string> = {
   recipe_import_menu_manual_desc: "Write it in the Recipe Sheet, one ingredient at a time.",
   recipe_import_menu_back: "Other ways to import",
   recipe_import_menu_pick_photo: "Upload photo",
+  welcome_imported_ingredients: "Done: you imported {n} ingredients. Now your recipes.",
+  ficha_welcome_save_hint: "Tap \"Save Recipe\" to keep it and continue with the welcome.",
 }
 
 export default en

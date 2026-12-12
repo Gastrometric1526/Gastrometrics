@@ -7454,6 +7454,8 @@ const da: Record<string, string> = {
   recipe_import_menu_manual_desc: "Skriv den i opskriftsarket, en ingrediens ad gangen.",
   recipe_import_menu_back: "Andre måder at importere på",
   recipe_import_menu_pick_photo: "Upload foto",
+  welcome_imported_ingredients: "Færdig: du importerede {n} ingredienser. Nu dine opskrifter.",
+  ficha_welcome_save_hint: "Tryk på \"Gem opskrift\" for at gemme den og fortsætte med velkomsten.",
 }
 
 export default da

@@ -40,3 +40,22 @@ describe("¿le toca la bienvenida?", () => {
     expect(onboardingState(undefined)).toBeUndefined()
   })
 })
+
+import { onboardingBarStep } from "./onboarding"
+
+// docs/413: en la Ficha Técnica la barra de la bienvenida tapaba «Guardar receta» y su «Siguiente»
+// salía sin guardar: la receta importada se perdía. Ahí ya no aparece; vuelve en Mis Recetas al guardar.
+describe("barra de la bienvenida", () => {
+  it("paso 1 en Ingredientes", () => {
+    expect(onboardingBarStep(1, "/ingredientes")).toBe(1)
+    expect(onboardingBarStep(1, "/mis-recetas")).toBeNull()
+  })
+  it("paso 2 en Mis Recetas, nunca en la Ficha Técnica", () => {
+    expect(onboardingBarStep(2, "/mis-recetas")).toBe(2)
+    expect(onboardingBarStep(2, "/ficha-tecnica")).toBeNull()
+    expect(onboardingBarStep(2, "/ficha-tecnica/abc")).toBeNull()
+  })
+  it("sin bienvenida activa, nada", () => {
+    expect(onboardingBarStep(null, "/ingredientes")).toBeNull()
+  })
+})

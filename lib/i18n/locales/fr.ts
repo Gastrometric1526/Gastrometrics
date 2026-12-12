@@ -7458,6 +7458,8 @@ const fr: Record<string, string> = {
   recipe_import_menu_manual_desc: "Rédigez-la dans la fiche technique, ingrédient par ingrédient.",
   recipe_import_menu_back: "Autres façons d'importer",
   recipe_import_menu_pick_photo: "Importer une photo",
+  welcome_imported_ingredients: "C'est fait : vous avez importé {n} ingrédients. Passons à vos recettes.",
+  ficha_welcome_save_hint: "Touchez « Enregistrer la recette » pour la conserver et poursuivre l'accueil.",
 }
 
 export default fr

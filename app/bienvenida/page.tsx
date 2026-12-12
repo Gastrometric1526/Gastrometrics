@@ -56,6 +56,8 @@ function WelcomeContent() {
   // traía una receta, ese archivo para el paso 2.
   const [importing, setImporting] = useState<OnboardingStep | null>(null)
   const [recipeFile, setRecipeFile] = useState<File | null>(null)
+  // Cuántos ingredientes se acaban de importar: el paso 2 lo confirma arriba (docs/413).
+  const [justImported, setJustImported] = useState(0)
   const allIngredients = useIngredients()
   const allRecipes = useRecipes()
 
@@ -216,6 +218,16 @@ function WelcomeContent() {
               <>
                 <div className="space-y-3">
                   <p className="text-sm font-medium text-muted-foreground">{t("welcome_step_of").replace("{n}", "2")}</p>
+                  {justImported > 0 && (
+                    <p
+                      role="status"
+                      className="flex items-center gap-2 rounded-lg bg-success-soft px-3 py-2 text-sm font-medium text-success"
+                      data-testid="welcome-imported"
+                    >
+                      <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {t("welcome_imported_ingredients").replace("{n}", String(justImported))}
+                    </p>
+                  )}
                   <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t("welcome_step2_title")}</h1>
                   <p className="text-muted-foreground">{t("welcome_step2_desc")}</p>
                   {recipes > 0 && (
@@ -269,7 +281,16 @@ function WelcomeContent() {
           open
           onOpenChange={(o) => !o && setImporting(null)}
           businessId={null}
-          onImported={(_count, file) => setRecipeFile(file)}
+          onImported={(count, file) => {
+            setRecipeFile(file)
+            // Pedido del dueño (docs/413): al importar se pasa solo a las recetas; volver al mismo
+            // paso parecía que algo había salido mal o que había que hacerlo otra vez.
+            if (count > 0) {
+              setJustImported(count)
+              setImporting(null)
+              go(2)
+            }
+          }}
         />
       )}
       {importing === 2 && (
