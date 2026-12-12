@@ -6,6 +6,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { MarketingPage, PageHero } from "@/components/marketing-ui"
 import { Sidebar } from "@/components/sidebar"
+import { PublicFaq } from "@/components/public-faq"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
@@ -364,7 +365,9 @@ export function ContactoContent({ initialType, initialPlan }: { initialType?: st
   return (
     <MarketingPage>
       <PageHero kicker={t("contacto_kicker")} title={t("contacto_page_title")} subtitle={t("contacto_page_subtitle")} />
-      <div className="px-4 pb-20">{content}</div>
+      <div className="px-4 pb-8">{content}</div>
+      {/* Preguntas generales, de funciones y de uso (antes en la portada, docs/402). */}
+      <PublicFaq groups={["general", "functions", "usability"]} />
     </MarketingPage>
   )
 }

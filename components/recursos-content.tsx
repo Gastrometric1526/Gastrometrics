@@ -10,6 +10,7 @@ import { resourceArticles } from "@/lib/resource-articles"
 import { useLanguage } from "@/contexts/language-context"
 import { ArrowRight, BookOpen, Calculator } from "lucide-react"
 import { mediaLang } from "@/components/landing-showcase"
+import { LandingProblem } from "@/components/landing-sections"
 import { PUBLIC_KICKER, CtaBand, MarketingPage, PAGE_WIDTH, PageHero, Reveal } from "@/components/marketing-ui"
 
 /** Pantalla real que acompaña a cada guía, según el módulo relacionado. */
@@ -81,6 +82,19 @@ export function RecursosContent() {
             </span>
           </Link>
         </Reveal>
+      </section>
+
+      {/* Cifras de la industria con su fuente (antes en la portada, docs/402). */}
+      <LandingProblem />
+      <section className={`${PAGE_WIDTH} pb-12 space-y-3`}>
+        <p className="text-xs font-semibold text-text-3">{t("landing_sources_title")}</p>
+        <ul className="space-y-1.5">
+          {(["landing_source1", "landing_source2", "landing_source3", "landing_source4"] as const).map((key) => (
+            <li key={key} className="text-xs text-text-3">
+              {t(key)}
+            </li>
+          ))}
+        </ul>
       </section>
 
       <CtaBand

@@ -149,7 +149,7 @@ export function PageHero({
  * manual/scripts/landing-media.mjs con un restaurante de ejemplo), dentro del marco de laptop.
  * Al entrar en pantalla se acerca despacio hacia `focus` (en %).
  */
-export function RealScreen({ screen, alt, url, focus = [50, 0], zoom = 1.06, className = "" }: { screen: string; alt: string; url: string; focus?: [number, number]; zoom?: number; className?: string }) {
+export function RealScreen({ screen, alt, url, focus = [50, 0], zoom = 1.06, className = "", priority = false }: { screen: string; alt: string; url: string; focus?: [number, number]; zoom?: number; className?: string; /** Imagen principal de la página (LCP): se pide de inmediato. */ priority?: boolean }) {
   const { language } = useLanguage()
   const lang = mediaLang(language)
   const [ref, seen] = useInViewOnce<HTMLDivElement>(0.2)
@@ -160,7 +160,8 @@ export function RealScreen({ screen, alt, url, focus = [50, 0], zoom = 1.06, cla
         <img
           src={`/landing/${lang}/desk-${screen}.webp`}
           alt={alt}
-          loading="lazy"
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
           decoding="async"
           className="gm-anim absolute inset-0 h-full w-full object-cover transition-transform [transition-duration:3000ms] ease-out"
           style={{ objectPosition: `${focus[0]}% ${focus[1]}%`, transformOrigin: `${focus[0]}% ${focus[1]}%`, transform: `scale(${seen ? zoom : 1})` }}

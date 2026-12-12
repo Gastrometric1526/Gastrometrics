@@ -34,29 +34,6 @@ import { PUBLIC_H2, SectionHeading, reveal, useInViewOnce } from "@/components/m
 
 // ─── Franja de confianza ────────────────────────────────────────────────────
 
-export function LandingTrustStrip() {
-  const { t } = useLanguage()
-  const items = [
-    { icon: Gift, text: t("landing_hero_micro_free") },
-    { icon: CreditCard, text: t("landing_hero_micro_nocard") },
-    { icon: Upload, text: t("landing_trust_import") },
-    { icon: Languages, text: t("landing_hero_micro_langs") },
-    { icon: Coins, text: t("landing_trust_currencies") },
-    { icon: Smartphone, text: t("landing_hero_micro_app") },
-  ]
-  return (
-    <div className="border-y border-hairline bg-canvas-alt">
-      <ul className="max-w-[1200px] mx-auto px-4 sm:px-6 md:px-10 py-4 flex flex-wrap items-center justify-center gap-x-7 gap-y-2.5">
-        {items.map((i) => (
-          <li key={i.text} className="flex items-center gap-2 text-sm text-text-3">
-            <i.icon className="h-4 w-4 text-primary" />
-            {i.text}
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
 
 // ─── La fuga invisible (cifras con fuente) ──────────────────────────────────
 
@@ -138,47 +115,6 @@ const StepImport = ({ on }: { on: boolean }) => <StepPhone on={on} screen="ingre
 const StepRecipe = ({ on }: { on: boolean }) => <StepPhone on={on} screen="ficha" />
 const StepProfit = ({ on }: { on: boolean }) => <StepPdf on={on} />
 
-export function LandingHowItWorks() {
-  const { t } = useLanguage()
-  const [ref, seen] = useInViewOnce<HTMLElement>(0.2)
-  const steps = [
-    { title: "landing_step1_title", desc: "landing_step1_desc", time: "landing_step1_time", Visual: StepImport },
-    { title: "landing_step2_title", desc: "landing_step2_desc", time: "landing_step2_time", Visual: StepRecipe },
-    { title: "landing_step3_title", desc: "landing_step3_desc", time: "landing_step3_time", Visual: StepProfit },
-  ] as const
-  return (
-    <section ref={ref} id="como-funciona" className="bg-canvas-alt border-y border-hairline scroll-mt-20">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 md:px-10 py-16 md:py-24 space-y-10">
-        <SectionHeading kicker={t("landing_start_kicker")} title={t("landing_steps_title")} subtitle={t("landing_how_subtitle")} />
-        <ol className="grid gap-5 md:grid-cols-3">
-          {steps.map((s, i) => (
-            <li key={s.title} {...reveal(seen, i * 150)}>
-              <div className="h-full rounded-2xl border border-hairline bg-card p-5 space-y-4">
-                <s.Visual on={seen} />
-                <div className="flex items-center justify-between gap-3">
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-semibold">
-                    {i + 1}
-                  </span>
-                  <span className="rounded-md bg-secondary px-2.5 py-0.5 text-xs text-muted-foreground">{t(s.time)}</span>
-                </div>
-                <p className="text-lg font-semibold text-foreground">{t(s.title)}</p>
-                <p className="text-sm text-text-3 leading-relaxed">{t(s.desc)}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border border-hairline bg-card p-5">
-          <p className="text-sm text-text-3 max-w-2xl">{t("landing_start_reveal")}</p>
-          <Link href="/signup" className="shrink-0">
-            <Button>
-              {t("landing_start_cta")} <ArrowRight className="ml-1.5 h-4 w-4" />
-            </Button>
-          </Link>
-        </div>
-      </div>
-    </section>
-  )
-}
 
 // ─── Sin riesgo + nota del fundador ─────────────────────────────────────────
 
@@ -314,30 +250,3 @@ export function LandingRiskAndFounder() {
 
 // ─── Cierre ─────────────────────────────────────────────────────────────────
 
-export function LandingClosing() {
-  const { t } = useLanguage()
-  return (
-    <section className="px-4 sm:px-6 md:px-10 py-16 md:py-24">
-      <div className="relative max-w-[1200px] mx-auto overflow-hidden rounded-3xl bg-foreground px-6 py-14 md:px-16 md:py-20 text-center">
-        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(50%_80%_at_50%_0%,hsl(var(--primary)/0.35),transparent_70%)]" />
-        <div className="relative space-y-6">
-          <h2 className={`${PUBLIC_H2} text-background max-w-2xl mx-auto`}>
-            {t("landing_closing_title")}
-          </h2>
-          <p className="text-background/70 max-w-xl mx-auto">{t("landing_closing_desc")}</p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link href="/signup">
-              <Button size="lg" className="text-base px-7 py-3">
-                {t("landing_closing_cta")} <ArrowRight className="ml-1.5 h-4 w-4" />
-              </Button>
-            </Link>
-            <Link href="#por-dentro" className="text-sm text-background/80 hover:text-background inline-flex items-center gap-1">
-              {t("landing_closing_secondary")} <ArrowDown className="h-3.5 w-3.5 rotate-180" />
-            </Link>
-          </div>
-          <p className="text-sm text-background/60">{t("landing_closing_sub")}</p>
-        </div>
-      </div>
-    </section>
-  )
-}

@@ -6,6 +6,8 @@
  */
 
 import { useState } from "react"
+import dynamic from "next/dynamic"
+import { LandingHoursSaved } from "@/components/landing-hours-saved"
 import { CtaBand, MarketingPage, PageHero } from "@/components/marketing-ui"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -14,6 +16,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useLanguage } from "@/contexts/language-context"
 import { CURRENCY_OPTIONS } from "@/lib/currency"
 import { publicSalePrice, realCostWithWaste } from "@/lib/public-calculator"
+
+// «Tu tiempo, con tus números» (docs/372) en su propio paquete, como estaba en la portada.
+const LandingTimeCalculator = dynamic(() => import("@/components/landing-time-calculator").then((m) => m.LandingTimeCalculator))
 
 const num = (s: string) => {
   const n = parseFloat(s.replace(",", "."))
@@ -160,6 +165,10 @@ export function FoodCostCalculatorContent() {
           </div>
 
         </div>
+      {/* Horas ahorradas y tu tiempo (antes en la portada, docs/402). */}
+      <LandingHoursSaved />
+      <LandingTimeCalculator />
+
       <CtaBand
         title={t("calc_cta_title")}
         desc={t("calc_cta_body")}

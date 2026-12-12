@@ -1,65 +1,90 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { Menu } from "lucide-react"
 import { GastrometricsLogo } from "@/components/gastrometrics-logo"
 import { Button } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useLanguage } from "@/contexts/language-context"
 import { cn } from "@/lib/utils"
 
-// Header compartido por las páginas públicas (antes de iniciar sesión): "/", "/about" y
-// "/planes". Antes cada una vivía aislada sin ningún nav — /planes y /about no tenían forma
-// de volver a ninguna otra parte del sitio salvo el botón atrás del navegador.
-//
-// Pedido explícito del dueño del proyecto: este header SIEMPRE muestra "Iniciar sesión" /
-// "Registrarse", sin importar si el navegador ya tiene una sesión activa — antes, con
-// sesión activa, mostraba un atajo "Ir al Dashboard" en su lugar (patrón común de SaaS,
-// pero no lo que se pidió acá). Entrar a la app pasa siempre por /login.
+// Encabezado de las páginas públicas (antes de iniciar sesión). Desde docs/402 (brief del dueño):
+// Producto · Precios · Recursos · Iniciar sesión · Comenzar gratis. En el celular cabe en una
+// fila: logo, «Comenzar gratis» y un botón que abre el menú (antes bajaba a dos filas). Ayuda
+// sigue en el pie. Siempre muestra «Iniciar sesión», aunque haya sesión abierta (pedido del
+// dueño): entrar a la app pasa siempre por /login.
 export function MarketingHeader() {
   const pathname = usePathname()
   const { t } = useLanguage()
+  const [open, setOpen] = useState(false)
 
   const navItems = [
-    { href: "/", label: t("marketing_nav_home") },
-    { href: "/about", label: t("marketing_nav_about") },
-    { href: "/planes", label: t("marketing_nav_plans") },
-    { href: "/contacto", label: t("marketing_nav_help") },
+    { href: "/about", label: t("marketing_nav_product"), match: (p: string) => p === "/about" || p.startsWith("/caracteristicas") },
+    { href: "/planes", label: t("marketing_nav_pricing"), match: (p: string) => p === "/planes" },
+    { href: "/recursos", label: t("marketing_nav_resources"), match: (p: string) => p.startsWith("/recursos") || p === "/calculadora-food-cost" },
   ]
 
   return (
-    <header className="container mx-auto p-4 border-b border-hairline">
-      <nav className="flex justify-between items-center gap-4 flex-wrap">
-        <Link href="/" className="flex items-center gap-3 shrink-0">
-          <GastrometricsLogo className="h-10 w-10" variant="brand" />
-          <span className="text-2xl font-semibold tracking-[-0.025em] text-foreground">Gastrometrics</span>
+    <header className="border-b border-hairline">
+      <nav className="max-w-[1200px] mx-auto flex items-center justify-between gap-3 px-4 sm:px-6 md:px-10 h-16 md:h-[72px]">
+        <Link href="/" className="flex items-center gap-2.5 shrink-0 min-h-11">
+          <GastrometricsLogo className="h-9 w-9" variant="brand" />
+          <span className="hidden min-[400px]:inline text-xl md:text-2xl font-semibold tracking-[-0.025em] text-foreground">Gastrometrics</span>
         </Link>
 
-        {/* docs/310: en celular la fila de enlaces va abajo, a todo el ancho, para que «Ayuda» no se salga del borde. */}
-        <div className="order-last flex w-full items-center justify-between gap-1 sm:order-none sm:w-auto sm:justify-start sm:gap-2">
+        <div className="hidden md:flex items-center gap-1">
           {navItems.map((item) => (
-            <Link key={item.href} href={item.href}>
-              <Button
-                variant="ghost"
-                className={cn(
-                  "px-2.5 sm:px-4 hover:bg-accent hover:text-accent-foreground",
-                  pathname === item.href && "bg-accent text-accent-foreground",
-                )}
-              >
-                {item.label}
-              </Button>
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={item.match(pathname) ? "page" : undefined}
+              className={cn(
+                "inline-flex items-center rounded-md px-4 h-11 text-sm font-medium text-text-3 hover:text-foreground hover:bg-accent",
+                item.match(pathname) && "text-foreground bg-accent",
+              )}
+            >
+              {item.label}
             </Link>
           ))}
         </div>
 
-        <div className="flex items-center gap-3 min-h-10">
-          <Link href="/login">
-            <Button variant="ghost" className="hover:bg-accent hover:text-accent-foreground">
+        <div className="flex items-center gap-2">
+          <Link href="/login" className="hidden md:inline-flex">
+            <Button variant="ghost" className="h-11">
               {t("marketing_login")}
             </Button>
           </Link>
           <Link href="/signup">
-            <Button>{t("marketing_signup")}</Button>
+            <Button className="h-11 px-4">{t("marketing_nav_start")}</Button>
           </Link>
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="md:hidden h-11 w-11" aria-label={t("marketing_nav_menu")}>
+                <Menu className="h-5 w-5" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-[280px] px-4 pt-12">
+              <SheetTitle className="sr-only">{t("marketing_nav_menu")}</SheetTitle>
+              <ul className="space-y-1">
+                {[...navItems, { href: "/login", label: t("marketing_login"), match: (p: string) => p === "/login" }].map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={() => setOpen(false)}
+                      className={cn(
+                        "flex items-center rounded-md px-3 h-12 text-base font-medium text-foreground hover:bg-accent",
+                        item.match(pathname) && "bg-accent",
+                      )}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </SheetContent>
+          </Sheet>
         </div>
       </nav>
     </header>

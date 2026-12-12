@@ -14,6 +14,7 @@ import { useLanguage } from "@/contexts/language-context"
 import type { TranslationKey } from "@/lib/i18n/translations"
 import { ChefHat, Package, BarChart3, UtensilsCrossed, ShoppingCart, Building2, Globe, Calculator, ArrowRight, CheckCircle2, ListChecks } from "lucide-react"
 import { GmFinance, GmImport, GmPos, GmShifts } from "@/components/icons/gm-icons"
+import { LandingCompare } from "@/components/landing-sections"
 import { CtaBand, MarketingPage, PAGE_WIDTH, PageHero, RealPdf, RealScreen, Reveal, SectionHeading } from "@/components/marketing-ui"
 
 const detailPageSlugs = new Set(featurePages.map((f) => f.slug))
@@ -196,6 +197,9 @@ export function AboutContent() {
           </Reveal>
         </div>
       </section>
+
+      {/* Comparación por formas de trabajar (docs/240, docs/247; antes en la portada, docs/402). */}
+      <LandingCompare />
 
       <CtaBand
         title={t("about_cta_title")}

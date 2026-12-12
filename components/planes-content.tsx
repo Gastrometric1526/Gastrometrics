@@ -5,6 +5,8 @@ import { CtaBand, MarketingPage, PAGE_WIDTH, PageHero, Reveal } from "@/componen
 import { PlansGrid } from "@/components/plans-grid"
 import { useLanguage } from "@/contexts/language-context"
 import { PublicReviews } from "@/components/public-reviews"
+import { PublicFaq } from "@/components/public-faq"
+import { LandingRiskAndFounder } from "@/components/landing-sections"
 
 export function PlanesContent() {
   const { t } = useLanguage()
@@ -61,6 +63,10 @@ export function PlanesContent() {
           </p>
         </Reveal>
       </div>
+      {/* Desde la portada (docs/402): sin riesgo y las preguntas de planes y cobros. */}
+      <LandingRiskAndFounder />
+      <PublicFaq groups={["plans"]} />
+
       <CtaBand
         title={t("landing_closing_title")}
         desc={t("landing_closing_desc")}

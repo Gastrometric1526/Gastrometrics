@@ -80,3 +80,19 @@ test("una dirección que no existe muestra la página 404 propia, con salida al 
   await expectNoHorizontalOverflow(page)
   expect(errors).toEqual([])
 })
+
+test("portada: mover el precio de la mantequilla actualiza el costo de las recetas (docs/402)", async ({ page }) => {
+  await page.goto("/")
+  const demo = page.locator("#demo")
+  await expect(demo.getByText("$0.55").first()).toBeVisible()
+  await demo.locator("input[type=range]").fill("16")
+  await expect(demo.getByText("$0.75").first()).toBeVisible()
+  await expect(demo.getByText("El costo dejó corto tu precio").first()).toBeVisible()
+})
+
+test("el menú del sitio lleva a Precios, también en el celular (docs/402)", async ({ page, isMobile }) => {
+  await page.goto("/")
+  if (isMobile) await page.getByRole("button", { name: "Abrir el menú" }).click()
+  await page.getByRole("link", { name: "Precios", exact: true }).first().click()
+  await expect(page).toHaveURL(/\/planes$/)
+})
