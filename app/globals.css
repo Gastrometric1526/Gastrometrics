@@ -294,11 +294,9 @@ html.dark[data-theme="azul-marino"] {
 html .text-primary {
   color: hsl(var(--primary-text, var(--primary)));
 }
-/* El sitio público (portada, planes, entrar…) conserva el naranja exacto de la marca: sus
-   textos de color son títulos grandes, que ya pasan el mínimo de 3 para texto grande. */
-html:not(.dark) .gm-landing-root .text-primary {
-  color: hsl(var(--primary));
-}
+/* docs/409 (decisión del dueño): el sitio público y la entrada usan también el tono de texto,
+   porque sus textos naranjas ya son enlaces pequeños (con el naranja exacto quedaban en 3.3).
+   Los botones, el logo y los fondos siguen con el naranja exacto de la marca. */
 
 /* docs/309: Terracota, Oliva y Azul Marino (mismos valores que lib/theme-colors.ts). */
 [data-theme="terracota"] {

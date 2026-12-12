@@ -60,4 +60,11 @@ describe("sistema visual del sitio público (docs/401)", () => {
       expect(read(f).match(/<h1 className="/g) ?? [], f).toEqual([])
     }
   })
+
+  // docs/409 (decisión del dueño): los textos naranjas del sitio usan el tono de texto (≥ 4.5),
+  // no el naranja exacto de la marca, que sobre el papel queda en 3.3.
+  it("el sitio público no vuelve al naranja exacto en sus textos", () => {
+    const css = readFileSync(join(dir, "..", "app", "globals.css"), "utf8")
+    expect(css).not.toMatch(/\.gm-landing-root \.text-primary\s*\{/)
+  })
 })

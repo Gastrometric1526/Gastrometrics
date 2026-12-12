@@ -139,3 +139,25 @@ test("los artículos no llevan la captura de la app en medio del texto (docs/405
   const [sectionBox, figureBox] = [await lastSection.boundingBox(), await figure.boundingBox()]
   expect(figureBox!.y).toBeGreaterThan(sectionBox!.y)
 })
+
+for (const lang of ["en", "da", "fr", "pt", "zh"]) {
+  test(`en ${lang} nada se sale del ancho en la portada, planes y una página por negocio (docs/409)`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem("app_language", l), lang)
+    for (const path of ["/", "/planes", "/para/restaurantes"]) {
+      await page.goto(path, { waitUntil: "networkidle" })
+      await expectNoHorizontalOverflow(page)
+    }
+  })
+}
+
+test("la primera vista de la visita se anota con el idioma del navegador, no con el «es» provisional (docs/409)", async ({ browser }) => {
+  const context = await browser.newContext({ locale: "en-US" })
+  const page = await context.newPage()
+  const views: string[] = []
+  page.on("request", (r) => {
+    if (r.url().endsWith("/api/track") && r.method() === "POST") views.push(JSON.parse(r.postData() || "{}").language)
+  })
+  await page.goto("/planes", { waitUntil: "networkidle" })
+  expect(views).toEqual(["en"])
+  await context.close()
+})

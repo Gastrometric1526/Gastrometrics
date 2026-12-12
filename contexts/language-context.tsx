@@ -9,6 +9,8 @@ interface LanguageContextType {
   language: LanguageCode
   setLanguage: (lang: LanguageCode) => void
   t: (key: Parameters<typeof translate>[1]) => string
+  /** true cuando ya se leyó el idioma guardado o se detectó el del navegador (antes, el «es» es provisional). */
+  languageReady: boolean
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined)
@@ -108,7 +110,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   const t = useCallback((key: Parameters<typeof translate>[1]) => translate(language, key), [language])
 
-  const value = useMemo(() => ({ language, setLanguage, t }), [language, setLanguage, t])
+  const value = useMemo(() => ({ language, setLanguage, t, languageReady }), [language, setLanguage, t, languageReady])
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
 }
