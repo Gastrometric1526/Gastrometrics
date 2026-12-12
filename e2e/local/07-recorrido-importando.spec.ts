@@ -132,11 +132,13 @@ test("importar una receta desde la Ficha: sin «Ir a la Ficha» encima y sin vol
   await coach(page).getByRole("button", { name: es.journey_ficha_choose_import }).click()
 
   await page.waitForURL(/\/mis-recetas/)
-  const dialog = page.getByRole("dialog").filter({ has: page.locator("textarea") })
+  const dialog = page.getByRole("dialog", { name: es.recipe_import_title })
   await expect(dialog).toBeVisible({ timeout: 15_000 })
   // Mientras importa: nada del recorrido encima de la ventana.
   await neverShows(page, es.journey_go_ficha_title, 1500)
   await expect(coach(page)).toHaveCount(0)
+  // Primero se elige cómo traerla (docs/412): pegando el texto.
+  await dialog.getByRole("button", { name: new RegExp(es.recipe_import_menu_text) }).click()
 
   await dialog.locator("textarea").fill("Salsa de tomate\nRinde: 4 porciones\n\nIngredientes:\n- 500 g de Tomate\n- 50 ml de Aceite de oliva\n- 100 g de Cebolla\n\nPreparación:\n1. Picar.\n2. Cocinar 20 minutos.")
   await dialog.getByRole("button", { name: es.recipe_import_analyze }).click()

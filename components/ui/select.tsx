@@ -13,6 +13,16 @@ const SelectGroup = SelectPrimitive.Group
 
 const SelectValue = SelectPrimitive.Value
 
+/**
+ * docs/412: una pantalla que pide un alto fijo para la lista (`h-9`, `h-[38px]`) lo recibe como alto
+ * mínimo (`min-h-9`): así se ve igual con un valor corto y crece cuando el valor elegido es largo,
+ * en lugar de cortarlo. Solo el alto sin prefijo; los altos por tamaño de pantalla se dejan igual.
+ */
+export function fixedHeightAsMinimum(className?: string): string | undefined {
+  if (!className) return className
+  return className.replace(/(^|\s)h-(\d+(?:\.\d+)?|\[[^\]\s]+\])(?=\s|$)/g, "$1min-h-$2")
+}
+
 const SelectTrigger = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
@@ -21,8 +31,9 @@ const SelectTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       // docs/371: igual que los campos (44 px, borde de 1.5 px que pasa a tinta al enfocar).
-      "flex h-11 w-full items-center justify-start gap-2 rounded-lg text-left [&>svg:last-child]:ml-auto border-[1.5px] border-input bg-card px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:border-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
-      className,
+      // docs/412: el valor elegido se ve en hasta dos líneas y el campo crece para mostrarlo.
+      "flex min-h-11 h-auto w-full items-center justify-start gap-2 rounded-lg text-left [&>svg:last-child]:ml-auto border-[1.5px] border-input bg-card px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:border-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 focus:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-2 [&>span]:break-words",
+      fixedHeightAsMinimum(className),
     )}
     {...props}
   >

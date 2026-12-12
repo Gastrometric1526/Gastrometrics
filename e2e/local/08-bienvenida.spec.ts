@@ -69,21 +69,34 @@ test("cuenta vacía: bienvenida antes del Dashboard, importar en el paso 1 y no 
   await page.getByRole("button", { name: es.welcome_start }).click()
 
   await expect(page.getByRole("heading", { name: es.welcome_step1_title })).toBeVisible()
+  // docs/412: la importación se abre aquí mismo, sin cambiar de pantalla.
   await page.getByRole("button", { name: es.welcome_step1_import }).click()
-  await page.waitForURL(/\/ingredientes/)
-  await expect(page.locator("[data-onboarding-bar]")).toContainText(es.welcome_step_of.replace("{n}", "1"))
   const dialog = page.locator('[data-journey="ing-import-dialog"]')
   await expect(dialog).toBeVisible({ timeout: 20_000 })
+  expect(new URL(page.url()).pathname).toBe("/bienvenida")
   await dialog.locator("#ingredient-paste").fill("Tomate, 1 kg, 1.50\nCebolla, 1 kg, 1.20")
   await dialog.getByRole("button", { name: es.ingredientes_paste_button }).click()
   await dialog.getByRole("button", { name: es.ingredientes_import_submit_button }).click()
   await expect(dialog).toBeHidden({ timeout: 30_000 })
+  // De vuelta en el paso 1, con lo importado a la vista.
+  await expect(page.getByText(es.welcome_have_ingredients.replace("{n}", "2"))).toBeVisible({ timeout: 20_000 })
   // Sin el recorrido guiado encima mientras se está en la bienvenida.
   await expect(page.locator("[data-gm-page-tour]")).toHaveCount(0)
 
-  await page.locator("[data-onboarding-bar]").getByRole("link", { name: es.welcome_next }).click()
+  await page.getByRole("button", { name: es.welcome_next }).click()
   await page.waitForURL(/paso=2/)
   await expect(page.getByRole("heading", { name: es.welcome_step2_title })).toBeVisible()
+  // Recetas: también aquí mismo, primero el menú de formas de importar (docs/412).
+  await page.getByRole("button", { name: es.welcome_step2_import }).click()
+  const recipeDialog = page.getByRole("dialog", { name: es.recipe_import_title })
+  await expect(recipeDialog.getByTestId("recipe-import-menu")).toBeVisible({ timeout: 20_000 })
+  expect(new URL(page.url()).pathname).toBe("/bienvenida")
+  await recipeDialog.getByRole("button", { name: new RegExp(es.recipe_import_menu_text) }).click()
+  await expect(recipeDialog.locator("textarea")).toBeVisible()
+  await recipeDialog.getByRole("button", { name: es.recipe_import_menu_back }).click()
+  await expect(recipeDialog.getByTestId("recipe-import-menu")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(recipeDialog).toBeHidden()
   await page.getByRole("button", { name: es.welcome_step2_none }).click()
   await expect(page.getByRole("heading", { name: es.welcome_done_title })).toBeVisible()
   await expect(page.getByText(es.welcome_done_desc.replace("{ingredients}", "2").replace("{recipes}", "0"))).toBeVisible()

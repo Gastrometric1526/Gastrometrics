@@ -2776,7 +2776,7 @@ const zh: Record<string, string> = {
   path_step1_alt: "或逐个添加",
   path_step2_alt: "或从零创建",
   tour_recetas_import_title: "导入你现有的配方",
-  tour_recetas_import_desc: "最快的开始方式：按原样粘贴配方、上传文件（Word、Excel、PDF……）、直接拍照，或粘贴你看到配方的网页链接。应用会识别食材、用量和步骤，并为每种食材显示它从你的食材库中选中的项目：打开即可查看推荐、搜索其他食材、新建或修正识别出的名称。",
+  tour_recetas_import_desc: "最快的开始方式：先选择导入方式（照片、Word／Excel／PDF 文件、粘贴文本、你看到配方的网页链接，或从头开始）。使用照片时，会先显示识别出的文字，方便修改。应用会识别食材、用量和步骤，并为每种食材显示它从你的食材库中选中的项目：打开即可查看推荐、搜索其他食材、新建或修正识别出的名称。",
   tour_finish_open_recipe_import: "导入配方",
   ingredientes_importing_button_label: "正在导入...",
   ingredientes_importing_label: "正在导入食材...",
@@ -7408,6 +7408,17 @@ const zh: Record<string, string> = {
   admin_welcome_row_skipped_1: "在第 1 步跳过",
   admin_welcome_row_skipped_2: "在第 2 步跳过",
   admin_welcome_row_pending: "尚未完成或跳过",
+  recipe_import_menu_photo: "照片",
+  recipe_import_menu_photo_desc: "拍照或上传照片，并检查识别出的文字。",
+  recipe_import_menu_file: "文件",
+  recipe_import_menu_file_desc: "Excel、PDF、Word、CSV 或文本。",
+  recipe_import_menu_text: "文本",
+  recipe_import_menu_text_desc: "粘贴或输入配方。",
+  recipe_import_menu_url_desc: "公开的配方网页。",
+  recipe_import_menu_manual: "从头开始",
+  recipe_import_menu_manual_desc: "在技术配方表中逐个输入食材。",
+  recipe_import_menu_back: "其他导入方式",
+  recipe_import_menu_pick_photo: "上传照片",
 }
 
 export default zh

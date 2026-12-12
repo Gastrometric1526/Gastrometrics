@@ -2795,7 +2795,7 @@ const fr: Record<string, string> = {
   path_step1_alt: "ou les ajouter un par un",
   path_step2_alt: "ou créer de zéro",
   tour_recetas_import_title: "Importez les recettes que vous avez déjà",
-  tour_recetas_import_desc: "Le moyen le plus rapide de démarrer : collez la recette telle quelle, téléversez le fichier (Word, Excel, PDF…), prenez-la en photo ou collez le lien de la page où vous l'avez vue. L'application reconnaît ingrédients, quantités et étapes et, pour chaque ingrédient, indique lequel de votre base elle a choisi : ouvrez-le pour voir les suggestions, en chercher un autre, le créer ou corriger le nom lu.",
+  tour_recetas_import_desc: "Le moyen le plus rapide de démarrer : choisissez d'abord comment l'apporter (photo, fichier Word, Excel ou PDF, texte collé, lien de la page où vous l'avez vue, ou de zéro). Avec une photo, vous voyez d'abord le texte lu pour le corriger. L'application reconnaît ingrédients, quantités et étapes et, pour chaque ingrédient, indique lequel de votre base elle a choisi : ouvrez-le pour voir les suggestions, en chercher un autre, le créer ou corriger le nom lu.",
   tour_finish_open_recipe_import: "Importer une recette",
   ingredientes_importing_button_label: "Import en cours...",
   ingredientes_importing_label: "Import des ingrédients en cours...",
@@ -7447,6 +7447,17 @@ const fr: Record<string, string> = {
   admin_welcome_row_skipped_1: "L'ont passé à l'étape 1",
   admin_welcome_row_skipped_2: "L'ont passé à l'étape 2",
   admin_welcome_row_pending: "Ne l'ont pas encore terminé ni passé",
+  recipe_import_menu_photo: "Photo",
+  recipe_import_menu_photo_desc: "Prenez ou importez une photo et vérifiez le texte lu.",
+  recipe_import_menu_file: "Fichier",
+  recipe_import_menu_file_desc: "Excel, PDF, Word, CSV ou texte.",
+  recipe_import_menu_text: "Texte",
+  recipe_import_menu_text_desc: "Collez ou saisissez la recette.",
+  recipe_import_menu_url_desc: "Une page de recettes publique.",
+  recipe_import_menu_manual: "De zéro",
+  recipe_import_menu_manual_desc: "Rédigez-la dans la fiche technique, ingrédient par ingrédient.",
+  recipe_import_menu_back: "Autres façons d'importer",
+  recipe_import_menu_pick_photo: "Importer une photo",
 }
 
 export default fr

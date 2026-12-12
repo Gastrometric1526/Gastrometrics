@@ -2794,7 +2794,7 @@ const pt: Record<string, string> = {
   path_step1_alt: "ou adicionar um por um",
   path_step2_alt: "ou criar do zero",
   tour_recetas_import_title: "Traga as receitas que você já tem",
-  tour_recetas_import_desc: "O jeito mais rápido de começar: cole a receita como você a tem, envie o arquivo (Word, Excel, PDF…), tire uma foto ou cole o link da página onde você a viu. O app reconhece ingredientes, quantidades e passos e, em cada ingrediente, mostra qual da sua base escolheu: abra para ver os sugeridos, buscar outro, criar novo ou corrigir o nome lido.",
+  tour_recetas_import_desc: "O jeito mais rápido de começar: primeiro escolha como trazê-la (foto, arquivo Word, Excel ou PDF, texto colado, o link da página onde você a viu ou do zero). Com uma foto, você vê primeiro o texto lido para corrigi-lo. O app reconhece ingredientes, quantidades e passos e, em cada ingrediente, mostra qual da sua base escolheu: abra para ver os sugeridos, buscar outro, criar novo ou corrigir o nome lido.",
   tour_finish_open_recipe_import: "Importar uma receita",
   ingredientes_importing_button_label: "Importando...",
   ingredientes_importing_label: "Importando ingredientes...",
@@ -7446,6 +7446,17 @@ const pt: Record<string, string> = {
   admin_welcome_row_skipped_1: "Pularam no passo 1",
   admin_welcome_row_skipped_2: "Pularam no passo 2",
   admin_welcome_row_pending: "Ainda não terminaram nem pularam",
+  recipe_import_menu_photo: "Foto",
+  recipe_import_menu_photo_desc: "Tire ou envie uma foto e confira o texto lido.",
+  recipe_import_menu_file: "Arquivo",
+  recipe_import_menu_file_desc: "Excel, PDF, Word, CSV ou texto.",
+  recipe_import_menu_text: "Texto",
+  recipe_import_menu_text_desc: "Cole ou escreva a receita.",
+  recipe_import_menu_url_desc: "Uma página pública de receitas.",
+  recipe_import_menu_manual: "Do zero",
+  recipe_import_menu_manual_desc: "Escreva na ficha técnica, ingrediente por ingrediente.",
+  recipe_import_menu_back: "Outras formas de importar",
+  recipe_import_menu_pick_photo: "Enviar foto",
 }
 
 export default pt

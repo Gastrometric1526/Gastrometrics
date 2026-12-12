@@ -16,7 +16,7 @@ import { useLanguage } from "@/contexts/language-context"
 import { useToast } from "@/hooks/use-toast"
 import { useIngredients, addIngredient } from "@/lib/storage/ingredients"
 import { getUnitLabel, getCategoryLabel } from "@/lib/ingredient-labels"
-import { SUPPORTED_LANGUAGES } from "@/lib/i18n/translations"
+import { SUPPORTED_LANGUAGES, type TranslationKey } from "@/lib/i18n/translations"
 import { categories, units, unitAbbreviations, type Category, type Unit } from "@/types/ingredient"
 import { parseRecipeText, type ParsedRecipe } from "@/lib/recipe-import/parse-recipe"
 import { convertToUnit, defaultUnitFor, findBestMatch } from "@/lib/recipe-import/match-ingredients"
@@ -49,7 +49,7 @@ const newImportKey = (): string =>
   typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
     ? crypto.randomUUID()
     : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (Number(c) ^ (Math.random() * 16) >> (Number(c) / 4)).toString(16))
-import { Camera, FileText, ImageIcon, Link2, Loader2, Upload, AlertTriangle, ScanText } from "lucide-react"
+import { Camera, FileText, ImageIcon, Link2, Loader2, Upload, AlertTriangle, ScanText, ArrowLeft, PencilLine } from "lucide-react"
 
 const CREATE = "__create__"
 const SKIP = "__skip__"
@@ -74,11 +74,22 @@ interface Row {
   manual: boolean
 }
 
+type ImportMode = "menu" | "photo" | "file" | "text" | "url"
+
 interface OcrState {
   imageUrl: string
   lines: OcrLine[]
   confidence: number
 }
+
+/** Las formas de traer una receta (docs/412), en el orden del menú. */
+const IMPORT_OPTIONS = [
+  { mode: "photo", icon: Camera, title: "recipe_import_menu_photo", desc: "recipe_import_menu_photo_desc" },
+  { mode: "file", icon: Upload, title: "recipe_import_menu_file", desc: "recipe_import_menu_file_desc" },
+  { mode: "text", icon: FileText, title: "recipe_import_menu_text", desc: "recipe_import_menu_text_desc" },
+  { mode: "url", icon: Link2, title: "recipe_url_button", desc: "recipe_import_menu_url_desc" },
+  { mode: "manual", icon: PencilLine, title: "recipe_import_menu_manual", desc: "recipe_import_menu_manual_desc" },
+] as const satisfies readonly { mode: ImportMode | "manual"; icon: typeof Camera; title: TranslationKey; desc: TranslationKey }[]
 
 /**
  * Importar una receta escrita (docs/145, OCR en docs/146): texto pegado, archivo
@@ -115,6 +126,7 @@ export function RecipeImportDialog({
   const fileRef = useRef<HTMLInputElement>(null)
   const cameraRef = useRef<HTMLInputElement>(null)
   const textRef = useRef<HTMLTextAreaElement>(null)
+  const photoPickRef = useRef<HTMLInputElement>(null)
   const [text, setText] = useState("")
   const [parsed, setParsed] = useState<ParsedRecipe | null>(null)
   const [name, setName] = useState("")
@@ -125,7 +137,9 @@ export function RecipeImportDialog({
   const [matchLang, setMatchLang] = useState<string>(language)
   const [busy, setBusy] = useState<null | "ocr" | "save" | "url">(null)
   // Desde un enlace (docs/393): el servidor baja la página y devuelve la receta como texto
-  const [showUrl, setShowUrl] = useState(false)
+  // docs/412: primero se elige cómo traer la receta (foto, archivo, texto, enlace o desde cero)
+  const [mode, setMode] = useState<ImportMode>("menu")
+  const showUrl = mode === "url"
   const [url, setUrl] = useState("")
   // Varias recetas en la misma página (docs/398): la persona elige una
   const [urlChoices, setUrlChoices] = useState<UrlRecipeChoice[]>([])
@@ -171,7 +185,7 @@ export function RecipeImportDialog({
     pdfRef.current = null
     setPdfInfo(null)
     setShowLangPicker(false)
-    setShowUrl(false)
+    setMode("menu")
     setUrl("")
     setUrlChoices([])
     urlOrigin.current = null
@@ -252,9 +266,9 @@ export function RecipeImportDialog({
         return { imageUrl: URL.createObjectURL(file), lines: result.lines, confidence: result.confidence }
       })
       setText(result.text)
-      // Directo a la receta entendida (docs/152): el texto crudo queda en "Editar el texto leído".
-      if (result.text.trim()) analyze(result.text)
-      else toast({ title: t("recipe_import_ocr_empty"), variant: "destructive" })
+      // docs/412 (pedido del dueño): con foto se muestra primero lo que se leyó, al lado de la foto,
+      // para revisarlo; «Analizar receta» sigue. Antes (docs/152) iba directo a la receta entendida.
+      if (!result.text.trim()) toast({ title: t("recipe_import_ocr_empty"), variant: "destructive" })
     } catch (error) {
       console.error("[recipe-import] OCR:", error)
       toast({ title: t("recipe_import_ocr_error"), variant: "destructive" })
@@ -293,8 +307,8 @@ export function RecipeImportDialog({
         return { imageUrl: URL.createObjectURL(result.preview), lines: result.lines, confidence: result.confidence }
       })
       setText(result.text)
-      if (result.text.trim()) analyze(result.text)
-      else toast({ title: t("recipe_import_ocr_empty"), variant: "destructive" })
+      // Página escaneada: igual que una foto, primero el texto leído (docs/412).
+      if (!result.text.trim()) toast({ title: t("recipe_import_ocr_empty"), variant: "destructive" })
     } catch (error) {
       console.error("[recipe-import] PDF OCR:", error)
       toast({ title: t("recipe_import_pdf_error"), variant: "destructive" })
@@ -500,6 +514,7 @@ export function RecipeImportDialog({
   useEffect(() => {
     if (!open || !initialFile || handledInitial.current === initialFile) return
     handledInitial.current = initialFile
+    setMode("file")
     void onFile(initialFile)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialFile])
@@ -665,6 +680,15 @@ export function RecipeImportDialog({
   }
   const lowLines = ocr?.lines.filter((l) => l.confidence < LOW_CONFIDENCE) ?? []
   const pickFile = (input: HTMLInputElement | null) => input?.click()
+  const chooseMode = (next: ImportMode | "manual") => {
+    if (next === "manual") {
+      onOpenChange(false)
+      reset()
+      router.push(businessId && businessId !== "main" ? `/ficha-tecnica?business=${encodeURIComponent(businessId)}` : "/ficha-tecnica")
+      return
+    }
+    setMode(next)
+  }
   const onInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) onFile(file)
@@ -688,41 +712,66 @@ export function RecipeImportDialog({
         {pdfPagePicker}
         {workbookListBanner}
 
-        {!parsed ? (
+        {/* Siempre montados: el menú y cada forma los usan. */}
+        <input
+          ref={fileRef}
+          type="file"
+          // Cualquier formato (docs/345): lo que no se pueda leer avisa al elegirlo.
+          className="hidden"
+          onChange={onInputChange}
+        />
+        {/* capture="environment": en el celular abre directo la cámara trasera
+            (en computadora abre el selector de archivos). */}
+        <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onInputChange} />
+        <input ref={photoPickRef} type="file" accept="image/*" className="hidden" onChange={onInputChange} />
+
+        {!parsed && mode === "menu" ? (
+          <div className="grid gap-2" data-testid="recipe-import-menu">
+            {IMPORT_OPTIONS.filter((o) => o.mode !== "photo" || OCR_AVAILABLE).map((o) => (
+              <button
+                key={o.mode}
+                type="button"
+                onClick={() => chooseMode(o.mode)}
+                data-tour={o.mode === "url" ? "recipe-import-url" : undefined}
+                className="flex w-full items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-left transition-colors hover:border-primary/50 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <o.icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-foreground">{t(o.title)}</span>
+                  <span className="block text-xs text-muted-foreground">{t(o.desc)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : !parsed ? (
           <div className="space-y-3">
+            {!initialFile && (
+              <button type="button" onClick={() => { reset(); setMode("menu") }} className="flex items-center gap-1.5 text-sm text-primary hover:underline" disabled={busy !== null}>
+                <ArrowLeft className="h-4 w-4" />
+                {t("recipe_import_menu_back")}
+              </button>
+            )}
+            {(mode === "photo" || mode === "file") && (
             <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={fileRef}
-                type="file"
-                // Cualquier formato (docs/345): lo que no se pueda leer avisa al elegirlo.
-                className="hidden"
-                onChange={onInputChange}
-              />
-              {/* capture="environment": en el celular abre directo la cámara trasera
-                  (en computadora abre el selector de archivos). */}
-              <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onInputChange} />
-              {OCR_AVAILABLE && (
-                <Button type="button" size="sm" onClick={() => pickFile(cameraRef.current)} disabled={busy !== null}>
-                  <Camera className="h-4 w-4 mr-2" />
-                  {t("recipe_import_take_photo")}
+              {mode === "photo" && (
+                <>
+                  <Button type="button" size="sm" onClick={() => pickFile(cameraRef.current)} disabled={busy !== null}>
+                    <Camera className="h-4 w-4 mr-2" />
+                    {t("recipe_import_take_photo")}
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => pickFile(photoPickRef.current)} disabled={busy !== null}>
+                    <ImageIcon className="h-4 w-4 mr-2" />
+                    {t("recipe_import_menu_pick_photo")}
+                  </Button>
+                </>
+              )}
+              {mode === "file" && (
+                <Button type="button" size="sm" onClick={() => pickFile(fileRef.current)} disabled={busy !== null}>
+                  <Upload className="h-4 w-4 mr-2" />
+                  {t("recipe_import_upload")}
                 </Button>
               )}
-              <Button type="button" variant="outline" size="sm" onClick={() => pickFile(fileRef.current)} disabled={busy !== null}>
-                <Upload className="h-4 w-4 mr-2" />
-                {t("recipe_import_upload")}
-              </Button>
-              <Button
-                type="button"
-                variant={showUrl ? "selected" : "outline"}
-                size="sm"
-                onClick={() => setShowUrl((v) => !v)}
-                disabled={busy !== null}
-                data-tour="recipe-import-url"
-              >
-                <Link2 className="h-4 w-4 mr-2" />
-                {t("recipe_url_button")}
-              </Button>
-              {OCR_AVAILABLE &&
+              {OCR_AVAILABLE && mode === "photo" &&
                 (showLangPicker ? (
                   <Select value={ocrLang} onValueChange={setOcrLang}>
                     <SelectTrigger className="h-9 w-full sm:w-[230px]" aria-label={t("recipe_import_ocr_language")}>
@@ -747,15 +796,13 @@ export function RecipeImportDialog({
                     </button>
                   </span>
                 ))}
-              <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                <FileText className="h-3.5 w-3.5" /> .txt .csv .xlsx .xlsm .pdf
-                {OCR_AVAILABLE && (
-                  <>
-                    {" "}· <ImageIcon className="h-3.5 w-3.5" /> {t("recipe_import_photo_hint")}
-                  </>
-                )}
-              </span>
+              {mode === "file" && (
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <FileText className="h-3.5 w-3.5" /> .xlsx .xlsm .csv .pdf .docx .txt
+                </span>
+              )}
             </div>
+            )}
 
             {showUrl && (
               <form
@@ -884,6 +931,8 @@ export function RecipeImportDialog({
               </div>
             )}
 
+            {(mode === "text" || ((mode === "photo" || mode === "file") && (ocr || text))) && (
+            <>
             <div className={ocr ? "grid grid-cols-1 md:grid-cols-2 gap-3" : ""}>
               {ocr && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -894,11 +943,14 @@ export function RecipeImportDialog({
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 rows={ocr ? 16 : 12}
+                autoFocus={mode === "text"}
                 placeholder={t("recipe_import_placeholder")}
                 className="font-mono text-sm"
               />
             </div>
-            <p className="text-xs text-muted-foreground">{t("recipe_import_manual_hint")}</p>
+            {mode === "text" && <p className="text-xs text-muted-foreground">{t("recipe_import_manual_hint")}</p>}
+            </>
+            )}
           </div>
         ) : (
           <div className={ocr ? "grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 items-start" : ""}>
@@ -1091,11 +1143,11 @@ export function RecipeImportDialog({
                 {t("recipe_import_confirm")}
               </Button>
             </>
-          ) : (
+          ) : mode === "text" || ((mode === "photo" || mode === "file") && text.trim()) ? (
             <Button onClick={() => analyze(text)} disabled={!text.trim() || busy !== null}>
               {t("recipe_import_analyze")}
             </Button>
-          )}
+          ) : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>

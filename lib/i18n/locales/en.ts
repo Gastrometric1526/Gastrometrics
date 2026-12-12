@@ -2807,7 +2807,7 @@ const en: Record<string, string> = {
   path_step1_alt: "or add them one by one",
   path_step2_alt: "or create from scratch",
   tour_recetas_import_title: "Bring in the recipes you already have",
-  tour_recetas_import_desc: "The fastest way to start: paste the recipe as you have it, upload the file (Word, Excel, PDF…), take a photo or paste the link to the page where you saw it. The app recognizes ingredients, quantities and steps, and for each ingredient shows which one from your list it picked: open it to see suggestions, search for another, create it new or fix the name it read.",
+  tour_recetas_import_desc: "The fastest way to start: first choose how to bring it in (photo, Word, Excel or PDF file, pasted text, the link to the page where you saw it, or from scratch). With a photo you first see the text that was read so you can fix it. The app recognizes ingredients, quantities and steps, and for each ingredient shows which one from your list it picked: open it to see suggestions, search for another, create it new or fix the name it read.",
   tour_finish_open_recipe_import: "Import a recipe",
   ingredientes_importing_button_label: "Importing...",
   ingredientes_importing_label: "Importing ingredients...",
@@ -7459,6 +7459,17 @@ const en: Record<string, string> = {
   admin_welcome_row_skipped_1: "Skipped it at step 1",
   admin_welcome_row_skipped_2: "Skipped it at step 2",
   admin_welcome_row_pending: "Haven't finished or skipped it yet",
+  recipe_import_menu_photo: "Photo",
+  recipe_import_menu_photo_desc: "Take or upload a photo and check the text that was read.",
+  recipe_import_menu_file: "File",
+  recipe_import_menu_file_desc: "Excel, PDF, Word, CSV or text.",
+  recipe_import_menu_text: "Text",
+  recipe_import_menu_text_desc: "Paste or type the recipe.",
+  recipe_import_menu_url_desc: "A public recipe page.",
+  recipe_import_menu_manual: "From scratch",
+  recipe_import_menu_manual_desc: "Write it in the Recipe Sheet, one ingredient at a time.",
+  recipe_import_menu_back: "Other ways to import",
+  recipe_import_menu_pick_photo: "Upload photo",
 }
 
 export default en

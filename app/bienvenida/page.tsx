@@ -3,8 +3,10 @@
 /**
  * Bienvenida paso a paso antes del Dashboard (pedido del dueño, docs/404): entre crear la cuenta y
  * el Dashboard, en dos pasos se traen los ingredientes y las recetas que la persona ya tiene, para
- * que el Dashboard llegue con sus números. Cada paso abre el importador real (Ingredientes, Mis
- * Recetas, Ficha Técnica) con una barra de avance (`OnboardingBar`) que trae de vuelta aquí.
+ * que el Dashboard llegue con sus números. Importar se hace aquí mismo, con las mismas ventanas de
+ * Ingredientes y de Mis Recetas (pedido del dueño, docs/412: antes se cambiaba de pantalla y la ventana
+ * tardaba en aparecer); hacerlo a mano abre Ingredientes o la Ficha Técnica con una barra de avance
+ * (`OnboardingBar`) que trae de vuelta aquí.
  * «Saltar» guarda la marca en la cuenta y no vuelve nunca; terminarla, igual. Reglas en
  * `lib/onboarding.ts`.
  */
@@ -21,7 +23,17 @@ import { ensureIngredientsLoaded, useIngredients } from "@/lib/storage/ingredien
 import { ensureRecipesLoaded, isSubRecipe, useRecipes } from "@/lib/storage/recipes"
 import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
 import { isExampleIngredientName, isExampleRecipeName } from "@/lib/example-seed"
+import dynamic from "next/dynamic"
 import { onboardingCheckedKey, saveOnboardingState, setOnboardingActive, trackWelcome, type OnboardingStep } from "@/lib/onboarding"
+
+// Las ventanas de importar se cargan al abrirlas: la bienvenida sigue liviana.
+const IngredientImportDialog = dynamic(
+  () => import("@/components/ingredients/ingredient-import-dialog").then((m) => m.IngredientImportDialog),
+  { ssr: false },
+)
+const RecipeImportDialog = dynamic(() => import("@/components/recipe-import-dialog").then((m) => m.RecipeImportDialog), {
+  ssr: false,
+})
 
 type Screen = "hello" | OnboardingStep | "done"
 
@@ -40,6 +52,10 @@ function WelcomeContent() {
   const screen = screenFrom(searchParams.get("paso"))
   const [checked, setChecked] = useState(screen !== "hello")
   const [leaving, setLeaving] = useState(false)
+  // Importar aquí mismo (docs/412): qué ventana está abierta y, si el libro de ingredientes también
+  // traía una receta, ese archivo para el paso 2.
+  const [importing, setImporting] = useState<OnboardingStep | null>(null)
+  const [recipeFile, setRecipeFile] = useState<File | null>(null)
   const allIngredients = useIngredients()
   const allRecipes = useRecipes()
 
@@ -90,6 +106,18 @@ function WelcomeContent() {
     setOnboardingActive(step)
     trackWelcome(href.includes("import=1") ? (`import:${step}` as const) : (`manual:${step}` as const))
     router.push(href)
+  }
+  // La ventana del paso se carga mientras la persona lee: al tocar «Importar» abre al instante
+  // (antes tardaba en aparecer, pedido del dueño, docs/412).
+  useEffect(() => {
+    if (screen === 1) void import("@/components/ingredients/ingredient-import-dialog")
+    if (screen === 2) void import("@/components/recipe-import-dialog")
+  }, [screen])
+  const startImport = (step: OnboardingStep) => {
+    // Si la receta termina en la Ficha Técnica, la barra de avance trae de vuelta aquí.
+    setOnboardingActive(step)
+    trackWelcome(`import:${step}` as const)
+    setImporting(step)
   }
   const leave = async (status: "skipped" | "done") => {
     setLeaving(true)
@@ -173,7 +201,7 @@ function WelcomeContent() {
                   )}
                 </div>
                 <div className="flex flex-col gap-2">
-                  <Button onClick={() => open(1, "/ingredientes?import=1")}>{t("welcome_step1_import")}</Button>
+                  <Button onClick={() => startImport(1)}>{t("welcome_step1_import")}</Button>
                   <Button variant="outline" onClick={() => open(1, "/ingredientes")}>
                     {t("welcome_step1_manual")}
                   </Button>
@@ -198,7 +226,7 @@ function WelcomeContent() {
                   )}
                 </div>
                 <div className="flex flex-col gap-2">
-                  <Button onClick={() => open(2, "/mis-recetas?import=1")}>{t("welcome_step2_import")}</Button>
+                  <Button onClick={() => startImport(2)}>{t("welcome_step2_import")}</Button>
                   <Button variant="outline" onClick={() => open(2, "/ficha-tecnica")}>
                     {t("welcome_step2_manual")}
                   </Button>
@@ -236,6 +264,25 @@ function WelcomeContent() {
         </Card>
         <p className="mt-4 text-center text-xs text-muted-foreground">{t("welcome_later_hint")}</p>
       </main>
+      {importing === 1 && (
+        <IngredientImportDialog
+          open
+          onOpenChange={(o) => !o && setImporting(null)}
+          businessId={null}
+          onImported={(_count, file) => setRecipeFile(file)}
+        />
+      )}
+      {importing === 2 && (
+        <RecipeImportDialog
+          open
+          onOpenChange={(o) => {
+            if (o) return
+            setImporting(null)
+            setRecipeFile(null)
+          }}
+          initialFile={recipeFile}
+        />
+      )}
     </div>
   )
 }

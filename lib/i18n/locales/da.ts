@@ -2792,7 +2792,7 @@ const da: Record<string, string> = {
   path_step1_alt: "eller tilføj dem én ad gangen",
   path_step2_alt: "eller opret fra bunden",
   tour_recetas_import_title: "Hent de opskrifter ind, du allerede har",
-  tour_recetas_import_desc: "Den hurtigste måde at starte på: indsæt opskriften, som du har den, upload filen (Word, Excel, PDF…), tag et foto, eller indsæt linket til siden, hvor du så den. Appen genkender ingredienser, mængder og trin og viser for hver ingrediens, hvilken fra din liste den valgte: åbn den for at se forslag, søge efter en anden, oprette den eller rette det læste navn.",
+  tour_recetas_import_desc: "Den hurtigste måde at starte på: vælg først, hvordan du henter den (foto, Word-, Excel- eller PDF-fil, indsat tekst, linket til siden, hvor du så den, eller fra bunden). Med et foto ser du først den læste tekst, så du kan rette den. Appen genkender ingredienser, mængder og trin og viser for hver ingrediens, hvilken fra din liste den valgte: åbn den for at se forslag, søge efter en anden, oprette den eller rette det læste navn.",
   tour_finish_open_recipe_import: "Importér en opskrift",
   ingredientes_importing_button_label: "Importerer...",
   ingredientes_importing_label: "Importerer ingredienser...",
@@ -7443,6 +7443,17 @@ const da: Record<string, string> = {
   admin_welcome_row_skipped_1: "Sprang over i trin 1",
   admin_welcome_row_skipped_2: "Sprang over i trin 2",
   admin_welcome_row_pending: "Har endnu ikke gennemført eller sprunget over",
+  recipe_import_menu_photo: "Foto",
+  recipe_import_menu_photo_desc: "Tag eller upload et foto, og tjek den tekst, der blev læst.",
+  recipe_import_menu_file: "Fil",
+  recipe_import_menu_file_desc: "Excel, PDF, Word, CSV eller tekst.",
+  recipe_import_menu_text: "Tekst",
+  recipe_import_menu_text_desc: "Indsæt eller skriv opskriften.",
+  recipe_import_menu_url_desc: "En offentlig opskriftsside.",
+  recipe_import_menu_manual: "Fra bunden",
+  recipe_import_menu_manual_desc: "Skriv den i opskriftsarket, en ingrediens ad gangen.",
+  recipe_import_menu_back: "Andre måder at importere på",
+  recipe_import_menu_pick_photo: "Upload foto",
 }
 
 export default da

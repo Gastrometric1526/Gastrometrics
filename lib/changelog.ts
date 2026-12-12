@@ -33,6 +33,61 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Menú de Importar receta, foto con su texto leído y bienvenida que importa ahí mismo (docs/412).
+    version: "2026-12-12a",
+    tutorialHref: tourHref("mis-recetas"),
+    content: {
+      es: {
+        title: "Importar una receta: primero eliges cómo",
+        items: [
+          "En Mis Recetas → «Importar receta» ahora eliges primero la forma: foto, archivo, texto, enlace o desde cero en la Ficha Técnica.",
+          "Con una foto ves primero el texto que se leyó, al lado de la foto, para corregirlo antes de analizar la receta.",
+          "Al crear tu cuenta, la bienvenida importa tus ingredientes y tus recetas ahí mismo, sin cambiar de pantalla.",
+        ],
+      },
+      en: {
+        title: "Import a recipe: choose how first",
+        items: [
+          "In My Recipes → \"Import recipe\" you now choose the way first: photo, file, text, link or from scratch in the Recipe Sheet.",
+          "With a photo you first see the text that was read, next to the photo, so you can fix it before the recipe is analyzed.",
+          "When you create your account, the welcome imports your ingredients and recipes right there, without changing screens.",
+        ],
+      },
+      da: {
+        title: "Importér en opskrift: vælg først hvordan",
+        items: [
+          "Under Mine opskrifter → \"Importér opskrift\" vælger du nu først måden: foto, fil, tekst, link eller fra bunden i opskriftsarket.",
+          "Med et foto ser du først den tekst, der blev læst, ved siden af fotoet, så du kan rette den, før opskriften analyseres.",
+          "Når du opretter din konto, importerer velkomsten dine ingredienser og opskrifter lige der, uden at skifte skærm.",
+        ],
+      },
+      fr: {
+        title: "Importer une recette : choisissez d'abord comment",
+        items: [
+          "Dans Mes recettes → « Importer une recette », vous choisissez maintenant d'abord la façon : photo, fichier, texte, lien ou de zéro dans la fiche technique.",
+          "Avec une photo, vous voyez d'abord le texte lu, à côté de la photo, pour le corriger avant l'analyse de la recette.",
+          "À la création de votre compte, l'accueil importe vos ingrédients et vos recettes au même endroit, sans changer d'écran.",
+        ],
+      },
+      pt: {
+        title: "Importar uma receita: primeiro você escolhe como",
+        items: [
+          "Em Minhas Receitas → \"Importar receita\" agora você escolhe primeiro a forma: foto, arquivo, texto, link ou do zero na ficha técnica.",
+          "Com uma foto, você vê primeiro o texto lido, ao lado da foto, para corrigi-lo antes de analisar a receita.",
+          "Ao criar sua conta, a boas-vindas importa seus ingredientes e receitas ali mesmo, sem trocar de tela.",
+        ],
+      },
+      zh: {
+        title: "导入配方：先选择方式",
+        items: [
+          "在「我的配方」→「导入配方」中，现在先选择方式：照片、文件、文本、链接，或在技术配方表中从头开始。",
+          "使用照片时，会先在照片旁显示识别出的文字，方便你在分析配方前修改。",
+          "创建账户时，欢迎页面会直接在原处导入你的食材和配方，无需切换页面。",
+        ],
+      },
+    },
+  },
+  {
     // Importar receta desde un enlace (docs/393). El botón vive en Mis Recetas → «Importar receta».
     version: "2026-12-11d",
     tutorialHref: tourHref("mis-recetas"),

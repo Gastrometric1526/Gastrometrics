@@ -2831,7 +2831,7 @@ const es = {
   path_step1_alt: "o agregar uno por uno",
   path_step2_alt: "o crear desde cero",
   tour_recetas_import_title: "Trae las recetas que ya tienes",
-  tour_recetas_import_desc: "La forma más rápida de empezar: pega la receta como la tengas, sube el archivo (Word, Excel, PDF…), tómale una foto o pega el enlace de la página donde la viste. La app reconoce ingredientes, cantidades y pasos, y en cada ingrediente te muestra cuál de tu base eligió: ábrelo para ver los sugeridos, buscar otro, crearlo nuevo o corregir el nombre leído.",
+  tour_recetas_import_desc: "La forma más rápida de empezar: primero eliges cómo traerla (foto, archivo de Word, Excel o PDF, texto pegado, el enlace de la página donde la viste o desde cero). Con una foto ves primero el texto leído para corregirlo. La app reconoce ingredientes, cantidades y pasos, y en cada ingrediente te muestra cuál de tu base eligió: ábrelo para ver los sugeridos, buscar otro, crearlo nuevo o corregir el nombre leído.",
   tour_finish_open_recipe_import: "Importar una receta",
   ingredientes_importing_button_label: "Importando…",
   ingredientes_importing_label: "Importando ingredientes…",
@@ -7483,6 +7483,17 @@ const es = {
   admin_welcome_row_skipped_1: "La saltaron en el paso 1",
   admin_welcome_row_skipped_2: "La saltaron en el paso 2",
   admin_welcome_row_pending: "Todavía no la terminan ni la saltan",
+  recipe_import_menu_photo: "Foto",
+  recipe_import_menu_photo_desc: "Toma o sube una foto y revisa el texto que se leyó.",
+  recipe_import_menu_file: "Archivo",
+  recipe_import_menu_file_desc: "Excel, PDF, Word, CSV o texto.",
+  recipe_import_menu_text: "Texto",
+  recipe_import_menu_text_desc: "Pega o escribe la receta.",
+  recipe_import_menu_url_desc: "Una página pública de recetas.",
+  recipe_import_menu_manual: "Desde cero",
+  recipe_import_menu_manual_desc: "Escríbela en la Ficha Técnica, ingrediente por ingrediente.",
+  recipe_import_menu_back: "Otras formas de importar",
+  recipe_import_menu_pick_photo: "Subir foto",
 }
 
 export default es
