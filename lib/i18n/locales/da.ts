@@ -7273,7 +7273,7 @@ const da: Record<string, string> = {
   hp_demo_price: "Salgspris",
   hp_demo_foodcost: "Food cost",
   hp_demo_margin: "Margin",
-  hp_demo_raise: "Omkostningen gør din pris for lav: den foreslåede pris stiger til {price}.",
+  hp_demo_raise: "Omkostningen gjorde din pris for lav: den steg fra {old} til {price}.",
   hp_demo_ok: "Din pris dækker stadig omkostningen.",
   hp_demo_note: "Eksempel med opdigtede priser og en mål-food cost på 30 %. I appen sker det af sig selv, hver gang du opdaterer en råvare.",
   hp_import_title: "Du behøver ikke starte forfra.",

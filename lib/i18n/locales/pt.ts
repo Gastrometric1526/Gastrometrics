@@ -7276,7 +7276,7 @@ const pt: Record<string, string> = {
   hp_demo_price: "Preço de venda",
   hp_demo_foodcost: "Food cost",
   hp_demo_margin: "Margem",
-  hp_demo_raise: "O custo deixou seu preço curto: o sugerido sobe para {price}.",
+  hp_demo_raise: "O custo deixou seu preço curto: ele subiu de {old} para {price}.",
   hp_demo_ok: "Seu preço continua cobrindo o custo.",
   hp_demo_note: "Exemplo com preços fictícios e food cost alvo de 30 %. No app isso acontece sozinho sempre que você atualiza um ingrediente.",
   hp_import_title: "Você não precisa começar do zero.",

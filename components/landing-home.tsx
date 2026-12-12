@@ -73,14 +73,18 @@ export function LandingButterDemo() {
                   <dt className="text-text-3">{t("hp_demo_cost")}</dt>
                   <dd className="text-right font-medium tabular-nums text-foreground">{money(r.cost)}</dd>
                   <dt className="text-text-3">{t("hp_demo_price")}</dt>
-                  <dd className="text-right font-medium tabular-nums text-foreground">{money(r.price)}</dd>
+                  {/* El precio sube al sugerido cuando el costo lo deja corto (docs/162, docs/410). */}
+                  <dd className="text-right font-medium tabular-nums text-foreground">
+                    {r.short && <s className="mr-1.5 font-normal text-text-3">{money(r.basePrice)}</s>}
+                    {money(r.price)}
+                  </dd>
                   <dt className="text-text-3">{t("hp_demo_foodcost")}</dt>
                   <dd className="text-right font-medium tabular-nums text-foreground">{r.foodCostPercent.toFixed(1)} %</dd>
                   <dt className="text-text-3">{t("hp_demo_margin")}</dt>
                   <dd className="text-right font-medium tabular-nums text-foreground">{money(r.margin)}</dd>
                 </dl>
                 <p className={"text-xs " + (r.short ? "text-warning font-medium" : "text-text-3")}>
-                  {r.short ? t("hp_demo_raise").replace("{price}", money(r.suggested)) : t("hp_demo_ok")}
+                  {r.short ? t("hp_demo_raise").replace("{old}", money(r.basePrice)).replace("{price}", money(r.price)) : t("hp_demo_ok")}
                 </p>
               </li>
             ))}

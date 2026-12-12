@@ -4,6 +4,10 @@
  * margen y el precio sugerido con las MISMAS funciones de la app (`foodCostBasePrice`,
  * `roundUpToStep` con el escalón de la moneda). Sin ISV ni comisión, así que el margen es
  * precio − costo, igual que `unitMarginAmount` en ese caso. Precios ficticios, en USD.
+ *
+ * El precio de venta sigue la regla de la app «el precio solo sube» (docs/162, docs/410): si el
+ * costo deja corto el precio, sube al sugerido y el food cost y el margen se calculan con el
+ * precio nuevo; si el costo baja, el precio se queda.
  */
 import { foodCostBasePrice } from "@/lib/food-cost-pricing"
 import { getPriceRoundingStep, roundUpToStep } from "@/lib/price-rounding"
@@ -22,11 +26,14 @@ export interface ButterRecipeResult {
   key: ButterRecipeKey
   butterGrams: number
   cost: number
+  /** Precio de venta que tenía la receta antes del cambio. */
+  basePrice: number
+  /** Precio de venta después del cambio (sube al sugerido si quedó corto). */
   price: number
   foodCostPercent: number
   margin: number
   suggested: number
-  /** El costo dejó corto el precio: el sugerido es mayor (regla «el precio solo sube», docs/162). */
+  /** El costo dejó corto el precio y por eso subió (regla «el precio solo sube», docs/162). */
   short: boolean
 }
 
@@ -37,15 +44,18 @@ export function butterDemo(butterPricePerKg: number): ButterRecipeResult[] {
   return BUTTER_RECIPES.map((r) => {
     const cost = round2(r.otherCost + (r.butterGrams / 1000) * butterPricePerKg)
     const suggested = roundUpToStep(foodCostBasePrice(cost, BUTTER_DEMO.targetFoodCost, 0), step)
+    const short = suggested > r.price
+    const price = short ? suggested : r.price
     return {
       key: r.key,
       butterGrams: r.butterGrams,
       cost,
-      price: r.price,
-      foodCostPercent: Math.round((cost / r.price) * 1000) / 10,
-      margin: round2(r.price - cost),
+      basePrice: r.price,
+      price,
+      foodCostPercent: Math.round((cost / price) * 1000) / 10,
+      margin: round2(price - cost),
       suggested,
-      short: suggested > r.price,
+      short,
     }
   })
 }

@@ -29,6 +29,10 @@ interface PlansGridProps {
   freeRedirectTo?: string
 }
 
+// Botón de cada plan (docs/410): con 5 columnas el texto («Iniciar sesión o registrarte», más
+// largo en otros idiomas) no cabía en una línea y se salía del botón; ahora parte en dos.
+const PLAN_CTA = "h-auto min-h-11 w-full whitespace-normal py-2.5 text-center leading-snug [text-wrap:balance]"
+
 export function PlansGrid({ freeRedirectTo = "/dashboard" }: PlansGridProps) {
   const router = useRouter()
   const { isLoggedIn, authChecked } = useAuth()
@@ -110,7 +114,7 @@ export function PlansGrid({ freeRedirectTo = "/dashboard" }: PlansGridProps) {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5 max-w-7xl mx-auto items-stretch">
+    <div data-plans-grid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5 max-w-7xl mx-auto items-stretch">
       {plans.map((plan) => (
         <Card
           key={plan.slug}
@@ -156,19 +160,17 @@ export function PlansGrid({ freeRedirectTo = "/dashboard" }: PlansGridProps) {
               {plan.comingSoon ? (
                 // Antes: botón desactivado sin salida, mientras la landing ya llevaba este
                 // plan a /contacto (docs/134). Ahora ambos llevan al mismo formulario.
-                <Link href={`/contacto?plan=${plan.slug}`}>
-                  <Button className="w-full" variant="outline">
-                    {t("landing_plans_cta_sales")}
-                  </Button>
-                </Link>
+                <Button asChild className={PLAN_CTA} variant="outline">
+                  <Link href={`/contacto?plan=${plan.slug}`}>{t("landing_plans_cta_sales")}</Link>
+                </Button>
               ) : knowsLoginState && isLoggedIn ? (
                 currentPlanSlug === plan.slug ? (
-                  <Button className="w-full" variant="outline" disabled>
+                  <Button className={PLAN_CTA} variant="outline" disabled>
                     {t("planes_current_plan")}
                   </Button>
                 ) : (
                   <Button
-                    className="w-full"
+                    className={PLAN_CTA}
                     variant={plan.highlighted ? "default" : "outline"}
                     onClick={() => handleSelectPlan(plan.slug, plan.priceUsdCents === 0)}
                   >
@@ -176,11 +178,9 @@ export function PlansGrid({ freeRedirectTo = "/dashboard" }: PlansGridProps) {
                   </Button>
                 )
               ) : (
-                <Link href={`/signup?plan=${plan.slug}`}>
-                  <Button className="w-full" variant={plan.highlighted ? "default" : "outline"}>
-                    {t("planes_login_or_signup")}
-                  </Button>
-                </Link>
+                <Button asChild className={PLAN_CTA} variant={plan.highlighted ? "default" : "outline"}>
+                  <Link href={`/signup?plan=${plan.slug}`}>{t("planes_login_or_signup")}</Link>
+                </Button>
               )}
             </div>
           </CardContent>

@@ -7289,7 +7289,7 @@ const en: Record<string, string> = {
   hp_demo_price: "Sale price",
   hp_demo_foodcost: "Food cost",
   hp_demo_margin: "Margin",
-  hp_demo_raise: "The cost left your price short: the suggested price goes up to {price}.",
+  hp_demo_raise: "The cost left your price short: it went up from {old} to {price}.",
   hp_demo_ok: "Your price still covers the cost.",
   hp_demo_note: "Example with made-up prices and a 30% target food cost. In the app it happens on its own every time you update an ingredient.",
   hp_import_title: "You don't need to start from scratch.",

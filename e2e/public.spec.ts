@@ -94,8 +94,24 @@ test("portada: mover el precio de la mantequilla actualiza el costo de las recet
   await expect(demo.getByText("$0.55").first()).toBeVisible()
   await demo.locator("input[type=range]").fill("16")
   await expect(demo.getByText("$0.75").first()).toBeVisible()
-  await expect(demo.getByText("El costo dejó corto tu precio").first()).toBeVisible()
+  // El precio de venta sube al sugerido, como en la app (docs/162, docs/410).
+  await expect(demo.getByText("subió de $1.00 a $1.50").first()).toBeVisible()
 })
+
+for (const lang of ["es", "en", "fr", "pt"]) {
+  test(`en ${lang}, el texto de los botones de cada plan cabe dentro del botón (docs/410)`, async ({ page, context }) => {
+    await context.addInitScript((l) => localStorage.setItem("app_language", l), lang)
+    await page.goto("/planes")
+    const cards = page.locator("[data-plans-grid]")
+    await expect(cards.locator("a, button").first()).toBeVisible()
+    const cut = await cards.evaluate((grid) =>
+      [...grid.querySelectorAll<HTMLElement>("a, button")]
+        .filter((b) => b.clientWidth > 0 && b.scrollWidth > b.clientWidth + 1)
+        .map((b) => `${(b.textContent || "").trim()} ${b.scrollWidth}/${b.clientWidth}`),
+    )
+    expect(cut, "texto que se sale del botón").toEqual([])
+  })
+}
 
 test("el menú del sitio lleva a Precios, también en el celular (docs/402)", async ({ page, isMobile }) => {
   await page.goto("/")

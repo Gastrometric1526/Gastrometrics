@@ -7277,7 +7277,7 @@ const fr: Record<string, string> = {
   hp_demo_price: "Prix de vente",
   hp_demo_foodcost: "Food cost",
   hp_demo_margin: "Marge",
-  hp_demo_raise: "Le coût rend votre prix insuffisant : le prix suggéré passe à {price}.",
+  hp_demo_raise: "Le coût rendait votre prix insuffisant : il est passé de {old} à {price}.",
   hp_demo_ok: "Votre prix couvre toujours le coût.",
   hp_demo_note: "Exemple avec des prix fictifs et un food cost cible de 30 %. Dans l'app, cela se fait tout seul à chaque mise à jour d'un ingrédient.",
   hp_import_title: "Pas besoin de repartir de zéro.",

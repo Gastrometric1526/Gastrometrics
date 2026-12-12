@@ -7313,7 +7313,7 @@ const es = {
   hp_demo_price: "Precio de venta",
   hp_demo_foodcost: "Food cost",
   hp_demo_margin: "Margen",
-  hp_demo_raise: "El costo dejó corto tu precio: el sugerido sube a {price}.",
+  hp_demo_raise: "El costo dejaba corto tu precio: subió de {old} a {price}.",
   hp_demo_ok: "Tu precio sigue cubriendo el costo.",
   hp_demo_note: "Ejemplo con precios ficticios y food cost objetivo de 30 %. En la app pasa solo cada vez que actualizas un ingrediente.",
   hp_import_title: "No necesitas comenzar desde cero.",

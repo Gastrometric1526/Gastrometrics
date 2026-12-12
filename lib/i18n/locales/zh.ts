@@ -7238,7 +7238,7 @@ const zh: Record<string, string> = {
   hp_demo_price: "售价",
   hp_demo_foodcost: "食材成本率",
   hp_demo_margin: "毛利",
-  hp_demo_raise: "成本让售价不够了：建议售价升至 {price}。",
+  hp_demo_raise: "成本让售价不够了：售价已从 {old} 升至 {price}。",
   hp_demo_ok: "你的售价仍能覆盖成本。",
   hp_demo_note: "示例价格为虚构，目标食材成本率 30%。在应用中，每次更新食材都会自动完成。",
   hp_import_title: "无需从零开始。",
