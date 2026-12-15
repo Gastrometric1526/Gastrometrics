@@ -5,6 +5,7 @@ import { useLanguage } from "@/contexts/language-context"
 import { Facebook, Instagram, Linkedin, Music2, Youtube, Star } from "lucide-react"
 import { SOCIAL_LINKS, TRUSTPILOT_URL, CONTACT_EMAIL, type SocialNetwork } from "@/lib/site-links"
 import { seoLandings } from "@/lib/seo-landings"
+import { reopenAdsConsent } from "@/lib/ads-consent"
 
 const SOCIAL_ICONS: Record<SocialNetwork, typeof Facebook> = {
   facebook: Facebook,
@@ -30,6 +31,9 @@ export function MarketingFooter() {
           <Link href="/politica-privacidad" className="hover:text-foreground transition-colors">
             {t("marketing_footer_privacy")}
           </Link>
+          <button type="button" onClick={reopenAdsConsent} className="hover:text-foreground transition-colors" data-testid="footer-cookies">
+            {t("ads_consent_footer_link")}
+          </button>
           <Link href="/terminos-de-uso" className="hover:text-foreground transition-colors">
             {t("marketing_footer_terms")}
           </Link>

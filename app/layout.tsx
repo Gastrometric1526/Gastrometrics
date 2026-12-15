@@ -21,6 +21,7 @@ import { BusinessLockOverlay } from "@/components/business-lock-overlay"
 import { ThemeInitializer } from "@/components/theme-initializer"
 import { themeBootScript } from "@/lib/theme-boot"
 import { AnalyticsTracker } from "@/components/analytics-tracker"
+import { AdsConsent } from "@/components/ads-consent"
 import { PresenceTracker } from "@/components/presence-tracker"
 import { FounderGrantTrigger } from "@/components/founder-grant-trigger"
 import { SubrecipeAnnouncement } from "@/components/subrecipe-announcement"
@@ -212,6 +213,8 @@ export default function RootLayout({
                   <Toaster />
                   <SaveFailureNotice />
                   <Analytics />
+                  {/* Cookies de Google Ads solo con permiso, sitio público y registro (docs/420) */}
+                  <AdsConsent />
                 </NotificationProvider>
               
             </LanguageProvider>

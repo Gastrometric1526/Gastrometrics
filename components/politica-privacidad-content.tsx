@@ -51,6 +51,7 @@ export function PoliticaPrivacidadContent() {
         <section className="space-y-3">
           <h2 className="text-xl md:text-2xl font-semibold tracking-[-0.02em] text-foreground">{t("privacidad_s4_title")}</h2>
           <p className="text-muted-foreground">{t("privacidad_s4_body")}</p>
+          <p className="text-muted-foreground">{t("privacidad_s4_ads")}</p>
         </section>
 
         <section className="space-y-3">

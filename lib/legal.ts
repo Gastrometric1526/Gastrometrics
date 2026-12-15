@@ -20,4 +20,7 @@
 // 1.9 (docs/383): Política de Privacidad 1.8. La sección 2 declara que, si se llega por un
 // enlace de campaña (utm), se guarda en la cuenta el nombre, la fuente y la página de llegada,
 // sin etiquetas de publicidad de terceros. Términos y Aviso no cambiaron.
-export const CURRENT_LEGAL_VERSION = "1.9"
+// 1.10 (docs/420): Política de Privacidad 1.9. Secciones 2, 4 y 9: la etiqueta de Google Ads
+// (Google Tag Manager) solo en el sitio público y el registro, y solo si la persona acepta el
+// aviso de cookies (lib/ads-consent.ts). Términos y Aviso no cambiaron.
+export const CURRENT_LEGAL_VERSION = "1.10"

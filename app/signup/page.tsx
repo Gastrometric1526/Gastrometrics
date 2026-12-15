@@ -38,6 +38,7 @@ import {
 } from "@/lib/types/user"
 import { registrationStep1Schema, registrationStep2Schema, registrationStep3Schema } from "@/lib/validations/auth"
 import { AuthShell } from "@/components/auth-shell"
+import { trackSignupConversion } from "@/lib/ads-consent"
 import { ResendConfirmationButton } from "@/components/resend-confirmation-button"
 
 // BUG CORREGIDO: useSearchParams() (para leer ?plan=) exige un límite de Suspense
@@ -188,6 +189,8 @@ function SignupPageInner() {
       // tu contraseña" al cambiar el correo en Configuración — independiente de la
       // contraseña real que ahora vive en Supabase Auth.
       await storePasswordHash(formData.password!)
+      // Cuenta nueva = conversión de Google Ads, solo si la persona aceptó las cookies (docs/420).
+      trackSignupConversion()
       // El correo de "confirma tu cuenta" (plantilla de marca, no el genérico de
       // Supabase) ya lo mandó app/api/auth/signup/route.ts, llamado dentro de
       // signUp() de arriba — no hace falta un segundo correo de bienvenida acá

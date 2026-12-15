@@ -62,7 +62,10 @@ const nextConfig = {
   // de Next NO usa eval() para los módulos — `next build` siempre corre con
   // NODE_ENV=production sin importar esta rama, así que la política de producción
   // queda exactamente igual de estricta que antes.
+  // docs/420: Google Ads (Google Tag Manager). Solo se carga si la persona acepta el aviso de
+  // cookies, en el sitio público y el registro (lib/ads-consent.ts); sin permiso no se pide nada.
   async headers() {
+    const GOOGLE_ADS_HOSTS = "https://www.googletagmanager.com https://*.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://*.doubleclick.net https://www.google.com https://*.google-analytics.com https://*.analytics.google.com"
     const isDev = process.env.NODE_ENV === "development"
     return [
       {
@@ -94,12 +97,12 @@ const nextConfig = {
               // 'wasm-unsafe-eval' (docs/146): solo permite compilar WebAssembly — lo
               // necesita el OCR del importador de recetas (tesseract.js, servido desde
               // /ocr). No habilita eval() de JavaScript.
-              `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
+              `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""} ${GOOGLE_ADS_HOSTS}`,
               "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob:",
+              `img-src 'self' data: blob: ${GOOGLE_ADS_HOSTS}`,
               "font-src 'self' data:",
-              `connect-src 'self' https://*.supabase.co${localSupabase}`,
-              "frame-src 'none'",
+              `connect-src 'self' https://*.supabase.co${localSupabase} ${GOOGLE_ADS_HOSTS}`,
+              "frame-src https://td.doubleclick.net https://www.googletagmanager.com",
               "frame-ancestors 'self'",
               "base-uri 'self'",
               "form-action 'self'",

@@ -252,3 +252,30 @@ for (const [width, height] of [[390, 844], [390, 560], [1280, 800]] as const) {
     }
   })
 }
+
+test("cookies de Google Ads: sin permiso no se carga nada; Aceptar la carga y «Cookies» vuelve a preguntar (docs/420)", async ({ page }) => {
+  const google: string[] = []
+  await page.route(/googletagmanager\.com/, (route) => {
+    google.push(route.request().url())
+    return route.fulfill({ status: 200, contentType: "text/javascript", body: "" })
+  })
+  await page.goto("/")
+  const banner = page.getByTestId("ads-consent")
+  await expect(banner).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(google).toHaveLength(0)
+
+  await page.getByTestId("ads-consent-reject").click()
+  await expect(banner).toBeHidden()
+  await page.reload()
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+  await expect(banner).toBeHidden()
+  expect(google).toHaveLength(0)
+
+  await page.getByTestId("footer-cookies").click()
+  await expect(banner).toBeVisible()
+  await page.getByTestId("ads-consent-accept").click()
+  await expect(banner).toBeHidden()
+  await expect.poll(() => google.length).toBeGreaterThan(0)
+  expect(google[0]).toContain("GTM-")
+})
