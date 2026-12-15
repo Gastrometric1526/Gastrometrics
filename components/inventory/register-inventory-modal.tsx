@@ -55,6 +55,8 @@ import { unitCostsFor } from "@/lib/inventory-valuation"
 // más el tipo, la fecha, las notas y el paso. Vale la pena desde que empezó a contar (paso 2).
 type InventoryDraftEntry = {
   quantity: number
+  /** Contado en este registro (docs/423): vacío = sin contar, 0 = agotado. */
+  counted?: boolean
   calculatedQuantity?: number
   price: number
   presentation?: string
@@ -84,6 +86,13 @@ interface RegisterInventoryModalProps {
 
 interface IngredientWithQuantity extends Ingredient {
   quantity: number
+  /**
+   * Contado en este registro (docs/423). Solo lo contado se guarda: un campo vacío no cambia el
+   * stock y un 0 escrito registra que se agotó. Antes se guardaba todo lo que fuera > 0 (el 0
+   * nunca llegaba) y la lista empezaba llena con el stock anterior, así que lo no tocado se
+   * guardaba como contado de nuevo.
+   */
+  counted?: boolean
   calculatedQuantity?: number
   // Copia plana de ing.pricing.purchasePrice — este modal la mantiene aparte porque la
   // calcula y la muestra/edita directamente (ver el useEffect que inicializa este estado),
@@ -224,7 +233,8 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
 
         return {
           ...ing,
-          quantity: currentStock, // Inicializar con el stock actual preservado
+          quantity: currentStock, // Stock anterior: se muestra como referencia, no cuenta como contado
+          counted: currentIngredient?.counted ?? false,
           calculatedQuantity: currentStock, // Nuevo campo para almacenar la cantidad calculada
           presentation: presentation,
           price: purchasePrice,
@@ -294,6 +304,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
     for (const ing of ingredientsWithQuantity) {
       entries[ing.id] = {
         quantity: ing.quantity,
+        counted: ing.counted,
         calculatedQuantity: ing.calculatedQuantity,
         price: ing.price,
         presentation: ing.presentation,
@@ -358,7 +369,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   // Replace the existing handleSave function with this improved version
   const handleSave = async () => {
     // Create inventory snapshot with only ingredients that have quantities > 0
-    const ingredientsWithValues = ingredientsWithQuantity.filter((ing) => ing.quantity > 0)
+    const ingredientsWithValues = ingredientsWithQuantity.filter((ing) => ing.counted)
 
     if (ingredientsWithValues.length === 0) {
       toast({
@@ -675,7 +686,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
         prev.map((ing) => {
           const m = result.matched.find((x) => x.ingredientId === ing.id)
           // La cantidad se guarda siempre en unidad base (igual en los dos modos, ver handleQuantityChange)
-          return m ? { ...ing, quantity: m.quantity, calculatedQuantity: m.quantity } : ing
+          return m ? { ...ing, quantity: m.quantity, calculatedQuantity: m.quantity, counted: true } : ing
         }),
       )
       setPresentationDrafts({})
@@ -715,6 +726,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
               ...ing,
               quantity: baseQuantity,
               calculatedQuantity: baseQuantity,
+              counted: true,
             }
           }
           // En modo métrico, la cantidad ingresada ya es la cantidad real
@@ -722,11 +734,17 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
             ...ing,
             quantity: value,
             calculatedQuantity: value,
+            counted: true,
           }
         }
         return ing
       }),
     )
+  }
+
+  /** Borrar el campo deja el producto sin contar (docs/423): no es un 0. */
+  const clearQuantity = (id: string) => {
+    setIngredientsWithQuantity((prev) => prev.map((ing) => (ing.id === id ? { ...ing, counted: false } : ing)))
   }
 
   // Conteo por peso (docs/136, Fase 4): llega en envases con decimales. Se traduce a la
@@ -882,8 +900,8 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       ingredient.category.toLowerCase().includes(searchTerm.toLowerCase()),
   )
 
-  // Get ingredients with quantities > 0
-  const ingredientsWithValues = ingredientsWithQuantity.filter((ing) => ing.quantity > 0)
+  // Lo contado en este registro (docs/423), también los 0.
+  const ingredientsWithValues = ingredientsWithQuantity.filter((ing) => ing.counted)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -926,7 +944,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                 const item = inv.find((i: any) => i.id === ing.id || i.name === ing.name)
                 const stock = item?.currentStock || 0
                 const price = saved.find((x) => x.id === ing.id)?.pricing?.purchasePrice ?? ing.price
-                return { ...ing, quantity: stock, calculatedQuantity: stock, price }
+                return { ...ing, quantity: stock, calculatedQuantity: stock, price, counted: false }
               }),
             )
           }}
@@ -1281,7 +1299,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                             const canWeigh = isBeverageCategory(ingredient.category) && netContent > 0
 
                             return (
-                              <TableRow key={ingredient.id} className={ingredient.quantity > 0 ? "bg-primary/5" : ""}>
+                              <TableRow key={ingredient.id} className={ingredient.counted ? "bg-primary/5" : ""}>
                                 <TableCell className="max-w-[150px] truncate py-2 text-center">
                                   {ingredient.name}
                                 </TableCell>
@@ -1325,13 +1343,14 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                                       <Input
                                         type="text"
                                         inputMode="decimal"
-                                        value={presentationDrafts[ingredient.id] ?? (presentationCount > 0 ? String(presentationCount) : "")}
+                                        value={presentationDrafts[ingredient.id] ?? (ingredient.counted ? String(presentationCount) : "")}
                                         onChange={(e) => {
                                           const raw = e.target.value.replace(",", ".")
                                           if (!/^\d*\.?\d*$/.test(raw)) return
                                           setPresentationDrafts((prev) => ({ ...prev, [ingredient.id]: raw }))
-                                          // Calcular automáticamente el stock real basado en la presentación
-                                          handleQuantityChange(ingredient.id, Number.parseFloat(raw) || 0)
+                                          // Vacío = sin contar; 0 = agotado (docs/423).
+                                          if (raw === "") clearQuantity(ingredient.id)
+                                          else handleQuantityChange(ingredient.id, Number.parseFloat(raw) || 0)
                                         }}
                                         onBlur={() =>
                                           setPresentationDrafts((prev) => {
@@ -1342,10 +1361,13 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                                         }
                                         title={t("inventario_presentation_decimal_hint")}
                                         className="w-16 h-8 text-center"
-                                        placeholder="0"
+                                        placeholder="—"
+                                        aria-label={t("inventario_count_field_label").replace("{name}", ingredient.name)}
                                       />
                                       <span className="text-xs text-muted-foreground tabular-nums">
-                                        = {Math.round((ingredient.calculatedQuantity || 0) * 100) / 100} {getUnitLabel(ingredient.unit, language)}
+                                        {ingredient.counted
+                                          ? `= ${Math.round((ingredient.calculatedQuantity || 0) * 100) / 100} ${getUnitLabel(ingredient.unit, language)}`
+                                          : t("inventario_count_not_counted")}
                                       </span>
                                       {canWeigh && (
                                         <WeighCountPopover
@@ -1360,12 +1382,17 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                                       <div className="flex items-center gap-1">
                                         <Input
                                           type="number"
-                                          value={ingredient.quantity || ""}
+                                          inputMode="decimal"
+                                          value={ingredient.counted ? ingredient.quantity : ""}
                                           onChange={(e) =>
-                                            handleQuantityChange(ingredient.id, Number.parseFloat(e.target.value) || 0)
+                                            // Vacío = sin contar; 0 = agotado (docs/423).
+                                            e.target.value === ""
+                                              ? clearQuantity(ingredient.id)
+                                              : handleQuantityChange(ingredient.id, Number.parseFloat(e.target.value) || 0)
                                           }
                                           className="w-16 h-8 text-center"
-                                          placeholder="0"
+                                          placeholder="—"
+                                          aria-label={t("inventario_count_field_label").replace("{name}", ingredient.name)}
                                         />
                                         {canWeigh && (
                                           <WeighCountPopover
@@ -1375,7 +1402,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                                           />
                                         )}
                                       </div>
-                                      {hasPresentation && netContent > 0 && (ingredient.quantity || 0) > 0 && (
+                                      {hasPresentation && netContent > 0 && ingredient.counted && (ingredient.quantity || 0) > 0 && (
                                         <span className="text-xs text-muted-foreground tabular-nums">
                                           {t("inventario_packages_approx")
                                             .replace("{count}", String(Math.round(((ingredient.quantity || 0) / netContent) * 100) / 100))

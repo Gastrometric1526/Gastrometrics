@@ -9,7 +9,13 @@ import { useState, useEffect, useMemo } from "react"
 import { v4 as uuidv4 } from "uuid"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
-import { InventoryTable } from "@/components/inventory/inventory-table"
+import { StockList, StockStatusBadge, ColumnsMenu, useInventoryColumns, STATUS_LABEL } from "@/components/inventory/stock-list"
+import { StockBreakdown } from "@/components/inventory/stock-breakdown"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { CalcHelp } from "@/components/calc-help"
+import { formatStockAmount } from "@/lib/stock-amount"
+import { getCategoryLabel } from "@/lib/ingredient-labels"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
 import {
@@ -53,6 +59,11 @@ import {
   BarChart3,
   Calendar,
   ArrowLeft,
+  ChevronDown,
+  Truck,
+  Upload,
+  X,
+  Carrot,
 } from "lucide-react"
 import { presentations } from "@/types/ingredient"
 import { RegisterInventoryModal } from "@/components/inventory/register-inventory-modal"
@@ -85,7 +96,7 @@ import { useValuationMethod } from "@/lib/inventory-valuation-setting"
 import { InventoryValuationCard } from "@/components/inventory/inventory-valuation-card"
 import { DetailPanel } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
-import { stockStatus, effectiveStockStatus } from "@/lib/inventory-status"
+import { stockStatus, displayStockStatus, needsRestock, estimatedStock, type DisplayStockStatus } from "@/lib/inventory-status"
 
 // Algunos ingredientes guardados antes de que el precio/contenido neto vivieran bajo
 // `pricing` pudieron quedar con esos campos"planos"en la fila real — por eso el código
@@ -123,7 +134,11 @@ export default function InventoryPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isNoIngredientsDialogOpen, setIsNoIngredientsDialogOpen] = useState(false)
   const [categoryFilter, setCategoryFilter] = useState("")
-  const [statusFilter, setStatusFilter] = useState("")
+  // Filtro por estado (docs/423): uno de los cinco estados o «restock» (reponer + agotado).
+  const [statusFilter, setStatusFilter] = useState<"" | DisplayStockStatus | "restock">("")
+  const [lossPickerOpen, setLossPickerOpen] = useState(false)
+  const [lossSearch, setLossSearch] = useState("")
+  const [columns, toggleColumn] = useInventoryColumns(seeCosts)
 
   const [customMinStocks, setCustomMinStocks] = useState<Record<string, number>>({})
 
@@ -154,32 +169,6 @@ export default function InventoryPage() {
       }),
     [items, historyForStock, salesForStock, recipesForStock, ingredients, menusForStock],
   )
-  const [isCriticalItemsDialogOpen, setIsCriticalItemsDialogOpen] = useState(false)
-
-  const handleMinStockChange = (itemId: string, minStock: number) => {
-    setCustomMinStocks((prev) => ({
-      ...prev,
-      [itemId]: minStock,
-    }))
-
-    const updatedItems = items.map((item): InventoryItem => {
-      if (item.id === itemId) {
-        return {
-          ...item,
-          minStock,
-          status:
-            item.currentStock !== null && item.currentStock <= minStock
-              ? "critical"
-              : item.currentStock !== null && item.currentStock <= minStock * 2
-                ? "low"
-                : "normal",
-        }
-      }
-      return item
-    })
-
-    setItems(updatedItems)
-  }
 
   const syncInventoryWithDatabase = (
     inventoryItems: InventoryItem[],
@@ -310,9 +299,7 @@ export default function InventoryPage() {
               minStock: minStockValue,
               unit: matchingIngredient?.unit || ing.unit,
               price: purchasePrice,
-              // BUG CORREGIDO (docs/187): antes se elegía una ubicación AL AZAR entre
-              // bodega principal, secundaria y cocina. Ahora la bodega principal por defecto.
-              location: t("inventario_location_main_warehouse"),
+              // Sin ubicación física (docs/423): la app se organiza por cocina, no por bodega.
               supplier: ing.supplier || t("ingredientes_default_supplier"),
               lastUpdated: new Date().toISOString(),
               status: "normal",
@@ -368,20 +355,6 @@ export default function InventoryPage() {
     })
   }
 
-  const handleSave = (items: InventoryItem[]) => {
-    const allIngredients = getIngredients(businessId)
-    const syncedItems = syncInventoryWithDatabase(items, allIngredients, false)
-
-    // BUG CORREGIDO: esta función es el destino de handleInputChange -> debouncedSave
-    // en InventoryTable, disparado 500ms después de editar categoría/nombre/mínimo/precio
-    // en línea. Antes solo hacía setItems (estado local) sin llamar a saveInventory, así
-    // que cualquier edición en línea de esos 4 campos se veía guardada en la UI pero se
-    // perdía en silencio al recargar la página o cambiar de negocio — nunca llegaba a la
-    // base de datos.
-    setItems(syncedItems)
-    saveInventory(syncedItems, businessId)
-  }
-
   const handleSubmit = (data: any) => {
     const existingItem = items.find((item) => item.id === selectedItem?.id)
 
@@ -413,7 +386,8 @@ export default function InventoryPage() {
       unit: data.unit || matchingIngredient?.unit || existingItem?.unit,
       price: data.price ?? existingItem?.price ?? matchingIngredient?.pricing?.purchasePrice ?? 0,
       netContent: data.netContent,
-      location: data.location,
+      // La ubicación ya no se pide (docs/423); se conserva la que hubiera.
+      location: existingItem?.location,
       supplier: data.supplier,
       lastUpdated: new Date().toISOString(),
       // Editar el stock a mano cuenta como conteo real para el stock teórico (docs/134);
@@ -555,51 +529,41 @@ export default function InventoryPage() {
   }
 
   // El semáforo usa el stock teórico cuando lo hay (docs/237): último conteo + recibido − ventas.
-  const itemsWithStatus = useMemo(
-    () => items.map((item) => ({ ...item, status: effectiveStockStatus(item.currentStock, item.minStock, theoreticalStock.get(item.id)?.theoretical) })),
+  // Estado que se ve (docs/423): Disponible, Stock bajo, Reponer, Agotado o Sin contar, con el
+  // stock estimado (teórico) cuando lo hay, igual que el semáforo de antes (docs/237).
+  const statusById = useMemo(
+    () => new Map(items.map((item) => [item.id, displayStockStatus(item.currentStock, item.minStock, theoreticalStock.get(item.id)?.theoretical)])),
     [items, theoreticalStock],
   )
-  const filteredItems = itemsWithStatus.filter((item) => {
+  const statusOf = (item: InventoryItem): DisplayStockStatus => statusById.get(item.id) ?? "uncounted"
+  const counts = useMemo(() => {
+    const c = { restock: 0, uncounted: 0, out: 0 }
+    for (const st of statusById.values()) {
+      if (needsRestock(st)) c.restock++
+      if (st === "uncounted") c.uncounted++
+      if (st === "out") c.out++
+    }
+    return c
+  }, [statusById])
+  const categories = useMemo(() => [...new Set(items.map((i) => i.category).filter(Boolean))].sort(), [items])
+  const filteredItems = items.filter((item) => {
     const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase())
     const matchesCategory = categoryFilter === "" || item.category === categoryFilter
-    const matchesStatus = statusFilter === "" || item.status === statusFilter
-
+    const st = statusOf(item)
+    const matchesStatus = statusFilter === "" || (statusFilter === "restock" ? needsRestock(st) : st === statusFilter)
     return matchesSearch && matchesCategory && matchesStatus
   })
-  // Productos en o bajo el mínimo (misma regla que la tarjeta de antes).
-  const criticalCount = items.filter((item) => item.currentStock !== null && item.currentStock <= item.minStock).length
-
-  const handlePresentationChange = (itemId: string, presentation: string) => {
-    const inventoryItem = items.find((item) => item.id === itemId)
-    if (!inventoryItem) return
-
-    const allIngredients = getIngredients(businessId)
-    if (!allIngredients) return
-
-    const updatedIngredients = allIngredients.map((ing: any) => {
-      if (ing.name === inventoryItem.name) {
-        return { ...ing, presentation }
-      }
-      return ing
-    })
-
-    saveIngredients(updatedIngredients, businessId)
-
-    const updatedItems = items.map((item) => {
-      if (item.id === itemId) {
-        return { ...item, presentation }
-      }
-      return item
-    })
-
-    setItems(updatedItems)
-    saveInventory(updatedItems, businessId)
-
-    toast({
-      title: t("inventario_toast_presentation_updated_title"),
-      description: t("inventario_toast_presentation_updated_desc_page"),
-    })
+  // Valor por producto en el método del negocio (docs/313), solo para quien ve costos.
+  const valuation = useMemo(() => valueInventory(items, ingredients, packageLookup), [items, ingredients, packageLookup])
+  const valueById = useMemo(() => new Map(valuation.lines.map((l) => [l.id, l.value[valuationMethod]])), [valuation, valuationMethod])
+  const showStatus = (next: "" | DisplayStockStatus | "restock") => {
+    setStatusFilter(next)
+    setActiveTab("inventory")
   }
+  const hasFilters = statusFilter !== "" || categoryFilter !== "" || searchTerm !== ""
+  const businessName = businessId && businessId !== "main" ? getBusinessById(businessId)?.name : null
+  const ordersHref = businessId ? `/ordenes-compra?business=${businessId}` : "/ordenes-compra"
+  const ingredientsHref = businessId ? `/ingredientes?business=${businessId}` : "/ingredientes"
 
   if (!isLoggedIn) {
     return null
@@ -631,201 +595,258 @@ export default function InventoryPage() {
         <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
           <div className="mx-auto max-w-7xl space-y-6">
             <InventarioTour />
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex flex-col items-start sm:flex-row sm:items-center gap-2 md:gap-4">
-                <Link href={businessId ? `/business/${businessId}` : "/dashboard"}>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="gap-2 hover:bg-accent hover:text-accent-foreground transition-all duration-200"
-                  >
+            {/* Cabecera (docs/423): una acción principal, «Contar existencias», y lo demás en «Acciones». */}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex min-w-0 items-start gap-2" data-tour="inv-header">
+                <Button asChild variant="ghost" size="icon" className="mt-0.5 h-9 w-9 shrink-0" aria-label={t("common_back")}>
+                  <Link href={businessId ? `/business/${businessId}` : "/dashboard"}>
                     <ArrowLeft className="h-4 w-4" />
-                    {t("common_back")}
-                  </Button>
-                </Link>
-                <div data-tour="inv-header">
-                  <div className="flex items-center gap-2">
+                  </Link>
+                </Button>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1">
                     <h1 className="text-2xl font-bold tracking-tight text-foreground">{t("inventario_page_title")}</h1>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                      className="h-8 w-8 text-muted-foreground hover:text-foreground"
                       onClick={() => setIsInfoDialogOpen(true)}
+                      aria-label={t("inventario_info_title")}
                       title={t("inventario_info_title")}
                     >
                       <Info className="h-4 w-4" />
                     </Button>
                   </div>
-                  <p className="text-muted-foreground mt-1">{t("inventario_page_subtitle")}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {businessName ? <span className="font-medium text-foreground">{businessName} · </span> : null}
+                    {t("inventario_page_subtitle")}
+                  </p>
                 </div>
               </div>
-              <div className="flex flex-col sm:flex-row gap-2">
-                {/* Una sola acción principal (docs/371): contar el inventario es lo de todos los días. */}
-                <Button
-                  data-tour="inv-register"
-                  onClick={handleRegisterInventoryClick}
-                >
+              <div className="flex gap-2">
+                <Button data-tour="inv-register" onClick={handleRegisterInventoryClick} className="min-h-[40px] flex-1 sm:flex-none">
                   <ClipboardList className="h-4 w-4" />
-                  {t("inventario_register_button")}
+                  {t("inventario_count_button")}
                 </Button>
-                <Button
-                  data-tour="inv-add"
-                  variant="outline"
-                  onClick={handleCreate}
-                >
-                  <PlusCircle className="h-4 w-4" />
-                  {t("inventario_add_product_button")}
-                </Button>
-                {canExportInventoryPdf !== false && (
-                  <Button
-                    data-tour="inv-export-pdf"
-                    variant="outline"
-                    onClick={handleExportCurrentInventory}
-                    className="gap-2"
-                  >
-                    <Download className="h-4 w-4" />
-                    {t("inventario_export_pdf_button")}
-                  </Button>
-                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="min-h-[40px] gap-1" data-tour="inv-actions" data-testid="inventory-actions">
+                      {t("inventario_actions")}
+                      <ChevronDown className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-64">
+                    <DropdownMenuItem onSelect={handleCreate} data-testid="inventory-action-add">
+                      <PlusCircle className="h-4 w-4" />
+                      {t("inventario_add_product_button")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setLossPickerOpen(true)} data-testid="inventory-action-loss">
+                      <PackageMinus className="h-4 w-4" />
+                      {t("stock_loss_action")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => router.push(ordersHref)}>
+                      <Truck className="h-4 w-4" />
+                      {t("inventario_action_receive")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={handleRegisterInventoryClick}>
+                      <Upload className="h-4 w-4" />
+                      {t("inventario_action_import_count")}
+                    </DropdownMenuItem>
+                    {canExportInventoryPdf !== false && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onSelect={handleExportCurrentInventory}>
+                          <Download className="h-4 w-4" />
+                          {t("inventario_export_pdf_button")}
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
 
-            <Tabs defaultValue="inventory" value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-4">
-                <TabsList className="w-full max-w-full overflow-x-auto no-scrollbar sm:w-auto">
-                  <TabsTrigger
-                    value="inventory"
-                    className="flex-1 sm:flex-initial"
-                  >
-                    <Package className="mr-2 h-4 w-4" />
-                    {t("inventario_tab_inventory")}
-                  </TabsTrigger>
-                  <TabsTrigger value="dashboard" className="flex-1 sm:flex-initial">
-                    <BarChart3 className="mr-2 h-4 w-4" />
-                    {t("nav_dashboard")}
-                  </TabsTrigger>
-                  <TabsTrigger value="history" className="flex-1 sm:flex-initial">
-                    <Calendar className="mr-2 h-4 w-4" />
-                    {t("inventario_tab_history")}
-                  </TabsTrigger>
-                  {/* Faltantes y pérdidas (docs/283). */}
-                  <TabsTrigger value="control" className="flex-1 sm:flex-initial" data-tour="inv-control-tab">
-                    <PackageMinus className="mr-2 h-4 w-4" />
-                    {t("inventario_tab_control")}
-                  </TabsTrigger>
-                </TabsList>
-              </div>
-
-              <TabsContent value="inventory" className="space-y-4">
-                {/* Cifras en una franja (identidad «Oficio de cocina», docs/371). */}
-                <StatStrip>
-                  <StatStripItem
-                    value={items.length}
-                    aside={isLoading ? "…" : t("inventario_badge_filtered").replace("{count}", String(filteredItems.length))}
-                    label={t("inventario_stat_total_products")}
-                  />
-                  <StatStripItem
-                    onClick={() => setIsCriticalItemsDialogOpen(true)}
-                    tone={criticalCount > 0 ? "destructive" : undefined}
-                    value={criticalCount}
-                    aside={isLoading ? "" : items.length > 0 ? `${Math.round((criticalCount / items.length) * 100)} %` : "0 %"}
-                    label={t("inventario_stat_critical_products")}
-                  />
-                  {seeCosts && (
-                    <StatStripItem
-                      wide
-                      // En el método de valoración del negocio (docs/313); por defecto, el de siempre.
-                      value={<StatAmount value={formatCurrency(valueInventory(items, ingredients, packageLookup).totals[valuationMethod])} />}
-                      label={t("inventario_stat_total_value")}
+            {/* Cifras (máx. 4; cada una filtra la lista). En el celular, las dos primeras. */}
+            <StatStrip>
+              {seeCosts && (
+                <StatStripItem
+                  value={<StatAmount value={formatCurrency(valuation.totals[valuationMethod])} />}
+                  label={t("inventario_stat_estimated_value")}
+                  help={
+                    <CalcHelp
+                      title={t("inventario_stat_estimated_value")}
+                      steps={[
+                        {
+                          label: t("inventario_value_help_label"),
+                          formula: `Σ (${t("inventario_value_help_formula")}) = ${formatCurrency(valuation.totals[valuationMethod])}`,
+                          note: t("inventario_value_help_note"),
+                        },
+                      ]}
                     />
-                  )}
-                </StatStrip>
+                  }
+                />
+              )}
+              <StatStripItem
+                onClick={() => showStatus("restock")}
+                tone={counts.restock > 0 ? "destructive" : undefined}
+                value={counts.restock}
+                label={t("inventario_stat_restock")}
+              />
+              <StatStripItem
+                onClick={() => showStatus("uncounted")}
+                value={counts.uncounted}
+                label={t("inventario_stat_uncounted")}
+                className={seeCosts ? "hidden md:block" : undefined}
+              />
+              <StatStripItem
+                onClick={() => showStatus("out")}
+                tone={counts.out > 0 ? "destructive" : undefined}
+                value={counts.out}
+                label={t("inventario_stat_out")}
+                className="hidden md:block"
+              />
+            </StatStrip>
 
-                <Card className="border border-border bg-card">
-                  <CardHeader className="pb-3 bg-muted/30 border-b border-border">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <CardTitle className="text-card-foreground">{t("inventario_current_inventory_title")}</CardTitle>
-                      <div className="flex flex-wrap gap-2">
-                        <div className="relative flex-1 min-w-[200px]">
-                          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                          <Input
-                            type="search"
-                            placeholder={t("inventario_search_placeholder")}
-                            value={searchTerm}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="pl-8 bg-background border-border focus:ring-2 focus:ring-ring"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </CardHeader>
+            <Tabs defaultValue="inventory" value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="mb-4 w-full max-w-full justify-start overflow-x-auto no-scrollbar sm:w-auto">
+                <TabsTrigger value="inventory">{t("inventario_tab_stock")}</TabsTrigger>
+                <TabsTrigger value="dashboard">{t("inventario_tab_summary")}</TabsTrigger>
+                {/* Faltantes y pérdidas (docs/283). */}
+                <TabsTrigger value="control" data-tour="inv-control-tab">{t("inventario_tab_losses")}</TabsTrigger>
+                <TabsTrigger value="history">{t("inventario_tab_history")}</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="inventory" className="space-y-3">
+                {/* Buscar y filtrar */}
+                <div className="flex flex-col gap-2 md:flex-row md:items-center">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      type="search"
+                      placeholder={t("inventario_search_placeholder")}
+                      value={searchTerm}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="min-h-[40px] pl-8"
+                      aria-label={t("inventario_search_placeholder")}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 md:flex">
+                    <Select value={statusFilter || "all"} onValueChange={(v) => setStatusFilter(v === "all" ? "" : (v as typeof statusFilter))}>
+                      <SelectTrigger className="min-h-[40px] w-full md:w-[180px]" aria-label={t("inventario_status_label")} data-testid="inventory-status-filter">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">{t("inventario_filter_all_states")}</SelectItem>
+                        <SelectItem value="restock">{t("inventario_stat_restock")}</SelectItem>
+                        {(Object.keys(STATUS_LABEL) as DisplayStockStatus[]).map((k) => (
+                          <SelectItem key={k} value={k}>
+                            {t(STATUS_LABEL[k])}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select value={categoryFilter || "all"} onValueChange={(v) => setCategoryFilter(v === "all" ? "" : v)}>
+                      <SelectTrigger className="min-h-[40px] w-full md:w-[200px]" aria-label={t("inventario_table_category")}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">{t("inventario_filter_all_categories")}</SelectItem>
+                        {categories.map((c) => (
+                          <SelectItem key={c} value={c}>
+                            {getCategoryLabel(c, language)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <ColumnsMenu columns={columns} onToggle={toggleColumn} seeCosts={seeCosts} />
+                </div>
+                {hasFilters && (
+                  <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="inventory-active-filters">
+                    <span className="text-muted-foreground">
+                      {t("inventario_showing_count").replace("{shown}", String(filteredItems.length)).replace("{total}", String(items.length))}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 gap-1"
+                      onClick={() => {
+                        setStatusFilter("")
+                        setCategoryFilter("")
+                        setSearchQuery("")
+                      }}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      {t("inventario_clear_filters")}
+                    </Button>
+                  </div>
+                )}
+
+                <Card className="overflow-hidden border border-border bg-card">
                   <CardContent className="p-0">
                     {isLoading ? (
-                      <div className="flex justify-center items-center py-12">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                      <div className="flex items-center justify-center py-12">
+                        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
                         <span className="ml-3 text-muted-foreground">{t("inventario_loading")}</span>
                       </div>
                     ) : filteredItems.length === 0 ? (
-                      <div className="text-center py-12">
-                        <GastrometricsLogo className="h-24 w-24 opacity-[0.08] mx-auto mb-4" />
+                      <div className="py-12 text-center">
+                        <GastrometricsLogo className="mx-auto mb-4 h-24 w-24 opacity-[0.08]" />
                         <h3 className="text-lg font-medium text-foreground">{t("inventario_empty_title")}</h3>
-                        <p className="text-muted-foreground mt-1 mb-6">
-                          {searchTerm ? t("inventario_empty_search_desc") : t("inventario_empty_no_search_desc")}
+                        <p className="mb-6 mt-1 text-muted-foreground">
+                          {hasFilters ? t("inventario_empty_search_desc") : t("inventario_empty_no_search_desc")}
                         </p>
-                        {searchTerm ? (
-                          <Button variant="outline" onClick={() => setSearchQuery("")}>
-                            {t("inventario_clear_search_button")}
+                        {hasFilters ? (
+                          <Button
+                            variant="outline"
+                            onClick={() => {
+                              setStatusFilter("")
+                              setCategoryFilter("")
+                              setSearchQuery("")
+                            }}
+                          >
+                            {t("inventario_clear_filters")}
                           </Button>
                         ) : (
                           <Button onClick={handleCreate}>
-                            <PlusCircle className="mr-2 h-4 w-4" />
+                            <PlusCircle className="h-4 w-4" />
                             {t("inventario_add_product_button")}
                           </Button>
                         )}
                       </div>
                     ) : (
                       <div data-tour="inv-table">
-                      <InventoryTable
-                        items={filteredItems}
-                        businessId={businessId}
-                        onEdit={handleEdit}
-                        onDelete={handleDelete}
-                        onSave={handleSave}
-                        onPresentationChange={handlePresentationChange}
-                        onMinStockChange={handleMinStockChange}
-                        availablePresentations={[...presentations]}
-                        theoreticalStock={theoreticalStock}
-                        onOpenDetails={setDetailItem}
-                      />
+                        <StockList
+                          items={filteredItems}
+                          theoreticalStock={theoreticalStock}
+                          packageContentOf={(item) => inventoryItemPackageContent(item, packageLookup)}
+                          valueOf={(item) => valueById.get(item.id) ?? 0}
+                          columns={columns}
+                          onOpenDetails={setDetailItem}
+                        />
                       </div>
                     )}
                   </CardContent>
-                  <CardFooter className="border-t border-border px-6 py-3 bg-muted/20">
-                    <p className="text-sm text-muted-foreground">
-                      {t("inventario_showing_count")
-                        .replace("{shown}", String(filteredItems.length))
-                        .replace("{total}", String(items.length))}
-                    </p>
-                  </CardFooter>
                 </Card>
               </TabsContent>
 
-              <TabsContent value="control">
-                <CostOnly fallback={<p className="py-8 text-center text-sm text-muted-foreground">{t("cost_gate_hidden")}</p>}>
-                  <div className="space-y-4">
-                    <InventoryValuationCard items={items} ingredients={ingredients} packageLookup={packageLookup} businessId={businessId} />
-                    <StockControlCard items={items} theoretical={theoreticalStock} packageLookup={packageLookup} />
-                  </div>
+              {/* Resumen (docs/423): valoración arriba (solo con costos) y las gráficas del inventario. */}
+              <TabsContent value="dashboard" className="space-y-4">
+                <CostOnly>
+                  <InventoryValuationCard items={items} ingredients={ingredients} packageLookup={packageLookup} businessId={businessId} />
                 </CostOnly>
-              </TabsContent>
-
-              <TabsContent value="dashboard">
                 <InventoryDashboard
                   inventoryItems={items}
                   inventoryHistory={inventoryHistory}
                   isLoading={isLoading}
                   packageLookup={packageLookup}
                 />
+              </TabsContent>
+
+              <TabsContent value="control">
+                <CostOnly fallback={<p className="py-8 text-center text-sm text-muted-foreground">{t("cost_gate_hidden")}</p>}>
+                  <StockControlCard items={items} theoretical={theoreticalStock} packageLookup={packageLookup} />
+                </CostOnly>
               </TabsContent>
 
               <TabsContent value="history">
@@ -838,16 +859,14 @@ export default function InventoryPage() {
                 ) : (
                   <Card>
                     <CardContent className="flex flex-col items-center justify-center py-16">
-                      <Calendar className="h-16 w-16 text-muted-foreground mb-4" />
+                      <Calendar className="mb-4 h-16 w-16 text-muted-foreground" />
                       <h3 className="text-lg font-medium">{t("inventario_history_empty_title")}</h3>
-                      <p className="text-muted-foreground text-center max-w-md mt-1 mb-6">
+                      <p className="mb-6 mt-1 max-w-md text-center text-muted-foreground">
                         {t("inventario_history_empty_desc")}
                       </p>
-                      <Button
-                        onClick={handleRegisterInventoryClick}
-                      >
-                        <ClipboardList className="mr-2 h-4 w-4" />
-                        {t("inventario_register_button")}
+                      <Button onClick={handleRegisterInventoryClick}>
+                        <ClipboardList className="h-4 w-4" />
+                        {t("inventario_count_button")}
                       </Button>
                     </CardContent>
                   </Card>
@@ -910,54 +929,47 @@ export default function InventoryPage() {
         businessId={businessId}
       />
 
-      <Dialog open={isCriticalItemsDialogOpen} onOpenChange={setIsCriticalItemsDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
+      {/* «Registrar pérdida» desde Acciones (docs/423): primero se elige el producto. */}
+      <Dialog
+        open={lossPickerOpen}
+        onOpenChange={(open) => {
+          setLossPickerOpen(open)
+          if (!open) setLossSearch("")
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-destructive" />
-              {t("inventario_stat_critical_products")}
-            </DialogTitle>
-            <DialogDescription>{t("inventario_critical_dialog_desc")}</DialogDescription>
+            <DialogTitle>{t("stock_loss_action")}</DialogTitle>
+            <DialogDescription>{t("inventario_loss_pick_desc")}</DialogDescription>
           </DialogHeader>
-          <div className="max-h-[60vh] overflow-y-auto">
-            {items.filter((item) => item.currentStock !== null && item.currentStock <= item.minStock).length === 0 ? (
-              <div className="text-center py-8">
-                <p>{t("inventario_critical_empty")}</p>
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("inventario_table_name")}</TableHead>
-                    <TableHead>{t("inventario_min_stock_label")}</TableHead>
-                    <TableHead>{t("inventario_current_stock_label")}</TableHead>
-                    <TableHead>{t("inventario_table_missing")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items
-                    .filter((item) => item.currentStock !== null && item.currentStock <= item.minStock)
-                    .map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell className="font-medium">{item.name}</TableCell>
-                        <TableCell>
-                          {item.minStock} {getUnitLabelFor(item.unit, language, item.minStock)}
-                        </TableCell>
-                        <TableCell className="text-destructive font-medium">
-                          {item.currentStock} {getUnitLabelFor(item.unit, language, item.currentStock ?? 0)}
-                        </TableCell>
-                        <TableCell>
-                          {(item.minStock - (item.currentStock ?? 0)).toFixed(2)} {getUnitLabel(item.unit, language)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                </TableBody>
-              </Table>
-            )}
-          </div>
-          <DialogFooter>
-            <Button onClick={() => setIsCriticalItemsDialogOpen(false)}>{t("common_close")}</Button>
-          </DialogFooter>
+          <Input
+            type="search"
+            autoFocus
+            value={lossSearch}
+            onChange={(e) => setLossSearch(e.target.value)}
+            placeholder={t("inventario_search_placeholder")}
+            aria-label={t("inventario_search_placeholder")}
+          />
+          <ul className="max-h-[50vh] divide-y divide-border overflow-y-auto rounded-md border border-border" data-testid="inventory-loss-picker">
+            {items
+              .filter((i) => i.name.toLowerCase().includes(lossSearch.toLowerCase()))
+              .map((i) => (
+                <li key={i.id}>
+                  <button
+                    type="button"
+                    className="flex min-h-[44px] w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-accent/60"
+                    onClick={() => {
+                      setLossPickerOpen(false)
+                      setLossSearch("")
+                      setLossItem(i)
+                    }}
+                  >
+                    <span className="min-w-0 truncate font-medium">{i.name}</span>
+                    <StockStatusBadge status={statusOf(i)} />
+                  </button>
+                </li>
+              ))}
+          </ul>
         </DialogContent>
       </Dialog>
 
@@ -968,53 +980,48 @@ export default function InventoryPage() {
         open={detailItem !== null}
         onOpenChange={(open) => !open && setDetailItem(null)}
         title={detailItem?.name ?? ""}
-        badges={detailItem ? [{ label: t(`inventario_status_${effectiveStockStatus(detailItem.currentStock ?? 0, detailItem.minStock, theoreticalStock.get(detailItem.id)?.theoretical)}` as never) }] : []}
+        badges={detailItem ? [{ label: t(STATUS_LABEL[statusOf(detailItem)]), tone: "accent" }] : []}
         stats={
           detailItem
             ? [
                 {
-                  label: t("panel_stock_counted"),
-                  value: `${detailItem.currentStock ?? 0} ${getUnitLabelFor(detailItem.unit, language, detailItem.currentStock ?? 0)}`,
+                  label: t("inventario_col_estimated"),
+                  value: (() => {
+                    const est = estimatedStock(detailItem.currentStock, theoreticalStock.get(detailItem.id)?.theoretical)
+                    return est === null ? "—" : formatStockAmount(est, detailItem.unit, language)
+                  })(),
                 },
-                { label: t("panel_stock_min"), value: `${detailItem.minStock} ${getUnitLabelFor(detailItem.unit, language, detailItem.minStock)}` },
+                { label: t("panel_stock_min"), value: formatStockAmount(detailItem.minStock || 0, detailItem.unit, language) },
                 {
-                  label: t("panel_stock_theoretical"),
-                  value: theoreticalStock.get(detailItem.id)
-                    ? `${Number(theoreticalStock.get(detailItem.id)!.theoretical.toFixed(2))} ${getUnitLabel(detailItem.unit, language)}`
-                    : "—",
+                  label: t("inventario_col_last_count"),
+                  value: detailItem.stockCountedAt ? formatDate(detailItem.stockCountedAt, getDateLocale(language)) : "—",
                 },
-                // Pérdidas registradas desde el último conteo (docs/283).
-                ...((detailItem.stockLosses ?? []).length
-                  ? [
-                      {
-                        label: t("panel_stock_lost"),
-                        value: `${Number((detailItem.stockLosses ?? []).reduce((s, l) => s + l.quantity, 0).toFixed(2))} ${getUnitLabel(detailItem.unit, language)}`,
-                      },
-                    ]
-                  : []),
+                { label: t("ingredientes_col_supplier"), value: detailItem.supplier || "—" },
                 ...(seeCosts
                   ? [
-                      { label: t("panel_stock_value"), value: formatCurrency(inventoryTotalValue([detailItem], packageLookup)) },
+                      { label: t("panel_stock_value"), value: formatCurrency(valueById.get(detailItem.id) ?? 0) },
                       { label: t("panel_purchase_price"), value: formatCurrency(detailItem.price || 0) },
                     ]
                   : []),
-                { label: t("ingredientes_col_supplier"), value: detailItem.supplier || "—" },
               ]
             : []
         }
         actions={
           detailItem
             ? [
-                { key: "edit", label: t("common_edit"), icon: Edit, primary: true, onClick: () => handleEdit(detailItem) },
-                { key: "count", label: t("inventario_register_button"), icon: ClipboardList, onClick: () => handleRegisterInventoryClick() },
+                { key: "count", label: t("inventario_count_button"), icon: ClipboardList, primary: true, onClick: () => handleRegisterInventoryClick() },
                 // Derrame, rota, cortesía fuera del POS, vencido (docs/283).
                 { key: "loss", label: t("stock_loss_action"), icon: PackageMinus, onClick: () => setLossItem(detailItem) },
+                { key: "edit", label: t("common_edit"), icon: Edit, onClick: () => handleEdit(detailItem) },
+                { key: "ingredient", label: t("inventario_view_ingredient"), icon: Carrot, onClick: () => router.push(ingredientsHref) },
                 { key: "history", label: t("panel_view_history"), icon: History, onClick: () => setActiveTab("history") },
               ]
             : []
         }
         danger={detailItem ? { key: "delete", label: t("common_delete"), icon: Trash2, onClick: () => handleDelete(detailItem.id) } : undefined}
-      />
+      >
+        {detailItem && <StockBreakdown item={detailItem} entry={theoreticalStock.get(detailItem.id)} />}
+      </DetailPanel>
 
       <StockLossDialog
         item={lossItem}

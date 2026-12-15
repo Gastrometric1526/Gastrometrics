@@ -239,10 +239,7 @@ export function InventoryForm({ onSubmit, onCancel, initialData, ingredients = [
             required
           />
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="location">{t("inventario_location_label")}</Label>
-          <Input id="location" name="location" value={formData.location} onChange={handleChange} />
-        </div>
+        {/* Sin «Ubicación» (docs/423): la app se organiza por cocina; el dato guardado se conserva. */}
         <div className="space-y-2">
           <Label htmlFor="supplier">{t("inventario_supplier_label")}</Label>
           <Input id="supplier" name="supplier" value={formData.supplier} onChange={handleChange} />

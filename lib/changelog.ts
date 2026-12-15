@@ -33,6 +33,73 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Inventario Fase 1: existencias, estados con texto, desglose del estimado y conteo vacío ≠ 0 (docs/423).
+    version: "2026-12-15b",
+    tutorialHref: tourHref("inventario"),
+    content: {
+      es: {
+        title: "Inventario más claro: contar, reponer y ver de dónde sale cada número",
+        items: [
+          "«Contar existencias» es el botón principal; lo demás (agregar, pérdida, recibir compra, importar conteo, PDF) está en «Acciones».",
+          "Cada producto dice su estado con texto: Disponible, Stock bajo, Reponer, Agotado o Sin contar. Las cifras de arriba filtran la lista.",
+          "Al tocar un producto ves su stock estimado y de dónde sale: último conteo + compras − ventas − pérdidas.",
+          "Al contar, lo que dejas vacío no cambia y un 0 se guarda como agotado. Antes un 0 no se guardaba.",
+          "«Qué hacer hoy» en el Dashboard muestra solo lo que hay que hacer.",
+        ],
+      },
+      en: {
+        title: "Clearer inventory: count, restock and see where each number comes from",
+        items: [
+          "«Count stock» is the main button; everything else (add, loss, receive a purchase, import a count, PDF) is under «Actions».",
+          "Each product shows its status in words: In stock, Low stock, Restock, Out of stock or Not counted. The figures at the top filter the list.",
+          "Tap a product to see its estimated stock and where it comes from: last count + purchases − sales − losses.",
+          "When counting, anything left empty stays as it was and a 0 is saved as out of stock. Before, a 0 wasn't saved.",
+          "«What to do today» on the Dashboard shows only what needs doing.",
+        ],
+      },
+      da: {
+        title: "Tydeligere lager: optæl, genopfyld og se, hvor hvert tal kommer fra",
+        items: [
+          "«Optæl lager» er hovedknappen; resten (tilføj, svind, modtag køb, importér optælling, PDF) ligger under «Handlinger».",
+          "Hver vare viser sin status med tekst: På lager, Lavt lager, Genopfyld, Udsolgt eller Ikke optalt. Tallene øverst filtrerer listen.",
+          "Tryk på en vare for at se det anslåede lager og hvor det kommer fra: seneste optælling + køb − salg − svind.",
+          "Ved optælling ændres tomme felter ikke, og 0 gemmes som udsolgt. Før blev 0 ikke gemt.",
+          "«Hvad skal du gøre i dag» på Dashboard viser kun det, der skal gøres.",
+        ],
+      },
+      fr: {
+        title: "Un stock plus clair : compter, réapprovisionner et voir d'où vient chaque chiffre",
+        items: [
+          "« Compter le stock » est le bouton principal ; le reste (ajouter, perte, recevoir un achat, importer un comptage, PDF) est dans « Actions ».",
+          "Chaque produit affiche son statut en toutes lettres : Disponible, Stock bas, À commander, En rupture ou Non compté. Les chiffres en haut filtrent la liste.",
+          "Touchez un produit pour voir son stock estimé et son origine : dernier comptage + achats − ventes − pertes.",
+          "Au comptage, ce que vous laissez vide ne change pas et un 0 est enregistré comme rupture. Avant, un 0 n'était pas enregistré.",
+          "« À faire aujourd'hui » sur le tableau de bord n'affiche que ce qu'il faut faire.",
+        ],
+      },
+      pt: {
+        title: "Estoque mais claro: contar, repor e ver de onde vem cada número",
+        items: [
+          "«Contar estoque» é o botão principal; o resto (adicionar, perda, receber compra, importar contagem, PDF) fica em «Ações».",
+          "Cada produto mostra o estado por escrito: Disponível, Estoque baixo, Repor, Esgotado ou Sem contagem. Os números no topo filtram a lista.",
+          "Toque em um produto para ver o estoque estimado e de onde ele vem: última contagem + compras − vendas − perdas.",
+          "Ao contar, o que ficar vazio não muda e um 0 é salvo como esgotado. Antes, um 0 não era salvo.",
+          "«O que fazer hoje» no Dashboard mostra só o que precisa ser feito.",
+        ],
+      },
+      zh: {
+        title: "库存更清楚：盘点、补货，并看懂每个数字的来源",
+        items: [
+          "「盘点库存」是主按钮；其他操作（添加、损耗、收货、导入盘点、PDF）都在「操作」里。",
+          "每个产品都用文字显示状态：有库存、库存偏低、需补货、缺货或未盘点。顶部的数字可以筛选列表。",
+          "点开产品即可看到估计库存及其来源：上次盘点 + 采购 − 销售 − 损耗。",
+          "盘点时留空的不会改变，填 0 会记为缺货。以前填 0 不会保存。",
+          "仪表板的「今天要做的事」只显示需要处理的事项。",
+        ],
+      },
+    },
+  },
+  {
     // Arrastrar y soltar en toda la app, menú de importar, ingredientes nuevos y alérgenos (docs/421).
     version: "2026-12-15",
     tutorialHref: tourHref("mis-recetas"),

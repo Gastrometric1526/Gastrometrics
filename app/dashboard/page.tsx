@@ -31,8 +31,8 @@ import {
   TrendingUp,
   CircleDollarSign,
 } from "lucide-react"
+import { pendingActions } from "@/lib/dashboard-actions"
 import { ingredientsMissingPrice } from "@/lib/ingredient-completeness"
-import { isExampleIngredientName } from "@/lib/example-seed"
 import { SettingsDialog } from "@/components/settings-dialog"
 import { ContinueCard } from "@/components/continue-card"
 import { Sidebar } from "@/components/sidebar"
@@ -179,9 +179,10 @@ export default function DashboardPage() {
           }, 0) / pricedRecipes.length
         : null
 
-    // docs/421: ingredientes sin precio (p. ej. creados al importar una receta) se avisan siempre.
-    const missingPriceCount = ingredientsMissingPrice(allIngredients.filter((ing) => !isExampleIngredientName(ing.name))).length
-    const toneOrder = { critical: 0, warn: 1, info: 2, ok: 3 } as const
+    // docs/421: ingredientes sin precio (p. ej. creados al importar una receta). Se cuentan los
+    // del espacio principal, que es lo que abre el enlace (docs/423): antes sumaba también los
+    // de cada negocio y el enlace llegaba a una lista vacía.
+    const missingPriceCount = ingredientsMissingPrice(getIngredients(null)).length
     const actions: typeof actionItems = [
       {
         id: "missing-price-ingredients",
@@ -228,9 +229,8 @@ export default function DashboardPage() {
         tone: "info",
       },
     ]
-    // Lo pendiente primero (docs/421): la lista cambia según lo que haya que hacer hoy; lo que
-    // ya está bien baja al final.
-    setActionItems(actions.map((a, i) => ({ a, i })).sort((x, y) => toneOrder[x.a.tone] - toneOrder[y.a.tone] || x.i - y.i).map((x) => x.a))
+    // Solo lo que hay que hacer (pedido del dueño, docs/423): nada en 0 ni solo informativo.
+    setActionItems(pendingActions(actions))
 
     return [
       {

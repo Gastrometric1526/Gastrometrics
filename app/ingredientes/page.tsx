@@ -474,6 +474,11 @@ export default function IngredientesPage() {
     return filtered
   }, [ingredients, searchQuery, selectedCategory, sortBy, onlyMissingPrice])
   const missingPrice = useMemo(() => ingredientsMissingPrice(ingredients), [ingredients])
+  // Sin ingredientes sin precio, el filtro no tiene nada que mostrar (docs/423): se quita solo
+  // en vez de dejar «0 ingredientes encontrados». Espera a que la lista esté cargada.
+  useEffect(() => {
+    if (onlyMissingPrice && ingredients.length > 0 && missingPrice.length === 0) setOnlyMissingPrice(false)
+  }, [onlyMissingPrice, ingredients.length, missingPrice.length])
 
   // Calculate statistics
   const stats = useMemo(() => {
@@ -1214,7 +1219,7 @@ export default function IngredientesPage() {
             </StatStrip>
 
             {/* Ingredientes sin precio (docs/421): se avisa siempre, con un filtro para verlos. */}
-            {(missingPrice.length > 0 || onlyMissingPrice) && (
+            {missingPrice.length > 0 && (
               <div className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning-soft/50 p-3 sm:flex-row sm:items-center sm:justify-between" data-testid="ingredients-missing-price">
                 <p className="flex items-start gap-2 text-sm text-foreground">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />

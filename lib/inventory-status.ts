@@ -36,3 +36,35 @@ export function effectiveStockStatus(
 export function suggestedRestockQuantity(currentStock: number | null | undefined, minStock: number): number {
   return Math.max(minStock * 2 - (currentStock || 0), minStock)
 }
+
+/**
+ * Estado que se ve en Inventario (docs/423): cinco estados con texto, sin cambiar la regla del
+ * semáforo de arriba. «Sin contar» cuando nunca se contó (antes se veía como normal),
+ * «Agotado» cuando lo estimado llega a 0 o menos, y crítico/bajo/normal pasan a llamarse
+ * Reponer / Stock bajo / Disponible.
+ */
+export type DisplayStockStatus = "ok" | "low" | "reorder" | "out" | "uncounted"
+
+/** Stock estimado (docs/134): el teórico si lo hay; si no, lo contado; null si nunca se contó. */
+export function estimatedStock(currentStock: number | null | undefined, theoretical?: number | null): number | null {
+  if (typeof theoretical === "number" && Number.isFinite(theoretical)) return theoretical
+  if (typeof currentStock === "number" && Number.isFinite(currentStock)) return currentStock
+  return null
+}
+
+export function displayStockStatus(
+  currentStock: number | null | undefined,
+  minStock: number | null | undefined,
+  theoretical?: number | null,
+): DisplayStockStatus {
+  if (currentStock === null || currentStock === undefined || !Number.isFinite(currentStock)) return "uncounted"
+  const estimate = estimatedStock(currentStock, theoretical) ?? 0
+  if (estimate <= 0) return "out"
+  const s = stockStatus(estimate, minStock)
+  return s === "critical" ? "reorder" : s === "low" ? "low" : "ok"
+}
+
+/** «Para reponer»: en o bajo el mínimo, o agotado. */
+export function needsRestock(status: DisplayStockStatus): boolean {
+  return status === "reorder" || status === "out"
+}

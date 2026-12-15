@@ -49,8 +49,10 @@ Cocinar a fuego lento.
   await page.locator('[data-tour="recetas-import"]').first().click()
   const dialog = page.getByRole("dialog", { name: /Importar una receta/ })
   await expect(dialog).toBeVisible()
-  await dialog.getByRole("button", { name: /^Archivo/ }).click()
-  await dialog.locator('input[type="file"]').first().setInputFiles(file)
+  // Menú de docs/421: zona grande para soltar o elegir el archivo, sin «Desde cero».
+  await expect(dialog.getByTestId("recipe-import-drop-zone")).toBeVisible()
+  await expect(dialog.getByText(/Desde cero/)).toHaveCount(0)
+  await dialog.getByTestId("recipe-import-file-input").setInputFiles(file)
 
   // La lista para elegir, con las tres marcadas
   await expect(dialog).toContainText("Encontramos 3 recetas en el documento", { timeout: 30_000 })
