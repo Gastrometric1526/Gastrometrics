@@ -6,7 +6,7 @@
  */
 
 import { test, expect } from "./fixtures"
-import { expectCleanLayout, expectNoHorizontalOverflow } from "../helpers"
+import { expectCleanLayout, expectFilledRows, expectNoHorizontalOverflow } from "../helpers"
 import { MODULES } from "./modules"
 
 
@@ -37,6 +37,8 @@ for (const size of [
         await expectNoHorizontalOverflow(page)
         // docs/363: nada cortado ni montado, tampoco el menú lateral.
         await expectCleanLayout(page)
+        // docs/425: las filas de cifras y tarjetas siempre llenas, sin huecos al final.
+        await expectFilledRows(page)
         expect(errors, `errores en ${m.path}`).toEqual([])
       })
     }

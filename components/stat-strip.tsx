@@ -7,7 +7,10 @@
  *   ancho). `wide` deja la celda a todo el ancho en el celular (la del monto más largo).
  * - Costos: envolver el `StatStripItem` en `<CostOnly>` o filtrarlo con `useCanSeeCosts()`
  *   (docs/304), como antes con las tarjetas.
- * - En el celular: dos por fila; desde md, todas en una fila.
+ * - En el celular: dos por fila; desde md, todas en una fila. La última fila siempre queda
+ *   llena (docs/425): si sobra una cifra, se estira a todo el ancho. Es flex con `grow`, así
+ *   que una cifra oculta (`hidden md:block`) tampoco deja hueco. Los divisores se corren 1 px
+ *   hacia afuera y el borde de la franja los recorta, para que no quede una línea suelta.
  */
 
 import type { ReactNode } from "react"
@@ -16,8 +19,9 @@ import { cn } from "@/lib/utils"
 export function StatStrip({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div
+      data-filled-rows=""
       className={cn(
-        "grid grid-cols-2 border-t-2 border-foreground border-b border-b-border md:auto-cols-fr md:grid-flow-col md:grid-cols-none",
+        "flex flex-wrap overflow-hidden border-t-2 border-foreground border-b border-b-border md:flex-nowrap",
         className,
       )}
     >
@@ -60,8 +64,8 @@ export function StatStripItem({
       onClick={onClick}
       // container-type: StatAmount mide este ancho para achicar los montos largos (docs/249).
       className={cn(
-        "min-w-0 border-b border-border px-3 py-3 text-left [container-type:inline-size] odd:border-r md:border-b-0 md:border-r md:px-4 md:first:pl-0 md:last:border-r-0",
-        wide && "col-span-2 border-r-0 md:col-span-1",
+        "-mb-px -mr-px min-w-0 grow basis-[calc(50%-1px)] border-b border-r border-border px-3 py-3 text-left [container-type:inline-size] md:mb-0 md:mr-0 md:basis-0 md:border-b-0 md:px-4 md:first:pl-0 md:last:border-r-0",
+        wide && "basis-full md:basis-0",
         onClick && "transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className,
       )}

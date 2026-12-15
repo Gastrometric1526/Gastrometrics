@@ -207,9 +207,23 @@ export function ChangeBadge({ change, invert = false }: { change: number | null;
   )
 }
 
+// La última fila siempre queda llena (docs/425): con flex y `grow`, la tarjeta que sobra se
+// estira en vez de dejar un hueco. 2 por fila en el celular, 3 desde md y `cols` desde lg.
 export function KpiGrid({ children, cols = 4 }: { children: React.ReactNode; cols?: 3 | 4 | 5 | 6 }) {
-  const map = { 3: "lg:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6" }
-  return <div className={`grid grid-cols-2 md:grid-cols-3 ${map[cols]} gap-3`}>{children}</div>
+  const map = {
+    3: "lg:[&>*]:basis-[calc((100%-25px)/3)]",
+    4: "lg:[&>*]:basis-[calc((100%-37px)/4)]",
+    5: "lg:[&>*]:basis-[calc((100%-49px)/5)]",
+    6: "lg:[&>*]:basis-[calc((100%-61px)/6)]",
+  }
+  return (
+    <div
+      data-filled-rows=""
+      className={`flex flex-wrap gap-3 [&>*]:min-w-0 [&>*]:grow [&>*]:basis-[calc((100%-13px)/2)] md:[&>*]:basis-[calc((100%-25px)/3)] ${map[cols]}`}
+    >
+      {children}
+    </div>
+  )
 }
 
 export type Status = "ok" | "warn" | "bad" | "unknown"

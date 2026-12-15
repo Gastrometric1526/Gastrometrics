@@ -136,3 +136,32 @@ export const hasBackend = Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
     process.env.NEXT_PUBLIC_SUPABASE_URL !== PLACEHOLDER_SUPABASE_URL,
 )
+
+/**
+ * Filas llenas (docs/425): en las cuadrículas marcadas con `data-filled-rows` (franja de cifras,
+ * «Qué hacer hoy», Mis negocios, tarjetas de /admin) cada fila llega hasta el borde derecho:
+ * nunca un hueco gris o vacío al final.
+ */
+export async function expectFilledRows(page: Page) {
+  const gaps = await page.evaluate(() => {
+    const out: string[] = []
+    for (const grid of Array.from(document.querySelectorAll<HTMLElement>("[data-filled-rows]"))) {
+      const box = grid.getBoundingClientRect()
+      if (box.width === 0) continue
+      const style = getComputedStyle(grid)
+      const right = box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight)
+      const rows = new Map<number, number>()
+      for (const child of Array.from(grid.children) as HTMLElement[]) {
+        const r = child.getBoundingClientRect()
+        if (r.width === 0 || r.height === 0) continue
+        const top = Math.round(r.top)
+        rows.set(top, Math.max(rows.get(top) ?? 0, r.right))
+      }
+      for (const [top, rowRight] of rows) {
+        if (rowRight < right - 2) out.push(`${grid.getAttribute("data-testid") ?? grid.className.slice(0, 60)} fila y=${top}: termina en ${Math.round(rowRight)}, el borde en ${Math.round(right)}`)
+      }
+    }
+    return out
+  })
+  expect(gaps, "filas con hueco al final").toEqual([])
+}

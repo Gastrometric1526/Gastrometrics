@@ -66,7 +66,7 @@ test("Estaciones: se crean desde Acciones, se ven con «N de M contados», se cu
   await page.getByRole("dialog", { name: "Organiza por estaciones" }).getByRole("button", { name: "Crear una a mano" }).click()
 
   const editor = page.getByRole("dialog", { name: "Nueva estación" })
-  await editor.getByLabel("Nombre").fill("Estación de prueba")
+  await editor.locator("#station-name").fill("Estación de prueba")
   await editor.getByTestId("station-products").getByText(firstName, { exact: true }).click()
   await editor.getByTestId("station-save").click()
   await expect(editor).toBeHidden()

@@ -752,14 +752,12 @@ export default function InventoryPage() {
                 onClick={() => showStatus("uncounted")}
                 value={counts.uncounted}
                 label={t("inventario_stat_uncounted")}
-                className={seeCosts ? "hidden md:block" : undefined}
               />
               <StatStripItem
                 onClick={() => showStatus("out")}
                 tone={counts.out > 0 ? "destructive" : undefined}
                 value={counts.out}
                 label={t("inventario_stat_out")}
-                className="hidden md:block"
               />
             </StatStrip>
 

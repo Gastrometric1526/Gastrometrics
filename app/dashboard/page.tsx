@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 import { PosOnlyRedirect } from "@/components/pos/pos-only-redirect"
 import { useCanSeeCosts } from "@/components/cost-gate"
 import { Button } from "@/components/ui/button"
+import { TileGrid } from "@/components/tile-grid"
 import { StatStrip, StatStripItem } from "@/components/stat-strip"
 import { StatAmount } from "@/components/stat-amount"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -787,7 +788,8 @@ export default function DashboardPage() {
                 <h2 className="text-sm font-semibold text-text-4">
                   {t("dashboard_actions_heading")}
                 </h2>
-                <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
+                {/* Siempre llena: con una o dos tareas, se estiran (docs/425). */}
+                <TileGrid layout="three" data-testid="dashboard-actions">
                   {actionItems.filter((item) => seeCosts || item.id !== "avg-margin").map((item) => {
                     // Solo colores de estado (docs/229), sin burbuja detrás del ícono (docs/371).
                     const toneClasses =
@@ -815,7 +817,7 @@ export default function DashboardPage() {
                       </Link>
                     )
                   })}
-                </div>
+                </TileGrid>
               </div>
             )}
 
@@ -858,7 +860,7 @@ export default function DashboardPage() {
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-2 xl:grid-cols-3">
+                <TileGrid layout="two-three">
                   {businesses.slice(0, 6).map((business) => (
                     <div
                       key={business.id}
@@ -893,7 +895,7 @@ export default function DashboardPage() {
                       </div>
                     </div>
                   ))}
-                </div>
+                </TileGrid>
               </div>
             )}
 
