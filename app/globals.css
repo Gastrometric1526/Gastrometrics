@@ -851,3 +851,17 @@ html.dark[data-theme="azul-marino"] {
 body:has([data-bulk-bar]) [data-support-fab] {
   display: none;
 }
+
+/* docs/421: el campo que impide guardar se marca unos segundos (lib/field-highlight.ts). */
+.gm-field-missing {
+  outline: 2px solid hsl(var(--destructive));
+  outline-offset: 3px;
+  border-radius: calc(var(--radius) - 2px);
+  animation: gm-field-missing-pulse 0.9s ease-in-out 2;
+}
+@keyframes gm-field-missing-pulse {
+  50% { outline-offset: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gm-field-missing { animation: none; }
+}

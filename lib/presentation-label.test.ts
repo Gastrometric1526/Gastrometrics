@@ -18,3 +18,14 @@ describe("presentación con contenido neto (docs/323)", () => {
     expect(packageOf({ name: "leche de coco " }, ings)?.content).toBe(500)
   })
 })
+
+describe("contenido del envase legible (docs/421)", () => {
+  it("1000.0000001 g se lee 1 kg y 1500 ml, 1.5 L", async () => {
+    const { packageContentLabel } = await import("./presentation-label")
+    expect(packageContentLabel({ content: 1000.0000001, unit: "gramos" })).toBe("1 kg")
+    expect(packageContentLabel({ content: 1500, unit: "mililitros" })).toBe("1.5 L")
+    expect(packageContentLabel({ content: 500, unit: "gramos" })).toBe("500 g")
+    expect(packageContentLabel({ content: 2.0000001, unit: "kilogramos" })).toBe("2 kg")
+    expect(packageContentLabel({ content: 12, unit: "unidad" })).toBe("12 un")
+  })
+})

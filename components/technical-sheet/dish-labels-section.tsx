@@ -19,6 +19,7 @@ import { dishLabels, type DietClaims } from "@/lib/diet"
 import { dishTags, proteinLabelKey } from "@/lib/dish-tags"
 import { DietIcon } from "@/components/icons/diet-icon"
 import { Card, CardContent } from "@/components/ui/card"
+import { CalcHelp } from "@/components/calc-help"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useLanguage } from "@/contexts/language-context"
 import { cn } from "@/lib/utils"
@@ -123,12 +124,13 @@ export function DishLabelsSection({
   return (
     <Card className="w-full mx-auto" data-tour="ficha-dish-labels">
       <CardContent className={cn("px-3 sm:px-6", open ? "space-y-5 pt-6" : "py-4")}>
+        <div className="flex items-start gap-1">
         <button
           type="button"
           onClick={toggle}
           aria-expanded={open}
           aria-controls={bodyId}
-          className="flex w-full min-h-[44px] items-start justify-between gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-w-0 flex-1 min-h-[44px] items-start justify-between gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="min-w-0 space-y-1">
             <span className="block text-xl font-bold leading-tight">{t("dish_labels_title")}</span>
@@ -152,6 +154,20 @@ export function DishLabelsSection({
             <ChevronDown className={cn("h-4 w-4", open && "rotate-180")} aria-hidden />
           </span>
         </button>
+        {/* «?» con qué son los alérgenos y de dónde salen (pedido del dueño, docs/421). */}
+        <CalcHelp
+          title={t("dish_labels_help_title")}
+          intro={t("dish_labels_help_intro")}
+          steps={[]}
+          footer={
+            <div className="space-y-2 text-sm text-muted-foreground" data-testid="dish-labels-help">
+              <p>{t("dish_labels_help_where")}</p>
+              <p>{t("dish_labels_help_traces")}</p>
+              <p>{t("dish_labels_help_claims")}</p>
+            </div>
+          }
+        />
+        </div>
 
         {open && (
         <div id={bodyId} className="space-y-5">

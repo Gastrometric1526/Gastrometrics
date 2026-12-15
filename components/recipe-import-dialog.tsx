@@ -62,7 +62,7 @@ const newImportKey = (): string =>
   typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
     ? crypto.randomUUID()
     : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (Number(c) ^ (Math.random() * 16) >> (Number(c) / 4)).toString(16))
-import { Camera, FileText, ImageIcon, Link2, Loader2, Upload, AlertTriangle, ScanText, ArrowLeft, PencilLine } from "lucide-react"
+import { Camera, FileText, ImageIcon, Link2, Loader2, Upload, AlertTriangle, ScanText, ArrowLeft, PlusCircle } from "lucide-react"
 
 const CREATE = "__create__"
 /** Páginas escaneadas que se leen de una vez al buscar varias recetas (docs/415). */
@@ -97,14 +97,16 @@ interface OcrState {
   confidence: number
 }
 
-/** Las formas de traer una receta (docs/412), en el orden del menú. */
+/**
+ * Las otras formas de traer una receta (docs/412), debajo de la zona para soltar o elegir el
+ * archivo (docs/421). Sin «Desde cero» (pedido del dueño, docs/421): la Ficha Técnica vacía se
+ * abre con «Nueva receta».
+ */
 const IMPORT_OPTIONS = [
   { mode: "photo", icon: Camera, title: "recipe_import_menu_photo", desc: "recipe_import_menu_photo_desc" },
-  { mode: "file", icon: Upload, title: "recipe_import_menu_file", desc: "recipe_import_menu_file_desc" },
   { mode: "text", icon: FileText, title: "recipe_import_menu_text", desc: "recipe_import_menu_text_desc" },
   { mode: "url", icon: Link2, title: "recipe_url_button", desc: "recipe_import_menu_url_desc" },
-  { mode: "manual", icon: PencilLine, title: "recipe_import_menu_manual", desc: "recipe_import_menu_manual_desc" },
-] as const satisfies readonly { mode: ImportMode | "manual"; icon: typeof Camera; title: TranslationKey; desc: TranslationKey }[]
+] as const satisfies readonly { mode: ImportMode; icon: typeof Camera; title: TranslationKey; desc: TranslationKey }[]
 
 /**
  * Importar una receta escrita (docs/145, OCR en docs/146): texto pegado, archivo
@@ -835,19 +837,17 @@ export function RecipeImportDialog({
   }
   const lowLines = ocr?.lines.filter((l) => l.confidence < LOW_CONFIDENCE) ?? []
   const pickFile = (input: HTMLInputElement | null) => input?.click()
-  const chooseMode = (next: ImportMode | "manual") => {
-    if (next === "manual") {
-      onOpenChange(false)
-      reset()
-      router.push(businessId && businessId !== "main" ? `/ficha-tecnica?business=${encodeURIComponent(businessId)}` : "/ficha-tecnica")
-      return
-    }
-    setMode(next)
-  }
+  const chooseMode = (next: ImportMode) => setMode(next)
   const onInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    if (file) onFile(file)
     e.target.value = ""
+    if (!file || busy !== null) return
+    // Elegido o soltado desde el menú o la revisión (docs/421): se pasa a la forma que le toca.
+    if (mode === "menu" || mode === "text" || mode === "url" || parsed) {
+      reset()
+      setMode(documentKind(file) === "image" ? "photo" : "file")
+    }
+    onFile(file)
   }
 
   return (
@@ -871,6 +871,8 @@ export function RecipeImportDialog({
         <input
           ref={fileRef}
           type="file"
+          data-file-drop
+          data-testid="recipe-import-file-input"
           // Cualquier formato (docs/345): lo que no se pueda leer avisa al elegirlo.
           className="hidden"
           onChange={onInputChange}
@@ -974,22 +976,44 @@ export function RecipeImportDialog({
             )}
           </div>
         ) : !parsed && mode === "menu" ? (
-          <div className="grid gap-2" data-testid="recipe-import-menu">
-            {IMPORT_OPTIONS.filter((o) => o.mode !== "photo" || OCR_AVAILABLE).map((o) => (
-              <button
-                key={o.mode}
-                type="button"
-                onClick={() => chooseMode(o.mode)}
-                data-tour={o.mode === "url" ? "recipe-import-url" : undefined}
-                className="flex w-full items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-left transition-colors hover:border-primary/50 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <o.icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-foreground">{t(o.title)}</span>
-                  <span className="block text-xs text-muted-foreground">{t(o.desc)}</span>
-                </span>
-              </button>
-            ))}
+          <div className="space-y-3" data-testid="recipe-import-menu">
+            {/* docs/421: lo principal es soltar o elegir el archivo (foto, PDF, Excel, Word…). */}
+            <button
+              type="button"
+              onClick={() => pickFile(fileRef.current)}
+              disabled={busy !== null}
+              data-testid="recipe-import-drop-zone"
+              className="group flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/40 bg-primary-soft/30 px-4 py-8 text-center transition-colors hover:border-primary hover:bg-primary-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">
+                <Upload className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <span className="text-base font-semibold text-foreground">{t("recipe_import_drop_title")}</span>
+              <span className="max-w-md text-sm text-muted-foreground">{t("recipe_import_drop_desc")}</span>
+              <span className="mt-1 inline-flex items-center rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground">
+                {t("recipe_import_drop_button")}
+              </span>
+            </button>
+            <p className="text-center text-xs text-muted-foreground">{t("recipe_import_or_also")}</p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {IMPORT_OPTIONS.filter((o) => o.mode !== "photo" || OCR_AVAILABLE).map((o) => (
+                <button
+                  key={o.mode}
+                  type="button"
+                  onClick={() => chooseMode(o.mode)}
+                  data-tour={o.mode === "url" ? "recipe-import-url" : undefined}
+                  className="flex w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-3 text-left transition-colors hover:border-primary/50 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-col sm:items-center sm:text-center"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+                    <o.icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-foreground">{t(o.title)}</span>
+                    <span className="block text-xs text-muted-foreground">{t(o.desc)}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         ) : !parsed ? (
           <div className="space-y-3">
@@ -1243,6 +1267,31 @@ export function RecipeImportDialog({
                 .replace("{new}", String(summary.created))
                 .replace("{review}", String(summary.review))}
             </div>
+            {created.length > 0 && (
+              // docs/421: los ingredientes que no están en la lista se ven de un vistazo.
+              <div className="rounded-lg border border-info/40 bg-info-soft/60 p-3 space-y-2" data-testid="recipe-import-new-banner">
+                <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <PlusCircle className="h-4 w-4 shrink-0 text-info" aria-hidden="true" />
+                  {(created.length === 1 ? t("recipe_import_new_banner_one") : t("recipe_import_new_banner")).replace("{n}", String(created.length))}
+                </p>
+                <p className="text-xs text-muted-foreground">{t("recipe_import_new_banner_desc")}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {rows.map((r, i) =>
+                    r.choice === CREATE ? (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => document.getElementById(`recipe-import-row-${i}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-card ${r.price.trim() ? "border-info/40 text-info" : "border-warning/50 text-warning"}`}
+                      >
+                        {!r.price.trim() && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}
+                        {r.name || r.raw}
+                      </button>
+                    ) : null,
+                  )}
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-[1fr_140px] gap-3">
               <div className="space-y-1.5">
                 <Label>{t("recipe_import_name")}</Label>
@@ -1260,8 +1309,16 @@ export function RecipeImportDialog({
               {rows.map((row, i) => (
                 <div
                   key={i}
-                  className={`rounded-lg border p-3 space-y-2 ${
-                    statusOf(row) === "review" ? "border-warning/40 bg-warning-soft/50" : statusOf(row) === "skip" ? "opacity-60" : ""
+                  id={`recipe-import-row-${i}`}
+                  data-status={statusOf(row)}
+                  className={`rounded-lg border p-3 space-y-2 scroll-mt-4 ${
+                    statusOf(row) === "review"
+                      ? "border-warning/40 bg-warning-soft/50"
+                      : statusOf(row) === "new"
+                        ? "border-l-4 border-info/50 border-l-info bg-info-soft/40"
+                        : statusOf(row) === "skip"
+                          ? "opacity-60"
+                          : ""
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -1269,16 +1326,17 @@ export function RecipeImportDialog({
                       {t("recipe_import_read_as")} {row.raw}
                     </p>
                     <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
                         statusOf(row) === "review"
                           ? "bg-warning-soft text-warning"
                           : statusOf(row) === "base"
-                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200"
+                            ? "bg-success-soft text-success"
                             : statusOf(row) === "new"
-                              ? "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200"
+                              ? "bg-info text-white dark:text-background"
                               : "bg-muted text-muted-foreground"
                       }`}
                     >
+                      {statusOf(row) === "new" && <PlusCircle className="h-3 w-3" aria-hidden="true" />}
                       {statusOf(row) === "review"
                         ? t("recipe_import_status_review")
                         : statusOf(row) === "base"
@@ -1350,13 +1408,17 @@ export function RecipeImportDialog({
                           {t("recipe_import_new_price").replace("{unit}", unitAbbreviations[row.newUnit] || getUnitLabel(row.newUnit, language))}
                         </Label>
                         <Input
-                          className="h-8 text-xs"
+                          className={`h-8 text-xs ${row.price.trim() ? "" : "border-warning focus-visible:ring-warning"}`}
                           value={row.price}
                           onChange={(e) => updateRow(i, { price: e.target.value })}
                           inputMode="decimal"
                           placeholder="0.00"
                         />
                       </div>
+                      <p className="sm:col-span-3 flex items-start gap-1.5 text-xs text-info">
+                        <PlusCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        {row.price.trim() ? t("recipe_import_new_row_hint") : t("recipe_import_new_row_no_price")}
+                      </p>
                     </div>
                   )}
                   {row.needsReview && (

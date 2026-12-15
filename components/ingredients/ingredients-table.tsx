@@ -24,6 +24,8 @@ import { isBeverageCategory } from "@/lib/beverage"
 import { SellByServingDialog } from "@/components/beverage/sell-by-serving-dialog"
 import { formatUnitPrice } from "@/lib/currency"
 import { formatDate } from "@/lib/date-format"
+import { DietIcon } from "@/components/icons/diet-icon"
+import { allergenLabelKey, type AllergenKey } from "@/lib/allergens"
 
 // Tendencia de precio a 90 días (docs/04 del paquete de diseño: "el cambio de precio
 // a 90 días se muestra como barra fina, no como número suelto"). Usa el historial real
@@ -229,7 +231,7 @@ export function IngredientsTable({
           <thead className="border-b border-border">
             <tr>
               {selection && (
-                <th className="w-12 px-2 py-2 text-center">
+                <th className="w-14 pl-4 pr-2 py-2 text-center">
                   <Checkbox
                     className="h-5 w-5"
                     aria-label={t("bulk_select_all")}
@@ -299,7 +301,7 @@ export function IngredientsTable({
                   }`}
                 >
                   {selection && (
-                    <td className="w-12 px-2 py-3 text-center" onClick={(e) => e.stopPropagation()}>
+                    <td className="w-14 pl-4 pr-2 py-3 text-center" onClick={(e) => e.stopPropagation()}>
                       <Checkbox
                         className="h-5 w-5"
                         aria-label={t("bulk_select_item").replace("{name}", ingredient.name)}
@@ -324,6 +326,17 @@ export function IngredientsTable({
 
                   <td className="px-4 py-3">
                     <span className="font-medium text-foreground text-sm leading-tight">{ingredient.name}</span>
+                    {/* Alérgenos marcados (docs/421): se ven en la lista, con su nombre al pasar el mouse. */}
+                    {(ingredient.allergens?.length ?? 0) > 0 && (
+                      <span className="mt-1 flex flex-wrap items-center gap-1" data-testid="ingredient-row-allergens">
+                        {(ingredient.allergens as AllergenKey[]).map((k) => (
+                          <span key={k} title={t(allergenLabelKey(k))} className="inline-flex items-center gap-0.5 rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                            <DietIcon k={k} className="h-3.5 w-3.5 text-primary" />
+                            <span className="sr-only">{t(allergenLabelKey(k))}</span>
+                          </span>
+                        ))}
+                      </span>
+                    )}
                   </td>
 
                   {/* Presentación (dropdown con bloqueo) */}

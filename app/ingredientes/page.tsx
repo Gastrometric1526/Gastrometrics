@@ -1,6 +1,7 @@
 "use client"
 
 import { useCanSeeCosts } from "@/components/cost-gate"
+import { ingredientsMissingPrice } from "@/lib/ingredient-completeness"
 import type React from "react"
 import { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import { hasFeatureAccess, useFeatureAccess, useTeamPreview } from "@/lib/plan-access"
@@ -198,6 +199,8 @@ export default function IngredientesPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedCategory, setSelectedCategory] = useState("Todas")
+  // Solo los ingredientes sin precio (docs/421); ?revisar=sin-precio lo abre desde el Dashboard.
+  const [onlyMissingPrice, setOnlyMissingPrice] = useState(false)
   const [sortBy, setSortBy] = useState("name")
 
   // Dialog states
@@ -242,6 +245,7 @@ export default function IngredientesPage() {
   // Revisar alérgenos sugeridos (docs/324); ?review=allergens la abre (aviso del Dashboard).
   const [showAllergenReview, setShowAllergenReview] = useState(false)
   useEffect(() => {
+    if (searchParams.get("revisar") === "sin-precio") setOnlyMissingPrice(true)
     if (searchParams.get("review") !== "allergens") return
     setShowAllergenReview(true)
     const params = new URLSearchParams(searchParams.toString())
@@ -438,6 +442,8 @@ export default function IngredientesPage() {
       )
     }
 
+    if (onlyMissingPrice) filtered = ingredientsMissingPrice(filtered)
+
     // Apply category filter
     if (selectedCategory !== "Todas") {
       filtered = filtered.filter((ingredient) => ingredient.category === selectedCategory)
@@ -466,7 +472,8 @@ export default function IngredientesPage() {
     })
 
     return filtered
-  }, [ingredients, searchQuery, selectedCategory, sortBy])
+  }, [ingredients, searchQuery, selectedCategory, sortBy, onlyMissingPrice])
+  const missingPrice = useMemo(() => ingredientsMissingPrice(ingredients), [ingredients])
 
   // Calculate statistics
   const stats = useMemo(() => {
@@ -1206,6 +1213,30 @@ export default function IngredientesPage() {
               {seeCosts && <StatStripItem wide value={<StatAmount value={formatCurrency(stats.totalValue)} />} label={t("ingredientes_stat_total_value")} />}
             </StatStrip>
 
+            {/* Ingredientes sin precio (docs/421): se avisa siempre, con un filtro para verlos. */}
+            {(missingPrice.length > 0 || onlyMissingPrice) && (
+              <div className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning-soft/50 p-3 sm:flex-row sm:items-center sm:justify-between" data-testid="ingredients-missing-price">
+                <p className="flex items-start gap-2 text-sm text-foreground">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+                  <span>
+                    <span className="font-semibold">
+                      {(missingPrice.length === 1 ? t("ingredientes_missing_price_one") : t("ingredientes_missing_price_many")).replace("{n}", String(missingPrice.length))}
+                    </span>{" "}
+                    <span className="text-muted-foreground">{t("ingredientes_missing_price_desc")}</span>
+                  </span>
+                </p>
+                <Button
+                  size="sm"
+                  variant={onlyMissingPrice ? "selected" : "outline"}
+                  aria-pressed={onlyMissingPrice}
+                  className="shrink-0"
+                  onClick={() => setOnlyMissingPrice((v) => !v)}
+                >
+                  {onlyMissingPrice ? t("ingredientes_missing_price_show_all") : t("ingredientes_missing_price_show")}
+                </Button>
+              </div>
+            )}
+
             {/* Barra de búsqueda y filtros en una fila, sin caja (identidad «Oficio de cocina», docs/371). */}
             <div className="space-y-2" data-tour="ing-search">
               <div className="flex flex-col gap-2 md:flex-row">
@@ -1770,6 +1801,9 @@ export default function IngredientesPage() {
                   <h3 className="text-lg font-semibold">{t("ingredientes_step_additional_title")}</h3>
                 </div>
 
+                {/* Alérgenos primero (docs/421): antes quedaban debajo de las notas y no se veían. */}
+                <IngredientAllergenFields value={formData} onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))} />
+
                 <div className="space-y-2">
                   <Label htmlFor="notes" className="text-foreground font-medium">
                     {t("ingredientes_field_notes_label")}
@@ -1782,9 +1816,6 @@ export default function IngredientesPage() {
                     className="border-border focus:ring-2 focus:ring-primary min-h-[100px]"
                   />
                 </div>
-
-                {/* Alérgenos sugeridos y tipo de ingrediente (docs/137, docs/324). */}
-                <IngredientAllergenFields value={formData} onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))} />
 
                 {/* Summary */}
                 <div className="p-4 bg-muted/30 rounded-lg">

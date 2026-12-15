@@ -48,6 +48,7 @@ import {
   FileDown,
 } from "lucide-react"
 import { RecipeImportDialog } from "@/components/recipe-import-dialog"
+import { usePageFileDrop } from "@/components/global-file-drop"
 import { takePendingFile } from "@/lib/pending-file"
 import { Sidebar } from "@/components/sidebar"
 import { MisRecetasTour } from "@/components/page-tours"
@@ -172,6 +173,11 @@ export default function MisRecetasPage() {
   }, [searchParams])
   // ?import=file: un libro de Excel que llega de Ingredientes → Importar con su receta (docs/394).
   const [recipeImportFile, setRecipeImportFile] = useState<File | null>(null)
+  // Soltar un archivo en Mis Recetas abre Importar receta con ese archivo (docs/421).
+  usePageFileDrop((file) => {
+    setRecipeImportFile(file)
+    setShowRecipeImport(true)
+  }, !showRecipeImport)
   useEffect(() => {
     if (searchParams.get("import") !== "file") return
     const file = takePendingFile("recipe")
@@ -1084,7 +1090,7 @@ export default function MisRecetasPage() {
                     {/* La casilla va en su propia columna a la izquierda: nunca encima del nombre (docs/390). */}
                     <span
                       data-bulk-check=""
-                      className={`absolute left-2 top-4 flex h-6 w-6 items-center justify-center rounded-md border-2 ${
+                      className={`absolute left-3 top-3 flex h-6 w-6 items-center justify-center rounded-md border-2 ${
                         bulk.ids.has(recipe.id) ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/50 bg-card"
                       }`}
                     >

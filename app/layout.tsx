@@ -22,6 +22,7 @@ import { ThemeInitializer } from "@/components/theme-initializer"
 import { themeBootScript } from "@/lib/theme-boot"
 import { AnalyticsTracker } from "@/components/analytics-tracker"
 import { AdsConsent } from "@/components/ads-consent"
+import { GlobalFileDrop } from "@/components/global-file-drop"
 import { PresenceTracker } from "@/components/presence-tracker"
 import { FounderGrantTrigger } from "@/components/founder-grant-trigger"
 import { SubrecipeAnnouncement } from "@/components/subrecipe-announcement"
@@ -215,6 +216,8 @@ export default function RootLayout({
                   <Analytics />
                   {/* Cookies de Google Ads solo con permiso, sitio público y registro (docs/420) */}
                   <AdsConsent />
+                  {/* Arrastrar y soltar en cualquier importación; destraba la página (docs/421) */}
+                  <GlobalFileDrop />
                 </NotificationProvider>
               
             </LanguageProvider>

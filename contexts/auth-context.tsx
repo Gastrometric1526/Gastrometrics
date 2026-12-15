@@ -1,6 +1,7 @@
 "use client"
 
 import type React from "react"
+import { isEmailConfirmed } from "@/lib/email-confirmation"
 import { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react"
 import type { Session } from "@supabase/supabase-js"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
@@ -113,7 +114,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let appliedUserId: string | null | undefined
 
     const applySession = async (session: Session | null) => {
-      const sessionUser = session?.user
+      let sessionUser = session?.user
+      // Sin el correo confirmado no se usa la cuenta (docs/421), aunque Supabase haya dado sesión.
+      if (sessionUser && !isEmailConfirmed(sessionUser)) {
+        void getSupabaseBrowserClient().auth.signOut().catch(() => null)
+        sessionUser = undefined
+      }
       const nextUserId = sessionUser?.id ?? null
       if (appliedUserId !== undefined && appliedUserId !== nextUserId) resetAllStorageCaches()
       appliedUserId = nextUserId
@@ -259,8 +265,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const supabase = getSupabaseBrowserClient()
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw error
+    // docs/421: una cuenta sin confirmar no entra; la pantalla de entrada ofrece reenviar el correo.
+    if (!isEmailConfirmed(data.user)) {
+      await supabase.auth.signOut().catch(() => null)
+      throw new Error("Email not confirmed")
+    }
 
     // Pedido explícito del dueño del proyecto: "garantiza que si se guarde en la
     // cuenta creada por el usuario tanto en ingredientes como en mis recetas" — el

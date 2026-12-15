@@ -32,7 +32,8 @@ import { ActivityTracker } from "@/lib/activity-tracker"
 import { trackEvent } from "@/lib/analytics/track-event"
 import { getIngredients, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
 import { takePendingImport, buildImportedRows } from "@/lib/recipe-import/pending-import"
-import { readOnboardingActive } from "@/lib/onboarding"
+import { finishOnboardingFromRecipe, readOnboardingActive } from "@/lib/onboarding"
+import { highlightMissingField } from "@/lib/field-highlight"
 import { stopSyncingCopy, syncMigratedCopies } from "@/lib/subrecipe/migration"
 import { hasActiveMembership } from "@/lib/plan-access"
 import { getBusinessById, getEffectivePricingDefaults, setEffectivePricingDefaults } from "@/lib/storage/businesses"
@@ -1335,6 +1336,9 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
       // El tutorial guiado (docs/221) pasa a Mis Recetas solo con la receta guardada de verdad.
       signalJourney("recipe-saved", { id: savedRecipe.id })
       toast({ title: t("ficha_saved_to_recipes_title").replace("{name}", savedRecipe.name), description: t("ficha_saved_to_recipes_desc") })
+      // Guardar una receta desde la bienvenida la termina (pedido del dueño, docs/421): sin la
+      // barra «Paso … de 2» ni la vuelta a la bienvenida después de guardar.
+      if (isNewRecipe && readOnboardingActive() && userId) finishOnboardingFromRecipe(userId)
       router.push(params.size ? `/mis-recetas?${params}` : "/mis-recetas")
     } catch (error) {
       console.error("Error al guardar la receta:", error)
@@ -1379,6 +1383,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         description: t("ficha_tecnica_toast_missing_name_desc"),
         variant: "destructive",
       })
+      // docs/421: la pantalla va al campo que falta y lo marca.
+      highlightMissingField("#name")
       return
     }
 
@@ -1388,6 +1394,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         description: t("ficha_tecnica_toast_missing_classification_desc"),
         variant: "destructive",
       })
+      highlightMissingField("#classification")
       return
     }
 
@@ -1399,6 +1406,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         description: isServedDrink ? t("bev_toast_pick_product_desc") : t("ficha_tecnica_toast_missing_ingredient_desc"),
         variant: "destructive",
       })
+      highlightMissingField('[data-tour="ficha-ingredients-table"]')
       return
     }
 
@@ -1411,6 +1419,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         description: t("ficha_tecnica_toast_missing_yield_desc"),
         variant: "destructive",
       })
+      highlightMissingField("#yieldAmount")
       return
     }
 

@@ -24,6 +24,7 @@ import { ensureRecipesLoaded, isSubRecipe, useRecipes } from "@/lib/storage/reci
 import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
 import { isExampleIngredientName, isExampleRecipeName } from "@/lib/example-seed"
 import dynamic from "next/dynamic"
+import { usePageFileDrop } from "@/components/global-file-drop"
 import { onboardingCheckedKey, saveOnboardingState, setOnboardingActive, trackWelcome, type OnboardingStep } from "@/lib/onboarding"
 
 // Las ventanas de importar se cargan al abrirlas: la bienvenida sigue liviana.
@@ -56,6 +57,7 @@ function WelcomeContent() {
   // traía una receta, ese archivo para el paso 2.
   const [importing, setImporting] = useState<OnboardingStep | null>(null)
   const [recipeFile, setRecipeFile] = useState<File | null>(null)
+  const [ingredientFile, setIngredientFile] = useState<File | null>(null)
   // Cuántos ingredientes se acaban de importar: el paso 2 lo confirma arriba (docs/413).
   const [justImported, setJustImported] = useState(0)
   const allIngredients = useIngredients()
@@ -121,6 +123,19 @@ function WelcomeContent() {
     trackWelcome(`import:${step}` as const)
     setImporting(step)
   }
+  // Soltar un archivo en el paso 1 o 2 abre ahí mismo la importación con ese archivo (docs/421).
+  usePageFileDrop(
+    (file) => {
+      if (screen === 1) {
+        setIngredientFile(file)
+        startImport(1)
+      } else if (screen === 2) {
+        setRecipeFile(file)
+        startImport(2)
+      }
+    },
+    (screen === 1 || screen === 2) && importing === null,
+  )
   const leave = async (status: "skipped" | "done") => {
     setLeaving(true)
     setOnboardingActive(null)
@@ -276,10 +291,17 @@ function WelcomeContent() {
         </Card>
         <p className="mt-4 text-center text-xs text-muted-foreground">{t("welcome_later_hint")}</p>
       </main>
-      {importing === 1 && (
+      {/* Montadas siempre y abiertas con open (docs/421): quitarlas de golpe al cerrar dejaba la
+          página sin responder a los toques. */}
+      {(screen === 1 || importing === 1) && (
         <IngredientImportDialog
-          open
-          onOpenChange={(o) => !o && setImporting(null)}
+          open={importing === 1}
+          onOpenChange={(o) => {
+            if (o) return
+            setImporting(null)
+            setIngredientFile(null)
+          }}
+          initialFile={ingredientFile}
           businessId={null}
           onImported={(count, file) => {
             setRecipeFile(file)
@@ -293,9 +315,9 @@ function WelcomeContent() {
           }}
         />
       )}
-      {importing === 2 && (
+      {(screen === 2 || importing === 2) && (
         <RecipeImportDialog
-          open
+          open={importing === 2}
           onOpenChange={(o) => {
             if (o) return
             setImporting(null)

@@ -33,6 +33,73 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Arrastrar y soltar en toda la app, menú de importar, ingredientes nuevos y alérgenos (docs/421).
+    version: "2026-12-15",
+    tutorialHref: tourHref("mis-recetas"),
+    content: {
+      es: {
+        title: "Arrastra y suelta: fotos, PDF, Excel, Word y más",
+        items: [
+          "Arrastra un archivo a cualquier ventana de importar (o a Mis Recetas y a la bienvenida) y se importa solo; ya no hace falta buscar el botón.",
+          "Importar receta empieza con una zona grande para soltar o elegir el archivo, y debajo tomar foto, pegar texto o usar un enlace.",
+          "Al revisar una receta importada, los ingredientes que no están en tu lista se marcan en azul, y en amarillo los que van sin precio. Los ingredientes sin precio también te los recordamos en el Dashboard y en Ingredientes.",
+          "Si al guardar falta algo en la Ficha Técnica (como la clasificación), la pantalla te lleva a ese campo y lo marca.",
+          "En Ingredientes ves los alérgenos de cada uno en la lista; en la Ficha, el «?» de Alérgenos explica de dónde salen. La foto de la receta se quita con la X de la esquina.",
+        ],
+      },
+      en: {
+        title: "Drag and drop: photos, PDFs, Excel, Word and more",
+        items: [
+          "Drag a file onto any import window (or onto My Recipes and the welcome screen) and it imports on its own; no need to look for the button.",
+          "Import recipe now starts with a big area to drop or choose the file, with take a photo, paste text or use a link below it.",
+          "When reviewing an imported recipe, ingredients that aren't in your list are marked in blue, and those without a price in yellow. Ingredients without a price are also flagged on the Dashboard and in Ingredients.",
+          "If something is missing when you save the Recipe Sheet (like the classification), the screen takes you to that field and highlights it.",
+          "In Ingredients you see each one's allergens in the list; in the Recipe Sheet, the \"?\" next to Allergens explains where they come from. The recipe photo is removed with the X in the corner.",
+        ],
+      },
+      da: {
+        title: "Træk og slip: fotos, PDF, Excel, Word og mere",
+        items: [
+          "Træk en fil ind i et vilkårligt importvindue (eller på Mine opskrifter og velkomstskærmen), så importeres den af sig selv; du behøver ikke lede efter knappen.",
+          "Importér opskrift starter nu med et stort felt, hvor du slipper eller vælger filen, og nedenunder tag et foto, indsæt tekst eller brug et link.",
+          "Når du tjekker en importeret opskrift, markeres ingredienser, der ikke er på din liste, med blåt og dem uden pris med gult. Ingredienser uden pris vises også på Dashboard og i Ingredienser.",
+          "Mangler der noget, når du gemmer opskriftsarket (fx kategorien), fører skærmen dig hen til feltet og markerer det.",
+          "I Ingredienser ser du hver ingrediens' allergener på listen; i opskriftsarket forklarer »?« ved Allergener, hvor de kommer fra. Opskriftens foto fjernes med X'et i hjørnet.",
+        ],
+      },
+      fr: {
+        title: "Glisser-déposer : photos, PDF, Excel, Word et plus",
+        items: [
+          "Glissez un fichier sur n'importe quelle fenêtre d'import (ou sur Mes recettes et l'écran d'accueil) et il s'importe tout seul ; plus besoin de chercher le bouton.",
+          "Importer une recette commence par une grande zone pour déposer ou choisir le fichier, avec en dessous prendre une photo, coller du texte ou utiliser un lien.",
+          "En vérifiant une recette importée, les ingrédients absents de votre liste sont marqués en bleu, et ceux sans prix en jaune. Les ingrédients sans prix sont aussi signalés sur le Dashboard et dans Ingrédients.",
+          "S'il manque quelque chose à l'enregistrement de la fiche technique (comme la classification), l'écran vous amène au champ et le met en évidence.",
+          "Dans Ingrédients, vous voyez les allergènes de chacun dans la liste ; dans la fiche technique, le « ? » à côté d'Allergènes explique d'où ils viennent. La photo de la recette se retire avec le X dans le coin.",
+        ],
+      },
+      pt: {
+        title: "Arraste e solte: fotos, PDF, Excel, Word e mais",
+        items: [
+          "Arraste um arquivo para qualquer janela de importar (ou para Minhas Receitas e a tela de boas-vindas) e ele é importado sozinho; não precisa procurar o botão.",
+          "Importar receita agora começa com uma área grande para soltar ou escolher o arquivo e, abaixo, tirar foto, colar texto ou usar um link.",
+          "Ao revisar uma receita importada, os ingredientes que não estão na sua lista ficam marcados em azul, e os sem preço em amarelo. Os ingredientes sem preço também aparecem no Dashboard e em Ingredientes.",
+          "Se faltar algo ao salvar a ficha técnica (como a classificação), a tela leva você até o campo e o destaca.",
+          "Em Ingredientes você vê os alérgenos de cada um na lista; na ficha técnica, o \"?\" de Alérgenos explica de onde eles vêm. A foto da receita é removida com o X no canto.",
+        ],
+      },
+      zh: {
+        title: "拖放导入：照片、PDF、Excel、Word 等",
+        items: [
+          "把文件拖到任意导入窗口（或「我的配方」和欢迎页面）即可自动导入，不用再找按钮。",
+          "「导入配方」现在以一个大的拖放区开始，可拖入或选择文件；下方可以拍照、粘贴文本或使用链接。",
+          "检查导入的配方时，不在你列表中的食材会以蓝色标出，没有价格的以黄色标出。没有价格的食材也会在仪表板和「食材」中提醒你。",
+          "保存技术配方表时如果缺少内容（例如分类），页面会带你到该字段并标出来。",
+          "在「食材」列表中可以看到每种食材的过敏原；在技术配方表中，「过敏原」旁的「?」会说明它们来自哪里。配方照片可用角落的 X 删除。",
+        ],
+      },
+    },
+  },
+  {
     // Varias recetas de un mismo archivo: se eligen y se guardan juntas con su costo (docs/415).
     version: "2026-12-12b",
     tutorialHref: tourHref("mis-recetas"),

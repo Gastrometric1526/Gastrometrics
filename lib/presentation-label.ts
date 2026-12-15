@@ -36,9 +36,15 @@ export function packageOf(
 
 const fmt = (n: number) => String(Math.round(n * 1000) / 1000)
 
+/** Desde 1000 g o 1000 ml se dice en kg o L (docs/421: «1000.0000001 g» → «1 kg»). */
+const BIGGER_UNIT: Record<string, string> = { gramos: "kilogramos", mililitros: "litros" }
+
 /** «500 ml», «1.5 kg», «12 un». */
 export function packageContentLabel(pkg: PackageInfo): string {
-  return `${fmt(pkg.content)} ${unitAbbreviations[pkg.unit] || pkg.unit}`
+  const content = Math.round(pkg.content * 1000) / 1000
+  const bigger = BIGGER_UNIT[pkg.unit]
+  if (bigger && content >= 1000) return `${fmt(content / 1000)} ${unitAbbreviations[bigger]}`
+  return `${fmt(content)} ${unitAbbreviations[pkg.unit] || pkg.unit}`
 }
 
 /**

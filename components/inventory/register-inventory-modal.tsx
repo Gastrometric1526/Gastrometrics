@@ -1,6 +1,7 @@
 "use client"
 
 import { documentKind } from "@/lib/file-text"
+import { packageContentLabel } from "@/lib/presentation-label"
 import type React from "react"
 
 import { useState, useEffect, useRef, useMemo } from "react"
@@ -143,7 +144,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   // Primero, agregar el estado para el modo de inventario
   // Añadir después de la declaración de otros estados, cerca de la línea 70
 
-  const [inventoryMode, setInventoryMode] = useState<"metric" | "presentation">("metric")
+  const [inventoryMode, setInventoryMode] = useState<"metric" | "presentation">("presentation") // por presentación por defecto (pedido del dueño, docs/421)
   // Texto que se está tecleando en el conteo por envases ("2." mientras se escribe "2.3").
   const [presentationDrafts, setPresentationDrafts] = useState<Record<string, string>>({})
 
@@ -1100,20 +1101,6 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                       <div className="flex items-center space-x-2">
                         <input
                           type="radio"
-                          id="metricMode"
-                          name="inventoryMode"
-                          value="metric"
-                          checked={inventoryMode === "metric"}
-                          onChange={() => setInventoryMode("metric")}
-                          className="h-4 w-4 text-primary"
-                        />
-                        <Label htmlFor="metricMode" className="text-sm font-normal cursor-pointer">
-                          {t("inventario_register_mode_metric_option")}
-                        </Label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <input
-                          type="radio"
                           id="presentationMode"
                           name="inventoryMode"
                           value="presentation"
@@ -1123,6 +1110,20 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                         />
                         <Label htmlFor="presentationMode" className="text-sm font-normal cursor-pointer">
                           {t("inventario_register_mode_presentation_option")}
+                        </Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="radio"
+                          id="metricMode"
+                          name="inventoryMode"
+                          value="metric"
+                          checked={inventoryMode === "metric"}
+                          onChange={() => setInventoryMode("metric")}
+                          className="h-4 w-4 text-primary"
+                        />
+                        <Label htmlFor="metricMode" className="text-sm font-normal cursor-pointer">
+                          {t("inventario_register_mode_metric_option")}
                         </Label>
                       </div>
                     </div>
@@ -1292,8 +1293,8 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                                     hasPresentation ? (
                                       // Mostrar la presentación con el contenido neto correctamente formateado desde la base de datos
                                       <span className="text-sm font-medium">
-                                        {getPresentationLabel(ingredient.presentation || "", language)} (
-                                        {netContent} {getUnitLabel(ingredient.unit, language)})
+                                        {/* Contenido redondeado y en kg o L si pasa de 1000 (docs/421). */}
+                                        {getPresentationLabel(ingredient.presentation || "", language)} ({packageContentLabel({ content: netContent, unit: ingredient.unit })})
                                       </span>
                                     ) : (
                                       // Solo mostrar el selector de presentación si NO tiene una presentación existente

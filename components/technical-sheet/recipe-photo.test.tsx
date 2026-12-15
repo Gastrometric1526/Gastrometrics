@@ -35,39 +35,35 @@ function render(props: Partial<React.ComponentProps<typeof RecipePhoto>> = {}) {
 
 const byText = (text: string) => [...container.querySelectorAll("button, label")].find((el) => el.textContent?.trim() === text) as HTMLElement | undefined
 
-// docs/372: con foto, en el celular no había cómo cambiarla ni quitarla (solo arrastrando).
+const removeButton = () => container.querySelector('[data-testid="recipe-photo-remove"]') as HTMLButtonElement | null
+
+// docs/421 (pedido del dueño): con foto, solo una X en la esquina; sin foto, tocar el cuadro elige otra.
 describe("RecipePhoto", () => {
-  it("con foto y en edición muestra Cambiar foto y Quitar foto", () => {
+  it("con foto y en edición solo hay una X para quitarla, sin «Cambiar foto»", () => {
     render()
-    expect(byText(es.ficha_tecnica_photo_change)).toBeTruthy()
-    expect(byText(es.ficha_tecnica_photo_remove)).toBeTruthy()
+    expect(removeButton()).toBeTruthy()
+    expect(removeButton()!.getAttribute("aria-label")).toBe(es.ficha_tecnica_photo_remove)
+    expect(byText(es.ficha_tecnica_photo_change)).toBeUndefined()
   })
 
-  it("Quitar foto llama a onRemove", () => {
+  it("la X llama a onRemove", () => {
     const { onRemove } = render()
-    act(() => byText(es.ficha_tecnica_photo_remove)!.click())
+    act(() => removeButton()!.click())
     expect(onRemove).toHaveBeenCalledTimes(1)
   })
 
-  it("Cambiar foto abre el selector de archivo", () => {
-    render()
+  it("sin foto, todo el cuadro abre el selector de imagen", () => {
+    render({ image: undefined })
     const input = container.querySelector('input[type="file"][accept="image/*"]') as HTMLInputElement
     expect(input).toBeTruthy()
-    const label = byText(es.ficha_tecnica_photo_change) as HTMLLabelElement
-    expect(label.tagName).toBe("LABEL")
-    expect(label.htmlFor).toBe(input.id)
+    const label = container.querySelector(`label[for="${input.id}"]`) as HTMLLabelElement
+    expect(label?.textContent).toContain(es.ficha_tecnica_select_file)
+    expect(removeButton()).toBeNull()
   })
 
-  it("sin edición no muestra botones", () => {
+  it("sin edición no hay X ni selector", () => {
     render({ editable: false })
-    expect(byText(es.ficha_tecnica_photo_change)).toBeUndefined()
-    expect(byText(es.ficha_tecnica_photo_remove)).toBeUndefined()
+    expect(removeButton()).toBeNull()
     expect(container.querySelector('input[type="file"]')).toBeNull()
-  })
-
-  it("sin foto y en edición ofrece elegir un archivo", () => {
-    render({ image: undefined })
-    expect(byText(es.ficha_tecnica_select_file)).toBeTruthy()
-    expect(byText(es.ficha_tecnica_photo_remove)).toBeUndefined()
   })
 })

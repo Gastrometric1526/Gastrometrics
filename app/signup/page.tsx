@@ -203,6 +203,8 @@ function SignupPageInner() {
         await login(formData.email!, formData.password!)
       } catch (loginError: any) {
         const message = typeof loginError?.message === "string" ? loginError.message.toLowerCase() : ""
+        // docs/421: toda cuenta nueva confirma su correo antes de usarse; login() cierra la
+        // sesión de una cuenta sin confirmar, así que aquí siempre se pide revisar el correo.
         if (message.includes("confirm")) {
           setShowCheckEmail(true)
           return

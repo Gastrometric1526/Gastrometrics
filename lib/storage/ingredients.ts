@@ -194,6 +194,33 @@ export async function updateIngredient(
 }
 
 /**
+ * Varios cambios de una vez (docs/421): la caché cambia una sola vez y la pantalla se pinta una
+ * vez, en lugar de una por ingrediente (la revisión de alérgenos parpadeaba al guardar). Después
+ * se guarda cada uno en la base, en paralelo.
+ */
+export async function updateIngredientsBatch(
+  changes: { id: string; updates: Partial<Ingredient> }[],
+  businessId?: string | null,
+): Promise<Ingredient[]> {
+  if (!changes.length) return []
+  const byId = new Map(changes.map((c) => [c.id, c.updates]))
+  const now = new Date().toISOString()
+  const updated: Ingredient[] = []
+  cache.mutateSnapshot(businessId, (list) =>
+    list.map((i) => {
+      const patch = byId.get(i.id)
+      if (!patch) return i
+      const next: Ingredient = { ...i, ...patch, metadata: { ...i.metadata, updatedAt: now, version: (i.metadata?.version || 1) + 1 } }
+      updated.push(next)
+      return next
+    }),
+  )
+  dispatchIngredientsUpdated(businessId)
+  await Promise.all(updated.map((i) => persistIngredient(i, businessId)))
+  return updated
+}
+
+/**
  * Delete an ingredient from BASE DE DATOS
  */
 export async function deleteIngredient(ingredientId: string, businessId?: string | null): Promise<boolean> {

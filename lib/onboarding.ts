@@ -62,6 +62,19 @@ export function setOnboardingActive(step: OnboardingStep | null): void {
   }
 }
 
+/**
+ * Guardar la primera receta desde la bienvenida la da por terminada (docs/421): se quita la barra,
+ * se anota en la cuenta y el Dashboard ya no vuelve a mandar a /bienvenida en esta sesión.
+ */
+export function finishOnboardingFromRecipe(userId: string): void {
+  setOnboardingActive(null)
+  try {
+    window.sessionStorage.setItem(onboardingCheckedKey(userId), "1")
+  } catch {}
+  trackWelcome("done")
+  void saveOnboardingState("done")
+}
+
 /** Guarda en la cuenta que la saltó o la terminó: no vuelve en ningún aparato. */
 export async function saveOnboardingState(status: OnboardingState["status"]): Promise<void> {
   const { getSupabaseBrowserClient } = await import("@/lib/supabase/client")

@@ -29,7 +29,10 @@ import {
   AlertTriangle,
   Tag,
   TrendingUp,
+  CircleDollarSign,
 } from "lucide-react"
+import { ingredientsMissingPrice } from "@/lib/ingredient-completeness"
+import { isExampleIngredientName } from "@/lib/example-seed"
 import { SettingsDialog } from "@/components/settings-dialog"
 import { ContinueCard } from "@/components/continue-card"
 import { Sidebar } from "@/components/sidebar"
@@ -176,7 +179,21 @@ export default function DashboardPage() {
           }, 0) / pricedRecipes.length
         : null
 
-    setActionItems([
+    // docs/421: ingredientes sin precio (p. ej. creados al importar una receta) se avisan siempre.
+    const missingPriceCount = ingredientsMissingPrice(allIngredients.filter((ing) => !isExampleIngredientName(ing.name))).length
+    const toneOrder = { critical: 0, warn: 1, info: 2, ok: 3 } as const
+    const actions: typeof actionItems = [
+      {
+        id: "missing-price-ingredients",
+        count: missingPriceCount,
+        label:
+          missingPriceCount === 1
+            ? t("dashboard_action_missing_price_one")
+            : t("dashboard_action_missing_price_many").replace("{count}", String(missingPriceCount)),
+        href: "/ingredientes?revisar=sin-precio",
+        icon: CircleDollarSign,
+        tone: missingPriceCount > 0 ? "warn" : "ok",
+      },
       {
         id: "low-stock",
         count: lowStockCount,
@@ -210,7 +227,10 @@ export default function DashboardPage() {
         icon: TrendingUp,
         tone: "info",
       },
-    ])
+    ]
+    // Lo pendiente primero (docs/421): la lista cambia según lo que haya que hacer hoy; lo que
+    // ya está bien baja al final.
+    setActionItems(actions.map((a, i) => ({ a, i })).sort((x, y) => toneOrder[x.a.tone] - toneOrder[y.a.tone] || x.i - y.i).map((x) => x.a))
 
     return [
       {

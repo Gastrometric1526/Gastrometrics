@@ -7,10 +7,10 @@
  * Ingredientes hasta que no quede nada por revisar.
  */
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { allergenLabelKey, type AllergenKey } from "@/lib/allergens"
 import { pendingSuggestions } from "@/lib/allergen-suggest"
-import { updateIngredient } from "@/lib/storage/ingredients"
+import { updateIngredientsBatch } from "@/lib/storage/ingredients"
 import { DietIcon } from "@/components/icons/diet-icon"
 import { useSuggestionReason } from "@/components/ingredient-allergen-fields"
 import { Button } from "@/components/ui/button"
@@ -63,7 +63,15 @@ export function AllergenReviewDialog({
   const { t } = useLanguage()
   const { toast } = useToast()
   const reason = useSuggestionReason()
-  const rows = useMemo(() => ingredientsWithSuggestions(ingredients), [ingredients])
+  const liveRows = useMemo(() => ingredientsWithSuggestions(ingredients), [ingredients])
+  // La lista queda fija mientras la ventana está abierta (docs/421): antes se rehacía con cada
+  // guardado y la pantalla parpadeaba.
+  const [frozen, setFrozen] = useState<typeof liveRows | null>(null)
+  useEffect(() => {
+    if (open) setFrozen((f) => f ?? liveRows)
+    else setFrozen(null)
+  }, [open, liveRows])
+  const rows = frozen ?? liveRows
   // Lo que se va a guardar: id → claves marcadas. Empieza con todo lo sugerido; se puede quitar.
   const [picked, setPicked] = useState<Record<string, AllergenKey[]>>({})
   const [saving, setSaving] = useState(false)
@@ -73,12 +81,12 @@ export function AllergenReviewDialog({
     setSaving(true)
     let changed = 0
     try {
-      for (const { ingredient, suggestions } of rows) {
-        const keys = keysOf(ingredient.id, suggestions.map((s) => s.key))
-        if (keys.length === 0) continue
-        await updateIngredient(ingredient.id, { allergens: [...new Set([...(ingredient.allergens || []), ...keys])] }, businessId)
-        changed++
-      }
+      const changes = rows
+        .map(({ ingredient, suggestions }) => ({ ingredient, keys: keysOf(ingredient.id, suggestions.map((s) => s.key)) }))
+        .filter((x) => x.keys.length > 0)
+        .map(({ ingredient, keys }) => ({ id: ingredient.id, updates: { allergens: [...new Set([...(ingredient.allergens || []), ...keys])] } }))
+      await updateIngredientsBatch(changes, businessId)
+      changed = changes.length
       toast({ title: t("allergen_review_saved").replace("{n}", String(changed)) })
       setPicked({})
       onOpenChange(false)
