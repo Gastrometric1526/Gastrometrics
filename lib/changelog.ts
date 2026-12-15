@@ -33,6 +33,73 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Inventario Fase 2: estaciones de trabajo compartidas con la Mise en Place (docs/424).
+    version: "2026-12-15c",
+    tutorialHref: tourHref("inventario"),
+    content: {
+      es: {
+        title: "Estaciones de trabajo en Inventario y Mise en Place",
+        items: [
+          "En Inventario → «Acciones» → «Organizar por estaciones», la app te sugiere una estación por cada sección de tus recetas (Pastelería, Cocina caliente…), con sus productos. Es opcional.",
+          "La pestaña «Estaciones» muestra cuántos productos lleva contados cada una, lo que hay que reponer y su último conteo.",
+          "«Contar estación» cuenta solo sus productos; el resto del inventario no cambia.",
+          "En la Mise en Place, la vista por sección agrupa por estación, y desde cada estación abres la suya.",
+          "El stock sigue siendo uno solo: un producto en dos estaciones no se cuenta dos veces.",
+        ],
+      },
+      en: {
+        title: "Work stations in Inventory and Mise en Place",
+        items: [
+          "In Inventory → «Actions» → «Organize by stations», the app suggests one station per section of your recipes (Pastry, Hot line…), with their products. It's optional.",
+          "The «Stations» tab shows how many products each one has counted, what needs restocking and its last count.",
+          "«Count station» counts only its products; the rest of the inventory doesn't change.",
+          "In the Mise en Place, the by-section view groups by station, and each station opens its own.",
+          "Stock stays a single count: a product in two stations isn't counted twice.",
+        ],
+      },
+      da: {
+        title: "Arbejdsstationer i Lager og Mise en Place",
+        items: [
+          "Under Lager → «Handlinger» → «Organisér efter stationer» foreslår appen én station pr. sektion i dine opskrifter (Konditori, Varmt køkken…) med deres varer. Det er valgfrit.",
+          "Fanen «Stationer» viser, hvor mange varer hver station har optalt, hvad der skal genopfyldes, og seneste optælling.",
+          "«Optæl station» optæller kun dens varer; resten af lageret ændres ikke.",
+          "I Mise en Place samler visningen pr. sektion efter station, og hver station åbner sin egen.",
+          "Lageret er stadig ét: en vare i to stationer tælles ikke to gange.",
+        ],
+      },
+      fr: {
+        title: "Postes de travail dans Inventaire et Mise en Place",
+        items: [
+          "Dans Inventaire → « Actions » → « Organiser par postes », l'app propose un poste par section de vos recettes (Pâtisserie, Cuisine chaude…), avec leurs produits. C'est facultatif.",
+          "L'onglet « Postes » indique combien de produits chacun a comptés, ce qu'il faut réapprovisionner et son dernier comptage.",
+          "« Compter le poste » ne compte que ses produits ; le reste de l'inventaire ne change pas.",
+          "Dans la Mise en Place, la vue par section regroupe par poste, et chaque poste ouvre la sienne.",
+          "Le stock reste unique : un produit dans deux postes n'est pas compté deux fois.",
+        ],
+      },
+      pt: {
+        title: "Estações de trabalho no Estoque e na Mise en Place",
+        items: [
+          "Em Estoque → «Ações» → «Organizar por estações», o app sugere uma estação por seção das suas receitas (Confeitaria, Cozinha quente…), com os produtos delas. É opcional.",
+          "A aba «Estações» mostra quantos produtos cada uma já contou, o que falta repor e a última contagem.",
+          "«Contar estação» conta só os produtos dela; o resto do estoque não muda.",
+          "Na Mise en Place, a visão por seção agrupa por estação, e cada estação abre a sua.",
+          "O estoque continua sendo um só: um produto em duas estações não é contado duas vezes.",
+        ],
+      },
+      zh: {
+        title: "库存与备料中的工作站",
+        items: [
+          "在库存 →「操作」→「按工作站整理」中，应用会按配方的每个分区（甜点、热厨……）建议一个工作站，并带上相关产品。此功能可选。",
+          "「工作站」标签显示每个工作站已盘点多少产品、需补货的产品及上次盘点。",
+          "「盘点工作站」只盘点该工作站的产品，其余库存不变。",
+          "在备料中，按分区查看会按工作站归组，每个工作站都能打开自己的备料。",
+          "库存仍然只有一份：一个产品属于两个工作站也不会重复计算。",
+        ],
+      },
+    },
+  },
+  {
     // Inventario Fase 1: existencias, estados con texto, desglose del estimado y conteo vacío ≠ 0 (docs/423).
     version: "2026-12-15b",
     tutorialHref: tourHref("inventario"),

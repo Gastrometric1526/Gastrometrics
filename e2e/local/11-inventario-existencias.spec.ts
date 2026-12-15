@@ -53,3 +53,46 @@ test("Dashboard: «Qué hacer hoy» no muestra pendientes en 0", async ({ page, 
   }
   expect(errors).toEqual([])
 })
+
+test("Estaciones: se crean desde Acciones, se ven con «N de M contados», se cuentan solas y se borran sin tocar el stock (docs/424)", async ({ page, errors }) => {
+  await page.goto("/inventario", { waitUntil: "networkidle" })
+  const firstName = (await page.locator("[data-inventory-row]:visible p.font-medium").first().textContent())?.trim() ?? ""
+  expect(firstName).not.toBe("")
+  const before = await page.locator("[data-inventory-row]:visible").count()
+
+  await page.getByTestId("inventory-actions").click()
+  await page.getByTestId("inventory-action-stations").click()
+  // Primera vez: sugerencias por sección o crear a mano
+  await page.getByRole("dialog", { name: "Organiza por estaciones" }).getByRole("button", { name: "Crear una a mano" }).click()
+
+  const editor = page.getByRole("dialog", { name: "Nueva estación" })
+  await editor.getByLabel("Nombre").fill("Estación de prueba")
+  await editor.getByTestId("station-products").getByText(firstName, { exact: true }).click()
+  await editor.getByTestId("station-save").click()
+  await expect(editor).toBeHidden()
+
+  // Pestaña nueva con la tarjeta
+  await expect(page.getByRole("tab", { name: "Estaciones" })).toHaveAttribute("data-state", "active")
+  const card = page.locator("[data-station-card]").filter({ hasText: "Estación de prueba" })
+  await expect(card).toContainText(/de 1 contados/)
+
+  // Panel: contar solo esta estación
+  await card.click()
+  const panel = page.locator("[data-detail-panel]")
+  await panel.getByRole("button", { name: "Contar estación" }).click()
+  const count = page.getByRole("dialog").filter({ hasText: "Estación: Estación de prueba" })
+  await expect(count).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(count).toBeHidden()
+
+  // Borrarla no toca los productos
+  await page.getByRole("tab", { name: "Estaciones" }).click()
+  await card.click()
+  await panel.getByRole("button", { name: "Eliminar" }).click()
+  await page.getByRole("alertdialog").getByRole("button").last().click()
+  await expect(page.getByRole("tab", { name: "Estaciones" })).toHaveCount(0)
+  await page.getByRole("tab", { name: "Existencias" }).click()
+  await expect(page.locator("[data-inventory-row]:visible")).toHaveCount(before)
+
+  expect(errors).toEqual([])
+})

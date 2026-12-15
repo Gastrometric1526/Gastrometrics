@@ -73,6 +73,8 @@ export interface InventorySnapshot {
   periodicity?: "diario" | "semanal" | "mensual"
   period?: "daily" | "weekly" | "monthly" // alias legado, ver register-inventory-modal.tsx
   division?: string
+  /** Conteo de una estación (docs/424); `division` lleva su nombre. */
+  stationId?: string
   notes?: string
   inventoryMode?: "metric" | "presentation"
   modifiedItems: number

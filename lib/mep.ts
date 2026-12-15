@@ -226,7 +226,7 @@ export function formatMepAmount(value: number): string {
  * clasificaciones de la app; sin clasificación, al final. Dentro de cada área, las
  * preparaciones base primero y luego los platos (el orden de `entries`).
  */
-export function groupByArea(entries: MepEntry[]): { area: string; entries: MepEntry[] }[] {
+export function groupByArea(entries: MepEntry[], rankOf?: (area: string) => number | undefined): { area: string; entries: MepEntry[] }[] {
   const order = new Map<string, number>(classifications.map((c, i) => [c, i]))
   const groups = new Map<string, MepEntry[]>()
   for (const e of entries) {
@@ -234,7 +234,8 @@ export function groupByArea(entries: MepEntry[]): { area: string; entries: MepEn
     if (list) list.push(e)
     else groups.set(e.classification, [e])
   }
-  const rank = (area: string) => (area ? order.get(area) ?? classifications.length : classifications.length + 1)
+  // Con estaciones (docs/424), `rankOf` las pone primero y en su orden.
+  const rank = (area: string) => rankOf?.(area) ?? (area ? order.get(area) ?? classifications.length : classifications.length + 1)
   return Array.from(groups.entries())
     .map(([area, list]) => ({ area, entries: [...list].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "prep" ? -1 : 1)) }))
     .sort((a, b) => rank(a.area) - rank(b.area) || a.area.localeCompare(b.area))

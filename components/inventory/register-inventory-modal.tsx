@@ -50,6 +50,7 @@ import { formatDate, toDate } from "@/lib/date-format"
 import { useFormDraft } from "@/hooks/use-form-draft"
 import { DraftRestoredNotice } from "@/components/draft-restored-notice"
 import { unitCostsFor } from "@/lib/inventory-valuation"
+import type { Station } from "@/lib/stations"
 
 // Borrador del registro de inventario (docs/171): lo que la persona cambia por producto,
 // más el tipo, la fecha, las notas y el paso. Vale la pena desde que empezó a contar (paso 2).
@@ -82,6 +83,10 @@ interface RegisterInventoryModalProps {
   onOpenChange: (open: boolean) => void
   ingredients: Ingredient[]
   businessId?: string | null
+  /** Estaciones del negocio (docs/424): se puede contar solo una. */
+  stations?: Station[]
+  /** Abre el conteo ya en esta estación («Contar estación»). */
+  initialStationId?: string | null
 }
 
 interface IngredientWithQuantity extends Ingredient {
@@ -127,7 +132,7 @@ const inventoryTypeToSnapshotType: Record<"inicial" | "final" | "nueva compra", 
   "nueva compra": "purchase",
 }
 
-export function RegisterInventoryModal({ open, onOpenChange, ingredients, businessId }: RegisterInventoryModalProps) {
+export function RegisterInventoryModal({ open, onOpenChange, ingredients, businessId, stations = [], initialStationId = null }: RegisterInventoryModalProps) {
   const { t, language } = useLanguage()
   const classificationLabels: Record<string, string> = {
     "Inventario Global": t("inventario_register_division_global"),
@@ -140,6 +145,19 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   const [period, setPeriod] = useState<"diario" | "semanal" | "mensual">("diario")
   const [date, setDate] = useState<Date | undefined>(new Date())
   const [division, setDivision] = useState("Inventario Global")
+  // Conteo por estación (docs/424): «station:<id>» en el mismo selector de qué se cuenta. Solo
+  // muestra los productos de esa estación; como solo se guarda lo contado (docs/423), el resto
+  // del inventario no cambia.
+  const STATION_DIVISION = "station:"
+  const countedStation = division.startsWith(STATION_DIVISION) ? stations.find((s) => s.id === division.slice(STATION_DIVISION.length)) : undefined
+  const divisionLabel = (d: string) =>
+    d.startsWith(STATION_DIVISION) ? (stations.find((s) => `${STATION_DIVISION}${s.id}` === d)?.name ?? d) : classificationLabels[d] || d
+  useEffect(() => {
+    if (!open) return
+    // «Contar estación» abre en esa estación; «Contar existencias» vuelve a todo el inventario.
+    setDivision((d) => (initialStationId ? `${STATION_DIVISION}${initialStationId}` : d.startsWith(STATION_DIVISION) ? "Inventario Global" : d))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, initialStationId])
   const [notes, setNotes] = useState("")
   const [windowHeight, setWindowHeight] = useState(0)
   const [searchTerm, setSearchTerm] = useState("")
@@ -395,7 +413,9 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       date: date ? date.toISOString() : new Date().toISOString(),
       type: inventoryTypeToSnapshotType[inventoryType],
       periodicity: period,
-      division: division,
+      // Con estación, el registro dice su nombre y guarda su id (docs/424).
+      division: countedStation ? countedStation.name : division,
+      ...(countedStation ? { stationId: countedStation.id } : {}),
       notes: notes,
       inventoryMode: inventoryMode, // Guardar el modo de inventario
       modifiedItems: ingredientsWithValues.length,
@@ -894,10 +914,12 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   }
 
   // Filter ingredients based on search term
+  const stationProducts = countedStation ? new Set(countedStation.productIds) : null
   const filteredIngredients = ingredientsWithQuantity.filter(
     (ingredient) =>
-      ingredient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      ingredient.category.toLowerCase().includes(searchTerm.toLowerCase()),
+      (!stationProducts || stationProducts.has(ingredient.id)) &&
+      (ingredient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        ingredient.category.toLowerCase().includes(searchTerm.toLowerCase())),
   )
 
   // Lo contado en este registro (docs/423), también los 0.
@@ -1086,6 +1108,11 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                               <SelectItem value="Inventario Global">
                                 {t("inventario_register_division_global")}
                               </SelectItem>
+                              {stations.map((s) => (
+                                <SelectItem key={s.id} value={`${STATION_DIVISION}${s.id}`}>
+                                  {t("stations_count_option").replace("{name}", s.name)}
+                                </SelectItem>
+                              ))}
                               {classifications.map((classification) => (
                                 <SelectItem key={classification} value={classification}>
                                   {classificationLabels[classification] || classification}
@@ -1502,7 +1529,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                           {t("inventario_register_division_label")}
                         </p>
                         <p className="font-medium text-sm text-foreground">
-                          {classificationLabels[division] || division}
+                          {divisionLabel(division)}
                         </p>
                       </div>
                     </div>

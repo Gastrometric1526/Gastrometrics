@@ -11,6 +11,13 @@ import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { StockList, StockStatusBadge, ColumnsMenu, useInventoryColumns, STATUS_LABEL } from "@/components/inventory/stock-list"
 import { StockBreakdown } from "@/components/inventory/stock-breakdown"
+import { StationsView } from "@/components/inventory/stations-view"
+import { StationEditor, StationsSetupDialog } from "@/components/inventory/station-dialogs"
+import { useStations } from "@/lib/storage/stations"
+import { removeStation, stationSummary, stationsOfProduct, upsertStation, type Station } from "@/lib/stations"
+import { useActiveMembership } from "@/lib/plan-access"
+import { useConfirmDialog } from "@/components/confirm-dialog"
+import { GmMep, GmSaucepan } from "@/components/icons/gm-icons"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { CalcHelp } from "@/components/calc-help"
@@ -139,6 +146,17 @@ export default function InventoryPage() {
   const [lossPickerOpen, setLossPickerOpen] = useState(false)
   const [lossSearch, setLossSearch] = useState("")
   const [columns, toggleColumn] = useInventoryColumns(seeCosts)
+  // Estaciones de trabajo (docs/424): opcionales; las organiza el dueño y el equipo las ve.
+  const { active: isMember } = useActiveMembership()
+  const { stations, save: saveStations } = useStations(businessId)
+  const hasStations = stations.stations.length > 0
+  const [stationFilter, setStationFilter] = useState("")
+  const [stationsSetupOpen, setStationsSetupOpen] = useState(false)
+  // undefined = cerrado; null = estación nueva
+  const [editingStation, setEditingStation] = useState<Station | null | undefined>(undefined)
+  const [detailStation, setDetailStation] = useState<Station | null>(null)
+  const [countStationId, setCountStationId] = useState<string | null>(null)
+  const [confirm, confirmDialog] = useConfirmDialog()
 
   const [customMinStocks, setCustomMinStocks] = useState<Record<string, number>>({})
 
@@ -479,7 +497,8 @@ export default function InventoryPage() {
   // ?continuar=1 («Continúa donde lo dejaste», docs/407): registro nuevo con su borrador.
   useContinueParam(() => setIsRegisterModalOpen(true))
 
-  const handleRegisterInventoryClick = () => {
+  const handleRegisterInventoryClick = (stationId: string | null = null) => {
+    setCountStationId(stationId)
     if (ingredients.length === 0) {
       setIsNoIngredientsDialogOpen(true)
     } else {
@@ -551,7 +570,13 @@ export default function InventoryPage() {
     const matchesCategory = categoryFilter === "" || item.category === categoryFilter
     const st = statusOf(item)
     const matchesStatus = statusFilter === "" || (statusFilter === "restock" ? needsRestock(st) : st === statusFilter)
-    return matchesSearch && matchesCategory && matchesStatus
+    const matchesStation =
+      !hasStations ||
+      stationFilter === "" ||
+      (stationFilter === "none"
+        ? stationsOfProduct(stations, item.id).length === 0
+        : !!stations.stations.find((x) => x.id === stationFilter)?.productIds.includes(item.id))
+    return matchesSearch && matchesCategory && matchesStatus && matchesStation
   })
   // Valor por producto en el método del negocio (docs/313), solo para quien ve costos.
   const valuation = useMemo(() => valueInventory(items, ingredients, packageLookup), [items, ingredients, packageLookup])
@@ -560,7 +585,29 @@ export default function InventoryPage() {
     setStatusFilter(next)
     setActiveTab("inventory")
   }
-  const hasFilters = statusFilter !== "" || categoryFilter !== "" || searchTerm !== ""
+  const hasFilters = statusFilter !== "" || categoryFilter !== "" || searchTerm !== "" || (hasStations && stationFilter !== "")
+  const clearFilters = () => {
+    setStatusFilter("")
+    setCategoryFilter("")
+    setSearchQuery("")
+    setStationFilter("")
+  }
+  const stationSummaries = useMemo(
+    () => new Map(stations.stations.map((st) => [st.id, stationSummary(st, items, statusOf)])),
+    // statusOf depende de statusById
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [stations, items, statusById],
+  )
+  const stationNamesOf = (item: InventoryItem) => stationsOfProduct(stations, item.id).map((x) => x.name)
+  const takenSections = (except: string | null) =>
+    new Map(stations.stations.filter((x) => x.id !== except).flatMap((x) => x.classifications.map((c) => [c, x.name] as const)))
+  const persistStations = async (next: typeof stations) => {
+    const ok = await saveStations(next)
+    if (!ok) toast({ title: t("stations_save_error"), variant: "destructive" })
+    return ok
+  }
+  const mepHref = (stationId: string) =>
+    `/mep?${businessId ? `business=${encodeURIComponent(businessId)}&` : ""}estacion=${encodeURIComponent(stationId)}`
   const businessName = businessId && businessId !== "main" ? getBusinessById(businessId)?.name : null
   const ordersHref = businessId ? `/ordenes-compra?business=${businessId}` : "/ordenes-compra"
   const ingredientsHref = businessId ? `/ingredientes?business=${businessId}` : "/ingredientes"
@@ -624,7 +671,7 @@ export default function InventoryPage() {
                 </div>
               </div>
               <div className="flex gap-2">
-                <Button data-tour="inv-register" onClick={handleRegisterInventoryClick} className="min-h-[40px] flex-1 sm:flex-none">
+                <Button data-tour="inv-register" onClick={() => handleRegisterInventoryClick()} className="min-h-[40px] flex-1 sm:flex-none">
                   <ClipboardList className="h-4 w-4" />
                   {t("inventario_count_button")}
                 </Button>
@@ -644,11 +691,20 @@ export default function InventoryPage() {
                       <PackageMinus className="h-4 w-4" />
                       {t("stock_loss_action")}
                     </DropdownMenuItem>
+                    {!isMember && (
+                      <DropdownMenuItem
+                        onSelect={() => (hasStations ? setEditingStation(null) : setStationsSetupOpen(true))}
+                        data-testid="inventory-action-stations"
+                      >
+                        <GmSaucepan className="h-4 w-4" />
+                        {hasStations ? t("stations_new_title") : t("stations_organize")}
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem onSelect={() => router.push(ordersHref)}>
                       <Truck className="h-4 w-4" />
                       {t("inventario_action_receive")}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={handleRegisterInventoryClick}>
+                    <DropdownMenuItem onSelect={() => handleRegisterInventoryClick()}>
                       <Upload className="h-4 w-4" />
                       {t("inventario_action_import_count")}
                     </DropdownMenuItem>
@@ -710,6 +766,11 @@ export default function InventoryPage() {
             <Tabs defaultValue="inventory" value={activeTab} onValueChange={setActiveTab} className="w-full">
               <TabsList className="mb-4 w-full max-w-full justify-start overflow-x-auto no-scrollbar sm:w-auto">
                 <TabsTrigger value="inventory">{t("inventario_tab_stock")}</TabsTrigger>
+                {hasStations && (
+                  <TabsTrigger value="stations" data-tour="inv-stations-tab">
+                    {t("stations_tab")}
+                  </TabsTrigger>
+                )}
                 <TabsTrigger value="dashboard">{t("inventario_tab_summary")}</TabsTrigger>
                 {/* Faltantes y pérdidas (docs/283). */}
                 <TabsTrigger value="control" data-tour="inv-control-tab">{t("inventario_tab_losses")}</TabsTrigger>
@@ -745,6 +806,22 @@ export default function InventoryPage() {
                         ))}
                       </SelectContent>
                     </Select>
+                    {hasStations && (
+                      <Select value={stationFilter || "all"} onValueChange={(v) => setStationFilter(v === "all" ? "" : v)}>
+                        <SelectTrigger className="min-h-[40px] w-full md:w-[200px]" aria-label={t("stations_column")} data-testid="inventory-station-filter">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">{t("stations_filter_all")}</SelectItem>
+                          {stations.stations.map((x) => (
+                            <SelectItem key={x.id} value={x.id}>
+                              {x.name}
+                            </SelectItem>
+                          ))}
+                          <SelectItem value="none">{t("stations_filter_none")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
                     <Select value={categoryFilter || "all"} onValueChange={(v) => setCategoryFilter(v === "all" ? "" : v)}>
                       <SelectTrigger className="min-h-[40px] w-full md:w-[200px]" aria-label={t("inventario_table_category")}>
                         <SelectValue />
@@ -770,11 +847,7 @@ export default function InventoryPage() {
                       variant="ghost"
                       size="sm"
                       className="h-8 gap-1"
-                      onClick={() => {
-                        setStatusFilter("")
-                        setCategoryFilter("")
-                        setSearchQuery("")
-                      }}
+                      onClick={clearFilters}
                     >
                       <X className="h-3.5 w-3.5" />
                       {t("inventario_clear_filters")}
@@ -799,11 +872,7 @@ export default function InventoryPage() {
                         {hasFilters ? (
                           <Button
                             variant="outline"
-                            onClick={() => {
-                              setStatusFilter("")
-                              setCategoryFilter("")
-                              setSearchQuery("")
-                            }}
+                            onClick={clearFilters}
                           >
                             {t("inventario_clear_filters")}
                           </Button>
@@ -823,12 +892,29 @@ export default function InventoryPage() {
                           valueOf={(item) => valueById.get(item.id) ?? 0}
                           columns={columns}
                           onOpenDetails={setDetailItem}
+                          stationNamesOf={hasStations ? stationNamesOf : undefined}
                         />
                       </div>
                     )}
                   </CardContent>
                 </Card>
               </TabsContent>
+
+              {/* Estaciones (docs/424): solo con estaciones; tocar una abre su panel. */}
+              {hasStations && (
+                <TabsContent value="stations" className="space-y-3">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-sm text-muted-foreground">{t("stations_tab_desc")}</p>
+                    {!isMember && (
+                      <Button variant="outline" className="min-h-[40px] shrink-0" onClick={() => setEditingStation(null)} data-testid="stations-new">
+                        <PlusCircle className="h-4 w-4" />
+                        {t("stations_new_title")}
+                      </Button>
+                    )}
+                  </div>
+                  <StationsView stations={stations.stations} summaries={stationSummaries} onOpen={setDetailStation} />
+                </TabsContent>
+              )}
 
               {/* Resumen (docs/423): valoración arriba (solo con costos) y las gráficas del inventario. */}
               <TabsContent value="dashboard" className="space-y-4">
@@ -864,7 +950,7 @@ export default function InventoryPage() {
                       <p className="mb-6 mt-1 max-w-md text-center text-muted-foreground">
                         {t("inventario_history_empty_desc")}
                       </p>
-                      <Button onClick={handleRegisterInventoryClick}>
+                      <Button onClick={() => handleRegisterInventoryClick()}>
                         <ClipboardList className="h-4 w-4" />
                         {t("inventario_count_button")}
                       </Button>
@@ -927,6 +1013,8 @@ export default function InventoryPage() {
         }}
         ingredients={ingredients}
         businessId={businessId}
+        stations={stations.stations}
+        initialStationId={countStationId}
       />
 
       {/* «Registrar pérdida» desde Acciones (docs/423): primero se elige el producto. */}
@@ -997,6 +1085,7 @@ export default function InventoryPage() {
                   value: detailItem.stockCountedAt ? formatDate(detailItem.stockCountedAt, getDateLocale(language)) : "—",
                 },
                 { label: t("ingredientes_col_supplier"), value: detailItem.supplier || "—" },
+                ...(hasStations ? [{ label: t("stations_column"), value: stationNamesOf(detailItem).join(", ") || "—" }] : []),
                 ...(seeCosts
                   ? [
                       { label: t("panel_stock_value"), value: formatCurrency(valueById.get(detailItem.id) ?? 0) },
@@ -1041,6 +1130,109 @@ export default function InventoryPage() {
           return true
         }}
       />
+
+      {/* Estaciones (docs/424) */}
+      <StationsSetupDialog
+        open={stationsSetupOpen}
+        onOpenChange={setStationsSetupOpen}
+        recipes={recipesForStock}
+        ingredients={ingredients}
+        items={items}
+        onCreate={async (created) => {
+          const next = created.reduce((doc, st) => upsertStation(doc, st), stations)
+          if (await persistStations(next)) {
+            setStationsSetupOpen(false)
+            setActiveTab("stations")
+            toast({ title: t("stations_created").replace("{n}", String(created.length)) })
+          }
+        }}
+        onCreateEmpty={() => {
+          setStationsSetupOpen(false)
+          setEditingStation(null)
+        }}
+      />
+      <StationEditor
+        open={editingStation !== undefined}
+        onOpenChange={(open) => !open && setEditingStation(undefined)}
+        station={editingStation ?? null}
+        takenSections={takenSections(editingStation?.id ?? null)}
+        businessId={businessId}
+        recipes={recipesForStock}
+        ingredients={ingredients}
+        items={items}
+        onSave={async (st) => {
+          if (await persistStations(upsertStation(stations, st))) {
+            setEditingStation(undefined)
+            setActiveTab("stations")
+            toast({ title: t("stations_saved").replace("{name}", st.name) })
+          }
+        }}
+      />
+      <DetailPanel
+        open={detailStation !== null}
+        onOpenChange={(open) => !open && setDetailStation(null)}
+        title={detailStation?.name ?? ""}
+        badges={detailStation?.responsible?.name ? [{ label: t("stations_responsible_is").replace("{name}", detailStation.responsible.name) }] : []}
+        stats={
+          detailStation
+            ? (() => {
+                const sum = stationSummaries.get(detailStation.id)
+                return [
+                  { label: t("stations_products_label"), value: String(sum?.total ?? 0) },
+                  {
+                    label: t("stations_counted_label"),
+                    value: t("stations_counted_short").replace("{counted}", String(sum?.counted ?? 0)).replace("{total}", String(sum?.total ?? 0)),
+                  },
+                  { label: t("inventario_stat_restock"), value: String(sum?.restock ?? 0) },
+                  { label: t("inventario_col_last_count"), value: sum?.lastCountAt ? formatDate(sum.lastCountAt, getDateLocale(language)) : "—" },
+                ]
+              })()
+            : []
+        }
+        actions={
+          detailStation
+            ? [
+                { key: "count", label: t("stations_count_action"), icon: ClipboardList, primary: true, onClick: () => handleRegisterInventoryClick(detailStation.id) },
+                {
+                  key: "products",
+                  label: t("stations_view_products"),
+                  icon: Search,
+                  onClick: () => {
+                    clearFilters()
+                    setStationFilter(detailStation.id)
+                    setActiveTab("inventory")
+                  },
+                },
+                { key: "mep", label: t("stations_open_mep"), icon: GmMep, onClick: () => router.push(mepHref(detailStation.id)) },
+                ...(!isMember ? [{ key: "edit", label: t("common_edit"), icon: Edit, onClick: () => setEditingStation(detailStation) }] : []),
+              ]
+            : []
+        }
+        danger={
+          detailStation && !isMember
+            ? {
+                key: "delete",
+                label: t("common_delete"),
+                icon: Trash2,
+                onClick: async () => {
+                  const st = detailStation
+                  if (!(await confirm(t("stations_delete_confirm").replace("{name}", st.name)))) return
+                  if (await persistStations(removeStation(stations, st.id))) {
+                    if (stationFilter === st.id) setStationFilter("")
+                    if (stations.stations.length === 1) setActiveTab("inventory")
+                  }
+                },
+              }
+            : undefined
+        }
+      >
+        {detailStation && detailStation.classifications.length > 0 && (
+          <p className="pb-4 text-sm text-muted-foreground">
+            {t("stations_sections_in_mep").replace("{n}", String(detailStation.classifications.length))}
+          </p>
+        )}
+      </DetailPanel>
+      {confirmDialog}
 
       {/* Pistas por acción (docs/219): después del primer conteo, el stock teórico; y el primer panel. */}
       <ActionHint

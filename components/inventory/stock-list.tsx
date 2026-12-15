@@ -127,6 +127,7 @@ export function StockList({
   valueOf,
   columns,
   onOpenDetails,
+  stationNamesOf,
 }: {
   items: InventoryItem[]
   theoreticalStock: Map<string, TheoreticalStockEntry>
@@ -136,6 +137,8 @@ export function StockList({
   valueOf: (item: InventoryItem) => number
   columns: OptionalColumn[]
   onOpenDetails: (item: InventoryItem) => void
+  /** Con estaciones (docs/424): sus nombres. Sin esta función, no hay columna de estación. */
+  stationNamesOf?: (item: InventoryItem) => string[]
 }) {
   const { t, language } = useLanguage()
   const show = (c: OptionalColumn) => columns.includes(c)
@@ -158,6 +161,7 @@ export function StockList({
       packages,
       min: formatStockAmount(item.minStock || 0, item.unit, language),
       counted: item.stockCountedAt ? formatDate(item.stockCountedAt) : "—",
+      stations: stationNamesOf ? stationNamesOf(item).join(", ") : "",
     }
   })
 
@@ -169,6 +173,7 @@ export function StockList({
           <thead className="border-b border-border">
             <tr className="text-left text-xs font-medium text-muted-foreground">
               <th className="px-4 py-2 font-medium">{t("inventario_table_name")}</th>
+              {stationNamesOf && <th className="px-4 py-2 font-medium">{t("stations_column")}</th>}
               <th className="px-4 py-2 text-right font-medium">{t("inventario_col_estimated")}</th>
               <th className="px-4 py-2 text-right font-medium">{t("inventario_min_stock_label")}</th>
               <th className="px-4 py-2 font-medium">{t("inventario_status_label")}</th>
@@ -191,6 +196,7 @@ export function StockList({
                   <p className="font-medium text-foreground">{r.item.name}</p>
                   <p className="text-xs text-muted-foreground">{getCategoryLabel(r.item.category, language)}</p>
                 </td>
+                {stationNamesOf && <td className="px-4 py-3 text-muted-foreground">{r.stations || "—"}</td>}
                 <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
                   <span className="font-semibold text-foreground">{r.amount}</span>
                   {r.packages && <p className="text-xs text-muted-foreground">{r.packages}</p>}
@@ -227,7 +233,8 @@ export function StockList({
               </div>
               <div className="flex items-center justify-between gap-3">
                 <span className="min-w-0 truncate text-xs text-muted-foreground">
-                  {getCategoryLabel(r.item.category, language)}
+                  {/* Línea 2: la estación si la tiene; si no, la categoría (docs/424). */}
+                  {r.stations || getCategoryLabel(r.item.category, language)}
                   {r.packages ? ` · ${r.packages}` : ""}
                 </span>
                 <StockStatusBadge status={r.status} className="shrink-0" />

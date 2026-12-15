@@ -195,6 +195,8 @@ export function InventarioTour() {
     // Pérdidas fuera de las ventas y su control en dinero (docs/283).
     { id: "loss", title: t("tour_inv_loss_title"), description: t("tour_inv_loss_desc"), selector: "[data-inventory-row]" },
     { id: "control", title: t("tour_inv_control_title"), description: t("tour_inv_control_desc"), selector: '[data-tour="inv-control-tab"]' },
+    // Estaciones (docs/424): sin estaciones la pestaña no existe y el paso sale al centro.
+    { id: "stations", title: t("tour_inv_stations_title"), description: t("tour_inv_stations_desc"), selector: '[data-tour="inv-stations-tab"]' },
 
   ]
 

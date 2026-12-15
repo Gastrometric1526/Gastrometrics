@@ -11,7 +11,7 @@
  * El cálculo vive en lib/mep.ts.
  */
 
-import { Suspense, useEffect, useMemo, useState } from "react"
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
@@ -54,6 +54,8 @@ import { generateMepPDF, mepPdfFilename } from "@/lib/pdf/mep-pdf-generator"
 import { getRecipeStepLabel } from "@/lib/recipe-step-labels"
 import { formatDate, toIsoDate } from "@/lib/date-format"
 import type { Menu } from "@/lib/types/menus"
+import { useStations } from "@/lib/storage/stations"
+import { areaKeyFor, STATION_AREA_PREFIX } from "@/lib/stations"
 
 function readDone(key: string): Set<string> {
   try {
@@ -300,8 +302,20 @@ function MepContent() {
   const menu = sortedMenus.find((m) => m.id === requestedMenu) || sortedMenus[0] || null
 
   const mep = useMemo(() => (menu ? buildMep(menu, recipes, ingredients) : null), [menu, recipes, ingredients])
+  // Estaciones de trabajo (docs/424): si una sección de la cocina está en una estación, la vista
+  // por sección agrupa por esa estación (las mismas de Inventario). Sin estaciones, como antes.
+  const { stations } = useStations(businessId)
+  const toStation = useCallback(<T extends MepEntry>(e: T): T => ({ ...e, classification: areaKeyFor(stations, e.classification) }), [stations])
+  const stationRank = useCallback(
+    (key: string) => {
+      const i = stations.stations.findIndex((s) => `${STATION_AREA_PREFIX}${s.id}` === key)
+      return i >= 0 ? i - 1000 : undefined
+    },
+    [stations],
+  )
+  const requestedStation = searchParams.get("estacion")
   // docs/353: las chips de sección no incluyen «Subreceta» (cada preparación va con sus platos).
-  const all = useMemo(() => (mep ? [...prepsWithKitchenArea(mep.preps, mep.dishes), ...mep.dishes] : []), [mep])
+  const all = useMemo(() => (mep ? [...prepsWithKitchenArea(mep.preps, mep.dishes), ...mep.dishes].map(toStation) : []), [mep, toStation])
 
   // Agrupar por paso del menú o por área de la cocina (clasificación de la Ficha Técnica), y
   // filtrar un área para imprimir solo su hoja. La agrupación se recuerda en este aparato.
@@ -322,14 +336,24 @@ function MepContent() {
       /* sin almacenamiento */
     }
   }
-  const areas = useMemo(() => groupByArea(all), [all])
-  useEffect(() => setArea("all"), [menu?.id])
+  const areas = useMemo(() => groupByArea(all, stationRank), [all, stationRank])
+  // «Mise en Place» desde una estación de Inventario (?estacion=): abre por sección, en esa estación.
+  useEffect(() => {
+    const key = requestedStation ? `${STATION_AREA_PREFIX}${requestedStation}` : null
+    if (key && stations.stations.some((s) => s.id === requestedStation)) {
+      setGroupBy("area")
+      setArea(key)
+    } else setArea("all")
+  }, [menu?.id, requestedStation, stations])
   // docs/353: «Subreceta» no cuenta como sección; cada preparación va a la sección de sus platos.
-  const areaPreps = useMemo(() => (mep ? prepsWithKitchenArea(mep.preps, mep.dishes) : []), [mep])
+  const areaPreps = useMemo(() => (mep ? prepsWithKitchenArea(mep.preps, mep.dishes).map(toStation) : []), [mep, toStation])
   const visiblePreps = useMemo(() => areaPreps.filter((e) => area === "all" || e.classification === area), [areaPreps, area])
-  const visibleDishes = useMemo(() => (mep ? mep.dishes.filter((e) => area === "all" || e.classification === area) : []), [mep, area])
+  const visibleDishes = useMemo(
+    () => (mep ? mep.dishes.map(toStation).filter((e) => area === "all" || e.classification === area) : []),
+    [mep, area, toStation],
+  )
   const areaEntries = useMemo(() => [...visiblePreps, ...visibleDishes], [visiblePreps, visibleDishes])
-  const visibleAreas = useMemo(() => groupByArea(areaEntries), [areaEntries])
+  const visibleAreas = useMemo(() => groupByArea(areaEntries, stationRank), [areaEntries, stationRank])
   // Lo que cuenta en el progreso: por área, totales y platos; por paso, cada plato con sus subrecetas (docs/207).
   const visible = useMemo(
     () => (groupBy === "area" ? areaEntries : visibleDishes.flatMap((d) => flattenDish(d).map((x) => x.entry))),
@@ -385,7 +409,12 @@ function MepContent() {
   const percent = visible.length ? Math.round((doneCount / visible.length) * 100) : 0
   const allOpen = visible.length > 0 && visible.every((e) => openKeys.has(e.key))
   const stepLabel = (name: string) => getRecipeStepLabel(name, language)
-  const areaLabel = (c: string) => (c ? getClassificationLabel(c as Classification, language) : t("mep_no_area"))
+  const areaLabel = (c: string) =>
+    c.startsWith(STATION_AREA_PREFIX)
+      ? stations.stations.find((s) => `${STATION_AREA_PREFIX}${s.id}` === c)?.name ?? t("mep_no_area")
+      : c
+        ? getClassificationLabel(c as Classification, language)
+        : t("mep_no_area")
   const areaShort = (c: string) => areaLabel(c).split(" (")[0]
   const business = getBusinessById(businessId)
   const dateLabel = menu?.serviceDate ? formatDate(menu.serviceDate) : null

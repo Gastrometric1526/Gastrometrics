@@ -39,8 +39,9 @@ export async function fetchPosData(businessId?: string | null): Promise<PosData>
   }
   const rows = data ?? []
   const floorRow = rows.find((r) => r.kind === "floor")
-  // Por id exacto: en «config» también vive el horario del personal (`::staff`, docs/323).
-  const configRow = rows.find((r) => r.id === `${dbId(businessId)}::config`) ?? rows.find((r) => r.kind === "config" && !String(r.id).endsWith("::staff"))
+  // Por id exacto: en «config» también viven el horario del personal (`::staff`, docs/323) y
+  // las estaciones (`::stations`, docs/424).
+  const configRow = rows.find((r) => r.id === `${dbId(businessId)}::config`) ?? rows.find((r) => r.kind === "config" && !/::(staff|stations)$/.test(String(r.id)))
   return {
     floor: floorRow ? (floorRow.data as unknown as FloorPlan) : null,
     config: configRow ? (configRow.data as unknown as PosConfig) : null,
