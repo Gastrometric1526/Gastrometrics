@@ -5272,7 +5272,7 @@ const pt: Record<string, string> = {
   tour_inv_control_title: "Perdas e diferenças",
   tour_inv_control_desc: "Compara o que deveria haver com o que você contou, em dinheiro, e separa as perdas com motivo. Com bebidas, «Só bar» mostra o bar. Exemplo: deveriam restar 1800 ml de rum e você contou 1500 ml: faltam 300 ml sem explicação. Acima, «Valorização do estoque» mostra o valor pelo último preço de compra, pelo custo médio ponderado e pela reposição, e qual seu negócio usa.",
   tour_inv_row_title: "Toque em um produto",
-  tour_inv_row_desc: "Abre o painel com o estoque estimado e de onde ele vem: última contagem + compras − vendas − perdas. Dali você conta, registra uma perda, edita ou vê o histórico. Cada produto mostra o estado por escrito: Disponível, Estoque baixo, Repor, Esgotado ou Sem contagem.",
+  tour_inv_row_desc: "Abre o painel com o estoque estimado e de onde ele vem: última contagem + compras − vendas − perdas. Dali você conta, registra uma perda, edita ou vê o histórico. Cada produto mostra o estado por escrito: Disponível, Estoque baixo, Repor, Esgotado ou Sem contagem. Se faltar a apresentação, escolha ali e ela é salva também em Ingredientes.",
   tour_menus_card_title: "Toque em um cardápio",
   tour_menus_card_desc: "Abre o painel com todas as ações: ver, editar, duplicar, PDF para o cliente ou interno, MEP e gerar o pedido de compra.",
   tour_ordenes_row_title: "Toque em um pedido",
@@ -7711,6 +7711,10 @@ const pt: Record<string, string> = {
   stations_sections_in_mep: "Reúne {n} seções na Mise en Place.",
   tour_inv_stations_title: "Estações da sua cozinha",
   tour_inv_stations_desc: "Opcional: em «Ações», «Organizar por estações» agrupa seus produtos por praça (Confeitaria, Cozinha quente, Bar…). Cada estação mostra «N de M contados», o que falta repor e sua Mise en Place, e é contada à parte com «Contar estação». O estoque continua sendo um só: um produto em duas estações não se duplica.",
+  inventario_presentation_pick: "Escolher apresentação",
+  inventario_presentation_saved_desc: "Salvo em «{name}» também em Ingredientes.",
+  inventario_presentation_save_error: "Não foi possível salvar a apresentação. Verifique a conexão ou suas permissões e tente de novo.",
+  inventario_presentation_missing_hint: "Sem apresentação não dá para contar por embalagem. Escolha aqui e ela é salva também em Ingredientes.",
 }
 
 export default pt

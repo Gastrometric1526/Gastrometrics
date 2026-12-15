@@ -5269,7 +5269,7 @@ const da: Record<string, string> = {
   tour_inv_control_title: "Svind og afvigelser",
   tour_inv_control_desc: "Sammenligner det, der burde være, med det, du talte, i penge, og holder svind med en årsag adskilt. Med drikkevarer viser »Kun bar« baren. Eksempel: der burde være 1800 ml rom, og du talte 1500 ml: der mangler 300 ml uden forklaring. Øverst viser »Værdiansættelse af lager« værdien til seneste købspris, vægtet gennemsnitspris og genanskaffelse, og hvilken din virksomhed bruger.",
   tour_inv_row_title: "Tryk på et produkt",
-  tour_inv_row_desc: "Panelet åbner med det anslåede lager og hvor det kommer fra: seneste optælling + køb − salg − svind. Derfra optæller du, registrerer svind, redigerer eller ser historik. Hver vare viser sin status med tekst: På lager, Lavt lager, Genopfyld, Udsolgt eller Ikke optalt.",
+  tour_inv_row_desc: "Panelet åbner med det anslåede lager og hvor det kommer fra: seneste optælling + køb − salg − svind. Derfra optæller du, registrerer svind, redigerer eller ser historik. Hver vare viser sin status med tekst: På lager, Lavt lager, Genopfyld, Udsolgt eller Ikke optalt. Mangler emballagen, vælger du den der, og den gemmes også under Ingredienser.",
   tour_menus_card_title: "Tryk på en menu",
   tour_menus_card_desc: "Dens panel åbner med alle handlinger: se, redigér, duplikér, PDF til kunden eller internt, forberedelsesliste og lav indkøbsordren.",
   tour_ordenes_row_title: "Tryk på en ordre",
@@ -7708,6 +7708,10 @@ const da: Record<string, string> = {
   stations_sections_in_mep: "Samler {n} sektioner i Mise en Place.",
   tour_inv_stations_title: "Køkkenets stationer",
   tour_inv_stations_desc: "Valgfrit: under «Handlinger» samler «Organisér efter stationer» dine varer pr. station (Konditori, Varmt køkken, Bar…). Hver station viser «N af M optalt», hvad der skal genopfyldes, og dens Mise en Place, og den optælles for sig med «Optæl station». Lageret er stadig ét: en vare i to stationer fordobles ikke.",
+  inventario_presentation_pick: "Vælg emballage",
+  inventario_presentation_saved_desc: "Gemt for «{name}» også under Ingredienser.",
+  inventario_presentation_save_error: "Kunne ikke gemme emballagen. Tjek forbindelsen eller dine rettigheder og prøv igen.",
+  inventario_presentation_missing_hint: "Uden emballage kan du ikke optælle pr. emballage. Vælg den her, så gemmes den også under Ingredienser.",
 }
 
 export default da

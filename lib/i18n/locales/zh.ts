@@ -5241,7 +5241,7 @@ const zh: Record<string, string> = {
   tour_inv_control_title: "损耗与差异",
   tour_inv_control_desc: "以金额对比应有数量与盘点数量，并把有原因的损失分开。有饮品时，「仅吧台」只显示吧台。例如：朗姆酒应剩 1800 ml，你盘点到 1500 ml：有 300 ml 无法解释的短缺。上方的“库存估值”显示按最近采购价、加权平均成本和重置价值计算的金额，以及你的商家使用哪一种。",
   tour_inv_row_title: "点按产品",
-  tour_inv_row_desc: "打开它的面板，可看到估计库存及其来源：上次盘点 + 采购 − 销售 − 损耗。在这里可以盘点、记录损耗、编辑或查看历史。每个产品都用文字显示状态：有库存、库存偏低、需补货、缺货或未盘点。",
+  tour_inv_row_desc: "打开它的面板，可看到估计库存及其来源：上次盘点 + 采购 − 销售 − 损耗。在这里可以盘点、记录损耗、编辑或查看历史。每个产品都用文字显示状态：有库存、库存偏低、需补货、缺货或未盘点。如果缺少包装，可在这里选择，也会保存到食材中。",
   tour_menus_card_title: "点按套餐",
   tour_menus_card_desc: "打开套餐面板，包含所有操作：查看、编辑、复制、客户版或内部 PDF、备料清单以及生成采购订单。",
   tour_ordenes_row_title: "点按订单",
@@ -7673,6 +7673,10 @@ const zh: Record<string, string> = {
   stations_sections_in_mep: "在备料中归集 {n} 个分区。",
   tour_inv_stations_title: "厨房工作站",
   tour_inv_stations_desc: "可选：在「操作」中，「按工作站整理」会按岗位（甜点、热厨、吧台……）归集产品。每个工作站显示「已盘点 N/M」、需补货的产品及其备料，并可用「盘点工作站」单独盘点。库存仍然只有一份：一个产品属于两个工作站也不会重复计算。",
+  inventario_presentation_pick: "选择包装",
+  inventario_presentation_saved_desc: "已同时保存到食材「{name}」。",
+  inventario_presentation_save_error: "无法保存包装。请检查网络或权限后重试。",
+  inventario_presentation_missing_hint: "没有包装就无法按包装盘点。在这里选择，也会保存到食材中。",
 }
 
 export default zh

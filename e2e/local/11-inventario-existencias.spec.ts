@@ -96,3 +96,27 @@ test("Estaciones: se crean desde Acciones, se ven con «N de M contados», se cu
 
   expect(errors).toEqual([])
 })
+
+test("Presentación desde Inventario: se elige en el panel y queda en Ingredientes (docs/426)", async ({ page, errors }) => {
+  await page.goto("/inventario", { waitUntil: "networkidle" })
+  const rows = page.locator("[data-inventory-row]:visible")
+  const n = await rows.count()
+  let name = ""
+  for (let i = 0; i < n && !name; i++) {
+    await rows.nth(i).click()
+    const missing = page.getByTestId("inventory-presentation-missing")
+    if (await missing.isVisible().catch(() => false)) {
+      name = (await rows.nth(i).locator("p.font-medium").first().textContent())?.trim() ?? ""
+      await missing.getByTestId("inventory-presentation-picker").click()
+      await page.getByRole("option", { name: "Lata" }).click()
+      await expect(missing).toBeHidden()
+    } else {
+      await page.keyboard.press("Escape")
+    }
+  }
+  test.skip(!name, "Todos los productos ya tienen presentación")
+
+  await page.goto("/ingredientes", { waitUntil: "networkidle" })
+  await expect(page.locator("[data-ingredient-row]").filter({ hasText: name }).first()).toContainText("Lata")
+  expect(errors).toEqual([])
+})

@@ -33,6 +33,37 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Presentación desde Inventario, guardada también en Ingredientes (docs/426).
+    version: "2026-12-15d",
+    tutorialHref: tourHref("inventario"),
+    content: {
+      es: {
+        title: "Presentación desde Inventario",
+        items: ["Si un producto no tiene presentación, la eliges en Inventario (en la columna «Presentación» o en su panel) con la misma lista de Ingredientes, y se guarda también ahí."],
+      },
+      en: {
+        title: "Packaging from Inventory",
+        items: ["If a product has no packaging, choose it in Inventory (in the «Packaging» column or its panel) from the same list as Ingredients, and it's saved there too."],
+      },
+      da: {
+        title: "Emballage fra Lager",
+        items: ["Har en vare ingen emballage, vælger du den under Lager (i kolonnen «Emballage» eller i dens panel) fra samme liste som Ingredienser, og den gemmes også dér."],
+      },
+      fr: {
+        title: "Conditionnement depuis l'Inventaire",
+        items: ["Si un produit n'a pas de conditionnement, choisissez-le dans Inventaire (colonne « Conditionnement » ou son panneau) dans la même liste qu'Ingrédients : il y est aussi enregistré."],
+      },
+      pt: {
+        title: "Apresentação pelo Estoque",
+        items: ["Se um produto não tem apresentação, escolha no Estoque (na coluna «Apresentação» ou no painel) com a mesma lista de Ingredientes, e ela é salva lá também."],
+      },
+      zh: {
+        title: "在库存中设置包装",
+        items: ["如果产品没有包装，可在库存中（「包装」列或其面板）从与食材相同的列表中选择，也会保存到食材中。"],
+      },
+    },
+  },
+  {
     // Inventario Fase 2: estaciones de trabajo compartidas con la Mise en Place (docs/424).
     version: "2026-12-15c",
     tutorialHref: tourHref("inventario"),

@@ -5273,7 +5273,7 @@ const fr: Record<string, string> = {
   tour_inv_control_title: "Pertes et écarts",
   tour_inv_control_desc: "Compare ce qu'il devrait y avoir avec ce que vous avez compté, en argent, et sépare les pertes avec un motif. Avec les boissons, « Bar seulement » montre le bar. Exemple : il devait rester 1800 ml de rhum et vous en avez compté 1500 ml : il manque 300 ml sans explication. En haut, « Valorisation du stock » montre la valeur au dernier prix d'achat, au coût moyen pondéré et au remplacement, et celle qu'utilise votre établissement.",
   tour_inv_row_title: "Touchez un produit",
-  tour_inv_row_desc: "Son panneau s'ouvre avec le stock estimé et son origine : dernier comptage + achats − ventes − pertes. De là, vous le comptez, enregistrez une perte, le modifiez ou voyez son historique. Chaque produit affiche son statut en toutes lettres : Disponible, Stock bas, À commander, En rupture ou Non compté.",
+  tour_inv_row_desc: "Son panneau s'ouvre avec le stock estimé et son origine : dernier comptage + achats − ventes − pertes. De là, vous le comptez, enregistrez une perte, le modifiez ou voyez son historique. Chaque produit affiche son statut en toutes lettres : Disponible, Stock bas, À commander, En rupture ou Non compté. S'il n'a pas de conditionnement, choisissez-le là : il est aussi enregistré dans Ingrédients.",
   tour_menus_card_title: "Touchez un menu",
   tour_menus_card_desc: "Son panneau s'ouvre avec toutes ses actions : voir, modifier, dupliquer, PDF client ou interne, mise en place et générer le bon de commande.",
   tour_ordenes_row_title: "Touchez une commande",
@@ -7712,6 +7712,10 @@ const fr: Record<string, string> = {
   stations_sections_in_mep: "Regroupe {n} sections dans la Mise en Place.",
   tour_inv_stations_title: "Les postes de votre cuisine",
   tour_inv_stations_desc: "Facultatif : dans « Actions », « Organiser par postes » regroupe vos produits par poste (Pâtisserie, Cuisine chaude, Bar…). Chaque poste affiche « N sur M comptés », ce qu'il faut réapprovisionner et sa Mise en Place, et se compte à part avec « Compter le poste ». Le stock reste unique : un produit dans deux postes n'est pas dupliqué.",
+  inventario_presentation_pick: "Choisir le conditionnement",
+  inventario_presentation_saved_desc: "Enregistré pour « {name} » aussi dans Ingrédients.",
+  inventario_presentation_save_error: "Impossible d'enregistrer le conditionnement. Vérifiez votre connexion ou vos droits et réessayez.",
+  inventario_presentation_missing_hint: "Sans conditionnement, impossible de compter par emballage. Choisissez-le ici : il est aussi enregistré dans Ingrédients.",
 }
 
 export default fr

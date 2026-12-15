@@ -8,7 +8,7 @@
  * estado). Nada de esto cambia un cálculo: el stock estimado es el teórico de docs/134.
  */
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Columns3 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -128,6 +128,7 @@ export function StockList({
   columns,
   onOpenDetails,
   stationNamesOf,
+  presentationPicker,
 }: {
   items: InventoryItem[]
   theoreticalStock: Map<string, TheoreticalStockEntry>
@@ -139,6 +140,8 @@ export function StockList({
   onOpenDetails: (item: InventoryItem) => void
   /** Con estaciones (docs/424): sus nombres. Sin esta función, no hay columna de estación. */
   stationNamesOf?: (item: InventoryItem) => string[]
+  /** Sin presentación (docs/426): la lista para elegirla, que se guarda también en Ingredientes. */
+  presentationPicker?: (item: InventoryItem) => ReactNode
 }) {
   const { t, language } = useLanguage()
   const show = (c: OptionalColumn) => columns.includes(c)
@@ -207,7 +210,13 @@ export function StockList({
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 tabular-nums text-muted-foreground">{r.counted}</td>
                 {show("presentation") && (
-                  <td className="px-4 py-3 text-muted-foreground">{r.item.presentation ? getPresentationLabel(r.item.presentation, language) : "—"}</td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    {r.item.presentation
+                      ? getPresentationLabel(r.item.presentation, language)
+                      : presentationPicker
+                        ? presentationPicker(r.item)
+                        : "—"}
+                  </td>
                 )}
                 {show("supplier") && <td className="px-4 py-3 text-muted-foreground">{r.item.supplier || "—"}</td>}
                 {show("price") && <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{formatCurrency(r.item.price || 0)}</td>}

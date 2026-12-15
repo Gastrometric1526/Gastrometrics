@@ -5285,7 +5285,7 @@ const en: Record<string, string> = {
   tour_inv_control_title: "Losses and variances",
   tour_inv_control_desc: "Compares what there should be with what you counted, in money, and keeps losses with a reason apart. With drinks, “Bar only” shows the bar. Example: there should be 1800 ml of rum and you counted 1500 ml: 300 ml are missing with no explanation. Above, “Inventory valuation” shows the value at last purchase price, weighted average cost and replacement, and which one your business uses.",
   tour_inv_row_title: "Tap a product",
-  tour_inv_row_desc: "Its panel opens with the estimated stock and where it comes from: last count + purchases − sales − losses. From there you count it, record a loss, edit it or see its history. Each product shows its status in words: In stock, Low stock, Restock, Out of stock or Not counted.",
+  tour_inv_row_desc: "Its panel opens with the estimated stock and where it comes from: last count + purchases − sales − losses. From there you count it, record a loss, edit it or see its history. Each product shows its status in words: In stock, Low stock, Restock, Out of stock or Not counted. If it has no packaging, choose it there and it's saved in Ingredients too.",
   tour_menus_card_title: "Tap a menu",
   tour_menus_card_desc: "Its panel opens with every action: view, edit, duplicate, client or internal PDF, prep list and generate the purchase order.",
   tour_ordenes_row_title: "Tap an order",
@@ -7724,6 +7724,10 @@ const en: Record<string, string> = {
   stations_sections_in_mep: "Groups {n} sections in the Mise en Place.",
   tour_inv_stations_title: "Your kitchen's stations",
   tour_inv_stations_desc: "Optional: in «Actions», «Organize by stations» groups your products by station (Pastry, Hot line, Bar…). Each station shows «N of M counted», what needs restocking and its Mise en Place, and you count it on its own with «Count station». Stock stays a single count: a product in two stations isn't duplicated.",
+  inventario_presentation_pick: "Choose packaging",
+  inventario_presentation_saved_desc: "Saved for «{name}» in Ingredients too.",
+  inventario_presentation_save_error: "Couldn't save the packaging. Check your connection or permissions and try again.",
+  inventario_presentation_missing_hint: "Without packaging you can't count by package. Choose it here and it's saved in Ingredients too.",
 }
 
 export default en

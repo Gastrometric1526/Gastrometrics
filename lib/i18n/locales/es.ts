@@ -5309,7 +5309,7 @@ const es = {
   tour_inv_control_title: "Pérdidas y diferencias",
   tour_inv_control_desc: "Compara lo que debería haber con lo que contaste, en dinero, y separa las pérdidas con motivo. Con bebidas, «Solo barra» muestra lo de la barra. Ejemplo: debían quedar 1800 ml de ron y contaste 1500 ml: faltan 300 ml sin explicar. Arriba, «Valoración del inventario» muestra el valor al último precio de compra, al costo promedio ponderado y a reposición, y cuál usa tu negocio.",
   tour_inv_row_title: "Toca un producto",
-  tour_inv_row_desc: "Se abre su panel con el stock estimado y de dónde sale: último conteo + compras − ventas − pérdidas. Desde ahí lo cuentas, registras una pérdida, lo editas o ves su historial. Cada producto dice su estado con texto: Disponible, Stock bajo, Reponer, Agotado o Sin contar.",
+  tour_inv_row_desc: "Se abre su panel con el stock estimado y de dónde sale: último conteo + compras − ventas − pérdidas. Desde ahí lo cuentas, registras una pérdida, lo editas o ves su historial. Cada producto dice su estado con texto: Disponible, Stock bajo, Reponer, Agotado o Sin contar. Si le falta la presentación, la eliges ahí y se guarda también en Ingredientes.",
   tour_menus_card_title: "Toca un menú",
   tour_menus_card_desc: "Se abre su panel con todas sus acciones: ver, editar, duplicar, PDF para el cliente o interno, MEP y generar la orden de compra.",
   tour_ordenes_row_title: "Toca una orden",
@@ -7748,6 +7748,10 @@ const es = {
   stations_sections_in_mep: "Reúne {n} secciones en la Mise en Place.",
   tour_inv_stations_title: "Estaciones de tu cocina",
   tour_inv_stations_desc: "Opcional: en «Acciones», «Organizar por estaciones» agrupa tus productos por partida (Pastelería, Cocina caliente, Barra…). Cada estación muestra «N de M contados», lo que hay que reponer y su Mise en Place, y se cuenta por separado con «Contar estación». El stock sigue siendo uno solo: un producto en dos estaciones no se duplica.",
+  inventario_presentation_pick: "Elegir presentación",
+  inventario_presentation_saved_desc: "Se guardó en «{name}» también en Ingredientes.",
+  inventario_presentation_save_error: "No se pudo guardar la presentación. Revisa tu conexión o tus permisos e inténtalo de nuevo.",
+  inventario_presentation_missing_hint: "Sin presentación no se puede contar por envase. Elígela aquí y se guarda también en Ingredientes.",
 }
 
 export default es

@@ -9,6 +9,7 @@ import { useState, useEffect, useMemo } from "react"
 import { v4 as uuidv4 } from "uuid"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
+import { PresentationPicker } from "@/components/inventory/presentation-picker"
 import { StockList, StockStatusBadge, ColumnsMenu, useInventoryColumns, STATUS_LABEL } from "@/components/inventory/stock-list"
 import { StockBreakdown } from "@/components/inventory/stock-breakdown"
 import { StationsView } from "@/components/inventory/stations-view"
@@ -129,6 +130,11 @@ export default function InventoryPage() {
   const packageLookup = useMemo(() => buildPackageContentLookup(ingredients), [ingredients])
   const [valuationMethod] = useValuationMethod(businessId, user?.user_metadata as Record<string, unknown> | undefined)
   const [items, setItems] = useState<InventoryItem[]>([])
+  // Presentación elegida desde Inventario (docs/426): ya quedó en el ingrediente y en el inventario.
+  const onPresentationSaved = (updated: InventoryItem) => {
+    setItems((prev) => prev.map((it) => (it.id === updated.id ? { ...it, presentation: updated.presentation } : it)))
+    setDetailItem((cur) => (cur?.id === updated.id ? { ...cur, presentation: updated.presentation } : cur))
+  }
   const [searchTerm, setSearchQuery] = useState("")
   const { toast } = useToast()
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false)
@@ -891,6 +897,7 @@ export default function InventoryPage() {
                           columns={columns}
                           onOpenDetails={setDetailItem}
                           stationNamesOf={hasStations ? stationNamesOf : undefined}
+                          presentationPicker={(item) => <PresentationPicker item={item} businessId={businessId} onSaved={onPresentationSaved} />}
                         />
                       </div>
                     )}
@@ -1107,6 +1114,13 @@ export default function InventoryPage() {
         }
         danger={detailItem ? { key: "delete", label: t("common_delete"), icon: Trash2, onClick: () => handleDelete(detailItem.id) } : undefined}
       >
+        {detailItem && !detailItem.presentation && (
+          <div className="mb-4 space-y-2 rounded-lg border border-warning/40 bg-warning-soft/50 p-3" data-testid="inventory-presentation-missing">
+            <p className="text-sm font-medium text-foreground">{t("inventario_table_presentation")}</p>
+            <p className="text-xs text-muted-foreground">{t("inventario_presentation_missing_hint")}</p>
+            <PresentationPicker item={detailItem} businessId={businessId} onSaved={onPresentationSaved} className="w-full" />
+          </div>
+        )}
         {detailItem && <StockBreakdown item={detailItem} entry={theoreticalStock.get(detailItem.id)} />}
       </DetailPanel>
 
