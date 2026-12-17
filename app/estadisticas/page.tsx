@@ -33,6 +33,7 @@ import {
   Wallet,
   Info,
 } from "lucide-react"
+import { StationsReportCard } from "@/components/stations-report-card"
 import { EstadisticasPanoramaInfoDialog } from "@/components/estadisticas-panorama-info-dialog"
 import {
   PieChart,
@@ -826,6 +827,9 @@ function EstadisticasContent() {
                       </CardContent>
                     </Card>
                   </div>
+
+                  {/* Estaciones de trabajo (docs/424): todo dato llega a Reportes (docs/428). */}
+                  <StationsReportCard businessId={businessId} items={inventoryItems} ingredients={ingredients} />
 
                   </TabsContent>
 

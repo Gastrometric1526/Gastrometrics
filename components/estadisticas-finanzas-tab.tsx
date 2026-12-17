@@ -51,6 +51,8 @@ import {
   computeSupplierPriceVariance,
   type MenuEngineeringClass,
 } from "@/lib/sales-analytics"
+import { ownBusinesses } from "@/lib/business-report"
+import { YourBusinessesReport } from "@/components/your-businesses-report"
 import { POSSalesImportDialog } from "@/components/pos-sales-import-dialog"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useToast } from "@/hooks/use-toast"
@@ -191,7 +193,8 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
       let scopeIds = [businessId]
       if (businessId === "main") {
         await refreshBusinesses()
-        scopeIds = ["main", ...getAllBusinesses().map((b) => b.id)]
+        // Solo los negocios que creó esta cuenta (docs/428): antes también los ajenos donde es invitada.
+        scopeIds = ["main", ...ownBusinesses(getAllBusinesses(), authUser?.id).map((b) => b.id)]
       }
       await Promise.all(
         scopeIds.flatMap((id) => [ensureSalesImportsLoaded(id), ensureRecipesLoaded(id), ensureMenusLoaded(id)]),
@@ -205,7 +208,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
     return () => {
       cancelled = true
     }
-  }, [businessId, refreshKey])
+  }, [businessId, refreshKey, authUser?.id])
 
   // Borrar una importación quita todas sus ventas: se confirma antes (docs/204; antes era un
   // solo toque en un ícono sin nombre) y, si falla, la fila vuelve y se avisa.
@@ -409,6 +412,9 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
       los datos de ESE negocio, igual que el resto del panel. Fuera del bloque
       "salesImports.length === 0" de abajo a propósito: el negocio "main" puede no
       tener ventas propias y aun así tener datos combinados que mostrar. */}
+      {/* «Tus negocios» (docs/428): solo en el Dashboard personal, con los negocios de esta cuenta. */}
+      {businessId === "main" && <YourBusinessesReport refreshKey={refreshKey} />}
+
       <SalesHistoryBreakdown
         salesImports={combinedSalesImports}
         recipes={combinedRecipes}

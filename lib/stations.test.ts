@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  stationValue,
   EMPTY_STATIONS,
   areaKeyFor,
   normalizeStations,
@@ -88,5 +89,21 @@ describe("Mise en Place por estación (docs/424)", () => {
       return i >= 0 ? i - 1000 : undefined
     }
     expect(groupByArea(entries as never, rank).map((g) => g.area)).toEqual(["station:b", hot])
+  })
+})
+
+describe("valor de una estación en Reportes (docs/428)", () => {
+  const lines = [
+    { id: "p1", value: { last_purchase: 10, weighted_average: 9, replacement: 12 } },
+    { id: "p2", value: { last_purchase: 5, weighted_average: 5, replacement: 6 } },
+    { id: "p3", value: { last_purchase: 100, weighted_average: 100, replacement: 100 } },
+  ]
+  const st = { id: "s", name: "Fríos", classifications: [], productIds: ["p1", "p2", "borrado"] }
+  it("suma solo sus productos, con el método de valoración del negocio", () => {
+    expect(stationValue(st, lines, "last_purchase")).toBe(15)
+    expect(stationValue(st, lines, "replacement")).toBe(18)
+  })
+  it("sin productos vale 0", () => {
+    expect(stationValue({ ...st, productIds: [] }, lines, "last_purchase")).toBe(0)
   })
 })

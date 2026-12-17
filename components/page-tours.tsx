@@ -328,6 +328,13 @@ export function EstadisticasTour({
       selector: '[data-tour="stats-overview-cards"]',
       beforeShow: clickTab("stats-tab-panorama"),
     },
+    // docs/428: estaciones de trabajo en Reportes (si el inventario está organizado por estaciones).
+    {
+      id: "stations",
+      title: t("tour_stats_stations_title"),
+      description: t("tour_stats_stations_desc"),
+      selector: '[data-testid="stats-stations"]',
+    },
     {
       id: "suppliers",
       title: t("tour_stats_suppliers_title"),
@@ -363,6 +370,17 @@ export function EstadisticasTour({
             description: t("tour_stats_finanzas_cards_desc"),
             selector: '[data-tour="finanzas-key-cards"]',
           } as TourStep,
+          // docs/428: «Tus negocios», solo en el Dashboard personal.
+          ...(isBusiness
+            ? []
+            : [
+                {
+                  id: "your-businesses",
+                  title: t("tour_stats_your_businesses_title"),
+                  description: t("tour_stats_your_businesses_desc"),
+                  selector: '[data-testid="your-businesses-report"]',
+                } as TourStep,
+              ]),
           {
             id: "finanzas-sales-detail",
             title: t("tour_stats_finanzas_sales_title"),

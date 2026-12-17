@@ -153,3 +153,14 @@ export function upsertStation(doc: StationsDoc, station: Station): StationsDoc {
 export function removeStation(doc: StationsDoc, id: string): StationsDoc {
   return { stations: doc.stations.filter((s) => s.id !== id) }
 }
+
+/**
+ * Valor del inventario de una estación en Reportes (docs/428): la suma de sus productos con el
+ * método de valoración del negocio, sobre las líneas de `valueInventory` (nunca stock × precio a
+ * mano, docs/313). Un producto en dos estaciones cuenta en las dos.
+ */
+export function stationValue<M extends string>(station: Station, lines: { id: string; value: Record<M, number> }[], method: M): number {
+  const ids = new Set(station.productIds)
+  const total = lines.reduce((sum, l) => (ids.has(l.id) ? sum + (l.value[method] || 0) : sum), 0)
+  return Math.round(total * 100) / 100
+}

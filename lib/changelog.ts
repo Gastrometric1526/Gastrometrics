@@ -33,6 +33,61 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Reportes: «Tus negocios», inventario por estación y solo negocios propios en el Dashboard (docs/428).
+    version: "2026-12-17b",
+    tutorialHref: tourHref("estadisticas"),
+    content: {
+      es: {
+        title: "Reportes: tus negocios y tus estaciones",
+        items: [
+          "En Reportes → Finanzas de tu Dashboard, «Tus negocios» muestra cada negocio que creaste: ventas netas, food cost, margen, inventario y último conteo, con un botón a sus reportes.",
+          "En Reportes → Panorama, «Inventario por estación» muestra cuánto vale lo de cada estación y cuándo se contó.",
+          "Las ventas de tu Dashboard ya no suman las de negocios de otras personas donde eres parte del equipo.",
+        ],
+      },
+      en: {
+        title: "Reports: your businesses and your stations",
+        items: [
+          "In Reports → Finance on your Dashboard, «Your businesses» shows each business you created: net sales, food cost, margin, inventory and last count, with a button to its reports.",
+          "In Reports → Overview, «Inventory by station» shows what each station holds and when it was counted.",
+          "Your Dashboard sales no longer include businesses of other people where you're on the team.",
+        ],
+      },
+      da: {
+        title: "Rapporter: dine virksomheder og stationer",
+        items: [
+          "I Rapporter → Økonomi på dit Dashboard viser «Dine virksomheder» hver virksomhed, du har oprettet: nettosalg, food cost, margin, lager og sidste optælling, med en knap til dens rapporter.",
+          "I Rapporter → Overblik viser «Lager pr. station», hvad hver station er værd, og hvornår den blev talt.",
+          "Salget på dit Dashboard medregner ikke længere andres virksomheder, hvor du er på holdet.",
+        ],
+      },
+      fr: {
+        title: "Rapports : vos établissements et vos postes",
+        items: [
+          "Dans Rapports → Finances de votre Dashboard, « Vos établissements » montre chaque établissement que vous avez créé : ventes nettes, food cost, marge, stock et dernier comptage, avec un bouton vers ses rapports.",
+          "Dans Rapports → Vue d'ensemble, « Stock par poste » montre ce que vaut chaque poste et quand il a été compté.",
+          "Les ventes de votre Dashboard n'incluent plus les établissements d'autres personnes dont vous faites partie de l'équipe.",
+        ],
+      },
+      pt: {
+        title: "Relatórios: seus negócios e suas estações",
+        items: [
+          "Em Relatórios → Finanças do seu Dashboard, «Seus negócios» mostra cada negócio que você criou: vendas líquidas, food cost, margem, estoque e última contagem, com um botão para os relatórios dele.",
+          "Em Relatórios → Panorama, «Estoque por estação» mostra quanto vale cada estação e quando foi contada.",
+          "As vendas do seu Dashboard não somam mais as de negócios de outras pessoas em que você faz parte da equipe.",
+        ],
+      },
+      zh: {
+        title: "报表：你的商户和工作站",
+        items: [
+          "在仪表盘的「报表 → 财务」中，「你的商户」会显示你创建的每个商户：净销售额、食材成本、利润、库存和上次盘点，并可一键打开其报表。",
+          "在「报表 → 概览」中，「各工作站库存」会显示每个工作站的价值和盘点时间。",
+          "你的仪表盘销售额不再计入你作为团队成员加入的他人商户。",
+        ],
+      },
+    },
+  },
+  {
     // Tutorial después de importar en la bienvenida, «Saltar esta parte» e importar en la Ficha (docs/427).
     version: "2026-12-17",
     tutorialHref: tourHref("ficha-tecnica"),
