@@ -96,7 +96,8 @@ describe("Ventas: registro manual por mesas (docs/215)", () => {
     ])
     expect(saved.totalRevenue).toBe(230)
     expect(onSaved).toHaveBeenCalled()
-  })
+    // Pantalla completa con muchos toques: con toda la suite en paralelo pasaba de 5 s (docs/427).
+  }, 20_000)
 
   it("si el día ya tiene ventas, ofrece sumarlas a ese registro", async () => {
     const today = toIsoDate(new Date())

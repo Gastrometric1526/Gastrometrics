@@ -7716,6 +7716,13 @@ const fr: Record<string, string> = {
   inventario_presentation_saved_desc: "Enregistré pour « {name} » aussi dans Ingrédients.",
   inventario_presentation_save_error: "Impossible d'enregistrer le conditionnement. Vérifiez votre connexion ou vos droits et réessayez.",
   inventario_presentation_missing_hint: "Sans conditionnement, impossible de compter par emballage. Choisissez-le ici : il est aussi enregistré dans Ingrédients.",
+  journey_skip_part: "Passer cette partie",
+  journey_skip_all: "Passer tout le tutoriel",
+  journey_welcome_imported_title: "Vos données sont déjà là",
+  journey_welcome_imported_desc: "Vous avez déjà importé ce que vous aviez. Voyons maintenant ce que fait chaque module avec vos données. Vous pouvez passer une partie ou fermer le tutoriel et le reprendre plus tard.",
+  journey_welcome_menu_imported_desc: "Voici tous les modules. Nous vous guidons dans chacun et vous expliquons à quoi il sert.",
+  ficha_import_offer_title: "Vous avez déjà la recette écrite ?",
+  ficha_import_offer_desc: "Importez-la : collez le texte ou envoyez un Excel, un PDF ou une photo. La fiche se remplit seule, il vous suffit de la vérifier.",
 }
 
 export default fr

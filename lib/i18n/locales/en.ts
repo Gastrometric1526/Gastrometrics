@@ -7728,6 +7728,13 @@ const en: Record<string, string> = {
   inventario_presentation_saved_desc: "Saved for «{name}» in Ingredients too.",
   inventario_presentation_save_error: "Couldn't save the packaging. Check your connection or permissions and try again.",
   inventario_presentation_missing_hint: "Without packaging you can't count by package. Choose it here and it's saved in Ingredients too.",
+  journey_skip_part: "Skip this part",
+  journey_skip_all: "Skip the whole tutorial",
+  journey_welcome_imported_title: "Your data is already here",
+  journey_welcome_imported_desc: "You already brought in what you had. Now we'll show you what each module does with your data. You can skip any part or close the tutorial and pick it up later.",
+  journey_welcome_menu_imported_desc: "Here are all the modules. We'll take you through each one and explain what it's for.",
+  ficha_import_offer_title: "Already have the recipe written down?",
+  ficha_import_offer_desc: "Import it: paste the text or upload an Excel, PDF or photo. The sheet fills itself in and you just review it.",
 }
 
 export default en

@@ -7752,6 +7752,13 @@ const es = {
   inventario_presentation_saved_desc: "Se guardó en «{name}» también en Ingredientes.",
   inventario_presentation_save_error: "No se pudo guardar la presentación. Revisa tu conexión o tus permisos e inténtalo de nuevo.",
   inventario_presentation_missing_hint: "Sin presentación no se puede contar por envase. Elígela aquí y se guarda también en Ingredientes.",
+  journey_skip_part: "Saltar esta parte",
+  journey_skip_all: "Saltar todo el tutorial",
+  journey_welcome_imported_title: "Tus datos ya están aquí",
+  journey_welcome_imported_desc: "Ya trajiste lo que tenías. Ahora te mostramos qué hace cada módulo con tus datos. Puedes saltar cualquier parte o cerrar el tutorial y retomarlo después.",
+  journey_welcome_menu_imported_desc: "Aquí están todos los módulos. Te llevamos por cada uno y te explicamos para qué sirve.",
+  ficha_import_offer_title: "¿Ya tienes la receta escrita?",
+  ficha_import_offer_desc: "Impórtala: pega el texto o sube un Excel, PDF o una foto. La ficha se llena sola y solo la revisas.",
 }
 
 export default es

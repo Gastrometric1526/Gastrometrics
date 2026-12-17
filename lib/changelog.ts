@@ -33,6 +33,61 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Tutorial después de importar en la bienvenida, «Saltar esta parte» e importar en la Ficha (docs/427).
+    version: "2026-12-17",
+    tutorialHref: tourHref("ficha-tecnica"),
+    content: {
+      es: {
+        title: "Un tutorial más a tu medida",
+        items: [
+          "Si importas tus datos en la bienvenida, el tutorial empieza solo en el Dashboard y no te pide agregar ingredientes ni crear recetas: te explica cada módulo.",
+          "Ahora puedes saltar una parte del tutorial con «Saltar esta parte», saltarlo entero o cerrarlo y retomarlo. «Reiniciar tutorial» lo vuelve a empezar.",
+          "La primera vez que entras a la Ficha Técnica sin recetas, te ofrece importar la que ya tienes escrita.",
+        ],
+      },
+      en: {
+        title: "A tutorial that fits you better",
+        items: [
+          "If you import your data at the welcome, the tutorial starts on its own on the Dashboard and doesn't ask you to add ingredients or create recipes: it explains each module.",
+          "You can now skip one part of the tutorial with «Skip this part», skip it entirely, or close it and pick it up later. «Restart tutorial» starts it again.",
+          "The first time you open the Recipe Sheet with no recipes, it offers to import the one you already have written.",
+        ],
+      },
+      da: {
+        title: "En vejledning, der passer bedre til dig",
+        items: [
+          "Importerer du dine data ved velkomsten, starter vejledningen af sig selv på Dashboard og beder dig ikke tilføje ingredienser eller oprette opskrifter: den forklarer hvert modul.",
+          "Nu kan du springe en del af vejledningen over med «Spring denne del over», springe det hele over eller lukke den og fortsætte senere. «Genstart tutorial» starter forfra.",
+          "Første gang du åbner opskriftsarket uden opskrifter, tilbyder det at importere den, du allerede har skrevet.",
+        ],
+      },
+      fr: {
+        title: "Un tutoriel plus adapté",
+        items: [
+          "Si vous importez vos données à l'accueil, le tutoriel démarre seul sur le Dashboard et ne vous demande pas d'ajouter des ingrédients ni de créer des recettes : il explique chaque module.",
+          "Vous pouvez maintenant passer une partie du tutoriel avec « Passer cette partie », le passer en entier ou le fermer et le reprendre plus tard. « Redémarrer le tutoriel » le recommence.",
+          "La première fois que vous ouvrez la fiche technique sans recettes, elle vous propose d'importer celle que vous avez déjà écrite.",
+        ],
+      },
+      pt: {
+        title: "Um tutorial mais do seu jeito",
+        items: [
+          "Se você importar seus dados nas boas-vindas, o tutorial começa sozinho no Dashboard e não pede para adicionar ingredientes nem criar receitas: explica cada módulo.",
+          "Agora você pode pular uma parte do tutorial com «Pular esta parte», pular tudo ou fechá-lo e retomar depois. «Reiniciar tutorial» começa de novo.",
+          "Na primeira vez que você entra na Ficha Técnica sem receitas, ela oferece importar a que você já tem escrita.",
+        ],
+      },
+      zh: {
+        title: "更贴合你的教程",
+        items: [
+          "如果你在欢迎页导入了数据，教程会在仪表盘自动开始，不会要求你添加食材或创建配方，只介绍各个模块。",
+          "现在可以用「跳过这一部分」跳过教程的某一部分，也可以跳过整个教程，或关闭后稍后继续。「重新开始教程」可以从头再来。",
+          "第一次在没有配方时打开技术配方表，会提示你导入已写好的配方。",
+        ],
+      },
+    },
+  },
+  {
     // Presentación desde Inventario, guardada también en Ingredientes (docs/426).
     version: "2026-12-15d",
     tutorialHref: tourHref("inventario"),

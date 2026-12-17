@@ -12,6 +12,7 @@ import {
   parseJourney,
   restartJourney,
   skipJourney,
+  skipChapter,
   startJourney,
   type JourneyFacts,
 } from "./journey"
@@ -217,5 +218,67 @@ describe("reiniciar el tutorial = recorrido completo (docs/335)", () => {
   })
   it("el reinicio completo se conserva al guardar y leer", () => {
     expect(parseJourney(JSON.stringify(restartJourney(EMPTY_JOURNEY)))?.full).toBe(true)
+  })
+})
+
+// Pedido del dueño (docs/427): quien importó en la bienvenida llega al Dashboard y el recorrido
+// empieza solo, sin pedirle agregar ingredientes ni crear recetas: solo explica los módulos.
+describe("recorrido después de importar en la bienvenida (docs/427)", () => {
+  const imported = () => startJourney(false, { imported: true })
+  const ids = (s: ReturnType<typeof startJourney>, f: JourneyFacts) => {
+    const seen: string[] = []
+    let state = s
+    for (let i = 0; i < CHAPTERS.length + 2; i++) {
+      const p = journeyPosition(state, f)
+      state = markDone(state, p.autoDone)
+      if (p.status !== "active") break
+      seen.push(p.chapter.id)
+      state = markDone(state, [p.chapter.id])
+    }
+    return seen
+  }
+
+  it("con ingredientes y una receta importados, nunca pide agregar ni crear: solo explica", () => {
+    const seen = ids(imported(), facts({ ingredients: 2, recipes: 1 }))
+    for (const id of ["ingredients-add", "ingredients-three", "ficha-basic", "ficha-advanced", "recipes-three", "menus-one"]) {
+      expect(seen).not.toContain(id)
+    }
+    expect(seen.slice(0, 2)).toEqual(["welcome", "merma"])
+    expect(seen).toEqual(expect.arrayContaining(["recipes", "estadisticas", "menus", "mep", "inventario", "ordenes", "salon", "finish"]))
+  })
+
+  it("los módulos se explican sin esperar las metas de 3 recetas o 1 menú", () => {
+    const s = markDone(imported(), doneUpTo("menus"))
+    const p = journeyPosition(s, facts({ ingredients: 2, recipes: 1, menus: 0 }))
+    expect(p.status === "active" && p.chapter.id).toBe("menus")
+    expect(p.status === "active" && p.unlocked).toBe(true)
+    const mep = journeyPosition(markDone(s, ["menus"]), facts({ ingredients: 2, recipes: 1, menus: 0 }))
+    expect(mep.status === "active" && mep.chapter.id).toBe("mep")
+    expect(mep.status === "active" && mep.unlocked).toBe(true)
+  })
+
+  it("si importó ingredientes pero ninguna receta, la Ficha ofrece importar recetas", () => {
+    const seen = ids(imported(), facts({ ingredients: 5, recipes: 0 }))
+    expect(seen).not.toContain("ingredients-add")
+    expect(seen).toContain("ficha-basic")
+  })
+
+  it("sin importar (se saltó la bienvenida), invita a cargar ingredientes y a la Ficha como siempre", () => {
+    const p = journeyPosition(markDone(startJourney(false), ["welcome"]), facts())
+    expect(p.status === "active" && p.chapter.id).toBe("ingredients-add")
+    const p2 = journeyPosition(markDone(startJourney(false), doneUpTo("ficha-basic")), facts({ ingredients: 3, mermaActive: true }))
+    expect(p2.status === "active" && p2.chapter.id).toBe("ficha-basic")
+  })
+
+  it("se guarda y se lee; reiniciar vuelve al recorrido completo", () => {
+    const s = imported()
+    expect(parseJourney(JSON.stringify(s))?.imported).toBe(true)
+    expect(restartJourney(s).imported).toBeUndefined()
+  })
+
+  it("saltar una parte la da por vista y sigue con la siguiente", () => {
+    const s = markDone(startJourney(false), ["welcome"])
+    const p = journeyPosition(skipChapter(s, "ingredients-add"), facts())
+    expect(p.status === "active" && p.chapter.id).toBe("ingredients-three")
   })
 })

@@ -10,6 +10,10 @@ import { ArrowLeft, Database, AlertTriangle } from "lucide-react"
 import { Sidebar } from "@/components/sidebar"
 import { TechnicalSheet } from "@/components/technical-sheet"
 import { FichaTecnicaTour } from "@/components/page-tours"
+import { FichaImportOffer } from "@/components/ficha-import-offer"
+import { hasPendingImport } from "@/lib/recipe-import/pending-import"
+import { isSubRecipe } from "@/lib/storage/recipes"
+import { isExampleRecipeName } from "@/lib/example-seed"
 import { useAuth } from "@/contexts/auth-context"
 import { useFeatureAccess, usePart } from "@/lib/plan-access"
 import { AdminRestrictedPage } from "@/components/admin-restricted"
@@ -34,6 +38,10 @@ export default function FichaTecnicaPage() {
   const [ingredients, setIngredients] = useState<Ingredient[]>([])
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  // Llega con una receta importada para revisar: no se ofrece importar otra (docs/427). Se lee
+  // antes de que la Ficha la tome.
+  const [arrivedWithImport] = useState(() => hasPendingImport(businessId))
+  const hasOwnRecipes = recipes.some((r) => !isSubRecipe(r) && !isExampleRecipeName(r.name))
 
   useEffect(() => {
     const loadData = async () => {
@@ -172,6 +180,7 @@ export default function FichaTecnicaPage() {
               </AlertDescription>
             </Alert>
           )}
+          {!isLoading && !arrivedWithImport && !hasOwnRecipes && costPart && <FichaImportOffer businessId={businessId} />}
           {/* Crear una receta pide «Ver costos» (docs/381): su costo y su precio salen de los precios de compra. */}
           {costPart === null ? null : costPart ? (
             <div data-tour="ficha-form">

@@ -7712,6 +7712,13 @@ const da: Record<string, string> = {
   inventario_presentation_saved_desc: "Gemt for «{name}» også under Ingredienser.",
   inventario_presentation_save_error: "Kunne ikke gemme emballagen. Tjek forbindelsen eller dine rettigheder og prøv igen.",
   inventario_presentation_missing_hint: "Uden emballage kan du ikke optælle pr. emballage. Vælg den her, så gemmes den også under Ingredienser.",
+  journey_skip_part: "Spring denne del over",
+  journey_skip_all: "Spring hele vejledningen over",
+  journey_welcome_imported_title: "Dine data er her allerede",
+  journey_welcome_imported_desc: "Du har allerede hentet det, du havde. Nu viser vi, hvad hvert modul gør med dine data. Du kan springe en del over eller lukke vejledningen og fortsætte senere.",
+  journey_welcome_menu_imported_desc: "Her er alle modulerne. Vi tager dig igennem hvert enkelt og forklarer, hvad det bruges til.",
+  ficha_import_offer_title: "Har du allerede opskriften skrevet ned?",
+  ficha_import_offer_desc: "Importér den: indsæt teksten eller upload en Excel, PDF eller et foto. Arket udfyldes af sig selv, og du tjekker det bare.",
 }
 
 export default da

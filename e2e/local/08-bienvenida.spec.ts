@@ -101,6 +101,14 @@ test("cuenta vacía: bienvenida antes del Dashboard, importar en el paso 1 y no 
   await page.getByRole("button", { name: es.welcome_go_dashboard }).click()
   await page.waitForURL(/\/dashboard/)
 
+  // docs/427: el recorrido empieza solo y, como ya importó, no le pide cargar ingredientes.
+  const card = page.locator("[data-gm-page-tour]")
+  await expect(card.getByRole("heading", { name: es.journey_welcome_imported_title })).toBeVisible({ timeout: 20_000 })
+  await card.getByTestId("journey-skip-part").click()
+  await expect(card).toBeVisible()
+  await expect(card).not.toContainText(es.journey_go_ingredients_title)
+  await expect(card.getByTestId("journey-skip")).toBeVisible()
+
   // Otra sesión del navegador: el Dashboard sale directo, sin volver a la bienvenida.
   await page.evaluate(() => sessionStorage.clear())
   await page.goto("/dashboard", { waitUntil: "networkidle" })
@@ -123,6 +131,15 @@ test("cuenta vacía que toca «Saltar»: no la vuelve a ver aunque siga sin dato
   await page.waitForURL(/\/bienvenida/, { timeout: 30_000 })
   await page.getByRole("button", { name: es.welcome_skip }).first().click()
   await page.waitForURL(/\/dashboard/)
+
+  // docs/427: sin importar, el recorrido invita a cargar los ingredientes (lo primero, importarlos).
+  const card = page.locator("[data-gm-page-tour]")
+  await expect(card.getByTestId("journey-skip-part")).toBeVisible({ timeout: 20_000 })
+  await card.getByTestId("journey-skip-part").click()
+  await expect(card).toContainText(es.journey_go_ingredients_title)
+  // La Ficha, la primera vez, ofrece importar la receta aunque no siga el tutorial.
+  await page.goto("/ficha-tecnica", { waitUntil: "networkidle" })
+  await expect(page.getByTestId("ficha-import-offer")).toBeVisible()
 
   await page.evaluate(() => sessionStorage.clear())
   await page.goto("/dashboard", { waitUntil: "networkidle" })

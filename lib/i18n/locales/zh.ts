@@ -7677,6 +7677,13 @@ const zh: Record<string, string> = {
   inventario_presentation_saved_desc: "已同时保存到食材「{name}」。",
   inventario_presentation_save_error: "无法保存包装。请检查网络或权限后重试。",
   inventario_presentation_missing_hint: "没有包装就无法按包装盘点。在这里选择，也会保存到食材中。",
+  journey_skip_part: "跳过这一部分",
+  journey_skip_all: "跳过整个教程",
+  journey_welcome_imported_title: "你的数据已经导入",
+  journey_welcome_imported_desc: "你已经导入了现有数据。接下来介绍每个模块如何使用这些数据。你可以跳过任何部分，或关闭教程稍后继续。",
+  journey_welcome_menu_imported_desc: "这里是所有模块。我们会带你逐一了解每个模块的用途。",
+  ficha_import_offer_title: "已经有写好的配方了吗？",
+  ficha_import_offer_desc: "导入即可：粘贴文字，或上传 Excel、PDF 或照片。配方表会自动填好，你只需检查。",
 }
 
 export default zh

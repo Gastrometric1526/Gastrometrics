@@ -45,6 +45,7 @@ import {
   markDone,
   onChapterRoute,
   readJourney,
+  skipChapter,
   skipJourney,
   mergeAccountSkip,
   endReplay,
@@ -222,7 +223,11 @@ export function GuidedJourney() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const onboarding = useMemo(() => readOnboardingActive() !== null, [pathname])
   // Quien pasó por la bienvenida (docs/404) ya fue saludado: el primer paso no repite «¡Bienvenido!».
-  const welcomed = !!onboardingState(user?.user_metadata as Record<string, unknown> | undefined)
+  const onboardingDone = onboardingState(user?.user_metadata as Record<string, unknown> | undefined)
+  const welcomed = !!onboardingDone
+  // Pasó por la bienvenida hace poco (docs/427): lo que tenga lo acaba de traer ahí. Una cuenta
+  // vieja que entra en otro aparato sigue viendo la tarjeta para elegir.
+  const welcomedRecently = !!onboardingDone && (!onboardingDone.at || Date.now() - Date.parse(onboardingDone.at) < 7 * 24 * 60 * 60 * 1000)
   const enabled = !!user && loaded && scopeReady && isJourneyRoute(pathname) && !ownerInBusiness && !previewing && !onboarding
 
   // Al entrar a otro espacio: se cargan sus datos y se fija ahí el punto de partida, para que
@@ -336,12 +341,15 @@ export function GuidedJourney() {
 
   // Cuenta nueva: empieza sola. Cuenta que ya existía: elige (tarjeta de presentación).
   const isExisting = useMemo(() => (loaded ? looksExisting(ingredients, recipes) : false), [loaded, ingredients, recipes])
+  // Importó en la bienvenida (pedido del dueño, docs/427): empieza solo, sin pedirle agregar
+  // ingredientes ni crear recetas; solo explica los módulos.
   useEffect(() => {
-    if (!enabled || state !== null || isExisting) return
-    const next = startJourney(false)
+    if (!enabled || state !== null) return
+    if (isExisting && !welcomedRecently) return
+    const next = startJourney(false, { imported: isExisting })
     writeJourney(next)
     setState(next)
-  }, [enabled, state, isExisting])
+  }, [enabled, state, isExisting, welcomedRecently])
 
   const position = useMemo(() => journeyPosition(state ?? EMPTY_JOURNEY, facts, { inProgress }), [state, facts, inProgress])
   const autoDoneKey = position.autoDone.join(",")
@@ -668,7 +676,13 @@ export function GuidedJourney() {
     setState(next)
     void saveAccountSkip({ skipped: true, at: next.at ?? Date.now() })
   }
-  const canSkip = replaying || (state ? state.existing : isExisting)
+  // «Saltar esta parte» (pedido del dueño, docs/427): la etapa queda vista y sigue la siguiente.
+  const skipPart = () => {
+    if (!state || position.status !== "active") return
+    const next = skipChapter(state, position.chapter.id)
+    writeJourney(next)
+    setState(next)
+  }
 
   if (!enabled || typeof document === "undefined") return confirmDialog
 
@@ -695,11 +709,21 @@ export function GuidedJourney() {
     </button>
   )
 
-  const skipLink = canSkip ? (
-    <button type="button" onClick={skip} className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
-      {t("journey_skip")}
-    </button>
-  ) : null
+  // Saltar una parte o todo el tutorial, para cualquier cuenta (docs/427; antes las nuevas solo
+  // podían pausarlo). Se vuelve a empezar con «Reiniciar tutorial».
+  const linkClass = "text-left text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+  const skipLink = (
+    <div className="flex flex-col items-start gap-1">
+      {!replaying && position.status === "active" && position.chapter.id !== "finish" && (
+        <button type="button" onClick={skipPart} className={linkClass} data-testid="journey-skip-part">
+          {t("journey_skip_part")}
+        </button>
+      )}
+      <button type="button" onClick={skip} className={linkClass} data-testid="journey-skip">
+        {replaying ? t("journey_skip") : t("journey_skip_all")}
+      </button>
+    </div>
+  )
 
   const floating = (content: React.ReactNode) =>
     dialogOpen
@@ -854,7 +878,7 @@ export function GuidedJourney() {
             </p>
             {navHint}
             <div className="mt-3 flex items-center justify-between gap-2">
-              {skipLink ?? <span />}
+              {skipLink}
               <div className="flex gap-2">
                 {!onRoute && !nav && (
                   <Button size="sm" variant="outline" onClick={goTo}>
@@ -888,11 +912,7 @@ export function GuidedJourney() {
             <p className="text-sm leading-relaxed text-muted-foreground">{t(go.description)}</p>
             {navHint}
             <div className="mt-4 flex items-center justify-between gap-2">
-              {skipLink ?? (
-                <Button variant="ghost" size="sm" onClick={pause}>
-                  {t("journey_later")}
-                </Button>
-              )}
+              {skipLink}
               {!onRoute && !nav && (
                 <Button size="sm" onClick={goTo} className="gap-1.5">
                   {t("journey_go").replace("{module}", t(go.module))}
@@ -975,8 +995,16 @@ export function GuidedJourney() {
             {closeButton}
             <div className="p-4 pb-3">
               {header}
-              <h3 className="mb-1 pr-4 text-base font-bold text-foreground text-balance">{t(welcomed && step.id === "hello" ? "journey_welcome_after_title" : step.title)}</h3>
-              <p className="text-sm leading-relaxed text-muted-foreground text-pretty">{t(welcomed && step.id === "hello" ? "journey_welcome_after_desc" : step.description)}</p>
+              <h3 className="mb-1 pr-4 text-base font-bold text-foreground text-balance">{t(state?.imported && step.id === "hello" ? "journey_welcome_imported_title" : welcomed && step.id === "hello" ? "journey_welcome_after_title" : step.title)}</h3>
+              <p className="text-sm leading-relaxed text-muted-foreground text-pretty">{t(
+                  state?.imported && step.id === "hello"
+                    ? "journey_welcome_imported_desc"
+                    : state?.imported && chapter.id === "welcome" && step.id === "menu"
+                      ? "journey_welcome_menu_imported_desc"
+                      : welcomed && step.id === "hello"
+                        ? "journey_welcome_after_desc"
+                        : step.description,
+                )}</p>
               {step.tip && (
                 <div className="mt-3 flex gap-2 rounded-lg bg-primary/5 p-2.5 text-xs leading-relaxed text-foreground">
                   <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />

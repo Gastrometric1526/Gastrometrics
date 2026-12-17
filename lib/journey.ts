@@ -40,6 +40,12 @@ export type JourneyState = {
   full?: boolean
   /** Cuándo se saltó o se reinició por última vez (docs/380): decide contra lo guardado en la cuenta. */
   at?: number
+  /**
+   * Llegó al Dashboard después de importar en la bienvenida (pedido del dueño, docs/427): el
+   * recorrido no pide agregar ingredientes ni crear recetas (`IMPORTED_SKIPS`) y explica cada
+   * módulo sin esperar las metas de cantidad. «Reiniciar tutorial» vuelve al recorrido completo.
+   */
+  imported?: boolean
 }
 
 export const EMPTY_JOURNEY: JourneyState = { started: false, existing: false, skipped: false, done: [] }
@@ -115,6 +121,22 @@ export const CHAPTERS: ChapterMeta[] = [
   { id: "finish", kind: "steps", route: null },
 ]
 
+/**
+ * Lo que se salta quien ya importó en la bienvenida (docs/427): cargar ingredientes y las metas de
+ * cantidad. La Ficha se salta sola si ya tiene una receta (`alreadyDone`); si no, ofrece importar.
+ */
+export const IMPORTED_SKIPS = ["ingredients-add", "ingredients-three", "recipes-three", "menus-one"]
+
+/**
+ * Con la cuenta importada, una etapa se explica aunque falten los datos de su meta. Mis Recetas
+ * sí espera una receta: se explica tocando una.
+ */
+function unlockedFor(state: JourneyState, chapter: ChapterMeta, facts: JourneyFacts): boolean {
+  if (chapter.kind === "goal") return false
+  if (state.imported && !state.full && chapter.id !== "recipes") return true
+  return chapter.unlocked ? chapter.unlocked(facts) : true
+}
+
 /** ¿El plan permite esta etapa? Si no se sabe todavía (undefined), se espera. */
 export function chapterApplies(chapter: ChapterMeta, facts: JourneyFacts): boolean | null {
   if (facts.member && chapter.memberFeature) {
@@ -178,11 +200,14 @@ export function journeyPosition(
     // camino porque los datos ya lo muestren (p. ej. acaba de importar): termina sus pasos
     // («¡Listo, importaste…!») y después sigue una sola vez a la siguiente.
     const running = options.inProgress === chapter.id
-    if ((chapter.kind === "goal" && goalReached(chapter, facts)) || (!state.full && !running && chapter.alreadyDone?.(facts))) {
+    // Con recetas importadas tampoco se pide guardar otra en la Ficha (PAX y costeo, «Guardar»).
+    const importedSkip =
+      !!state.imported && !state.full && (IMPORTED_SKIPS.includes(chapter.id) || (chapter.id === "ficha-advanced" && facts.recipes >= 1))
+    if (importedSkip || (chapter.kind === "goal" && goalReached(chapter, facts)) || (!state.full && !running && chapter.alreadyDone?.(facts))) {
       autoDone.push(chapter.id)
       continue
     }
-    const unlocked = chapter.kind === "goal" ? false : chapter.unlocked ? chapter.unlocked(facts) : true
+    const unlocked = unlockedFor(state, chapter, facts)
     return { status: "active", chapter, unlocked, index, total, autoDone }
   }
   return { status: "finished", autoDone }
@@ -231,8 +256,13 @@ export function endReplay(state: JourneyState): JourneyState {
   return { ...state, replay: [] }
 }
 
-export function startJourney(existing: boolean): JourneyState {
-  return { started: true, existing, skipped: false, done: [] }
+export function startJourney(existing: boolean, options: { imported?: boolean } = {}): JourneyState {
+  return { started: true, existing, skipped: false, done: [], ...(options.imported ? { imported: true } : {}) }
+}
+
+/** «Saltar esta parte» (pedido del dueño, docs/427): la etapa queda vista y sigue la siguiente. */
+export function skipChapter(state: JourneyState, id: string): JourneyState {
+  return markDone(state, [id])
 }
 
 /**
@@ -312,6 +342,7 @@ export function parseJourney(raw: string | null): JourneyState | null {
       ...(Array.isArray(v.replay) ? { replay: v.replay.filter((d: unknown) => typeof d === "string") } : {}),
       ...(v.full === true ? { full: true } : {}),
       ...(typeof v.at === "number" ? { at: v.at } : {}),
+      ...(v.imported === true ? { imported: true } : {}),
     }
   } catch {
     return null

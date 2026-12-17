@@ -7715,6 +7715,13 @@ const pt: Record<string, string> = {
   inventario_presentation_saved_desc: "Salvo em «{name}» também em Ingredientes.",
   inventario_presentation_save_error: "Não foi possível salvar a apresentação. Verifique a conexão ou suas permissões e tente de novo.",
   inventario_presentation_missing_hint: "Sem apresentação não dá para contar por embalagem. Escolha aqui e ela é salva também em Ingredientes.",
+  journey_skip_part: "Pular esta parte",
+  journey_skip_all: "Pular o tutorial inteiro",
+  journey_welcome_imported_title: "Seus dados já estão aqui",
+  journey_welcome_imported_desc: "Você já trouxe o que tinha. Agora mostramos o que cada módulo faz com seus dados. Você pode pular qualquer parte ou fechar o tutorial e retomar depois.",
+  journey_welcome_menu_imported_desc: "Aqui estão todos os módulos. Levamos você por cada um e explicamos para que serve.",
+  ficha_import_offer_title: "Já tem a receita escrita?",
+  ficha_import_offer_desc: "Importe: cole o texto ou envie um Excel, PDF ou foto. A ficha se preenche sozinha e você só revisa.",
 }
 
 export default pt
