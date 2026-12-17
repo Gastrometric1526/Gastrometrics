@@ -260,6 +260,16 @@ export function startJourney(existing: boolean, options: { imported?: boolean } 
   return { started: true, existing, skipped: false, done: [], ...(options.imported ? { imported: true } : {}) }
 }
 
+/**
+ * Al salir de la bienvenida (docs/427): si trajo datos, el recorrido queda empezado en modo
+ * importado. Hace falta porque el recorrido puede arrancar vacío en el Dashboard un instante antes
+ * de que la bienvenida redirija. Si ya se lo saltó o ya está en modo importado, no se toca (null).
+ */
+export function journeyAfterWelcome(current: JourneyState | null, hasData: boolean): JourneyState | null {
+  if (!hasData || current?.skipped || current?.imported) return null
+  return startJourney(current?.existing ?? false, { imported: true })
+}
+
 /** «Saltar esta parte» (pedido del dueño, docs/427): la etapa queda vista y sigue la siguiente. */
 export function skipChapter(state: JourneyState, id: string): JourneyState {
   return markDone(state, [id])

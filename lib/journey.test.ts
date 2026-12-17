@@ -13,6 +13,7 @@ import {
   restartJourney,
   skipJourney,
   skipChapter,
+  journeyAfterWelcome,
   startJourney,
   type JourneyFacts,
 } from "./journey"
@@ -280,5 +281,18 @@ describe("recorrido después de importar en la bienvenida (docs/427)", () => {
     const s = markDone(startJourney(false), ["welcome"])
     const p = journeyPosition(skipChapter(s, "ingredients-add"), facts())
     expect(p.status === "active" && p.chapter.id).toBe("ingredients-three")
+  })
+})
+
+describe("al salir de la bienvenida (docs/427)", () => {
+  it("con datos importados, el recorrido queda en modo importado aunque ya hubiera arrancado vacío", () => {
+    const early = startJourney(false) // arrancó en el Dashboard antes de que la bienvenida redirigiera
+    expect(journeyAfterWelcome(early, true)?.imported).toBe(true)
+    expect(journeyAfterWelcome(null, true)?.imported).toBe(true)
+  })
+  it("sin datos, o si ya se lo saltó, no lo toca", () => {
+    expect(journeyAfterWelcome(startJourney(false), false)).toBeNull()
+    expect(journeyAfterWelcome(skipJourney(startJourney(false)), true)).toBeNull()
+    expect(journeyAfterWelcome(startJourney(false, { imported: true }), true)).toBeNull()
   })
 })
