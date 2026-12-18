@@ -124,3 +124,23 @@ export function snapshotValueBy(snapshot: InventorySnapshot, method: ValuationMe
   if (!snapshot.items || snapshot.items.length === 0) return snapshot.totalValue || 0
   return snapshot.items.reduce((sum, item) => sum + snapshotItemValueBy(item, method), 0)
 }
+
+/**
+ * Valor del inventario por categoría con el método del negocio (docs/428), sobre las líneas de
+ * `valueInventory`. De mayor a menor y sin las categorías que valen 0. Sin categoría = «Sin categoría».
+ */
+export function valueByCategory<M extends string>(
+  items: { id: string; category?: string | null }[],
+  lines: { id: string; value: Record<M, number> }[],
+  method: M,
+): [string, number][] {
+  const byId = new Map(lines.map((l) => [l.id, l.value[method] || 0]))
+  const map = new Map<string, number>()
+  for (const item of items) {
+    const value = byId.get(item.id) || 0
+    if (value <= 0) continue
+    const key = item.category || "Sin categoría"
+    map.set(key, (map.get(key) || 0) + value)
+  }
+  return [...map.entries()].map(([k, v]): [string, number] => [k, Math.round(v * 100) / 100]).sort((a, b) => b[1] - a[1])
+}

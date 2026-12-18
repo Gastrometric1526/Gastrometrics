@@ -65,7 +65,10 @@ import { unitAbbreviations } from "@/types/ingredient"
 import type { InventoryItem } from "@/types/inventory"
 import { getClassificationLabel } from "@/lib/classification-labels"
 import { getCategoryLabel, getUnitLabel, getUnitLabelFor } from "@/lib/ingredient-labels"
-import { buildPackageContentLookup, inventoryItemValue } from "@/lib/inventory-value"
+import { buildPackageContentLookup } from "@/lib/inventory-value"
+import { valueInventory, valueByCategory } from "@/lib/inventory-valuation"
+import { useValuationMethod } from "@/lib/inventory-valuation-setting"
+import { useAuth } from "@/contexts/auth-context"
 import { formatUnitPrice } from "@/lib/currency"
 import { formatDate } from "@/lib/date-format"
 import { unitCostPercent, unitMarginAmount } from "@/lib/recipe-pricing"
@@ -365,30 +368,27 @@ function EstadisticasContent() {
 
   // Ingredientes más gastados según inventario: mayor valor total (stock actual × precio) inmovilizado.
   // Precio del envase ÷ su contenido (lib/inventory-value.ts, docs/136).
+  // docs/428: los tres valores de inventario de Panorama (total, los de más valor y por categoría)
+  // con el método de valoración del negocio (docs/313), igual que Finanzas y «Tus negocios».
+  const { user: authUser } = useAuth()
+  const [valuationMethod] = useValuationMethod(businessId, authUser?.user_metadata as Record<string, unknown> | undefined)
   const packageLookup = useMemo(() => buildPackageContentLookup(ingredients), [ingredients])
-  const mostSpentInventoryIngredients = useMemo(
-    () =>
-      [...inventoryItems]
-        .map((item) => ({ ...item, totalValue: inventoryItemValue(item, packageLookup) }))
-        .filter((item) => item.totalValue > 0)
-        .sort((a, b) => b.totalValue - a.totalValue)
-        .slice(0, 5),
-    [inventoryItems, packageLookup],
-  )
+  const valuation = useMemo(() => valueInventory(inventoryItems, ingredients, packageLookup), [inventoryItems, ingredients, packageLookup])
+  const inventoryTotalValue = valuation.totals[valuationMethod]
+  const mostSpentInventoryIngredients = useMemo(() => {
+    const byId = new Map(valuation.lines.map((l) => [l.id, l.value[valuationMethod] || 0]))
+    return [...inventoryItems]
+      .map((item) => ({ ...item, totalValue: byId.get(item.id) || 0 }))
+      .filter((item) => item.totalValue > 0)
+      .sort((a, b) => b.totalValue - a.totalValue)
+      .slice(0, 5)
+  }, [inventoryItems, valuation, valuationMethod])
 
   // Valor de inventario por categoría — en qué categorías está el dinero inmovilizado.
-  const inventoryValueByCategory = useMemo(() => {
-    const map = new Map<string, number>()
-    inventoryItems.forEach((item) => {
-      const value = inventoryItemValue(item, packageLookup)
-      if (value <= 0) return
-      const key = item.category || "Sin categoría"
-      map.set(key, (map.get(key) || 0) + value)
-    })
-    return Array.from(map.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6)
-  }, [inventoryItems])
+  const inventoryValueByCategory = useMemo(
+    () => valueByCategory(inventoryItems, valuation.lines, valuationMethod).slice(0, 6),
+    [inventoryItems, valuation, valuationMethod],
+  )
 
   // Ingredientes más caros: mayor precio por unidad de compra.
   const mostExpensiveIngredients = useMemo(
@@ -517,7 +517,7 @@ function EstadisticasContent() {
                     />
                     <StatCard
                       label={t("estadisticas_stat_inventory_value")}
-                      value={formatCurrency(inventoryStats.totalValue)}
+                      value={formatCurrency(inventoryTotalValue)}
                       sub={`${inventoryStats.totalItems} ${t("estadisticas_stat_inventory_items_suffix")}`}
                       token="chart-5"
                     />
