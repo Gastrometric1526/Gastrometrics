@@ -79,7 +79,7 @@ import { useContinueParam } from "@/hooks/use-continue-param"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getBusinessById } from "@/lib/storage/businesses"
 import { downloadInventorySnapshotPDF, downloadCurrentInventoryPDF } from "@/lib/pdf/inventory-pdf-generator"
-import { Download, Info, Edit, Trash2, History, PackageMinus } from "lucide-react"
+import { Download, CircleHelp, Edit, Trash2, History, PackageMinus } from "lucide-react"
 import { StockLossDialog } from "@/components/inventory/stock-loss-dialog"
 import { StockControlCard } from "@/components/inventory/stock-control-card"
 import { recordStockLoss } from "@/lib/storage/inventory"
@@ -667,7 +667,7 @@ export default function InventoryPage() {
                       aria-label={t("inventario_info_title")}
                       title={t("inventario_info_title")}
                     >
-                      <Info className="h-4 w-4" />
+                      <CircleHelp className="h-4 w-4" />
                     </Button>
                   </div>
                   <p className="text-sm text-muted-foreground">

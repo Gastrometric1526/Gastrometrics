@@ -892,7 +892,7 @@ const pt: Record<string, string> = {
   tour_fin_dish_types_title: "Vendas por tipo de prato",
   tour_fin_dish_types_desc: "Que parte da sua venda são pratos com carne bovina, porco, frango, peixe…, vegetarianos, veganos ou sem glúten. O “?” mostra como se calcula.",
   tour_ficha_dish_labels_title: "Alergênicos e tipo de prato",
-  tour_ficha_dish_labels_desc: "Os alergênicos e a carne (bovina, porco, frango…) vêm dos seus ingredientes, mostrando de onde sai cada um. Aqui você confirma se é vegetariano, vegano, sem glúten ou sem alergênicos, e os traços. Não é obrigatório, mas é recomendado. Toque no título para abrir ou recolher; recolhida, mostra um resumo.",
+  tour_ficha_dish_labels_desc: "Três perguntas: o que contém (vem dos seus ingredientes), para quem é adequado (você confirma com um toque) e quais traços pode ter. O «?» explica cada uma. Não é obrigatório, mas é recomendado.",
   tour_ing_allergens_title: "Alergênicos sugeridos",
   tour_ing_allergens_desc: "Ao criar ou editar um ingrediente, o app sugere os alergênicos pela categoria e pelo nome; você adiciona com um toque. Aqui dá para revisar todas as sugestões de uma vez. Não é obrigatório, mas suas receitas os herdam.",
   tour_recetas_diet_title: "Filtre por alergênicos e tipo de prato",
@@ -7787,6 +7787,17 @@ const pt: Record<string, string> = {
   mep_extras_title: "Adicionados a este menu",
   tour_mep_days_title: "Divida o trabalho por dia",
   tour_mep_days_desc: "Escolha um dia e marque quais preparos serão feitos e quanto de cada um. Você também pode adicionar uma receita que não está no menu ou passar um preparo para outra estação.",
+  info_hint_label: "Mais informações: {about}",
+  dish_labels_contains: "Contém",
+  dish_labels_suitable: "Adequado como",
+  dish_labels_confirmed: "Confirmado",
+  dish_labels_tap: "Toque para confirmar",
+  dish_labels_has: "Leva {list}",
+  dish_labels_has_allergens: "Tem alergênicos ou traços",
+  dish_labels_traces_title: "Pode conter traços",
+  dish_labels_traces_add: "Adicionar traços",
+  dish_labels_traces_change: "Alterar",
+  dish_labels_traces_done: "Pronto",
 }
 
 export default pt

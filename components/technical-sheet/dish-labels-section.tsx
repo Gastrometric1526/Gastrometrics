@@ -10,17 +10,19 @@
  * Nada es obligatorio, pero se recomienda: es lo que ve el cliente en la carta y en la ficha.
  * Plegable (pedido del dueño, docs/358): empieza plegada con el resumen de lo que verá el
  * cliente y recuerda si la persona la deja abierta (`DISH_LABELS_OPEN_KEY`).
+ * Rediseño (pedido del dueño, docs/432): tres preguntas —qué contiene, para quién es apto y qué
+ * trazas puede tener— con íconos grandes; las explicaciones van en un «?» junto a cada título.
  */
 
 import { useEffect, useId, useMemo, useState } from "react"
-import { ChevronDown } from "lucide-react"
+import { Check, ChevronDown, Plus } from "lucide-react"
 import { ALLERGENS, allergenLabelKey, getRecipeAllergens, type AllergenKey } from "@/lib/allergens"
 import { dishLabels, type DietClaims } from "@/lib/diet"
-import { dishTags, proteinLabelKey } from "@/lib/dish-tags"
+import { dishTags, proteinLabelKey, type DishTag } from "@/lib/dish-tags"
 import { DietIcon } from "@/components/icons/diet-icon"
 import { Card, CardContent } from "@/components/ui/card"
-import { CalcHelp } from "@/components/calc-help"
-import { Checkbox } from "@/components/ui/checkbox"
+import { InfoHint } from "@/components/info-hint"
+import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/contexts/language-context"
 import { cn } from "@/lib/utils"
 import type { Ingredient } from "@/types/ingredient"
@@ -36,6 +38,34 @@ const CLAIMS: { key: ClaimKey; icon: "vegan" | "vegetarian" | "gluten_free" | "a
   { key: "glutenFree", icon: "gluten_free", label: "diet_gluten_free" },
   { key: "allergenFree", icon: "allergen_free", label: "diet_allergen_free" },
 ]
+
+/** Etiqueta corta con su ícono: alérgenos en aviso, lo confirmado en verde, proteínas neutras. */
+function TagPill({ tag }: { tag: DishTag }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
+        tag.kind === "claim" ? "bg-success-soft text-success" : tag.kind === "protein" ? "bg-muted text-foreground" : "bg-warning-soft text-warning",
+      )}
+    >
+      <DietIcon k={tag.key} className="h-4 w-4" />
+      {tag.text}
+    </span>
+  )
+}
+
+function SectionTitle({ children, help }: { children: string; help: string[] }) {
+  return (
+    <h4 className="flex items-center gap-1.5 text-sm font-semibold">
+      {children}
+      <InfoHint about={children}>
+        {help.map((p) => (
+          <p key={p}>{p}</p>
+        ))}
+      </InfoHint>
+    </h4>
+  )
+}
 
 export function DishLabelsSection({
   recipe,
@@ -76,11 +106,11 @@ export function DishLabelsSection({
   // Por qué no se puede marcar cada declaración (si no se puede).
   const blocked = (key: ClaimKey): string | null => {
     const d = labels.diet
-    if (key === "vegetarian" && !d.vegetarian) return t("diet_blocked_meat").replace("{list}", d.meatFrom.join(", "))
-    if (key === "vegan" && !d.vegan) return t("diet_blocked_animal").replace("{list}", [...d.meatFrom, ...d.animalFrom].join(", "))
+    if (key === "vegetarian" && !d.vegetarian) return t("dish_labels_has").replace("{list}", d.meatFrom.join(", "))
+    if (key === "vegan" && !d.vegan) return t("dish_labels_has").replace("{list}", [...d.meatFrom, ...d.animalFrom].join(", "))
     if (key === "glutenFree" && (labels.allergens.includes("gluten") || traces.includes("gluten")))
-      return t("diet_blocked_gluten").replace("{list}", sourcesOf("gluten").join(", ") || t("diet_traces_short"))
-    if (key === "allergenFree" && (labels.allergens.length > 0 || traces.length > 0)) return t("diet_blocked_allergens")
+      return t("dish_labels_has").replace("{list}", sourcesOf("gluten").join(", ") || t("diet_traces_short"))
+    if (key === "allergenFree" && (labels.allergens.length > 0 || traces.length > 0)) return t("dish_labels_has_allergens")
     return null
   }
 
@@ -120,165 +150,142 @@ export function DishLabelsSection({
     }
   }
   const bodyId = useId()
+  // Las 14 opciones de trazas solo se ven al pedirlas.
+  const [pickingTraces, setPickingTraces] = useState(false)
 
   return (
     <Card className="w-full mx-auto" data-tour="ficha-dish-labels">
-      <CardContent className={cn("px-3 sm:px-6", open ? "space-y-5 pt-6" : "py-4")}>
-        <div className="flex items-start gap-1">
-        <button
-          type="button"
-          onClick={toggle}
-          aria-expanded={open}
-          aria-controls={bodyId}
-          className="flex min-w-0 flex-1 min-h-[44px] items-start justify-between gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <span className="min-w-0 space-y-1">
-            <span className="block text-xl font-bold leading-tight">{t("dish_labels_title")}</span>
-            {open ? (
-              <span className="block text-xs text-muted-foreground">{t("dish_labels_recommended")}</span>
-            ) : preview.length > 0 ? (
-              <span className="flex flex-wrap gap-x-3 gap-y-1">
+      <CardContent className={cn("px-3 sm:px-6", open ? "space-y-6 pt-5" : "py-4")}>
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <h3 className="min-w-0 flex-1 text-xl font-bold leading-tight">
+              <button
+                type="button"
+                onClick={toggle}
+                aria-expanded={open}
+                aria-controls={bodyId}
+                className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {t("dish_labels_title")}
+                <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-primary">
+                  {open ? t("dish_labels_hide") : t("dish_labels_show")}
+                  <ChevronDown className={cn("h-4 w-4", open && "rotate-180")} aria-hidden />
+                </span>
+              </button>
+            </h3>
+            {/* «?» con qué son los alérgenos y de dónde salen (pedido del dueño, docs/421). */}
+            <InfoHint about={t("dish_labels_help_title")}>
+              <p className="font-semibold">{t("dish_labels_help_title")}</p>
+              <div className="space-y-2" data-testid="dish-labels-help">
+                <p>{t("dish_labels_help_intro")}</p>
+                <p>{t("dish_labels_recommended")}</p>
+              </div>
+            </InfoHint>
+          </div>
+          {!open &&
+            (preview.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
                 {preview.map((tag) => (
-                  <span key={`${tag.kind}-${tag.key}`} className="inline-flex items-center gap-1 text-xs">
-                    <DietIcon k={tag.key} className="h-4 w-4 text-primary" />
-                    {tag.text}
-                  </span>
+                  <TagPill key={`${tag.kind}-${tag.key}`} tag={tag} />
                 ))}
-              </span>
+              </div>
             ) : (
-              <span className="block text-xs text-muted-foreground">{t("dish_labels_collapsed_empty")}</span>
-            )}
-          </span>
-          <span className="flex shrink-0 items-center gap-1 pt-1 text-xs font-medium text-primary">
-            {open ? t("dish_labels_hide") : t("dish_labels_show")}
-            <ChevronDown className={cn("h-4 w-4", open && "rotate-180")} aria-hidden />
-          </span>
-        </button>
-        {/* «?» con qué son los alérgenos y de dónde salen (pedido del dueño, docs/421). */}
-        <CalcHelp
-          title={t("dish_labels_help_title")}
-          intro={t("dish_labels_help_intro")}
-          steps={[]}
-          footer={
-            <div className="space-y-2 text-sm text-muted-foreground" data-testid="dish-labels-help">
-              <p>{t("dish_labels_help_where")}</p>
-              <p>{t("dish_labels_help_traces")}</p>
-              <p>{t("dish_labels_help_claims")}</p>
-            </div>
-          }
-        />
+              <p className="text-sm text-muted-foreground">{t("dish_labels_collapsed_empty")}</p>
+            ))}
         </div>
 
         {open && (
-        <div id={bodyId} className="space-y-5">
+          <div id={bodyId} className="space-y-6">
+            {/* 1. Qué contiene: sale de los ingredientes */}
+            <section className="space-y-3" data-testid="dish-contains">
+              <SectionTitle help={[t("dish_labels_help_where")]}>{t("dish_labels_contains")}</SectionTitle>
+              {labels.allergens.length + labels.proteins.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t("allergens_recipe_none")}</p>
+              ) : (
+                <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {labels.allergens.map((key) => (
+                    <li key={key} className="flex items-center gap-3 rounded-lg bg-warning-soft px-3 py-2.5">
+                      <DietIcon k={key} className="h-7 w-7 shrink-0 text-warning" />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold leading-snug">{t(allergenLabelKey(key))}</span>
+                        <span className="block break-words text-xs text-muted-foreground">{sourcesOf(key).join(", ")}</span>
+                      </span>
+                    </li>
+                  ))}
+                  {labels.proteins.map((p) => (
+                    <li key={p} className="flex items-center gap-3 rounded-lg bg-muted px-3 py-2.5">
+                      <DietIcon k={p} className="h-7 w-7 shrink-0 text-muted-foreground" />
+                      <span className="text-sm font-semibold leading-snug">{t(proteinLabelKey(p))}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
 
-        {/* Lo que viene de los ingredientes */}
-        <section className="space-y-2">
-          <h4 className="text-sm font-medium">{t("allergens_label")}</h4>
-          {labels.allergens.length > 0 ? (
-            <ul className="space-y-1.5">
-              {labels.allergens.map((key) => (
-                <li key={key} className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="inline-flex items-center gap-1.5 rounded-md bg-warning-soft px-3 py-1 text-xs font-medium text-warning">
-                    <DietIcon k={key} className="h-3.5 w-3.5" />
-                    {t(allergenLabelKey(key))}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{t("dish_labels_from").replace("{list}", sourcesOf(key).join(", "))}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("allergens_recipe_none")}</p>
-          )}
-          <p className="text-xs text-muted-foreground">{t("allergens_recipe_hint")}</p>
-        </section>
+            {/* 2. Para quién es apto: lo confirma la persona */}
+            <section className="space-y-3" data-testid="dish-suitable">
+              <SectionTitle help={[t("dish_labels_confirm_hint"), t("dish_labels_check_kitchen")]}>{t("dish_labels_suitable")}</SectionTitle>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {CLAIMS.map((c) => {
+                  const why = blocked(c.key)
+                  const on = !!claims[c.key] && !why
+                  return (
+                    <button
+                      key={c.key}
+                      type="button"
+                      role="switch"
+                      aria-checked={on}
+                      disabled={!!why}
+                      onClick={() => setClaim(c.key, !on)}
+                      className={cn(
+                        "flex min-h-[56px] items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        on ? "border-success bg-success-soft" : why ? "cursor-not-allowed border-dashed border-border" : "border-border hover:border-foreground/40",
+                      )}
+                    >
+                      <DietIcon k={c.icon} className={cn("h-7 w-7 shrink-0", on ? "text-success" : "text-muted-foreground")} />
+                      <span className="min-w-0 flex-1">
+                        <span className={cn("block text-sm font-semibold leading-snug", why && "text-muted-foreground")}>{t(c.label)}</span>
+                        <span className={cn("block break-words text-xs", on ? "text-success" : "text-muted-foreground")}>
+                          {why ?? (on ? t("dish_labels_confirmed") : t("dish_labels_tap"))}
+                        </span>
+                      </span>
+                      {on && <Check className="h-5 w-5 shrink-0 text-success" aria-hidden />}
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
 
-        <section className="space-y-2">
-          <h4 className="text-sm font-medium">{t("dish_labels_type")}</h4>
-          <div className="flex flex-wrap gap-2">
-            {labels.proteins.map((p) => (
-              <span key={p} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1 text-xs">
-                <DietIcon k={p} className="h-4 w-4 text-primary" />
-                {t(proteinLabelKey(p))}
-              </span>
-            ))}
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1 text-xs text-muted-foreground">
-              {labels.diet.vegan ? t("dish_labels_auto_vegan") : labels.diet.vegetarian ? t("dish_labels_auto_vegetarian") : t("dish_labels_auto_meat")}
-            </span>
+            {/* 3. Trazas: solo las elegidas; la lista completa, al pedirla */}
+            <section className="space-y-3" data-testid="dish-traces">
+              <SectionTitle help={[t("dish_labels_help_traces")]}>{t("dish_labels_traces_title")}</SectionTitle>
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("dish_labels_traces")}>
+                {ALLERGENS.filter((k) => !labels.allergens.includes(k) && (pickingTraces || traces.includes(k))).map((key) => {
+                  const on = traces.includes(key)
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleTrace(key)}
+                      className={cn(
+                        "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                        on ? "border-warning bg-warning-soft text-warning" : "border-border hover:bg-muted",
+                      )}
+                    >
+                      <DietIcon k={key} className="h-4 w-4" />
+                      {t(allergenLabelKey(key))}
+                      {on && <Check className="h-3.5 w-3.5" aria-hidden />}
+                    </button>
+                  )
+                })}
+                <Button type="button" size="sm" variant={pickingTraces ? "default" : "outline"} className="h-9 gap-1.5" aria-expanded={pickingTraces} onClick={() => setPickingTraces((v) => !v)}>
+                  {pickingTraces ? <Check className="h-4 w-4" aria-hidden /> : traces.length === 0 ? <Plus className="h-4 w-4" aria-hidden /> : null}
+                  {pickingTraces ? t("dish_labels_traces_done") : traces.length > 0 ? t("dish_labels_traces_change") : t("dish_labels_traces_add")}
+                </Button>
+              </div>
+            </section>
           </div>
-        </section>
-
-        {/* Lo que confirma la persona */}
-        <section className="space-y-2">
-          <h4 className="text-sm font-medium">{t("dish_labels_confirm")}</h4>
-          <p className="text-xs text-muted-foreground">{t("dish_labels_confirm_hint")}</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {CLAIMS.map((c) => {
-              const why = blocked(c.key)
-              const checked = !!claims[c.key] && !why
-              const id = `claim-${c.key}`
-              return (
-                <label
-                  key={c.key}
-                  htmlFor={id}
-                  className={cn("flex min-h-[44px] items-start gap-3 rounded-lg border border-border p-3", why ? "opacity-70" : "cursor-pointer hover:bg-muted/50")}
-                >
-                  <Checkbox id={id} checked={checked} disabled={!!why} onCheckedChange={(v) => setClaim(c.key, !!v)} className="mt-0.5" />
-                  <span className="space-y-0.5">
-                    <span className="flex items-center gap-1.5 text-sm font-medium">
-                      <DietIcon k={c.icon} className="h-4 w-4 text-primary" />
-                      {t(c.label)}
-                    </span>
-                    {why && <span className="block text-xs text-muted-foreground">{why}</span>}
-                    {!why && claims[c.key] === undefined && (c.key === "glutenFree" || c.key === "allergenFree") && (
-                      <span className="block text-xs text-muted-foreground">{t("dish_labels_check_kitchen")}</span>
-                    )}
-                  </span>
-                </label>
-              )
-            })}
-          </div>
-        </section>
-
-        <section className="space-y-2">
-          <h4 className="text-sm font-medium">{t("dish_labels_traces")}</h4>
-          <p className="text-xs text-muted-foreground">{t("dish_labels_traces_hint")}</p>
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t("dish_labels_traces")}>
-            {ALLERGENS.filter((k) => !labels.allergens.includes(k)).map((key) => {
-              const on = traces.includes(key)
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => toggleTrace(key)}
-                  className={cn(
-                    "inline-flex min-h-[32px] items-center gap-1.5 rounded-md border px-3 py-1 text-xs transition-colors",
-                    on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
-                  )}
-                >
-                  <DietIcon k={key} className="h-3.5 w-3.5" />
-                  {t(allergenLabelKey(key))}
-                </button>
-              )
-            })}
-          </div>
-        </section>
-
-        {preview.length > 0 && (
-          <section className="space-y-2 rounded-lg bg-muted/40 p-3">
-            <h4 className="text-xs font-medium text-muted-foreground">{t("dish_labels_preview")}</h4>
-            <div className="flex flex-wrap gap-x-3 gap-y-1.5">
-              {preview.map((tag) => (
-                <span key={`${tag.kind}-${tag.key}`} className="inline-flex items-center gap-1 text-xs">
-                  <DietIcon k={tag.key} className="h-4 w-4 text-primary" />
-                  {tag.text}
-                </span>
-              ))}
-            </div>
-          </section>
-        )}
-        </div>
         )}
       </CardContent>
     </Card>

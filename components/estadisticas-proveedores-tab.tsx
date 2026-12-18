@@ -18,7 +18,8 @@ import {
   TrendingUp,
   Truck,
 } from "lucide-react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { InfoHint } from "@/components/info-hint"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useLanguage } from "@/contexts/language-context"
@@ -97,8 +98,8 @@ export function EstadisticasProveedoresTab({
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
                         {t("estadisticas_price_history_title")}
+                        <InfoHint about={t("estadisticas_price_history_title")}>{t("prov_history_desc")}</InfoHint>
           </CardTitle>
-          <CardDescription>{t("prov_history_desc")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           {!selected ? (
@@ -192,8 +193,8 @@ export function EstadisticasProveedoresTab({
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
                             {t("prov_saving_title")}
+                            <InfoHint about={t("prov_saving_title")}>{t("prov_saving_desc")}</InfoHint>
             </CardTitle>
-            <CardDescription>{t("prov_saving_desc")}</CardDescription>
           </CardHeader>
           <CardContent>
             {opportunities.length === 0 ? (
@@ -227,8 +228,8 @@ export function EstadisticasProveedoresTab({
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
                             {t("prov_risers_title")}
+                            <InfoHint about={t("prov_risers_title")}>{t("prov_risers_desc")}</InfoHint>
             </CardTitle>
-            <CardDescription>{t("prov_risers_desc")}</CardDescription>
           </CardHeader>
           <CardContent>
             {risers.length === 0 ? (
@@ -259,8 +260,8 @@ export function EstadisticasProveedoresTab({
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
                         {t("prov_suppliers_title")}
+                        <InfoHint about={t("prov_suppliers_title")}><p>{t("prov_suppliers_desc")}</p><p>{t("prov_sources_note")}</p></InfoHint>
           </CardTitle>
-          <CardDescription>{t("prov_suppliers_desc")}</CardDescription>
         </CardHeader>
         <CardContent>
           {suppliers.length === 0 ? (
@@ -301,7 +302,6 @@ export function EstadisticasProveedoresTab({
               </table>
             </div>
           )}
-          <p className="mt-3 text-xs text-muted-foreground">{t("prov_sources_note")}</p>
         </CardContent>
       </Card>
     </div>

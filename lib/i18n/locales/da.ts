@@ -891,7 +891,7 @@ const da: Record<string, string> = {
   tour_fin_dish_types_title: "Salg efter rettype",
   tour_fin_dish_types_desc: "Hvor stor en del af salget der er retter med okse, svin, kylling, fisk…, vegetariske, veganske eller glutenfri. »?« viser, hvordan det beregnes.",
   tour_ficha_dish_labels_title: "Allergener og rettype",
-  tour_ficha_dish_labels_desc: "Allergener og kød (okse, svin, kylling…) kommer fra dine ingredienser, med hvor hvert enkelt stammer fra. Her bekræfter du, om retten er vegetarisk, vegansk, glutenfri eller uden allergener, samt spor. Ikke påkrævet, men anbefalet. Tryk på titlen for at åbne eller folde den; foldet viser den et resumé.",
+  tour_ficha_dish_labels_desc: "Tre spørgsmål: hvad retten indeholder (kommer fra dine ingredienser), hvem den egner sig til (du bekræfter med et tryk), og hvilke spor den kan have. »?« forklarer hvert punkt. Ikke påkrævet, men anbefalet.",
   tour_ing_allergens_title: "Foreslåede allergener",
   tour_ing_allergens_desc: "Når du opretter eller redigerer en ingrediens, foreslår appen allergener ud fra kategori og navn; du tilføjer dem med et tryk. Her kan du gennemgå alle forslag på én gang. Ikke påkrævet, men dine opskrifter arver dem.",
   tour_recetas_diet_title: "Filtrér efter allergener og rettype",
@@ -7784,6 +7784,17 @@ const da: Record<string, string> = {
   mep_extras_title: "Tilføjet til denne menu",
   tour_mep_days_title: "Fordel arbejdet på dage",
   tour_mep_days_desc: "Vælg en dag, og marker hvilke tilberedninger der laves, og hvor meget af hver. Du kan også tilføje en opskrift, der ikke er på menuen, eller flytte en tilberedning til en anden station.",
+  info_hint_label: "Mere information: {about}",
+  dish_labels_contains: "Indeholder",
+  dish_labels_suitable: "Egnet som",
+  dish_labels_confirmed: "Bekræftet",
+  dish_labels_tap: "Tryk for at bekræfte",
+  dish_labels_has: "Indeholder {list}",
+  dish_labels_has_allergens: "Har allergener eller spor",
+  dish_labels_traces_title: "Kan indeholde spor",
+  dish_labels_traces_add: "Tilføj spor",
+  dish_labels_traces_change: "Skift",
+  dish_labels_traces_done: "Færdig",
 }
 
 export default da

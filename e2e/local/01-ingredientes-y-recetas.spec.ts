@@ -95,11 +95,11 @@ test("Ficha: «Alérgenos y tipo de plato» se pliega y recuerda si quedó abier
   await section.scrollIntoViewIfNeeded()
   await expect(header).toHaveAttribute("aria-expanded", "false")
   await expect(section).toContainText("Ver y marcar")
-  await expect(section).not.toContainText("Lo que confirmas para el cliente")
+  await expect(section).not.toContainText("Apto para el cliente")
 
   await header.click()
   await expect(header).toHaveAttribute("aria-expanded", "true")
-  await expect(section).toContainText("Lo que confirmas para el cliente")
+  await expect(section).toContainText("Apto para el cliente")
   await expect(section).toContainText("Ocultar")
 
   await page.reload({ waitUntil: "networkidle" })

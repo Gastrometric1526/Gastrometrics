@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { InfoHint } from "@/components/info-hint"
 import { Card, CardContent } from "@/components/ui/card"
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"
 import { ArrowLeft, Database, AlertTriangle } from "lucide-react"
@@ -146,10 +147,10 @@ export default function FichaTecnicaPage() {
               </Button>
             </Link>
             <div className="order-3 basis-full sm:order-none sm:basis-0 sm:flex-1" data-tour="ficha-header">
-              <h1 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight">{t("ficha_tecnica_title")}</h1>
-              <p className="text-sm md:text-base text-muted-foreground">
-                {t("ficha_tecnica_subtitle")}
-              </p>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight">{t("ficha_tecnica_title")}</h1>
+                <InfoHint about={t("ficha_tecnica_title")}>{t("ficha_tecnica_subtitle")}</InfoHint>
+              </div>
             </div>
             <Button
               variant="outline"

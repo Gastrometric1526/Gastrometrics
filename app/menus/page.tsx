@@ -5,8 +5,9 @@ import { safeFilePart } from "@/lib/pdf/pdf-filename"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { InfoHint } from "@/components/info-hint"
 import { StatStrip, StatStripItem } from "@/components/stat-strip"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Search,
   ArrowLeft,
@@ -20,7 +21,7 @@ import {
   Calendar,
   ListChecks,
   ShoppingCart,
-  Info,
+  CircleHelp,
 } from "lucide-react"
 import { GmMenus } from "@/components/icons/gm-icons" // ícono propio del módulo (docs/307)
 import { DetailPanel, openOnActivate } from "@/components/detail-panel"
@@ -343,8 +344,10 @@ export default function MenusPage() {
                   <div className="flex items-center gap-3" data-tour="menus-header">
                     <GmMenus className="h-8 w-8 shrink-0 text-primary" aria-hidden />
                     <div>
-                      <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("menus_page_title")}</h1>
-                      <p className="text-sm md:text-base text-muted-foreground">{t("menus_page_subtitle")}</p>
+                      <div className="flex items-center gap-2">
+                        <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("menus_page_title")}</h1>
+                        <InfoHint about={t("menus_page_title")}>{t("menus_page_subtitle")}</InfoHint>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -517,7 +520,7 @@ export default function MenusPage() {
                                         type="button"
                                         className="text-muted-foreground hover:text-foreground shrink-0"
                                       >
-                                        <Info className="h-3.5 w-3.5" />
+                                        <CircleHelp className="h-3.5 w-3.5" />
                                       </button>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-72 space-y-2 text-xs" align="start">
@@ -535,10 +538,9 @@ export default function MenusPage() {
                               {/* Menú completo (docs/237): lo que se cobra al vender el menú entero
                                   en Ventas; distinto del promedio y del precio de cada plato. */}
                               <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                                <span>{t("menus_full_price_label")}</span>
+                                <span className="inline-flex items-center gap-1.5">{t("menus_full_price_label")}<InfoHint about={t("menus_full_price_label")}>{t("menus_full_price_note")}</InfoHint></span>
                                 <span className="font-semibold tabular-nums text-foreground">{formatCurrency(averagePrice * getTotalDishes(menu))}</span>
                               </div>
-                              <p className="mt-1 text-xs text-muted-foreground">{t("menus_full_price_note")}</p>
                             </div>
                           )}
 

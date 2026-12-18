@@ -33,6 +33,73 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // MEP por día y por estación, alérgenos más claros, «?» en las pantallas y color en los PDF (docs/431–433).
+    version: "2026-12-18c",
+    tutorialHref: tourHref("mep"),
+    content: {
+      es: {
+        title: "La MEP, a tu manera",
+        items: [
+          "Elige qué se prepara cada día y cuánto. Repite el plan de otro día con un toque.",
+          "Pasa una preparación a otra estación o agrega una que no está en el menú.",
+          "Alérgenos de la Ficha Técnica, más claros: qué contiene, para quién es apto y qué trazas puede tener.",
+          "Menos texto en las pantallas: la explicación está en el «?» junto a cada título.",
+          "Tus PDF usan el color de tu negocio también en las gráficas y los recibos. Quitamos la Ficha rápida: quedan la de cocina y la administrativa.",
+        ],
+      },
+      en: {
+        title: "Your MEP, your way",
+        items: [
+          "Choose what gets prepped each day and how much. Repeat another day's plan with one tap.",
+          "Move a prep to another station, or add one that isn't on the menu.",
+          "Clearer allergens in the Recipe Sheet: what it contains, who it suits and which traces it may have.",
+          "Less text on screen: the explanation is in the “?” next to each title.",
+          "Your PDFs now use your business color in charts and receipts too. We removed the Quick sheet: the kitchen and admin copies remain.",
+        ],
+      },
+      da: {
+        title: "Din MEP, på din måde",
+        items: [
+          "Vælg, hvad der skal forberedes hver dag, og hvor meget. Gentag en anden dags plan med ét tryk.",
+          "Flyt en forberedelse til en anden station, eller tilføj en, der ikke er i menuen.",
+          "Tydeligere allergener i den tekniske opskrift: hvad den indeholder, hvem den egner sig til, og hvilke spor den kan have.",
+          "Mindre tekst på skærmen: forklaringen ligger i »?« ved siden af hver titel.",
+          "Dine PDF'er bruger nu også din forretnings farve i grafer og kvitteringer. Vi har fjernet den hurtige udgave: køkkenkopien og den administrative er tilbage.",
+        ],
+      },
+      fr: {
+        title: "Votre MEP, à votre façon",
+        items: [
+          "Choisissez ce qui se prépare chaque jour et en quelle quantité. Répétez le plan d'un autre jour d'un geste.",
+          "Passez une préparation à un autre poste ou ajoutez-en une qui n'est pas au menu.",
+          "Allergènes plus clairs dans la fiche technique : ce que le plat contient, à qui il convient et les traces possibles.",
+          "Moins de texte à l'écran : l'explication se trouve dans le « ? » à côté de chaque titre.",
+          "Vos PDF utilisent la couleur de votre établissement aussi dans les graphiques et les reçus. La fiche rapide est supprimée : restent la copie de cuisine et l'administrative.",
+        ],
+      },
+      pt: {
+        title: "A MEP, do seu jeito",
+        items: [
+          "Escolha o que se prepara em cada dia e quanto. Repita o plano de outro dia com um toque.",
+          "Passe um preparo para outra estação ou adicione um que não está no menu.",
+          "Alergênicos mais claros na Ficha Técnica: o que contém, para quem é adequado e quais traços pode ter.",
+          "Menos texto nas telas: a explicação está no «?» ao lado de cada título.",
+          "Seus PDF usam a cor do seu negócio também nos gráficos e recibos. Tiramos a Ficha rápida: ficam a de cozinha e a administrativa.",
+        ],
+      },
+      zh: {
+        title: "按你的方式安排 MEP",
+        items: [
+          "选择每天要准备什么、准备多少。一键重复其他日期的安排。",
+          "把准备项目移到其他工作站，或添加菜单以外的项目。",
+          "技术配方表中的过敏原更清楚：含有什么、适合标注为什么、可能含哪些微量成分。",
+          "屏幕文字更少：说明都在每个标题旁的「?」里。",
+          "PDF 的图表和收据也使用你店铺的颜色。我们取消了快速版：保留厨房版和管理版。",
+        ],
+      },
+    },
+  },
+  {
     // PDF administrativo completo: precio explicado y subrecetas por dentro (docs/430).
     version: "2026-12-18b",
     tutorialHref: tourHref("mis-recetas"),

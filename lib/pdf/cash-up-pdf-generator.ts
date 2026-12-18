@@ -3,7 +3,7 @@ import { pdfFooterPrefix, pdfHeaderName } from "./pdf-branding"
 import autoTable from "jspdf-autotable"
 import { formatCurrency } from "@/lib/currency"
 import { getPdfLabels, type PdfLabels } from "@/lib/i18n/pdf-labels"
-import { getBusinessThemeRgb } from "@/lib/theme-colors"
+import { pdfColors } from "./pdf-colors"
 import { safeFilePart } from "./pdf-filename"
 import { PDF_CONTENT_TOP, drawPdfHeader } from "./pdf-header"
 import { computeCashUp, type CashUpMethod, type CashUpResult } from "@/lib/cash-up"
@@ -14,13 +14,13 @@ import { fileDate, formatDate, formatDateTime } from "@/lib/date-format"
 // Mismo encabezado y pie que el resto de lib/pdf/.
 
 const COLORS = {
-  primary: [41, 98, 255] as [number, number, number],
+  primary: [0, 0, 0] as [number, number, number], // el del tema, al generar
   secondary: [100, 100, 100] as [number, number, number],
   text: [40, 40, 40] as [number, number, number],
   white: [255, 255, 255] as [number, number, number],
   tableHeader: [51, 51, 51] as [number, number, number],
   tableBorder: [200, 200, 200] as [number, number, number],
-  highlightBg: [240, 248, 255] as [number, number, number],
+  highlightBg: [245, 245, 245] as [number, number, number], // el del tema, al generar
   positive: [21, 128, 61] as [number, number, number],
   negative: [185, 28, 28] as [number, number, number],
   warning: [161, 98, 7] as [number, number, number],
@@ -58,7 +58,9 @@ export function statusLabel(labels: PdfLabels, status: CashUpResult["status"]): 
 const signed = (n: number) => (n > 0 ? `+${formatCurrency(n)}` : n < 0 ? `− ${formatCurrency(-n)}` : formatCurrency(0))
 
 export function generateCashUpPDF(imp: SalesImport, cashUp: CashUp, options: CashUpPDFOptions): jsPDF {
-  COLORS.primary = getBusinessThemeRgb(options.businessId)
+  const theme = pdfColors(options.businessId)
+  COLORS.primary = theme.ink
+  COLORS.highlightBg = theme.tint
   const labels = getPdfLabels()
   const result = computeCashUp(imp, cashUp)
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })

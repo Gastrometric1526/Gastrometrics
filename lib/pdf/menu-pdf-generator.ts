@@ -6,7 +6,7 @@ import type { Recipe } from "@/types/recipe"
 import { formatCurrency } from "@/lib/utils/consolidated-utils"
 import { getCurrentPdfLanguage, getPdfLabels } from "@/lib/i18n/pdf-labels"
 import { getRecipeStepLabel } from "@/lib/recipe-step-labels"
-import { getBusinessThemeRgb, BRAND_ORANGE_RGB, getBusinessThemeTintRgb } from "@/lib/theme-colors"
+import { pdfColors, shade } from "./pdf-colors"
 import { drawBusinessLogo } from "./pdf-logo"
 import { drawImageFit } from "./pdf-image"
 import { formatDate } from "@/lib/date-format"
@@ -41,7 +41,7 @@ function sanitizeText(input: string | undefined | null): string {
 }
 
 const COLORS = {
-  primary: BRAND_ORANGE_RGB,
+  primary: [0, 0, 0] as [number, number, number], // el del tema, al generar
   secondary: [100, 100, 100] as [number, number, number],
   text: [40, 40, 40] as [number, number, number],
   lightGray: [245, 245, 245] as [number, number, number],
@@ -51,16 +51,8 @@ const COLORS = {
   tableBorder: [200, 200, 200] as [number, number, number],
 }
 
-const CHART_COLORS: [number, number, number][] = [
-  BRAND_ORANGE_RGB,
-  [220, 38, 38],
-  [21, 128, 61],
-  [217, 119, 6],
-  [124, 58, 237],
-  [8, 145, 178],
-  [190, 24, 93],
-  [107, 114, 128],
-]
+// Tonos del color elegido; se ponen al generar (docs/433).
+let CHART_COLORS: [number, number, number][] = []
 
 interface ChartDatum {
   label: string
@@ -252,8 +244,9 @@ export interface MenuPDFOptions {
 
 export function generateMenuPDF(menu: Menu, recipes: Recipe[], options: MenuPDFOptions): jsPDF {
   // Las dos copias usan el color del negocio (docs/251; antes la carta era siempre naranja).
-  COLORS.primary = getBusinessThemeRgb(menu.businessId)
-  CHART_COLORS[0] = COLORS.primary
+  const theme = pdfColors(menu.businessId)
+  COLORS.primary = theme.ink
+  CHART_COLORS = theme.series
 
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
   const recipeById = new Map(recipes.map((r) => [r.id, r]))
@@ -280,7 +273,7 @@ function generateClientMenuPDF(
   const labels = getPdfLabels()
   // Tipografía elegida en Configuración → Apariencia → Tus PDF (docs/251).
   const font = pdfMenuFont(menu.businessId)
-  const frame = getBusinessThemeTintRgb(menu.businessId, 0.45)
+  const frame = shade(pdfColors(menu.businessId).fill, 0.45)
   const pageWidth = doc.internal.pageSize.getWidth()
   const pageHeight = doc.internal.pageSize.getHeight()
   const margin = 24
@@ -475,7 +468,8 @@ function generateInternalMenuPDF(
     }
   }
 
-  doc.setFillColor(...COLORS.primary)
+  const band = pdfColors(menu.businessId)
+  doc.setFillColor(...band.fill)
   doc.rect(0, 0, pageWidth, 30, "F")
 
   if (options.businessLogo) {
@@ -485,15 +479,16 @@ function generateInternalMenuPDF(
 
   doc.setFontSize(9)
   doc.setFont("helvetica", "normal")
-  doc.setTextColor(...COLORS.white)
+  doc.setTextColor(...band.onFill)
   doc.text(sanitizeText(pdfHeaderName(menu.businessId, options.businessName)), headerTextX, 10)
 
-  doc.setFillColor(185, 28, 28)
+  doc.setFillColor(...band.onFill)
   doc.rect(pageWidth - margin - 48, 4, 48, 6, "F")
   doc.setFontSize(7)
+  doc.setTextColor(...band.fill)
   doc.setFont("helvetica", "bold")
   doc.text(labels.copiaInterna, pageWidth - margin - 24, 8, { align: "center" })
-  doc.setTextColor(...COLORS.white)
+  doc.setTextColor(...band.onFill)
 
   doc.setFontSize(20)
   doc.setFont("helvetica", "bold")

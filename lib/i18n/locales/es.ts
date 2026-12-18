@@ -895,7 +895,7 @@ const es = {
   tour_fin_dish_types_title: "Ventas por tipo de plato",
   tour_fin_dish_types_desc: "Qué parte de tu venta son platos con res, cerdo, pollo, pescado…, vegetarianos, veganos o sin gluten. El «?» muestra cómo se calcula.",
   tour_ficha_dish_labels_title: "Alérgenos y tipo de plato",
-  tour_ficha_dish_labels_desc: "Los alérgenos y la carne (res, cerdo, pollo…) vienen solos de tus ingredientes, con de dónde sale cada uno. Aquí confirmas si es vegetariano, vegano, sin gluten o sin alérgenos, y las trazas. No es obligatorio, pero se recomienda. Toca el título para abrirla o plegarla; plegada te muestra el resumen.",
+  tour_ficha_dish_labels_desc: "Tres preguntas: qué contiene (sale solo de tus ingredientes), para quién es apto (lo confirmas con un toque) y qué trazas puede tener. El «?» explica cada una. No es obligatorio, pero se recomienda.",
   tour_ing_allergens_title: "Alérgenos sugeridos",
   tour_ing_allergens_desc: "Al crear o editar un ingrediente, la app te sugiere sus alérgenos por la categoría y el nombre; tú los agregas con un toque. Aquí puedes revisar todos los sugeridos de una vez. No es obligatorio, pero tus recetas los heredan.",
   tour_recetas_diet_title: "Filtra por alérgenos y tipo de plato",
@@ -7824,6 +7824,17 @@ const es = {
   mep_extras_title: "Agregadas a este menú",
   tour_mep_days_title: "Reparte el trabajo por día",
   tour_mep_days_desc: "Elige un día y marca qué preparaciones se hacen y cuánto de cada una. También puedes agregar una receta que no esté en el menú, o pasar cualquier preparación a otra estación.",
+  info_hint_label: "Más información: {about}",
+  dish_labels_contains: "Contiene",
+  dish_labels_suitable: "Apto para el cliente",
+  dish_labels_confirmed: "Confirmado",
+  dish_labels_tap: "Toca para confirmar",
+  dish_labels_has: "Lleva {list}",
+  dish_labels_has_allergens: "Tiene alérgenos o trazas",
+  dish_labels_traces_title: "Puede tener trazas",
+  dish_labels_traces_add: "Agregar trazas",
+  dish_labels_traces_change: "Cambiar",
+  dish_labels_traces_done: "Listo",
 }
 
 export default es

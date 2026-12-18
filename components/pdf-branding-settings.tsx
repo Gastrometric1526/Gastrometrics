@@ -11,6 +11,7 @@ import {
   Lock,
 } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { InfoHint } from "@/components/info-hint"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -127,8 +128,7 @@ export function PdfBrandingSettings({ businessId }: { businessId?: string | null
         {!isMember && (
           <div className="space-y-4 border-t pt-4">
             <div>
-              <p className="text-sm font-medium">{t("pdf_docs_title")}</p>
-              <p className="text-xs text-muted-foreground">{t("pdf_docs_desc")}</p>
+              <div className="flex items-center gap-1.5"><p className="text-sm font-medium">{t("pdf_docs_title")}</p><InfoHint about={t("pdf_docs_title")}>{t("pdf_docs_desc")}</InfoHint></div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               {FISCAL_FIELDS.map((field) => (

@@ -14,7 +14,8 @@ import {
   Info,
   Wine,
 } from "lucide-react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { InfoHint } from "@/components/info-hint"
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/contexts/language-context"
 import { formatCurrency } from "@/lib/currency"
@@ -63,8 +64,8 @@ export function StockControlCard({
           <div className="space-y-1">
             <CardTitle className="flex items-center gap-2 text-lg">
                             {t("stock_control_title")}
+                            <InfoHint about={t("stock_control_title")}><p>{t("stock_control_desc")}</p><p>{t("stock_control_how")}</p></InfoHint>
             </CardTitle>
-            <CardDescription>{t("stock_control_desc")}</CardDescription>
           </div>
           {summary.hasBar && (
             <div className="flex shrink-0 gap-1 rounded-lg border border-border p-1">
@@ -136,7 +137,6 @@ export function StockControlCard({
             ))}
           </ul>
         )}
-        <p className="text-xs text-muted-foreground">{t("stock_control_how")}</p>
       </CardContent>
     </Card>
   )

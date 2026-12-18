@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf"
+import { pdfColors } from "./pdf-colors"
 import { getPdfBranding, pdfFooterPrefix, pdfHeaderName } from "./pdf-branding"
 import { fiscalLines } from "./pdf-fiscal"
 import { safeFilePart } from "./pdf-filename"
@@ -42,10 +43,12 @@ export interface PosReceiptPdfOptions {
 /** Dibuja el recibo y devuelve hasta dónde llegó (se llama dos veces: medir y dibujar). */
 function draw(doc: jsPDF, r: PosReceipt, o: PosReceiptPdfOptions, labels: PdfLabels): number {
   let y = M + 2
-  const center = (text: string, size: number, bold = false, gray = false) => {
+  const { ink } = pdfColors(o.businessId)
+  const center = (text: string, size: number, bold = false, gray = false, color: [number, number, number] | null = null) => {
     doc.setFontSize(size)
     doc.setFont("helvetica", bold ? "bold" : "normal")
-    doc.setTextColor(gray ? 100 : 30, gray ? 100 : 30, gray ? 100 : 30)
+    const [cr, cg, cb] = color ?? (gray ? [100, 100, 100] : [30, 30, 30])
+    doc.setTextColor(cr, cg, cb)
     const lines = doc.splitTextToSize(clean(text), INNER) as string[]
     doc.text(lines, WIDTH / 2, y, { align: "center" })
     y += lines.length * size * 0.42 + 1
@@ -77,7 +80,7 @@ function draw(doc: jsPDF, r: PosReceipt, o: PosReceiptPdfOptions, labels: PdfLab
     y += 3.5
   }
 
-  center(pdfHeaderName(o.businessId, o.businessName), 12, true)
+  center(pdfHeaderName(o.businessId, o.businessName), 12, true, false, ink)
   for (const line of fiscalLines(getPdfBranding(o.businessId).fiscal, labels.idFiscal)) center(line, 7.5, false, true)
   y += 1
   center(r.paid ? labels.recibo : labels.preCuenta, 10, true)
@@ -111,7 +114,7 @@ function draw(doc: jsPDF, r: PosReceipt, o: PosReceiptPdfOptions, labels: PdfLab
 
   if (r.paid) center(labels.graciasVisita, 8.5, true)
   center(r.paid ? labels.facturaAvisoNoFiscal : labels.avisoPreCuenta, 6.5, false, true)
-  const footer = pdfFooterPrefix(o.businessId).replace(/[·\s]+$/, "")
+  const footer = pdfFooterPrefix(o.businessId).replace(/[·|\s]+$/, "")
   if (footer) center(footer, 6.5, false, true)
   return y + M
 }

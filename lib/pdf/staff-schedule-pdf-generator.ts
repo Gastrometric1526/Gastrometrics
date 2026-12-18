@@ -3,7 +3,7 @@ import autoTable from "jspdf-autotable"
 import { pdfFooterPrefix, pdfHeaderName } from "./pdf-branding"
 import { getPdfLabels, getCurrentPdfLanguage } from "@/lib/i18n/pdf-labels"
 import { getDateLocale } from "@/lib/i18n/translations"
-import { getBusinessThemeRgb, getBusinessThemeTintRgb } from "@/lib/theme-colors"
+import { pdfColors } from "./pdf-colors"
 import { safeFilePart } from "./pdf-filename"
 import { PDF_CONTENT_TOP, drawPdfHeader } from "./pdf-header"
 import { fileDate, formatDate, formatDateTime, formatDayMonth } from "@/lib/date-format"
@@ -17,8 +17,8 @@ import { recordPdfExport } from "@/lib/pdf/track-export"
 // descarga ve costos (docs/304).
 
 const COLORS = {
-  primary: [41, 98, 255] as [number, number, number],
-  tint: [240, 248, 255] as [number, number, number],
+  primary: [0, 0, 0] as [number, number, number], // el del tema, al generar
+  tint: [245, 245, 245] as [number, number, number],
   secondary: [100, 100, 100] as [number, number, number],
   text: [40, 40, 40] as [number, number, number],
   white: [255, 255, 255] as [number, number, number],
@@ -39,8 +39,9 @@ const clean = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").t
 const noon = (day: string) => `${day}T12:00:00`
 
 export function generateStaffSchedulePDF(schedule: StaffSchedule, options: StaffSchedulePDFOptions): jsPDF {
-  COLORS.primary = getBusinessThemeRgb(options.businessId)
-  COLORS.tint = getBusinessThemeTintRgb(options.businessId)
+  const theme = pdfColors(options.businessId)
+  COLORS.primary = theme.ink
+  COLORS.tint = theme.tint
   const labels = getPdfLabels()
   const locale = getDateLocale(getCurrentPdfLanguage())
   const days = weekDays(options.monday)

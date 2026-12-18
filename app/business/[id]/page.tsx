@@ -1,11 +1,12 @@
 "use client"
 
 import { useCanSeeCosts } from "@/components/cost-gate"
+import { InfoHint } from "@/components/info-hint"
 import { use, useState, useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { StatAmount } from "@/components/stat-amount"
 import { StatStrip, StatStripItem } from "@/components/stat-strip"
 import {
@@ -725,8 +726,7 @@ export default function BusinessDashboard(props: { params: Promise<{ id: string 
                 <div className="flex items-center gap-3">
                   <BarChart3 className="h-8 w-8 shrink-0 text-primary" aria-hidden />
                   <div>
-                    <CardTitle className="text-xl font-bold">{t("business_summary_title")}</CardTitle>
-                    <CardDescription>{t("business_summary_desc")}</CardDescription>
+                    <CardTitle className="text-xl font-bold">{t("business_summary_title")} {" "}<InfoHint about={t("business_summary_title")}>{t("business_summary_desc")}</InfoHint></CardTitle>
                   </div>
                 </div>
               </CardHeader>
@@ -946,8 +946,7 @@ export default function BusinessDashboard(props: { params: Promise<{ id: string 
                     <div className="flex items-center gap-3">
                       <Calculator className="h-6 w-6 text-primary" />
                       <div>
-                        <CardTitle className="text-xl font-bold">{t("business_scenario_title")}</CardTitle>
-                        <CardDescription>{t("business_scenario_subtitle")}</CardDescription>
+                        <CardTitle className="text-xl font-bold">{t("business_scenario_title")} {" "}<InfoHint about={t("business_scenario_title")}>{t("business_scenario_subtitle")}</InfoHint></CardTitle>
                       </div>
                     </div>
                     {currentScenario && (

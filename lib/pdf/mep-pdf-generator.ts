@@ -3,7 +3,7 @@ import { pdfFooterPrefix, pdfHeaderName } from "./pdf-branding"
 import { safeFilePart } from "@/lib/pdf/pdf-filename"
 import autoTable from "jspdf-autotable"
 import { getPdfLabels, getCurrentPdfLanguage } from "@/lib/i18n/pdf-labels"
-import { getBusinessThemeRgb, getBusinessThemeTintRgb } from "@/lib/theme-colors"
+import { pdfColors } from "./pdf-colors"
 import { getRecipeStepLabel } from "@/lib/recipe-step-labels"
 import { PDF_CONTENT_TOP, drawPdfHeader } from "./pdf-header"
 import { formatDate, formatDateTime, fileDate } from "@/lib/date-format"
@@ -26,8 +26,8 @@ const sanitizeText = (input: string | undefined | null): string =>
     .trim()
 
 const COLORS = {
-  primary: [240, 83, 36] as [number, number, number],
-  tint: [255, 244, 239] as [number, number, number],
+  primary: [0, 0, 0] as [number, number, number], // el del tema, al generar
+  tint: [245, 245, 245] as [number, number, number],
   secondary: [100, 100, 100] as [number, number, number],
   text: [40, 40, 40] as [number, number, number],
   lightGray: [245, 245, 245] as [number, number, number],
@@ -57,8 +57,9 @@ export interface MepPDFOptions {
 }
 
 export function generateMepPDF(options: MepPDFOptions): jsPDF {
-  COLORS.primary = getBusinessThemeRgb(options.businessId)
-  COLORS.tint = getBusinessThemeTintRgb(options.businessId)
+  const theme = pdfColors(options.businessId)
+  COLORS.primary = theme.ink
+  COLORS.tint = theme.tint
 
   const labels = getPdfLabels()
   const lang = getCurrentPdfLanguage()

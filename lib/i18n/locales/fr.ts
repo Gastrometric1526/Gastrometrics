@@ -892,7 +892,7 @@ const fr: Record<string, string> = {
   tour_fin_dish_types_title: "Ventes par type de plat",
   tour_fin_dish_types_desc: "Quelle part de vos ventes sont des plats avec bœuf, porc, poulet, poisson…, végétariens, végétaliens ou sans gluten. Le « ? » montre le calcul.",
   tour_ficha_dish_labels_title: "Allergènes et type de plat",
-  tour_ficha_dish_labels_desc: "Les allergènes et la viande (bœuf, porc, poulet…) viennent de vos ingrédients, avec leur origine. Ici, vous confirmez si le plat est végétarien, végétalien, sans gluten ou sans allergènes, ainsi que les traces. Facultatif, mais recommandé. Touchez le titre pour l’ouvrir ou la replier ; repliée, elle affiche un résumé.",
+  tour_ficha_dish_labels_desc: "Trois questions : ce que le plat contient (d'après vos ingrédients), à qui il convient (vous confirmez d'un geste) et les traces possibles. Le « ? » explique chacune. Facultatif, mais recommandé.",
   tour_ing_allergens_title: "Allergènes suggérés",
   tour_ing_allergens_desc: "En créant ou modifiant un ingrédient, l’application suggère ses allergènes d’après la catégorie et le nom ; vous les ajoutez d’un geste. Ici, vous pouvez vérifier toutes les suggestions d’un coup. Facultatif, mais vos recettes en héritent.",
   tour_recetas_diet_title: "Filtrez par allergènes et type de plat",
@@ -7788,6 +7788,17 @@ const fr: Record<string, string> = {
   mep_extras_title: "Ajoutées à ce menu",
   tour_mep_days_title: "Répartissez le travail par jour",
   tour_mep_days_desc: "Choisissez un jour et cochez les préparations à faire, avec leur quantité. Vous pouvez aussi ajouter une recette absente du menu ou déplacer une préparation vers un autre poste.",
+  info_hint_label: "En savoir plus : {about}",
+  dish_labels_contains: "Contient",
+  dish_labels_suitable: "Convient comme",
+  dish_labels_confirmed: "Confirmé",
+  dish_labels_tap: "Touchez pour confirmer",
+  dish_labels_has: "Contient {list}",
+  dish_labels_has_allergens: "Contient des allergènes ou des traces",
+  dish_labels_traces_title: "Traces possibles",
+  dish_labels_traces_add: "Ajouter des traces",
+  dish_labels_traces_change: "Modifier",
+  dish_labels_traces_done: "Terminé",
 }
 
 export default fr

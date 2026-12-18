@@ -19,7 +19,7 @@ import type { Ingredient, Presentation } from "@/types/ingredient"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
 import { Calendar } from "@/components/ui/calendar"
-import { CalendarIcon, ChevronRight, ChevronLeft, Info, Search, AlertCircle, ScanText, Loader2, CheckCircle2, X } from "lucide-react"
+import { CalendarIcon, ChevronRight, ChevronLeft, CircleHelp, Search, AlertCircle, ScanText, Loader2, CheckCircle2, X } from "lucide-react"
 import { matchCountLines, sheetRowsToLines, type CountResult } from "@/lib/inventory-import"
 import { useOcrUsage } from "@/lib/ocr-usage"
 import { WeighCountPopover } from "@/components/inventory/weigh-count-popover"
@@ -1698,7 +1698,7 @@ function FormField({ id, label, tooltip, children }: FormFieldProps) {
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Info className="h-3 w-3 text-muted-foreground cursor-help" />
+                <CircleHelp className="h-3 w-3 text-muted-foreground cursor-help" />
               </TooltipTrigger>
               <TooltipContent side="top" className="max-w-xs text-xs">
                 <p>{tooltip}</p>

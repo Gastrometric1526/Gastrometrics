@@ -6,7 +6,7 @@ import type { InventoryItem, InventorySnapshot } from "@/types/inventory"
 import { formatCurrency } from "@/lib/utils/consolidated-utils"
 import { getPdfLabels, getCurrentPdfLanguage } from "@/lib/i18n/pdf-labels"
 import { getUnitLabelFor, getCategoryLabel } from "@/lib/ingredient-labels"
-import { getBusinessThemeRgb, getBusinessThemeTintRgb } from "@/lib/theme-colors"
+import { pdfColors } from "./pdf-colors"
 import { PDF_CONTENT_TOP, drawPdfHeader } from "./pdf-header"
 import { buildPackageContentLookup, inventoryItemValue, snapshotItemValue, type PackageContentLookup } from "@/lib/inventory-value"
 import { getIngredients } from "@/lib/storage/ingredients"
@@ -27,7 +27,7 @@ const sanitizeText = (input: string | undefined | null): string =>
     .trim()
 
 const COLORS = {
-  primary: [41, 98, 255] as [number, number, number],
+  primary: [0, 0, 0] as [number, number, number], // el del tema, al generar
   secondary: [100, 100, 100] as [number, number, number],
   text: [40, 40, 40] as [number, number, number],
   lightGray: [245, 245, 245] as [number, number, number],
@@ -35,22 +35,14 @@ const COLORS = {
   white: [255, 255, 255] as [number, number, number],
   tableHeader: [51, 51, 51] as [number, number, number],
   tableBorder: [200, 200, 200] as [number, number, number],
-  highlightBg: [240, 248, 255] as [number, number, number],
+  highlightBg: [245, 245, 245] as [number, number, number], // el del tema, al generar
   critical: [185, 28, 28] as [number, number, number],
   low: [217, 119, 6] as [number, number, number],
   normal: [21, 128, 61] as [number, number, number],
 }
 
-const CHART_COLORS: [number, number, number][] = [
-  [41, 98, 255],
-  [220, 38, 38],
-  [21, 128, 61],
-  [217, 119, 6],
-  [124, 58, 237],
-  [8, 145, 178],
-  [190, 24, 93],
-  [107, 114, 128],
-]
+// Tonos del color elegido; se ponen al generar (docs/433).
+let CHART_COLORS: [number, number, number][] = []
 
 interface ChartDatum {
   label: string
@@ -498,9 +490,10 @@ function renderInventoryPDF(doc: jsPDF, data: InventoryPDFData, options: Invento
 export function generateInventoryPDF(data: InventoryPDFData, options: InventoryPDFOptions = {}): jsPDF {
   // Documento operativo, nunca de cara al cliente — siempre refleja el tema del negocio
   // (ver docs/36, sección 5).
-  COLORS.primary = getBusinessThemeRgb(options.businessId)
-  COLORS.highlightBg = getBusinessThemeTintRgb(options.businessId)
-  CHART_COLORS[0] = COLORS.primary
+  const theme = pdfColors(options.businessId)
+  COLORS.primary = theme.ink
+  COLORS.highlightBg = theme.tint
+  CHART_COLORS = theme.series
 
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
   renderInventoryPDF(doc, data, options)

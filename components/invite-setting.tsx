@@ -8,6 +8,7 @@
 
 import { useEffect, useState } from "react"
 import { Label } from "@/components/ui/label"
+import { InfoHint } from "@/components/info-hint"
 import { Switch } from "@/components/ui/switch"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
@@ -35,8 +36,7 @@ export function InviteSetting() {
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="space-y-0.5">
-        <Label htmlFor="notif-invites">{t("settings_invites")}</Label>
-        <p className="text-sm text-muted-foreground">{t("settings_invites_desc")}</p>
+        <div className="flex items-center gap-1.5"><Label htmlFor="notif-invites">{t("settings_invites")}</Label><InfoHint about={t("settings_invites")}>{t("settings_invites_desc")}</InfoHint></div>
       </div>
       <Switch id="notif-invites" checked={on} onCheckedChange={change} />
     </div>

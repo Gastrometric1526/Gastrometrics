@@ -7,7 +7,8 @@
  */
 
 import { useMemo } from "react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { InfoHint } from "@/components/info-hint"
 import { CalcHelp } from "@/components/calc-help"
 import { useCanSeeCosts } from "@/components/cost-gate"
 import { DietIcon } from "@/components/icons/diet-icon"
@@ -44,8 +45,7 @@ export function DishTypeSalesCard({ dishes, recipes, ingredients }: { dishes: Di
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
           <div>
-            <CardTitle className="text-base">{t("dish_sales_title")}</CardTitle>
-            <CardDescription>{t("dish_sales_desc")}</CardDescription>
+            <CardTitle className="text-base">{t("dish_sales_title")} {" "}<InfoHint about={t("dish_sales_title")}>{t("dish_sales_desc")}</InfoHint></CardTitle>
           </div>
           {top && (
             <CalcHelp

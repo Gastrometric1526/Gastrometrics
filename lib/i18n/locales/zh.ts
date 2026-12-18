@@ -888,7 +888,7 @@ const zh: Record<string, string> = {
   tour_fin_dish_types_title: "按菜品类型的销售",
   tour_fin_dish_types_desc: "销售中含牛肉、猪肉、鸡肉、鱼等菜品，以及素食、纯素或无麸质菜品各占多少。“?”会说明计算方式。",
   tour_ficha_dish_labels_title: "过敏原与菜品类型",
-  tour_ficha_dish_labels_desc: "过敏原和肉类（牛肉、猪肉、鸡肉……）会根据食材自动显示，并注明来源。在这里确认是否为素食、纯素、无麸质或无过敏原，以及可能含有的微量成分。不是必填，但建议完成。点按标题可展开或收起；收起时显示摘要。",
+  tour_ficha_dish_labels_desc: "三个问题：含有什么（来自你的食材）、适合标注为什么（点按确认）、可能含哪些微量成分。「?」会逐一说明。不是必填，但建议完成。",
   tour_ing_allergens_title: "建议的过敏原",
   tour_ing_allergens_desc: "创建或编辑食材时，应用会根据分类和名称建议过敏原，点一下即可添加。在这里可以一次检查所有建议。不是必填，但配方会继承这些信息。",
   tour_recetas_diet_title: "按过敏原和菜品类型筛选",
@@ -7749,6 +7749,17 @@ const zh: Record<string, string> = {
   mep_extras_title: "添加到此菜单",
   tour_mep_days_title: "按天分配工作",
   tour_mep_days_desc: "选择日期，勾选要做的备料和数量。也可以添加菜单之外的配方，或把备料移到其他工作站。",
+  info_hint_label: "更多信息：{about}",
+  dish_labels_contains: "含有",
+  dish_labels_suitable: "适合标注为",
+  dish_labels_confirmed: "已确认",
+  dish_labels_tap: "点按确认",
+  dish_labels_has: "含有：{list}",
+  dish_labels_has_allergens: "含过敏原或微量成分",
+  dish_labels_traces_title: "可能含微量成分",
+  dish_labels_traces_add: "添加微量成分",
+  dish_labels_traces_change: "更改",
+  dish_labels_traces_done: "完成",
 }
 
 export default zh

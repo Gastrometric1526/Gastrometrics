@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { InfoHint } from "@/components/info-hint"
 import { BadgeDelta, Metric, ProgressBar } from "@/components/ui/dashboard"
 import { BarChart, LineChart, DonutChart } from "@/components/ui/charts"
 import { Grid } from "@/components/ui/grid"
@@ -219,8 +220,7 @@ export function InventoryDashboard({ inventoryItems, inventoryHistory, isLoading
       <Grid numItems={1} numItemsMd={2} className="gap-6">
         <Card className="col-span-1 md:col-span-2">
           <CardHeader>
-            <CardTitle>{t("inventario_chart_value_over_time_title")}</CardTitle>
-            <CardDescription>{t("inventario_chart_value_over_time_desc")}</CardDescription>
+            <CardTitle>{t("inventario_chart_value_over_time_title")} {" "}<InfoHint about={t("inventario_chart_value_over_time_title")}>{t("inventario_chart_value_over_time_desc")}</InfoHint></CardTitle>
           </CardHeader>
           <CardContent>
             <LineChart
@@ -240,8 +240,7 @@ export function InventoryDashboard({ inventoryItems, inventoryHistory, isLoading
 
         <Card>
           <CardHeader>
-            <CardTitle>{t("inventario_chart_category_distribution_title")}</CardTitle>
-            <CardDescription>{t("inventario_chart_category_distribution_desc")}</CardDescription>
+            <CardTitle>{t("inventario_chart_category_distribution_title")} {" "}<InfoHint about={t("inventario_chart_category_distribution_title")}>{t("inventario_chart_category_distribution_desc")}</InfoHint></CardTitle>
           </CardHeader>
           <CardContent>
             <DonutChart
@@ -257,8 +256,7 @@ export function InventoryDashboard({ inventoryItems, inventoryHistory, isLoading
 
         <Card>
           <CardHeader>
-            <CardTitle>{t("inventario_chart_status_title")}</CardTitle>
-            <CardDescription>{t("inventario_chart_status_desc")}</CardDescription>
+            <CardTitle>{t("inventario_chart_status_title")} {" "}<InfoHint about={t("inventario_chart_status_title")}>{t("inventario_chart_status_desc")}</InfoHint></CardTitle>
           </CardHeader>
           <CardContent>
             <BarChart
@@ -276,8 +274,7 @@ export function InventoryDashboard({ inventoryItems, inventoryHistory, isLoading
 
       <Card>
         <CardHeader>
-          <CardTitle>{t("inventario_chart_location_distribution_title")}</CardTitle>
-          <CardDescription>{t("inventario_chart_location_distribution_desc")}</CardDescription>
+          <CardTitle>{t("inventario_chart_location_distribution_title")} {" "}<InfoHint about={t("inventario_chart_location_distribution_title")}>{t("inventario_chart_location_distribution_desc")}</InfoHint></CardTitle>
         </CardHeader>
         <CardContent>
           <DonutChart

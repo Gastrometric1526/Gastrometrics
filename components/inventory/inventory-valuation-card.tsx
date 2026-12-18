@@ -8,6 +8,7 @@
 
 import { useMemo } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { InfoHint } from "@/components/info-hint"
 import { useLanguage } from "@/contexts/language-context"
 import { useAuth } from "@/contexts/auth-context"
 import { useToast } from "@/hooks/use-toast"
@@ -47,8 +48,7 @@ export function InventoryValuationCard({
   return (
     <Card className="border border-border bg-card" data-testid="inventory-valuation">
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">{t("valuation_title")}</CardTitle>
-        <p className="text-sm text-muted-foreground">{t("valuation_desc")}</p>
+        <CardTitle className="text-base">{t("valuation_title")}{" "}<InfoHint about={t("valuation_title")}>{t("valuation_desc")}</InfoHint></CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">

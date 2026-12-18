@@ -10,12 +10,13 @@
  */
 
 import { useCanSeeCosts } from "@/components/cost-gate"
+import { InfoHint } from "@/components/info-hint"
 import { useState } from "react"
 import { BookOpen, Copy, Plus, RotateCcw, Save, Trash2 } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
 import { baseOf, differsFromBase, editBase, saveTodayAsBase } from "@/lib/pos-floor-base"
 import { v4 as uuidv4 } from "uuid"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { NumericInput } from "@/components/ui/numeric-input"
@@ -202,8 +203,7 @@ export function PosSettings({
       </Dialog>
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">{t("pos_settings_floor_title")}</CardTitle>
-          <CardDescription>{t("pos_settings_floor_desc")}</CardDescription>
+          <CardTitle className="text-base">{t("pos_settings_floor_title")} {" "}<InfoHint about={t("pos_settings_floor_title")}>{t("pos_settings_floor_desc")}</InfoHint></CardTitle>
           {/* Plano base y cambios del día (docs/303). */}
           <div className="space-y-3 pt-2" data-tour="salon-floor-base">
             {canSettings && (
@@ -348,8 +348,7 @@ export function PosSettings({
       <Card data-tour="salon-extras">
         <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
           <div>
-            <CardTitle className="text-base">{t("pos_extras_title")}</CardTitle>
-            <CardDescription>{t("pos_settings_extras_desc")}</CardDescription>
+            <CardTitle className="text-base">{t("pos_extras_title")} {" "}<InfoHint about={t("pos_extras_title")}>{t("pos_settings_extras_desc")}</InfoHint></CardTitle>
           </div>
           <div className="flex shrink-0 flex-wrap justify-end gap-2">
             <Button size="sm" className="gap-1.5" onClick={() => setRecipePickerOpen(true)} disabled={recipes.length === 0}>

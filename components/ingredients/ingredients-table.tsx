@@ -6,7 +6,7 @@ import { useCallback, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Edit, Trash2, Lock, Info, Wine } from "lucide-react"
+import { Edit, Trash2, Lock, CircleHelp, Info, Wine } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
 import type { Ingredient, Presentation, Unit } from "@/types/ingredient"
 import { units, presentations, unitAbbreviations } from "@/types/ingredient"
@@ -470,7 +470,7 @@ export function IngredientsTable({
                             >
                               {t("ingredientes_weighted_avg_label")}:{" "}
                               {formatCurrency(Number(weightedAverageCost.toFixed(2)))}
-                              <Info className="h-3 w-3" />
+                              <CircleHelp className="h-3 w-3" />
                             </button>
                           </TooltipTrigger>
                           <TooltipContent>

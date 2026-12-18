@@ -4,7 +4,7 @@ import autoTable from "jspdf-autotable"
 import type { Invoice } from "@/types/invoice"
 import { formatCurrency } from "@/lib/utils/consolidated-utils"
 import { getPdfLabels } from "@/lib/i18n/pdf-labels"
-import { getBusinessThemeRgb, getBusinessThemeTintRgb } from "@/lib/theme-colors"
+import { pdfColors } from "./pdf-colors"
 import { PDF_CONTENT_TOP, drawPdfHeader } from "./pdf-header"
 import { drawFiscalBlock, fiscalLines } from "./pdf-fiscal"
 import { safeFilePart } from "./pdf-filename"
@@ -24,7 +24,7 @@ const sanitizeText = (input: string | undefined | null): string =>
     .trim()
 
 const COLORS = {
-  primary: [41, 98, 255] as [number, number, number],
+  primary: [0, 0, 0] as [number, number, number], // el del tema, al generar
   secondary: [100, 100, 100] as [number, number, number],
   text: [40, 40, 40] as [number, number, number],
   lightGray: [245, 245, 245] as [number, number, number],
@@ -32,7 +32,7 @@ const COLORS = {
   white: [255, 255, 255] as [number, number, number],
   tableHeader: [51, 51, 51] as [number, number, number],
   tableBorder: [200, 200, 200] as [number, number, number],
-  highlightBg: [240, 248, 255] as [number, number, number],
+  highlightBg: [245, 245, 245] as [number, number, number], // el del tema, al generar
 }
 
 export interface InvoicePDFOptions {
@@ -46,8 +46,9 @@ export interface InvoicePDFOptions {
 // porque igual la genera y descarga el dueño del negocio, nunca el cliente desde la
 // app.
 export function generateInvoicePDF(invoice: Invoice, options: InvoicePDFOptions = {}): jsPDF {
-  COLORS.primary = getBusinessThemeRgb(options.businessId)
-  COLORS.highlightBg = getBusinessThemeTintRgb(options.businessId)
+  const theme = pdfColors(options.businessId)
+  COLORS.primary = theme.ink
+  COLORS.highlightBg = theme.tint
 
   const labels = getPdfLabels()
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })

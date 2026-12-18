@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { RestoreContentRequest } from "@/components/account-recovery-cards"
+import { InfoHint } from "@/components/info-hint"
 import Link from "next/link"
 import { ArrowLeft, Settings2, Building2, AlertTriangle } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -185,8 +186,10 @@ export default function MiPlanPage() {
                   </Button>
                 </Link>
                 <div data-tour="miplan-header">
-                  <h1 className="text-2xl md:text-3xl font-semibold tracking-[-0.03em] text-foreground">{t("mi_plan_title")}</h1>
-                  <p className="text-sm md:text-base text-text-3">{t("mi_plan_subtitle")}</p>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-2xl md:text-3xl font-semibold tracking-[-0.03em] text-foreground">{t("mi_plan_title")}</h1>
+                    <InfoHint about={t("mi_plan_title")}>{t("mi_plan_subtitle")}</InfoHint>
+                  </div>
                 </div>
               </div>
               {hasStripeCustomer && (
@@ -319,8 +322,10 @@ export default function MiPlanPage() {
             {/* Tu cuenta (docs/182): cancelar la suscripción, borrar el contenido o eliminar la cuenta. */}
             <div id="cuenta" data-tour="miplan-account" className="max-w-3xl border-t border-hairline pt-8 space-y-4 scroll-mt-24">
               <div className="space-y-1">
-                <h2 className="text-xl md:text-2xl font-semibold tracking-[-0.02em] text-foreground">{t("mi_plan_account_title")}</h2>
-                <p className="text-sm text-text-3">{t("mi_plan_account_desc")}</p>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-xl md:text-2xl font-semibold tracking-[-0.02em] text-foreground">{t("mi_plan_account_title")}</h2>
+                  <InfoHint about={t("mi_plan_account_title")}>{t("mi_plan_account_desc")}</InfoHint>
+                </div>
               </div>
               {referral?.timeline.kind === "paid" && !cancelAtPeriodEnd && (
                 <CancelSubscriptionCard

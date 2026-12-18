@@ -27,6 +27,7 @@ import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, Building2, ChefHat, LayoutGrid, Map as MapIcon, RefreshCw, Rows3, Settings2, ShoppingBag, WifiOff } from "lucide-react"
 import { GmPos } from "@/components/icons/gm-icons" // ícono propio del módulo (docs/307)
+import { InfoHint } from "@/components/info-hint"
 import { TableGrid } from "@/components/pos/table-grid"
 import { ReceiptDialog } from "@/components/pos/receipt-dialog"
 import { realPosOnlyMember } from "@/components/pos/pos-only-redirect"
@@ -821,8 +822,10 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                   {canSchedule && (
                     <TabsContent value="horario" className="mt-4 space-y-3" data-tour="salon-schedule">
                       <div>
-                        <h2 className="text-lg font-bold">{t("salon_schedule_title")}</h2>
-                        <p className="text-sm text-muted-foreground">{t("salon_schedule_desc")}</p>
+                        <div className="flex items-center gap-2">
+                          <h2 className="text-lg font-bold">{t("salon_schedule_title")}</h2>
+                          <InfoHint about={t("salon_schedule_title")}>{t("salon_schedule_desc")}</InfoHint>
+                        </div>
                       </div>
                       <StaffScheduleBoard businessId={businessId || "main"} canEdit={canSchedule} showCosts={showScheduleCosts} canPdf={canSchedulePdf} />
                     </TabsContent>

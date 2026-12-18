@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { InfoHint } from "@/components/info-hint"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
 import { DateField } from "@/components/ui/date-field"
@@ -95,8 +96,7 @@ export function HistoryView({ inventoryHistory, exportInventory, isLoading }: Hi
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>{t("inventario_history_title")}</CardTitle>
-          <CardDescription>{t("inventario_history_desc")}</CardDescription>
+          <CardTitle>{t("inventario_history_title")} {" "}<InfoHint about={t("inventario_history_title")}>{t("inventario_history_desc")}</InfoHint></CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col gap-4">

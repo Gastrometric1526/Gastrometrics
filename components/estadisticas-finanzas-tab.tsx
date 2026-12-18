@@ -6,7 +6,8 @@ import { useStaffSchedule } from "@/lib/staff-schedule-store"
 import { guestTicketDishes, summarizeTickets } from "@/lib/manual-sales"
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { InfoHint } from "@/components/info-hint"
 import { GastrometricsLogo } from "@/components/gastrometrics-logo"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -385,8 +386,10 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold">{t("finanzas_title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("finanzas_subtitle")}</p>
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-bold">{t("finanzas_title")}</h2>
+            <InfoHint about={t("finanzas_title")}>{t("finanzas_subtitle")}</InfoHint>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {salesImports.length > 0 && (
@@ -537,7 +540,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
 
           <Card className="border-border bg-card" data-testid="finanzas-break-even">
             <CardContent className="p-4 space-y-2">
-              <p className="text-xs font-semibold text-muted-foreground">{t("finanzas_break_even_title")}</p>
+              <div className="flex items-center gap-1.5"><p className="text-xs font-semibold text-muted-foreground">{t("finanzas_break_even_title")}</p><InfoHint about={t("finanzas_break_even_title")}>{t("finanzas_break_even_hint")}</InfoHint></div>
               {breakEvenResult.result && breakEvenResult.fixedCosts > 0 ? (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
@@ -556,7 +559,6 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
               ) : (
                 <p className="text-sm text-muted-foreground">{breakEvenResult.fixedCosts > 0 ? t("finanzas_break_even_no_margin") : t("finanzas_break_even_no_expenses")}</p>
               )}
-              <p className="text-xs text-muted-foreground">{t("finanzas_break_even_hint")}</p>
             </CardContent>
           </Card>
 
@@ -598,8 +600,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
           {hasBarSales && (
             <Card className="border-border bg-card">
               <CardHeader>
-                <CardTitle className="text-base">{t("finanzas_area_title")}</CardTitle>
-                <CardDescription>{t("finanzas_area_desc")}</CardDescription>
+                <CardTitle className="text-base">{t("finanzas_area_title")} {" "}<InfoHint about={t("finanzas_area_title")}>{t("finanzas_area_desc")}</InfoHint></CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-px rounded-lg overflow-hidden bg-border">
@@ -639,8 +640,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
 
                 {barKinds.length > 0 && (
                   <div className="mt-5 space-y-2" data-tour="finanzas-bar-kinds">
-                    <p className="text-sm font-semibold">{t("bar_kind_report_title")}</p>
-                    <p className="text-xs text-muted-foreground">{t("bar_kind_report_desc")}</p>
+                    <div className="flex items-center gap-1.5"><p className="text-sm font-semibold">{t("bar_kind_report_title")}</p><InfoHint about={t("bar_kind_report_title")}>{t("bar_kind_report_desc")}</InfoHint></div>
                     <div className="overflow-x-auto rounded-lg border border-border">
                       <Table>
                         <TableHeader>
@@ -758,8 +758,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
           {/* Menu Engineering */}
           <Card className="border-border bg-card">
             <CardHeader>
-              <CardTitle className="text-base">{t("finanzas_menu_engineering_title")}</CardTitle>
-              <CardDescription>{t("finanzas_menu_engineering_desc")}</CardDescription>
+              <CardTitle className="text-base">{t("finanzas_menu_engineering_title")} {" "}<InfoHint about={t("finanzas_menu_engineering_title")}>{t("finanzas_menu_engineering_desc")}</InfoHint></CardTitle>
               {hasBarSales && (
                 <div className="flex gap-1 pt-2" role="group" aria-label={t("finanzas_area_title")}>
                   {(["all", "kitchen", "bar"] as const).map((area) => (
@@ -875,8 +874,8 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
                   {t("finanzas_pnl_title")}
+                  <InfoHint about={t("finanzas_pnl_title")}>{t("finanzas_pnl_desc")}</InfoHint>
                 </CardTitle>
-                <CardDescription>{t("finanzas_pnl_desc")}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-1.5 text-sm">
                 <div className="flex justify-between">
@@ -934,8 +933,8 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
                   {t("finanzas_supplier_variance_title")}
+                  <InfoHint about={t("finanzas_supplier_variance_title")}>{t("finanzas_supplier_variance_desc")}</InfoHint>
                 </CardTitle>
-                <CardDescription>{t("finanzas_supplier_variance_desc")}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-2 max-h-72 overflow-y-auto">
                 {supplierVariance.length === 0 ? (

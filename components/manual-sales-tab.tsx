@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { InfoHint } from "@/components/info-hint"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { StatStrip, StatStripItem } from "@/components/stat-strip"
 import { StatAmount } from "@/components/stat-amount"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
@@ -212,10 +213,9 @@ export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true
       )}
 
       <Card data-tour="ventas-register-card">
-        <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
+        <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="text-base">{t("manual_sales_tab_title")}</CardTitle>
-            <CardDescription>{t("manual_sales_tab_desc")}</CardDescription>
+            <CardTitle className="text-base">{t("manual_sales_tab_title")} {" "}<InfoHint about={t("manual_sales_tab_title")}>{t("manual_sales_tab_desc")}</InfoHint></CardTitle>
           </div>
           <Button onClick={handleOpenNew} className="gap-2 shrink-0" data-tour="ventas-register-button">
             <Plus className="h-4 w-4" />

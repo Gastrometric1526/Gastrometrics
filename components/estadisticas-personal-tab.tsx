@@ -9,6 +9,7 @@
 
 import { useMemo } from "react"
 import { StaffScheduleBoard } from "@/components/staff-schedule-board"
+import { InfoHint } from "@/components/info-hint"
 import { useCanSeeCosts } from "@/components/cost-gate"
 import { useLanguage } from "@/contexts/language-context"
 import { useActiveMembership, usePart, usePdfAccess } from "@/lib/plan-access"
@@ -34,11 +35,12 @@ export function EstadisticasPersonalTab({ businessId }: { businessId: string }) 
   return (
     <div className="space-y-6" data-testid="personal-tab" data-tour="stats-personal">
       <div>
-        <h2 className="text-lg font-bold">{t("labor_title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("labor_subtitle")}</p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg font-bold">{t("labor_title")}</h2>
+          <InfoHint about={t("labor_title")}><p>{t("labor_subtitle")}</p><p>{t("labor_finance_note")}</p></InfoHint>
+        </div>
       </div>
       <StaffScheduleBoard businessId={businessId} canEdit={!isMember || canSchedule} showCosts={showCosts} canPdf={canPdf} daySales={daySales} />
-      <p className="text-xs text-muted-foreground">{t("labor_finance_note")}</p>
     </div>
   )
 }

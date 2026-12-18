@@ -116,7 +116,7 @@ export function applyAreas<T extends MepEntry>(entries: T[], doc: MepDoc, statio
   return entries.map((e) => {
     // Lo agregado a mano ya trae su lugar (putExtra).
     const chosen = e.extra ? undefined : doc.areas[e.recipeId]
-    const area = valid(chosen) ? chosen : valid(e.classification) ? e.classification : ""
+    const area = (valid(chosen) ? chosen : valid(e.classification) ? e.classification : "") ?? ""
     return { ...e, classification: areaKeyFor(stations, area) }
   })
 }

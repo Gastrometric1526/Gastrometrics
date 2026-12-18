@@ -1,7 +1,8 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { InfoHint } from "@/components/info-hint"
 import { Button } from "@/components/ui/button"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import { useLanguage } from "@/contexts/language-context"
@@ -41,8 +42,8 @@ export function TableSalesInsights({ imports }: { imports: SalesImport[] }) {
         <div className="space-y-1.5">
           <CardTitle className="flex items-center gap-2 text-base">
             {t("ventas_tables_title")}
+            <InfoHint about={t("ventas_tables_title")}>{t("ventas_tables_desc")}</InfoHint>
           </CardTitle>
-          <CardDescription>{t("ventas_tables_desc")}</CardDescription>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {(["7", "30", "90", "all"] as Range[]).map((r) => (

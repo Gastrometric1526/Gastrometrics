@@ -33,6 +33,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react"
 import { GmMep } from "@/components/icons/gm-icons" // ícono propio del módulo (docs/307)
+import { InfoHint } from "@/components/info-hint"
 import { Sidebar } from "@/components/sidebar"
 import { AuthGuard } from "@/components/auth-guard"
 import { Button } from "@/components/ui/button"
@@ -565,8 +566,10 @@ function MepContent() {
               <div className="flex items-center gap-3 min-w-0">
                 <GmMep className="hidden sm:block h-8 w-8 shrink-0 text-primary" aria-hidden />
                 <div className="min-w-0">
-                  <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground leading-tight">{t("mep_page_title")}</h1>
-                  <p className="hidden sm:block text-sm md:text-base text-muted-foreground">{t("mep_page_subtitle")}</p>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground leading-tight">{t("mep_page_title")}</h1>
+                    <InfoHint about={t("mep_page_title")}>{t("mep_page_subtitle")}</InfoHint>
+                  </div>
                 </div>
               </div>
             </div>
@@ -776,7 +779,6 @@ function MepContent() {
                             ))}
                           </div>
                         )}
-                        {shownArea !== "all" && <p className="text-xs text-muted-foreground">{t("mep_area_print_hint")}</p>}
                       </div>
                     )}
 
@@ -852,8 +854,10 @@ function MepContent() {
                     {visibleDishes.length > 0 && (
                       <section className="space-y-3" data-tour="mep-dishes">
                         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                          <h2 className="text-lg font-semibold text-foreground">{t("mep_dishes_title")}</h2>
-                          <p className="text-xs text-muted-foreground">{t("mep_dishes_tree_hint")}</p>
+                          <div className="flex items-center gap-2">
+                            <h2 className="text-lg font-semibold text-foreground">{t("mep_dishes_title")}</h2>
+                            <InfoHint about={t("mep_dishes_title")}>{t("mep_dishes_tree_hint")}</InfoHint>
+                          </div>
                         </div>
                         <div className="space-y-6">
                           {groupDishesByStep(visibleDishes).map((group, gi) => (

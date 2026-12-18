@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { InfoHint } from "@/components/info-hint"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -253,8 +254,7 @@ export function StationEditor({
           </div>
 
           <fieldset className="space-y-1.5">
-            <legend className="text-sm font-medium">{t("stations_sections_label")}</legend>
-            <p className="text-xs text-muted-foreground">{t("stations_sections_hint")}</p>
+            <legend className="text-sm font-medium">{t("stations_sections_label")}{" "}<InfoHint about={t("stations_sections_label")}>{t("stations_sections_hint")}</InfoHint></legend>
             <div className="flex flex-wrap gap-2 pt-1" data-testid="station-sections">
               {KITCHEN_SECTIONS.map((c) => {
                 const on = sections.includes(c)

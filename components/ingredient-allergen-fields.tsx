@@ -13,6 +13,7 @@ import { ingredientDiet, type DietOverride } from "@/lib/diet"
 import { proteinLabelKey } from "@/lib/dish-tags"
 import { getCategoryLabel } from "@/lib/ingredient-labels"
 import { DietIcon } from "@/components/icons/diet-icon"
+import { InfoHint } from "@/components/info-hint"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { useLanguage } from "@/contexts/language-context"
@@ -43,8 +44,7 @@ export function IngredientAllergenFields({ value, onChange }: { value: Value; on
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label className="text-foreground font-medium">{t("allergens_label")}</Label>
-        <p className="text-xs text-muted-foreground">{t("allergens_ingredient_hint_v2")}</p>
+        <div className="flex items-center gap-1.5"><Label className="text-foreground font-medium">{t("allergens_label")}</Label><InfoHint about={t("allergens_label")}>{t("allergens_ingredient_hint_v2")}</InfoHint></div>
 
         {pending.length > 0 && (
           <div className="space-y-2 rounded-lg border border-warning/40 bg-warning-soft p-3" data-testid="allergen-suggestions">
@@ -95,8 +95,7 @@ export function IngredientAllergenFields({ value, onChange }: { value: Value; on
       </div>
 
       <div className="space-y-2">
-        <Label className="text-foreground font-medium">{t("diet_type_label")}</Label>
-        <p className="text-xs text-muted-foreground">{t("diet_type_hint")}</p>
+        <div className="flex items-center gap-1.5"><Label className="text-foreground font-medium">{t("diet_type_label")}</Label><InfoHint about={t("diet_type_label")}>{t("diet_type_hint")}</InfoHint></div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label={t("diet_type_label")}>
           {overrides.map((o) => {
             const on = (value.dietOverride ?? "auto") === o

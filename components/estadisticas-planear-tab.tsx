@@ -12,6 +12,7 @@ import {
   ShoppingCart,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { InfoHint } from "@/components/info-hint"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
@@ -103,8 +104,10 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
   return (
     <div className="space-y-6" data-testid="planear-tab" data-tour="stats-plan">
       <div>
-        <h2 className="text-lg font-bold">{t("plan_title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("plan_subtitle")}</p>
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg font-bold">{t("plan_title")}</h2>
+          <InfoHint about={t("plan_title")}>{t("plan_subtitle")}</InfoHint>
+        </div>
       </div>
 
       {/* Pronóstico */}

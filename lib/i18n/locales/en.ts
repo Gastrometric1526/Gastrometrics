@@ -891,7 +891,7 @@ const en: Record<string, string> = {
   tour_fin_dish_types_title: "Sales by dish type",
   tour_fin_dish_types_desc: "What share of your sales is dishes with beef, pork, chicken, fish…, vegetarian, vegan or gluten-free. The “?” shows how it’s calculated.",
   tour_ficha_dish_labels_title: "Allergens and dish type",
-  tour_ficha_dish_labels_desc: "Allergens and meat (beef, pork, chicken…) come from your ingredients, showing where each one comes from. Here you confirm whether it’s vegetarian, vegan, gluten-free or allergen-free, plus traces. Not required, but recommended. Tap the title to open or fold it; folded, it shows a summary.",
+  tour_ficha_dish_labels_desc: "Three questions: what it contains (taken from your ingredients), who it suits (you confirm with a tap) and which traces it may have. The “?” explains each one. Not required, but recommended.",
   tour_ing_allergens_title: "Suggested allergens",
   tour_ing_allergens_desc: "When you create or edit an ingredient, the app suggests its allergens from the category and name; you add them with one tap. Here you can review all suggestions at once. Not required, but your recipes inherit them.",
   tour_recetas_diet_title: "Filter by allergens and dish type",
@@ -7800,6 +7800,17 @@ const en: Record<string, string> = {
   mep_extras_title: "Added to this menu",
   tour_mep_days_title: "Split the work by day",
   tour_mep_days_desc: "Pick a day and check which preparations get made and how much of each. You can also add a recipe that isn't on the menu, or move any preparation to another station.",
+  info_hint_label: "More information: {about}",
+  dish_labels_contains: "Contains",
+  dish_labels_suitable: "Suitable for",
+  dish_labels_confirmed: "Confirmed",
+  dish_labels_tap: "Tap to confirm",
+  dish_labels_has: "Has {list}",
+  dish_labels_has_allergens: "Has allergens or traces",
+  dish_labels_traces_title: "May contain traces",
+  dish_labels_traces_add: "Add traces",
+  dish_labels_traces_change: "Change",
+  dish_labels_traces_done: "Done",
 }
 
 export default en

@@ -5,6 +5,7 @@ import { useState, useEffect, useMemo } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { InfoHint } from "@/components/info-hint"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
 import { StatAmount, STAT_AMOUNT_BOX } from "@/components/stat-amount"
@@ -755,12 +756,12 @@ export default function MisRecetasPage() {
                   </Button>
                 </Link>
                 <div className="flex-1 lg:flex-none" data-tour="recetas-header">
-                  <h1 className="text-xl md:text-2xl lg:text-3xl font-bold text-foreground tracking-tight">
-                    {t("nav_mis_recetas")}
-                  </h1>
-                  <p className="text-xs md:text-sm lg:text-base text-muted-foreground hidden sm:block">
-                    {t("misrecetas_subtitle")}
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-xl md:text-2xl lg:text-3xl font-bold text-foreground tracking-tight">
+                      {t("nav_mis_recetas")}
+                    </h1>
+                    <InfoHint about={t("nav_mis_recetas")}>{t("misrecetas_subtitle")}</InfoHint>
+                  </div>
                 </div>
               </div>
 

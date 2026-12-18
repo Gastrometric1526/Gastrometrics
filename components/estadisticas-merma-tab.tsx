@@ -12,8 +12,9 @@ import {
   Scale,
 } from "lucide-react"
 import { StatStrip, StatStripItem } from "@/components/stat-strip"
+import { InfoHint } from "@/components/info-hint"
 import { StatAmount } from "@/components/stat-amount"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useLanguage } from "@/contexts/language-context"
 import { useInventoryHistory, ensureInventoryHistoryLoaded } from "@/lib/storage/inventory"
 import { collectPriceObservations, type PriceChangeLike } from "@/lib/supplier-insights"
@@ -81,8 +82,7 @@ export function EstadisticasMermaTab({
           {chart.length > 1 && (
             <Card className="border-border bg-card">
               <CardHeader>
-                <CardTitle className="text-base">{t("merma_chart_title")}</CardTitle>
-                <CardDescription>{t("merma_chart_desc")}</CardDescription>
+                <CardTitle className="text-base">{t("merma_chart_title")} {" "}<InfoHint about={t("merma_chart_title")}>{t("merma_chart_desc")}</InfoHint></CardTitle>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={240}>
@@ -105,8 +105,7 @@ export function EstadisticasMermaTab({
 
           <Card className="border-border bg-card">
             <CardHeader>
-              <CardTitle className="text-base">{t("merma_table_title")}</CardTitle>
-              <CardDescription>{t("merma_table_desc")}</CardDescription>
+              <CardTitle className="text-base">{t("merma_table_title")} {" "}<InfoHint about={t("merma_table_title")}><p>{t("merma_table_desc")}</p><p>{t("merma_month_note")}</p></InfoHint></CardTitle>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto border-t-2 border-foreground">
@@ -145,7 +144,6 @@ export function EstadisticasMermaTab({
                   </tbody>
                 </table>
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">{t("merma_month_note")}</p>
             </CardContent>
           </Card>
         </>
@@ -156,8 +154,8 @@ export function EstadisticasMermaTab({
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               {t("merma_suggest_title")}
+              <InfoHint about={t("merma_suggest_title")}>{t("merma_suggest_desc")}</InfoHint>
             </CardTitle>
-            <CardDescription>{t("merma_suggest_desc")}</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="flex flex-wrap gap-2">

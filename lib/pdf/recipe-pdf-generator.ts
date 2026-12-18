@@ -10,7 +10,7 @@ import { getRecipeStepLabel } from "@/lib/recipe-step-labels"
 import { drawBusinessLogo } from "./pdf-logo"
 import { PDF_LOGO_SIZE } from "./pdf-header"
 import { drawImageFit } from "./pdf-image"
-import { getBusinessThemeRgb, getBusinessThemeTintRgb } from "@/lib/theme-colors"
+import { pdfColors, shade } from "./pdf-colors"
 import { getYieldUnitLabelFor, getUnitLabelFor, getCategoryLabel } from "@/lib/ingredient-labels"
 import { getClassificationLabel } from "@/lib/classification-labels"
 import type { Classification } from "@/types/recipe"
@@ -130,7 +130,7 @@ export function drawMetaField(
 
 // ============== COLORS ==============
 const COLORS = {
-  primary: [41, 98, 255] as [number, number, number],
+  primary: [0, 0, 0] as [number, number, number], // el del tema, al generar
   secondary: [100, 100, 100] as [number, number, number],
   text: [40, 40, 40] as [number, number, number],
   lightGray: [245, 245, 245] as [number, number, number],
@@ -138,7 +138,7 @@ const COLORS = {
   white: [255, 255, 255] as [number, number, number],
   tableHeader: [51, 51, 51] as [number, number, number],
   tableBorder: [200, 200, 200] as [number, number, number],
-  highlightBg: [240, 248, 255] as [number, number, number],
+  highlightBg: [245, 245, 245] as [number, number, number], // el del tema, al generar
 }
 
 // ============== GRAFICOS (barra horizontal y pastel) ==============
@@ -157,10 +157,6 @@ type Rgb = [number, number, number]
 const INK: Rgb = [28, 28, 28]
 const MUTED: Rgb = [110, 110, 110]
 const HAIRLINE: Rgb = [225, 225, 225]
-
-/** Mezcla `rgb` con blanco (amount > 0) o con negro (amount < 0). */
-const shade = (rgb: Rgb, amount: number): Rgb =>
-  rgb.map((c) => Math.round(amount >= 0 ? c + (255 - c) * amount : c * (1 + amount))) as Rgb
 
 /** Tonos del color del negocio para las porciones, de la que más pesa a la que menos. */
 const SLICE_SHADES = [-0.4, 0, 0.35, 0.58, 0.76]
@@ -383,7 +379,7 @@ function drawAllergensLine(
     doc.addPage()
     y = 20
   }
-  doc.setTextColor(143, 44, 16)
+  doc.setTextColor(...shade(COLORS.primary, -0.35))
   doc.text(lines, x, y)
   doc.setTextColor(0, 0, 0)
   return y + lines.length * 4.5 + 5
@@ -445,8 +441,9 @@ export function generateRecipePDF(recipe: Recipe, options: PDFExportOptions): js
   // El color de acento del PDF sale del tema del negocio, no de una constante fija (ver
   // docs/36, sección 5) — se aplica sobre el mismo objeto COLORS que ya
   // usa el resto del archivo, así que no hace falta tocar cada punto donde se dibuja.
-  COLORS.primary = getBusinessThemeRgb(recipe.businessId)
-  COLORS.highlightBg = getBusinessThemeTintRgb(recipe.businessId)
+  const theme = pdfColors(recipe.businessId)
+  COLORS.primary = theme.ink
+  COLORS.highlightBg = theme.tint
 
   const labels = getPdfLabels()
   const isLandscape = options.type === "administrative"

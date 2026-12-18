@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from "recharts"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { InfoHint } from "@/components/info-hint"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
@@ -140,8 +141,8 @@ export function SalesHistoryBreakdown({
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             {t("sales_history_title")}
+            <InfoHint about={t("sales_history_title")}>{t("sales_history_desc")}</InfoHint>
           </CardTitle>
-          <CardDescription>{t("sales_history_desc")}</CardDescription>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground py-6 text-center">{t("sales_history_empty")}</p>
@@ -157,8 +158,8 @@ export function SalesHistoryBreakdown({
           <div>
             <CardTitle className="text-base flex items-center gap-2">
               {t("sales_history_title")}
+              <InfoHint about={t("sales_history_title")}>{t("sales_history_desc")}</InfoHint>
             </CardTitle>
-            <CardDescription>{t("sales_history_desc")}</CardDescription>
           </div>
           {canExportPdf !== false && (
             <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-2 shrink-0" disabled={periods.length === 0}>

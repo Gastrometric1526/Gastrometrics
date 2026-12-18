@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from "react"
 import { Label } from "@/components/ui/label"
+import { InfoHint } from "@/components/info-hint"
 import { Switch } from "@/components/ui/switch"
 import { useLanguage } from "@/contexts/language-context"
 import { useToast } from "@/hooks/use-toast"
@@ -48,8 +49,7 @@ export function PushDeviceSetting() {
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
         <div className="space-y-0.5">
-          <Label htmlFor="notif-push-device">{t("push_setting_title")}</Label>
-          <p className="text-sm text-muted-foreground">{t("push_setting_desc")}</p>
+          <div className="flex items-center gap-1.5"><Label htmlFor="notif-push-device">{t("push_setting_title")}</Label><InfoHint about={t("push_setting_title")}>{t("push_setting_desc")}</InfoHint></div>
         </div>
         <Switch id="notif-push-device" checked={enabled} disabled={busy || !supported || homeScreen} onCheckedChange={toggle} />
       </div>

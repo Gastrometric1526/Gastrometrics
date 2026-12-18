@@ -1,6 +1,7 @@
 "use client"
 
 import { useCanSeeCosts } from "@/components/cost-gate"
+import { InfoHint } from "@/components/info-hint"
 import { ingredientsMissingPrice } from "@/lib/ingredient-completeness"
 import type React from "react"
 import { useState, useEffect, useMemo, useCallback, useRef } from "react"
@@ -1136,10 +1137,12 @@ export default function IngredientesPage() {
                   </Button>
                 </Link>
                 <div data-tour="ing-header">
-                  <h1 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight">
-                    {t("ingredientes_page_title")}
-                  </h1>
-                  <p className="text-sm md:text-base text-muted-foreground">{t("ingredientes_page_subtitle")}</p>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight">
+                      {t("ingredientes_page_title")}
+                    </h1>
+                    <InfoHint about={t("ingredientes_page_title")}>{t("ingredientes_page_subtitle")}</InfoHint>
+                  </div>
                 </div>
               </div>
 

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Card, CardContent } from "@/components/ui/card"
+import { InfoHint } from "@/components/info-hint"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { DetailPanel, openOnActivate } from "@/components/detail-panel"
@@ -292,8 +293,10 @@ export default function NegociosPage() {
           {/* Header */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div data-tour="negocios-header">
-              <h1 className="text-2xl md:text-3xl font-semibold tracking-[-0.03em] text-foreground">{t("negocios_title")}</h1>
-              <p className="text-sm md:text-base text-text-3">{t("negocios_subtitle")}</p>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl md:text-3xl font-semibold tracking-[-0.03em] text-foreground">{t("negocios_title")}</h1>
+                <InfoHint about={t("negocios_title")}>{t("negocios_subtitle")}</InfoHint>
+              </div>
             </div>
             <Button data-tour="negocios-new" onClick={() => setShowAddDialog(true)} className="w-full sm:w-auto gap-2">
               <Plus className="h-4 w-4" />

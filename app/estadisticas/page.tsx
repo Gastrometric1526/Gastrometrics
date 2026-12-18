@@ -4,7 +4,8 @@ import { recipeServingCost } from "@/lib/menu-cost"
 import { Suspense, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { InfoHint } from "@/components/info-hint"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
@@ -31,7 +32,7 @@ import {
   ArrowLeft,
   BarChart3,
   Wallet,
-  Info,
+  CircleHelp,
 } from "lucide-react"
 import { StationsReportCard } from "@/components/stations-report-card"
 import { EstadisticasPanoramaInfoDialog } from "@/components/estadisticas-panorama-info-dialog"
@@ -440,8 +441,10 @@ function EstadisticasContent() {
                 <div className="flex items-center gap-3" data-tour="stats-header">
                   <GmReports className="h-8 w-8 shrink-0 text-primary" aria-hidden />
                   <div>
-                    <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("estadisticas_title")}</h1>
-                    <p className="text-sm md:text-base text-muted-foreground">{t("estadisticas_subtitle")}</p>
+                    <div className="flex items-center gap-2">
+                      <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("estadisticas_title")}</h1>
+                      <InfoHint about={t("estadisticas_title")}>{t("estadisticas_subtitle")}</InfoHint>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -495,7 +498,7 @@ function EstadisticasContent() {
                   <TabsContent value="panorama" className="space-y-6 mt-4">
                   <div className="flex justify-end">
                     <Button variant="outline" size="sm" onClick={() => setIsPanoramaInfoOpen(true)} className="gap-2">
-                      <Info className="h-4 w-4" />
+                      <CircleHelp className="h-4 w-4" />
                       {t("estadisticas_panorama_info_button")}
                     </Button>
                   </div>
@@ -545,8 +548,7 @@ function EstadisticasContent() {
                     {/* Recetas por clasificación */}
                     <Card className="border-border bg-card">
                       <CardHeader>
-                        <CardTitle className="text-base">{t("estadisticas_recipes_by_classification_title")}</CardTitle>
-                        <CardDescription>{t("estadisticas_recipes_by_classification_desc")}</CardDescription>
+                        <CardTitle className="text-base">{t("estadisticas_recipes_by_classification_title")} {" "}<InfoHint about={t("estadisticas_recipes_by_classification_title")}>{t("estadisticas_recipes_by_classification_desc")}</InfoHint></CardTitle>
                       </CardHeader>
                       <CardContent className="space-y-3">
                         {recipesByClassification.length === 0 ? (
@@ -584,8 +586,7 @@ function EstadisticasContent() {
                     {/* Ingredientes por categoría */}
                     <Card className="border-border bg-card">
                       <CardHeader>
-                        <CardTitle className="text-base">{t("estadisticas_ingredients_by_category_title")}</CardTitle>
-                        <CardDescription>{t("estadisticas_ingredients_by_category_desc")}</CardDescription>
+                        <CardTitle className="text-base">{t("estadisticas_ingredients_by_category_title")} {" "}<InfoHint about={t("estadisticas_ingredients_by_category_title")}>{t("estadisticas_ingredients_by_category_desc")}</InfoHint></CardTitle>
                       </CardHeader>
                       <CardContent className="space-y-3">
                         {ingredientsByCategory.length === 0 ? (
@@ -621,8 +622,8 @@ function EstadisticasContent() {
                       <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
                                                     {t("estadisticas_best_margin_title")}
+                                                    <InfoHint about={t("estadisticas_best_margin_title")}>{t("estadisticas_best_margin_desc")}</InfoHint>
                         </CardTitle>
-                        <CardDescription>{t("estadisticas_best_margin_desc")}</CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-2">
                         {topMarginRecipes.length === 0 ? (
@@ -645,8 +646,8 @@ function EstadisticasContent() {
                       <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
                                                     {t("estadisticas_lowest_margin_title")}
+                                                    <InfoHint about={t("estadisticas_lowest_margin_title")}>{t("estadisticas_lowest_margin_desc")}</InfoHint>
                         </CardTitle>
-                        <CardDescription>{t("estadisticas_lowest_margin_desc")}</CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-2">
                         {lowMarginRecipes.length === 0 ? (
@@ -677,8 +678,8 @@ function EstadisticasContent() {
                       <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
                                                     {t("estadisticas_most_used_ingredients_title")}
+                                                    <InfoHint about={t("estadisticas_most_used_ingredients_title")}>{t("estadisticas_most_used_ingredients_desc")}</InfoHint>
                         </CardTitle>
-                        <CardDescription>{t("estadisticas_most_used_ingredients_desc")}</CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-2">
                         {mostUsedIngredients.length === 0 ? (
@@ -730,8 +731,8 @@ function EstadisticasContent() {
                         <CardHeader>
                           <CardTitle className="text-base flex items-center gap-2">
                                                         {t("estadisticas_subrecipe_usage_title")}
+                                                        <InfoHint about={t("estadisticas_subrecipe_usage_title")}>{t("estadisticas_subrecipe_usage_desc")}</InfoHint>
                           </CardTitle>
-                          <CardDescription>{t("estadisticas_subrecipe_usage_desc")}</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-2">
                           {subRecipeUsage.map((sub) => (
@@ -761,8 +762,8 @@ function EstadisticasContent() {
                       <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
                                                     {t("estadisticas_most_spent_ingredients_title")}
+                                                    <InfoHint about={t("estadisticas_most_spent_ingredients_title")}>{t("estadisticas_most_spent_ingredients_desc")}</InfoHint>
                         </CardTitle>
-                        <CardDescription>{t("estadisticas_most_spent_ingredients_desc")}</CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-2">
                         {mostSpentInventoryIngredients.length === 0 ? (
@@ -785,8 +786,8 @@ function EstadisticasContent() {
                       <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
                                                     {t("estadisticas_most_expensive_ingredients_title")}
+                                                    <InfoHint about={t("estadisticas_most_expensive_ingredients_title")}>{t("estadisticas_most_expensive_ingredients_desc")}</InfoHint>
                         </CardTitle>
-                        <CardDescription>{t("estadisticas_most_expensive_ingredients_desc")}</CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-2">
                         {mostExpensiveIngredients.length === 0 ? (
@@ -809,8 +810,8 @@ function EstadisticasContent() {
                       <CardHeader>
                         <CardTitle className="text-base flex items-center gap-2">
                                                     {t("estadisticas_inventory_value_by_category_title")}
+                                                    <InfoHint about={t("estadisticas_inventory_value_by_category_title")}>{t("estadisticas_inventory_value_by_category_desc")}</InfoHint>
                         </CardTitle>
-                        <CardDescription>{t("estadisticas_inventory_value_by_category_desc")}</CardDescription>
                       </CardHeader>
                       <CardContent>
                         {inventoryValueByCategory.length === 0 ? (

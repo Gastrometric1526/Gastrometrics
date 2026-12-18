@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
-import { AlertTriangle, RefreshCw, Info, Lock, Scissors } from "lucide-react"
+import { AlertTriangle, RefreshCw, CircleHelp, Lock, Scissors } from "lucide-react"
 import { YieldTestDialog } from "@/components/yield-test-dialog"
 import { useFeatureAccess } from "@/lib/plan-access"
 import { getCategoryMermaPercentage, calculateCategoryMerma, getMermaLevel } from "@/lib/merma-categories"
@@ -522,7 +522,7 @@ export function MermaManagementDialog({
                   onClick={() => setShowInfoDialog(true)}
                   className="flex items-center gap-2"
                 >
-                  <Info className="h-4 w-4" />
+                  <CircleHelp className="h-4 w-4" />
                   {t("ingredientes_merma_info_button")}
                 </Button>
               </DialogTitle>

@@ -7,7 +7,7 @@
 import { dishLabels } from "@/lib/diet"
 import { dishTags, type DishLabelMode, type DishTag } from "@/lib/dish-tags"
 import { dietIconPngs } from "@/lib/diet-icons"
-import { getBusinessThemeRgb } from "@/lib/theme-colors"
+import { pdfColors } from "./pdf-colors"
 import type { IconPngs } from "./dish-tags-pdf"
 import type { Ingredient } from "@/types/ingredient"
 import type { Recipe } from "@/types/recipe"
@@ -26,7 +26,7 @@ export async function pdfDishData(
   let icons: IconPngs = {}
   if (mode === "icons" || mode === "both") {
     const keys = Object.values(tagsByRecipeId).flatMap((tags) => tags.map((x) => x.key))
-    icons = await dietIconPngs(keys, getBusinessThemeRgb(businessId) as [number, number, number])
+    icons = await dietIconPngs(keys, pdfColors(businessId).ink)
   }
   return { tagsByRecipeId, icons }
 }

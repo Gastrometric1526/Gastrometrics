@@ -18,6 +18,7 @@ import {
   Info,
 } from "lucide-react"
 import { GmTeam } from "@/components/icons/gm-icons" // ícono propio del módulo (docs/307)
+import { InfoHint } from "@/components/info-hint"
 import { Button } from "@/components/ui/button"
 import { EquipoTour } from "@/components/page-tours"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -526,7 +527,7 @@ function EquipoContent() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>{t("equipo_field_access_label")}</Label>
+                    <div className="flex items-center gap-1.5"><Label>{t("equipo_field_access_label")}</Label><InfoHint about={t("equipo_field_access_label")}>{t("equipo_scope_hint")}</InfoHint></div>
                     <Select value={form.scope} onValueChange={(value) => setForm((prev) => ({ ...prev, scope: value }))}>
                       <SelectTrigger>
                         <SelectValue />
@@ -548,14 +549,12 @@ function EquipoContent() {
                         ))}
                       </SelectContent>
                     </Select>
-                    <p className="text-xs text-muted-foreground">{t("equipo_scope_hint")}</p>
                   </div>
 
                   <div className="space-y-2">
-                    <Label>{t("equipo_field_tools_label")}</Label>
+                    <div className="flex items-center gap-1.5"><Label>{t("equipo_field_tools_label")}</Label><InfoHint about={t("equipo_field_tools_label")}>{t("equipo_presets_hint")}</InfoHint></div>
                     {/* Plantillas de un toque (docs/303): después se puede cambiar cada casilla. */}
                     <div className="space-y-1.5">
-                      <p className="text-xs text-muted-foreground">{t("equipo_presets_hint")}</p>
                       <div className="flex flex-wrap gap-1.5" data-tour="equipo-presets">
                         {ROLE_PRESETS.map((role) => (
                           <Button key={role} type="button" size="sm" variant="outline" className="h-9" onClick={() => applyPreset(role)}>

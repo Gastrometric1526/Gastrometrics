@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { InfoHint } from "@/components/info-hint"
 import { ArrowLeft } from "lucide-react"
 import { Sidebar } from "@/components/sidebar"
 import { useAuth } from "@/contexts/auth-context"
@@ -49,8 +50,10 @@ export default function ProcesarOrdenesPage() {
                 </Button>
               </Link>
               <div data-tour="procesar-header">
-                <h1 className="text-2xl font-bold md:text-3xl">{t("procesar_title")}</h1>
-                <p className="text-muted-foreground">{t("procesar_subtitle")}</p>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-2xl font-bold md:text-3xl">{t("procesar_title")}</h1>
+                  <InfoHint about={t("procesar_title")}>{t("procesar_subtitle")}</InfoHint>
+                </div>
               </div>
             </div>
             <Link href={`/menu-y-compras?business=${businessId || ""}`} className="w-full md:w-auto">

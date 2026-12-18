@@ -31,6 +31,7 @@ import { formatCurrency } from "@/lib/utils"
 import { PurchaseOrderForm, type PurchaseOrderFormData, type PurchaseOrderFormItem } from "./purchase-order-form"
 import {
   PackageSearch,
+  CircleHelp,
   Info,
   FileUp,
 } from "lucide-react"
@@ -919,7 +920,7 @@ export function PurchaseOrderPage() {
                 onClick={() => setIsAutoSuggestInfoOpen(true)}
                 title={t("ordenes_auto_suggest_info_tooltip")}
               >
-                <Info className="h-4 w-4" />
+                <CircleHelp className="h-4 w-4" />
               </Button>
             )}
             {/* La pantalla de PDFs de proveedores existía pero no tenía ningún enlace (docs/134). */}

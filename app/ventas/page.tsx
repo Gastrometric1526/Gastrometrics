@@ -5,8 +5,9 @@ import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, Armchair, UploadCloud, Receipt as ReceiptIcon, ClipboardList } from "lucide-react"
 import { GmSales } from "@/components/icons/gm-icons" // ícono propio del módulo (docs/307)
+import { InfoHint } from "@/components/info-hint"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Sidebar } from "@/components/sidebar"
 import { AuthGuard } from "@/components/auth-guard"
@@ -118,8 +119,10 @@ function VentasPageInner() {
                 <div className="flex items-center gap-3">
                   <GmSales className="h-8 w-8 shrink-0 text-primary" aria-hidden />
                   <div>
-                    <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("nav_ventas")}</h1>
-                    <p className="text-sm md:text-base text-muted-foreground">{t("nav_ventas_desc")}</p>
+                    <div className="flex items-center gap-2">
+                      <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("nav_ventas")}</h1>
+                      <InfoHint about={t("nav_ventas")}>{t("nav_ventas_desc")}</InfoHint>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -141,10 +144,9 @@ function VentasPageInner() {
                     <>
                       {/* POS propio (docs/268): lo cobrado ahí entra a este registro del día. */}
                       <Card>
-                        <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
+                        <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
                           <div>
-                            <CardTitle className="text-base">{t("ventas_pos_own_title")}</CardTitle>
-                            <CardDescription>{t("ventas_pos_own_desc")}</CardDescription>
+                            <CardTitle className="text-base">{t("ventas_pos_own_title")} {" "}<InfoHint about={t("ventas_pos_own_title")}>{t("ventas_pos_own_desc")}</InfoHint></CardTitle>
                           </div>
                           <Link href={businessId !== "main" ? `/salon?business=${businessId}` : "/salon"} className="shrink-0">
                             <Button variant="outline" className="gap-2">
@@ -157,10 +159,9 @@ function VentasPageInner() {
 
                       {canAccessFinance && (
                         <Card>
-                          <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
+                          <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
                             <div>
-                              <CardTitle className="text-base">{t("ventas_pos_section_title")}</CardTitle>
-                              <CardDescription>{t("ventas_pos_section_desc")}</CardDescription>
+                              <CardTitle className="text-base">{t("ventas_pos_section_title")} {" "}<InfoHint about={t("ventas_pos_section_title")}>{t("ventas_pos_section_desc")}</InfoHint></CardTitle>
                             </div>
                             <Button variant="outline" onClick={() => setIsImportOpen(true)} className="gap-2 shrink-0">
                               <UploadCloud className="h-4 w-4" />

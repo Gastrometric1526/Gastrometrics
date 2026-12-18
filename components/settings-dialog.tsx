@@ -1,6 +1,7 @@
 "use client"
 
 import { PdfBrandingSettings } from "@/components/pdf-branding-settings"
+import { InfoHint } from "@/components/info-hint"
 import { PushDeviceSetting } from "@/components/push-device-setting"
 import { InviteSetting } from "@/components/invite-setting"
 import type React from "react"
@@ -473,7 +474,6 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
                   <CardTitle className="flex items-center gap-2">
                                         {t("settings_personal_info")}
                   </CardTitle>
-                  <CardDescription>{t("settings_personal_info_desc")}</CardDescription>
                 </CardHeader>
                 <CardContent className="px-0 space-y-4">
                   <div className="space-y-3 rounded-lg border border-border p-4">
@@ -592,7 +592,6 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
                   <CardTitle className="flex items-center gap-2">
                                         {t("settings_themes_colors")}
                   </CardTitle>
-                  <CardDescription>{t("settings_themes_colors_desc")}</CardDescription>
                 </CardHeader>
                 <CardContent data-tour="settings-appearance-theme" className="px-0">
                   <ThemeSwitcher businessId={businessId} />
@@ -607,7 +606,6 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
                   <CardTitle className="flex items-center gap-2">
                                         {t("settings_regional_config")}
                   </CardTitle>
-                  <CardDescription>{t("settings_regional_config_desc")}</CardDescription>
                 </CardHeader>
                 <CardContent data-tour="settings-regional-fields" className="px-0 space-y-4">
                   <div className="space-y-2">
@@ -700,7 +698,6 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
                   <CardTitle className="flex items-center gap-2">
                                         {t("settings_notification_prefs")}
                   </CardTitle>
-                  <CardDescription>{t("settings_notification_prefs_desc")}</CardDescription>
                 </CardHeader>
                 <CardContent className="px-0 space-y-4">
                   <div data-tour="settings-notifications-toggles" className="space-y-3">
@@ -709,8 +706,7 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
                         (product_updates_opt_in). Los avisos del aparato son reales desde docs/241. */}
                     <div className="flex items-center justify-between">
                       <div className="space-y-0.5">
-                        <Label htmlFor="notif-product-updates">{t("settings_product_updates")}</Label>
-                        <p className="text-sm text-muted-foreground">{t("settings_product_updates_desc")}</p>
+                        <div className="flex items-center gap-1.5"><Label htmlFor="notif-product-updates">{t("settings_product_updates")}</Label><InfoHint about={t("settings_product_updates")}><p>{t("settings_product_updates_desc")}</p><p>{t("settings_account_emails_note")}</p></InfoHint></div>
                       </div>
                       <Switch
                         id="notif-product-updates"
@@ -718,7 +714,6 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
                         onCheckedChange={setProductUpdatesOptIn}
                       />
                     </div>
-                    <p className="text-xs text-muted-foreground">{t("settings_account_emails_note")}</p>
                     {/* Ventanas de invitación (docs/367): apagarlas todas o volver a verlas. */}
                     {!isTeamPreview && <InviteSetting />}
                   </div>
@@ -733,7 +728,6 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
                   <CardTitle className="flex items-center gap-2">
                                         {t("settings_legal_docs_title")}
                   </CardTitle>
-                  <CardDescription>{t("settings_legal_docs_desc")}</CardDescription>
                 </CardHeader>
                 <CardContent className="px-0 space-y-2">
                   <a

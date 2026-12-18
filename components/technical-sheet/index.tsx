@@ -6,6 +6,7 @@ import { estimateYieldWeightGrams, fallbackYield, formatYieldWeight } from "@/li
 import { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
+import { InfoHint } from "@/components/info-hint"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -14,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { Check, ChevronDown, ChevronsUpDown, Settings, RotateCcw, Calculator, Info, AlertTriangle, Eraser, History, X } from "lucide-react"
+import { Check, ChevronDown, ChevronsUpDown, Settings, RotateCcw, Calculator, CircleHelp, Info, AlertTriangle, Eraser, History, X } from "lucide-react"
 import { CalculationInfoDialog } from "./calculation-info-dialog"
 import { PercentageSettingsDialog } from "./percentage-settings-dialog"
 import {
@@ -1909,7 +1910,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                         <TooltipTrigger asChild>
                           <span className="inline-flex items-center gap-1 cursor-help">
                             {t("ficha_tecnica_col_extension")}
-                            <Info className="h-3 w-3 text-muted-foreground" />
+                            <CircleHelp className="h-3.5 w-3.5 text-muted-foreground" />
                           </span>
                         </TooltipTrigger>
                         <TooltipContent>
@@ -2220,12 +2221,15 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
           <div className="mb-5 space-y-3 rounded-lg border bg-muted/30 p-4" data-journey="ficha-pricing-method">
             <div className="flex items-center justify-between gap-4 flex-wrap">
               <div>
+                <div className="flex items-center gap-1.5">
                 <Label htmlFor="pricingMethod" className="font-semibold">
                   {t("ficha_tecnica_pricing_method_label")}
                 </Label>
-                <p className="text-xs text-muted-foreground">
-                  {t("ficha_tecnica_pricing_method_desc")}
-                </p>
+                <InfoHint about={t("ficha_tecnica_pricing_method_label")}>
+                  <p>{t("ficha_tecnica_pricing_method_desc")}</p>
+                  {isEditMode && <p>{isBarRecipe ? t("ficha_tecnica_pricing_method_bar_hint") : t("ficha_tecnica_pricing_method_saved_hint")}</p>}
+                </InfoHint>
+                </div>
               </div>
               {isEditMode ? (
                 <Select value={pricingMethod} onValueChange={handlePricingMethodChange}>
@@ -2243,13 +2247,6 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                 </span>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
-              {isEditMode
-                ? isBarRecipe
-                  ? t("ficha_tecnica_pricing_method_bar_hint")
-                  : t("ficha_tecnica_pricing_method_saved_hint")
-                : ""}
-            </p>
           </div>
 
           {/* Comisión sobre la venta (docs/137) — vale para los dos métodos. */}
@@ -2258,6 +2255,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
               <Label htmlFor="salesCommissionPercent" className="text-sm whitespace-nowrap">
                 {t("ficha_tecnica_field_sales_commission")}
               </Label>
+              <InfoHint about={t("ficha_tecnica_field_sales_commission")}>{t("ficha_tecnica_sales_commission_hint")}</InfoHint>
               {isEditMode ? (
                 <NumericInput
                   id="salesCommissionPercent"
@@ -2272,7 +2270,6 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
               ) : (
                 <span className="text-sm font-medium">{salesCommissionPercent}%</span>
               )}
-              <span className="text-xs text-muted-foreground">{t("ficha_tecnica_sales_commission_hint")}</span>
             </div>
             {salesCommissionPercent > 0 && calculations.finalPrice > 0 && (
               <div className="grid gap-1 text-sm">
@@ -2298,6 +2295,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                 <Label htmlFor="subRecipePriceUpdate" className="text-sm whitespace-nowrap">
                   {t("ficha_tecnica_subrecipe_price_mode_label")}
                 </Label>
+                <InfoHint about={t("ficha_tecnica_subrecipe_price_mode_label")}>{t("ficha_tecnica_subrecipe_price_mode_desc")}</InfoHint>
                 {isEditMode ? (
                   <Select value={subRecipePriceUpdate} onValueChange={(v) => setSubRecipePriceUpdate(v as SubRecipePriceMode)}>
                     <SelectTrigger id="subRecipePriceUpdate" className="w-full sm:w-80">
@@ -2319,7 +2317,6 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                     )}</span>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">{t("ficha_tecnica_subrecipe_price_mode_desc")}</p>
             </div>
           )}
 
@@ -2332,6 +2329,11 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                 <Label htmlFor="targetFoodCostPercent" className="text-sm whitespace-nowrap">
                   {isBarRecipe ? t("ficha_tecnica_field_target_beverage_cost") : t("ficha_tecnica_field_target_food_cost")}
                 </Label>
+                <InfoHint about={isBarRecipe ? t("ficha_tecnica_field_target_beverage_cost") : t("ficha_tecnica_field_target_food_cost")}>
+                  {barKind
+                    ? t("ficha_tecnica_target_beverage_cost_hint").replace("{range}", BEVERAGE_COST_TARGET_RANGE[barKind])
+                    : t("ficha_tecnica_target_food_cost_hint")}
+                </InfoHint>
                 {isEditMode ? (
                   <NumericInput
                     id="targetFoodCostPercent"
@@ -2346,11 +2348,6 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                 ) : (
                   <span className="text-sm font-medium">{targetFoodCostPercent}%</span>
                 )}
-                <span className="text-xs text-muted-foreground">
-                  {barKind
-                    ? t("ficha_tecnica_target_beverage_cost_hint").replace("{range}", BEVERAGE_COST_TARGET_RANGE[barKind])
-                    : t("ficha_tecnica_target_food_cost_hint")}
-                </span>
               </div>
 
               <div className="flex justify-between items-center border-b pb-2">
@@ -2367,6 +2364,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                 <Label htmlFor="isv-food-cost" className="text-sm whitespace-nowrap">
                   {t("ficha_tecnica_field_isv")}
                 </Label>
+                <InfoHint about={t("ficha_tecnica_field_isv")}>{t("ficha_tecnica_isv_food_cost_hint")}</InfoHint>
                 {isEditMode ? (
                   <NumericInput
                     id="isv-food-cost"
@@ -2381,7 +2379,6 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                 ) : (
                   <span className="text-sm font-medium">{isv}%</span>
                 )}
-                <span className="text-xs text-muted-foreground">{t("ficha_tecnica_isv_food_cost_hint")}</span>
               </div>
               {isv > 0 && (
                 <div className="flex justify-between items-center border-b pb-2 text-sm text-muted-foreground">
