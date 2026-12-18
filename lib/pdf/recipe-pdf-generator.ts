@@ -16,12 +16,17 @@ import { getClassificationLabel } from "@/lib/classification-labels"
 import type { Classification } from "@/types/recipe"
 import { trackEvent } from "@/lib/analytics/track-event"
 import { formatDate, fileDate } from "@/lib/date-format"
-import { priceBreakdown, unitCostPercent, unitMarginAmount, unitMarginPercent } from "@/lib/recipe-pricing"
+import { suggestedUnitPrice, unitCostPercent, unitMarginAmount, unitMarginPercent } from "@/lib/recipe-pricing"
 import { formatMepAmount } from "@/lib/mep"
 import { recordPdfExport } from "@/lib/pdf/track-export"
 import { isBarClassification } from "@/lib/beverage"
 import { drawDishTags } from "./dish-tags-pdf"
 import { getIngredients } from "@/lib/storage/ingredients"
+import { getRecipes } from "@/lib/storage/recipes"
+import { getBusinessById } from "@/lib/storage/businesses"
+import { fixedCostPerPlateOf } from "@/types/business"
+import { getCurrentCurrencyCode } from "@/lib/currency"
+import { priceLines, subRecipeIdOf, subRecipeSections, wastePercent, type PriceLine } from "./recipe-pdf-data"
 import { withCurrentLineCosts } from "@/lib/recipe-lines"
 
 // ============== HELPERS ==============
@@ -252,6 +257,23 @@ function drawProcedure(doc: jsPDF, recipe: Recipe, x: number, y: number, width: 
     y += height
   })
   return y
+}
+
+/** Notas de la receta, si tiene. */
+function drawNotes(doc: jsPDF, recipe: Recipe, x: number, y: number, width: number, fontSize: number) {
+  if (!sanitizeText(recipe.notes)) return
+  doc.setFont("helvetica", "normal")
+  doc.setFontSize(fontSize)
+  const lines: string[] = doc.splitTextToSize(sanitizeText(recipe.notes), width)
+  y += 5
+  if (y + 7 + lines.length * fontSize * 0.473 > doc.internal.pageSize.getHeight() - 20) {
+    doc.addPage()
+    y = x + 4
+  }
+  drawSectionTitle(doc, getPdfLabels().notas, x, y)
+  doc.setFont("helvetica", "normal")
+  doc.setFontSize(fontSize)
+  doc.text(lines, x, y + 7, { lineHeightFactor: 1.34 })
 }
 
 function drawBarChart(doc: jsPDF, data: ChartDatum[], x: number, y: number, width: number, formatValue: (n: number) => string): number {
@@ -572,6 +594,9 @@ function generateAdministrativePDF(
   const totalSales = unitPrice * yieldAmount
   const netProfitTotal = unitPrice > 0 ? unitProfit * yieldAmount : recipe.netProfit || totalSales - totalCost
   const isFoodCostRecipe = recipe.pricingMethod === "food_cost"
+  const fixedCostPerPlate = options.source?.fixedCostPerPlate ?? 0
+  const ingredientById = new Map((options.source?.ingredients ?? []).map((i) => [i.id, i]))
+  const ingredientOf = (id: string | null | undefined) => (id ? ingredientById.get(id) : undefined)
   // Mismo «Costo %» y margen que la Ficha y el Dashboard (docs/188, docs/237).
   const { foodCostPct, marginPct } = recipePdfFigures(recipe)
 
@@ -617,9 +642,12 @@ function generateAdministrativePDF(
         : labels.metodoSeisRubros
     const priceOrigin =
       recipe.customUnitPrice !== undefined && recipe.customUnitPrice !== null ? labels.editadoManualmente : labels.calculadoAutomaticamente
+    const suggested = suggestedUnitPrice(recipe, costPerUnit, { currencyCode: getCurrentCurrencyCode(), fixedCostPerPlate })
+    const suggestedNote =
+      suggested > 0 && Math.abs(suggested - unitPrice) > 0.004 ? ` (${labels.precioSugeridoNota.replace("{price}", formatCurrency2(suggested))})` : ""
     doc.setFont("helvetica", "normal")
     doc.setTextColor(...MUTED)
-    const priceLine = `${labels.metodoPrecio}: ${methodLabel}   ·   ${labels.origenPrecio}: ${priceOrigin}`
+    const priceLine = `${labels.metodoPrecio}: ${methodLabel}   ·   ${labels.origenPrecio}: ${priceOrigin}${suggestedNote}`
     fitFontSize(doc, priceLine, contentWidth, 8, 6)
     doc.text(priceLine, margin, yPosition + 5)
     yPosition += 5
@@ -661,10 +689,7 @@ function generateAdministrativePDF(
     yPosition += height + 6
   }
 
-  // ===== INGREDIENTES (izquierda) Y DESGLOSE (derecha) =====
-  // Una subreceta no tiene desglose de venta: su tabla usa todo el ancho.
-  const leftColWidth = isSubRecipe ? contentWidth : contentWidth * 0.66
-  const rightColWidth = contentWidth * 0.29
+  // ===== TABLAS: ingredientes, subrecetas y desglose del precio, siempre completas (docs/430) =====
   const lineExtension = (ing: Recipe["ingredients"][number]) => ing.extension || ing.quantity * (ing.unitCost || 0)
 
   /** Tabla sin cuadrícula ni fondos: líneas finas, encabezado gris y total en negrita. */
@@ -701,95 +726,147 @@ function generateAdministrativePDF(
   }
 
   const total = sentenceCase(labels.total)
-  if (yPosition > pageHeight - 45) {
+  /** Pasa de página si no caben `space` mm: un título nunca queda solo al pie. */
+  const ensureSpace = (space: number) => {
+    if (yPosition + space <= pageHeight - 20) return
     doc.addPage()
     yPosition = margin + 4
   }
-  const pageBeforeTable = doc.getNumberOfPages()
+  const quantityText = (quantity: number, unit: string) => `${formatMepAmount(quantity)} ${unitLabel(unit, quantity)}`.trim()
+  const productionTotal = recipe.ingredients.reduce((sum, ing) => sum + lineExtension(ing), 0)
+  const shareOf = (amount: number, whole: number) => (whole > 0 ? `${((amount / whole) * 100).toFixed(1)}%` : "—")
+
+  ensureSpace(30)
   drawSectionTitle(doc, labels.ingredientes, margin, yPosition)
-  const ingredientsEndY = drawTable(
-    [labels.ingrediente, labels.categoria, labels.cantidad, labels.costo, labels.extension],
+  yPosition = drawTable(
+    [labels.ingrediente, labels.categoria, labels.proveedor, labels.cantidad, labels.mermaCol, labels.costo, labels.extension, labels.pctCosto],
     [
-      ...recipe.ingredients.map((ing) => [
-        sanitizeText(ing.name),
-        sentenceCase(categoryLabel(ing.category) || labels.general),
-        `${formatMepAmount(ing.quantity)} ${unitLabel(ing.unit, ing.quantity)}`.trim(),
-        formatCurrency2(ing.unitCost || 0),
-        formatCurrency2(lineExtension(ing)),
-      ]),
-      [total, "", "", "", formatCurrency2(recipe.ingredients.reduce((sum, ing) => sum + lineExtension(ing), 0))],
+      ...recipe.ingredients.map((ing) => {
+        const source = ingredientOf(ing.ingredientId)
+        const waste = wastePercent(source)
+        const note = sanitizeText(ing.notes)
+        return [
+          note ? `${sanitizeText(ing.name)} (${note})` : sanitizeText(ing.name),
+          sentenceCase(categoryLabel(ing.category) || labels.general),
+          sanitizeText(source?.supplier) || "—",
+          quantityText(ing.quantity, ing.unit),
+          waste > 0.05 ? `${waste.toFixed(1)}%` : "—",
+          formatCurrency2(ing.unitCost || 0),
+          formatCurrency2(lineExtension(ing)),
+          shareOf(lineExtension(ing), productionTotal),
+        ]
+      }),
+      [total, "", "", "", "", "", formatCurrency2(productionTotal), shareOf(productionTotal, productionTotal)],
     ],
     margin,
     yPosition + 2,
-    leftColWidth,
+    contentWidth,
     {
       0: { cellWidth: "auto" },
-      1: { cellWidth: 36, textColor: MUTED },
-      2: { cellWidth: 34, halign: "right" },
-      3: { cellWidth: 28, halign: "right" },
-      4: { cellWidth: 30, halign: "right" },
+      1: { cellWidth: 38, textColor: MUTED },
+      2: { cellWidth: 36, textColor: MUTED },
+      3: { cellWidth: 34, halign: "right" },
+      4: { cellWidth: 20, halign: "right", textColor: MUTED },
+      5: { cellWidth: 27, halign: "right" },
+      6: { cellWidth: 30, halign: "right" },
+      7: { cellWidth: 24, halign: "right", textColor: MUTED },
     },
-  )
+  ) + 10
 
-  let costBreakdown: { label: string; percent: number; amount: number }[] = []
-  if (isSubRecipe) {
-    yPosition = ingredientsEndY + 10
-  } else {
-    // Si los ingredientes pasaron a otra página, el desglose va debajo y no «al lado».
-    const paginated = doc.getNumberOfPages() > pageBeforeTable
-    let breakdownY = paginated ? ingredientsEndY + 10 : yPosition
-    if (paginated && breakdownY > pageHeight - 80) {
-      doc.addPage()
-      breakdownY = margin + 4
+  // ===== SUBRECETAS POR DENTRO: lo que este plato usa de cada una =====
+  const sections = options.source ? subRecipeSections(recipe, options.source.ingredients, options.source.recipes) : []
+  sections.forEach((section, i) => {
+    ensureSpace(i === 0 ? 44 : 34)
+    if (i === 0) {
+      drawSectionTitle(doc, labels.subrecetasTitulo, margin, yPosition)
+      yPosition += 8
     }
-    const breakdownX = paginated ? margin : right - rightColWidth
-    const breakdownWidth = paginated ? contentWidth / 2 : rightColWidth
-
-    const pricingConfig = recipe.pricingConfig || { publicServices: 10, marketing: 10, operationalCosts: 30, laborCosts: 25, netProfit: 30, isv: 0 }
-    const rubro = (label: string, percent: number) => ({ label, percent, amount: totalCost * (percent / 100) })
-    costBreakdown = [
-      rubro(labels.serviciosPublicos, pricingConfig.publicServices),
-      rubro(labels.marketing, pricingConfig.marketing),
-      rubro(labels.costosOperativos, pricingConfig.operationalCosts),
-      rubro(labels.costosLaborales, pricingConfig.laborCosts),
-      rubro("ISV", pricingConfig.isv),
-      rubro(labels.gananciaNeta, pricingConfig.netProfit),
-    ]
-    // Food Cost (docs/208): los 6 rubros no deciden el precio; se muestra cómo se reparte el
-    // precio de venta por plato.
-    const splitsPrice = isFoodCostRecipe && unitPrice > 0
-    if (splitsPrice) {
-      const pb = priceBreakdown(recipe, unitPrice, costPerUnit)
-      const part = (label: string, amount: number) => ({ label, percent: (amount / unitPrice) * 100, amount })
-      costBreakdown = [
-        part(labels.costoUnitario, pb.cost),
-        ...(pb.isv > 0 ? [part("ISV", pb.isv)] : []),
-        ...(pb.commission > 0 ? [part(labels.comisionVenta, pb.commission)] : []),
-        part(labels.gananciaUnitaria, pb.margin),
-      ]
-    }
-    drawSectionTitle(doc, sentenceCase(isFoodCostRecipe ? labels.desgloseDelPrecio : labels.desgloseDeCostos), breakdownX, breakdownY)
-    const breakdownEndY = drawTable(
-      [labels.concepto, "%", labels.monto],
-      [
-        ...costBreakdown.map((item) => [item.label, formatPercent(item.percent), formatCurrency2(item.amount)]),
-        [
-          splitsPrice ? labels.precioUnitario : total,
-          formatPercent(costBreakdown.reduce((sum, item) => sum + item.percent, 0)),
-          formatCurrency2(costBreakdown.reduce((sum, item) => sum + item.amount, 0)),
-        ],
-      ],
-      breakdownX,
-      breakdownY + 2,
-      breakdownWidth,
-      { 0: { cellWidth: "auto" }, 1: { cellWidth: 18, halign: "right", textColor: MUTED }, 2: { cellWidth: 26, halign: "right" } },
+    const name = sanitizeText(section.recipe.name)
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(10)
+    doc.setTextColor(...INK)
+    doc.text(name, margin, yPosition)
+    const nameWidth = doc.getTextWidth(name)
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(9)
+    doc.setTextColor(...MUTED)
+    doc.text(
+      labels.usaDe
+        .replace("{used}", quantityText(section.used, section.unit))
+        .replace("{yield}", `${formatMepAmount(section.recipe.yieldAmount)} ${yieldUnitLabel(section.recipe)}`),
+      margin + nameWidth + 4,
+      yPosition,
     )
-    yPosition = (paginated ? breakdownEndY : Math.max(ingredientsEndY, breakdownEndY)) + 10
+    yPosition = drawTable(
+      [labels.ingrediente, labels.categoria, labels.cantidad, labels.costo, labels.extension, labels.pctCosto],
+      [
+        ...section.lines.map((ing) => [
+          sanitizeText(ing.name),
+          sentenceCase(categoryLabel(ing.category) || labels.general),
+          quantityText(ing.quantity, ing.unit),
+          formatCurrency2(ing.unitCost || 0),
+          formatCurrency2(ing.extension || 0),
+          shareOf(ing.extension || 0, section.cost),
+        ]),
+        [total, "", "", "", formatCurrency2(section.cost), shareOf(section.cost, section.cost)],
+      ],
+      margin,
+      yPosition + 1.5,
+      contentWidth,
+      {
+        0: { cellWidth: "auto" },
+        1: { cellWidth: 46, textColor: MUTED },
+        2: { cellWidth: 40, halign: "right" },
+        3: { cellWidth: 32, halign: "right" },
+        4: { cellWidth: 34, halign: "right" },
+        5: { cellWidth: 26, halign: "right", textColor: MUTED },
+      },
+    ) + 9
+  })
+
+  // ===== DESGLOSE: del costo al precio, cada línea con lo que es (docs/430) =====
+  // Una subreceta no se vende sola: su desglose son sus ingredientes, con su % del costo.
+  const breakdown: PriceLine[] = isSubRecipe ? [] : priceLines(recipe, fixedCostPerPlate)
+  const breakdownTitle = sentenceCase(labels.desgloseDelPrecio)
+  if (breakdown.length > 0) {
+    const breakdownSum = breakdown.reduce((sum, line) => sum + line.amount, 0)
+    const explain = (line: PriceLine) =>
+      labels.explicaPrecio[line.key === "isv" && isFoodCostRecipe && unitPrice > 0 ? "isvPrice" : line.key]
+        .replace("{p}", String(Number((line.percent ?? 0).toFixed(2))))
+        .replace("{total}", formatCurrency2(totalCost))
+        .replace("{yield}", `${formatMepAmount(yieldAmount)} ${yieldUnitLabel(recipe, yieldAmount)}`)
+    ensureSpace(Math.min(14 + (breakdown.length + 1) * 6.5, 110))
+    drawSectionTitle(doc, breakdownTitle, margin, yPosition)
+    yPosition = drawTable(
+      [labels.concepto, labels.deQueEs, "%", labels.porUnidad, total],
+      [
+        ...breakdown.map((line) => [
+          labels.lineasPrecio[line.key],
+          explain(line),
+          shareOf(line.amount, breakdownSum),
+          formatCurrency2(line.amount),
+          formatCurrency2(line.amount * yieldAmount),
+        ]),
+        [unitPrice > 0 ? labels.precioUnitario : total, "", shareOf(breakdownSum, breakdownSum), formatCurrency2(breakdownSum), formatCurrency2(breakdownSum * yieldAmount)],
+      ],
+      margin,
+      yPosition + 2,
+      contentWidth,
+      {
+        0: { cellWidth: 68 },
+        1: { cellWidth: "auto", textColor: MUTED },
+        2: { cellWidth: 22, halign: "right", textColor: MUTED },
+        3: { cellWidth: 34, halign: "right" },
+        4: { cellWidth: 38, halign: "right" },
+      },
+    ) + 10
   }
 
   // ===== GRÁFICAS: desglose (barras) y costo por ingrediente (dona) =====
   // Pedido del dueño: la copia administrativa lleva las dos. Cada una sale solo si compara algo.
-  const barData: ChartDatum[] = costBreakdown.filter((i) => i.amount > 0).map((i) => ({ label: i.label, value: i.amount, color: COLORS.primary }))
+  const barData: ChartDatum[] = breakdown
+    .filter((line) => line.amount > 0)
+    .map((line) => ({ label: labels.lineasPrecio[line.key], value: line.amount, color: COLORS.primary }))
   const ingredientCosts = recipe.ingredients
     .map((ing) => ({ label: sanitizeText(ing.name) || labels.general, value: lineExtension(ing) }))
     .filter((i) => i.value > 0)
@@ -803,15 +880,12 @@ function generateAdministrativePDF(
         ]
       : []
   if (barData.length > 0 || donutData.length > 0) {
-    if (yPosition + 52 > pageHeight - 20) {
-      doc.addPage()
-      yPosition = margin + 4
-    }
+    ensureSpace(Math.max(48, 10 + barData.length * 7))
     const halfWidth = contentWidth / 2 - 8
     let chartsEndY = yPosition
     let chartX = margin
     if (barData.length > 0) {
-      drawSectionTitle(doc, isFoodCostRecipe ? sentenceCase(labels.desgloseDelPrecio) : labels.rubrosDeCosteo, chartX, yPosition)
+      drawSectionTitle(doc, breakdownTitle, chartX, yPosition)
       chartsEndY = drawBarChart(doc, barData, chartX, yPosition + 9, halfWidth, formatCurrency2)
       chartX = right - halfWidth
     }
@@ -840,21 +914,7 @@ function generateAdministrativePDF(
   const textWidth = contentWidth * 0.75
   yPosition = drawProcedure(doc, recipe, margin, yPosition, textWidth, 10)
 
-  // ===== NOTAS =====
-  if (recipe.notes) {
-    doc.setFont("helvetica", "normal")
-    doc.setFontSize(10)
-    const noteLines: string[] = doc.splitTextToSize(sanitizeText(recipe.notes), textWidth)
-    yPosition += 5
-    if (yPosition + 7 + noteLines.length * 4.7 > pageHeight - 20) {
-      doc.addPage()
-      yPosition = margin + 4
-    }
-    drawSectionTitle(doc, labels.notas, margin, yPosition)
-    doc.setFont("helvetica", "normal")
-    doc.setFontSize(10)
-    doc.text(noteLines, margin, yPosition + 7, { lineHeightFactor: 1.34 })
-  }
+  drawNotes(doc, recipe, margin, yPosition, textWidth, 10)
 }
 
 // ============== EMPLOYEE PDF (PORTRAIT - OPERATIONAL) ==============
@@ -875,6 +935,8 @@ function generateEmployeePDF(
 ) {
   const labels = getPdfLabels()
   const { margin, contentWidth } = ctx
+  const ingredientById = new Map((options.source?.ingredients ?? []).map((i) => [i.id, i]))
+  const isSubRecipeLine = (ing: Recipe["ingredients"][number]) => Boolean(ing.ingredientId && subRecipeIdOf(ingredientById.get(ing.ingredientId)))
 
   // Minimalista (pedido del dueño, docs/429): en la cocina se leen cantidades y pasos.
   let yPosition = drawCopyHeader(doc, recipe, options, [`${labels.copiaCocina}  ·  ${formatDate(new Date())}`], margin)
@@ -882,13 +944,14 @@ function generateEmployeePDF(
 
   const metaText = [
     classificationLabel(recipe),
+    sanitizeText(recipe.step ? getRecipeStepLabel(recipe.step, getCurrentPdfLanguage()) : ""),
     `${labels.rendimiento} ${recipe.yieldAmount} ${yieldUnitLabel(recipe)}`,
     recipe.servings ? `${labels.porciones} ${recipe.servings}` : "",
   ]
     .filter(Boolean)
     .join("   ·   ")
   doc.setFont("helvetica", "normal")
-  doc.setFontSize(10)
+  fitFontSize(doc, metaText, contentWidth, 10, 7)
   doc.setTextColor(...MUTED)
   doc.text(metaText, margin, yPosition)
   yPosition += 10
@@ -909,7 +972,14 @@ function generateEmployeePDF(
     startY: yPosition + 2.5,
     body: recipe.ingredients.map((ing) => [
       `${formatMepAmount(ing.quantity)} ${unitLabel(ing.unit, ing.quantity)}`.trim(),
-      sanitizeText(ing.name),
+      [
+        sanitizeText(ing.name),
+        // Se marca lo que ya sale preparado de otra ficha, y la nota del ingrediente si tiene (docs/430).
+        isSubRecipeLine(ing) ? `· ${labels.subrecetaMarca}` : "",
+        sanitizeText(ing.notes) ? `(${sanitizeText(ing.notes)})` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
     ]),
     theme: "plain",
     styles: {
@@ -928,7 +998,8 @@ function generateEmployeePDF(
   yPosition = drawAllergensLine(doc, labels.alergenos, options, margin, yPosition, contentWidth, ctx.pageHeight, "helvetica")
   yPosition = drawBeverageServiceLine(doc, labels, recipe, margin, yPosition, contentWidth, ctx.pageHeight, "helvetica")
 
-  drawProcedure(doc, recipe, margin, yPosition, contentWidth, 11)
+  yPosition = drawProcedure(doc, recipe, margin, yPosition, contentWidth, 11)
+  drawNotes(doc, recipe, margin, yPosition, contentWidth, 11)
 }
 
 // ============== NORMAL PDF (PORTRAIT - PRESENTABLE) ==============
@@ -1152,8 +1223,16 @@ export function downloadRecipePDF(savedRecipe: Recipe, options: PDFExportOptions
   try {
     // Líneas y totales con los precios actuales, de una sola fuente (docs/384): antes la tabla
     // podía traer el costo viejo de las líneas y las cifras el total nuevo.
-    const recipe = withCurrentLineCosts(savedRecipe, new Map(getIngredients(savedRecipe.businessId ?? null).map((i) => [i.id, i])))
-    const doc = generateRecipePDF(recipe, options)
+    const ingredients = getIngredients(savedRecipe.businessId ?? null)
+    const recipe = withCurrentLineCosts(savedRecipe, new Map(ingredients.map((i) => [i.id, i])))
+    const doc = generateRecipePDF(recipe, {
+      ...options,
+      source: {
+        ingredients,
+        recipes: getRecipes(savedRecipe.businessId ?? null),
+        fixedCostPerPlate: fixedCostPerPlateOf(savedRecipe.businessId ? getBusinessById(savedRecipe.businessId) : null),
+      },
+    })
     const filename = generatePDFFilename(recipe, options.type)
     doc.save(filename)
     recordPdfExport("recipe", recipe.businessId, { name: recipe.name, variant: options.type })

@@ -1,3 +1,4 @@
+import type { PriceLineKey } from "@/lib/pdf/recipe-pdf-data"
 // Etiquetas usadas en los PDFs generados por lib/pdf/recipe-pdf-generator.ts.
 // Separado de lib/i18n/translations.ts (que es para la interfaz) porque son cadenas
 // distintas y así no se mezclan los dos catálogos. Ver documento de continuidad.
@@ -92,6 +93,17 @@ export interface PdfLabels {
   composicionCostoPorIngrediente: string
   pdfGeneral: string
   notasAdicionales: string
+  // Copia administrativa completa (docs/430)
+  deQueEs: string
+  porUnidad: string
+  mermaCol: string
+  pctCosto: string
+  subrecetasTitulo: string
+  subrecetaMarca: string
+  usaDe: string
+  precioSugeridoNota: string
+  lineasPrecio: Record<PriceLineKey, string>
+  explicaPrecio: Record<PriceLineKey | "isvPrice", string>
   copiaInterna: string
   precioTotalMenu: string
   costoTotalMenu: string
@@ -298,6 +310,16 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     rubrosDeCosteo: "Rubros de costeo",
     composicionCostoPorIngrediente: "Composición del costo por ingrediente",
     pdfGeneral: "FICHA RÁPIDA",
+    deQueEs: "De qué es",
+    porUnidad: "Por unidad",
+    mermaCol: "Merma",
+    pctCosto: "% del costo",
+    subrecetasTitulo: "Subrecetas por dentro",
+    subrecetaMarca: "subreceta",
+    usaDe: "usa {used} de {yield}",
+    precioSugeridoNota: "sugerido {price}",
+    lineasPrecio: {"cost":"Costo de ingredientes","publicServices":"Servicios públicos","marketing":"Marketing","operationalCosts":"Costos operativos","laborCosts":"Costos laborales","isv":"ISV","profit":"Ganancia sobre costo","customProfit":"Ganancia escrita a mano","fixed":"Costo fijo del negocio","commission":"Comisión de venta","margin":"Ganancia","rounding":"Redondeo y ajuste","manualAdjust":"Ajuste por precio escrito a mano"},
+    explicaPrecio: {"cost":"{total} de ingredientes ÷ {yield}","publicServices":"Luz, agua y gas: {p}% del costo","marketing":"Publicidad y promoción: {p}% del costo","operationalCosts":"Operación diaria del local: {p}% del costo","laborCosts":"Sueldos del personal: {p}% del costo","isv":"Impuesto: {p}% del costo","isvPrice":"Impuesto del {p}% incluido en el precio","profit":"Lo que se gana: {p}% del costo","customProfit":"Monto fijo en lugar de los porcentajes","fixed":"Gastos del mes ÷ platos del mes","commission":"App de delivery o tarjeta: {p}% del precio","margin":"Lo que queda del precio, antes de los gastos del local","rounding":"Diferencia entre la suma y el precio de venta","manualAdjust":"Diferencia entre la suma y el precio que escribiste"},
     notasAdicionales: "Notas Adicionales",
     copiaInterna: "COPIA INTERNA",
     precioTotalMenu: "Precio total del menú",
@@ -498,6 +520,16 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     rubrosDeCosteo: "Cost categories",
     composicionCostoPorIngrediente: "Cost composition by ingredient",
     pdfGeneral: "QUICK SHEET",
+    deQueEs: "What it is",
+    porUnidad: "Per unit",
+    mermaCol: "Waste",
+    pctCosto: "% of cost",
+    subrecetasTitulo: "Inside the sub-recipes",
+    subrecetaMarca: "sub-recipe",
+    usaDe: "uses {used} of {yield}",
+    precioSugeridoNota: "suggested {price}",
+    lineasPrecio: {"cost":"Ingredient cost","publicServices":"Utilities","marketing":"Marketing","operationalCosts":"Operational costs","laborCosts":"Labor costs","isv":"ISV","profit":"Markup over cost","customProfit":"Profit entered by hand","fixed":"Business fixed cost","commission":"Sales commission","margin":"Profit","rounding":"Rounding and adjustment","manualAdjust":"Adjustment for hand-entered price"},
+    explicaPrecio: {"cost":"{total} of ingredients ÷ {yield}","publicServices":"Power, water and gas: {p}% of cost","marketing":"Advertising and promotion: {p}% of cost","operationalCosts":"Daily running of the place: {p}% of cost","laborCosts":"Staff wages: {p}% of cost","isv":"Tax: {p}% of cost","isvPrice":"{p}% tax included in the price","profit":"What you earn: {p}% of cost","customProfit":"Fixed amount instead of the percentages","fixed":"Monthly expenses ÷ monthly dishes","commission":"Delivery app or card: {p}% of the price","margin":"What's left of the price, before running expenses","rounding":"Difference between the sum and the sale price","manualAdjust":"Difference between the sum and the price you entered"},
     notasAdicionales: "Additional Notes",
     copiaInterna: "INTERNAL COPY",
     precioTotalMenu: "Total menu price",
@@ -698,6 +730,16 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     rubrosDeCosteo: "Omkostningskategorier",
     composicionCostoPorIngrediente: "Omkostningssammensætning pr. ingrediens",
     pdfGeneral: "HURTIGT ARK",
+    deQueEs: "Hvad det er",
+    porUnidad: "Pr. enhed",
+    mermaCol: "Svind",
+    pctCosto: "% af kostpris",
+    subrecetasTitulo: "Indholdet af delopskrifterne",
+    subrecetaMarca: "delopskrift",
+    usaDe: "bruger {used} af {yield}",
+    precioSugeridoNota: "foreslået {price}",
+    lineasPrecio: {"cost":"Ingrediensomkostning","publicServices":"Forsyninger","marketing":"Markedsføring","operationalCosts":"Driftsomkostninger","laborCosts":"Lønomkostninger","isv":"ISV","profit":"Tillæg på kostpris","customProfit":"Manuelt angivet fortjeneste","fixed":"Virksomhedens faste omkostning","commission":"Salgsprovision","margin":"Fortjeneste","rounding":"Afrunding og justering","manualAdjust":"Justering for manuel pris"},
+    explicaPrecio: {"cost":"{total} i ingredienser ÷ {yield}","publicServices":"Strøm, vand og gas: {p}% af kostprisen","marketing":"Reklame og kampagner: {p}% af kostprisen","operationalCosts":"Stedets daglige drift: {p}% af kostprisen","laborCosts":"Løn til personalet: {p}% af kostprisen","isv":"Skat: {p}% af kostprisen","isvPrice":"{p}% skat inkluderet i prisen","profit":"Det, du tjener: {p}% af kostprisen","customProfit":"Fast beløb i stedet for procenterne","fixed":"Månedens udgifter ÷ månedens retter","commission":"Leveringsapp eller kort: {p}% af prisen","margin":"Det, der er tilbage af prisen, før stedets udgifter","rounding":"Forskellen mellem summen og salgsprisen","manualAdjust":"Forskellen mellem summen og den pris, du skrev"},
     notasAdicionales: "Yderligere noter",
     copiaInterna: "INTERN KOPI",
     precioTotalMenu: "Samlet menupris",
@@ -898,6 +940,16 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     rubrosDeCosteo: "Postes de coûts",
     composicionCostoPorIngrediente: "Composition du coût par ingrédient",
     pdfGeneral: "FICHE RAPIDE",
+    deQueEs: "À quoi ça correspond",
+    porUnidad: "Par unité",
+    mermaCol: "Perte",
+    pctCosto: "% du coût",
+    subrecetasTitulo: "Le détail des sous-recettes",
+    subrecetaMarca: "sous-recette",
+    usaDe: "utilise {used} sur {yield}",
+    precioSugeridoNota: "suggéré {price}",
+    lineasPrecio: {"cost":"Coût des ingrédients","publicServices":"Services publics","marketing":"Marketing","operationalCosts":"Coûts opérationnels","laborCosts":"Coûts de main-d'œuvre","isv":"ISV","profit":"Marge sur coût","customProfit":"Bénéfice saisi à la main","fixed":"Coût fixe de l'établissement","commission":"Commission de vente","margin":"Bénéfice","rounding":"Arrondi et ajustement","manualAdjust":"Ajustement du prix saisi à la main"},
+    explicaPrecio: {"cost":"{total} d'ingrédients ÷ {yield}","publicServices":"Électricité, eau et gaz : {p}% du coût","marketing":"Publicité et promotion : {p}% du coût","operationalCosts":"Fonctionnement quotidien : {p}% du coût","laborCosts":"Salaires du personnel : {p}% du coût","isv":"Taxe : {p}% du coût","isvPrice":"Taxe de {p}% incluse dans le prix","profit":"Ce que vous gagnez : {p}% du coût","customProfit":"Montant fixe à la place des pourcentages","fixed":"Dépenses du mois ÷ plats du mois","commission":"Appli de livraison ou carte : {p}% du prix","margin":"Ce qui reste du prix, avant les frais de l'établissement","rounding":"Écart entre la somme et le prix de vente","manualAdjust":"Écart entre la somme et le prix saisi"},
     notasAdicionales: "Notes Complémentaires",
     copiaInterna: "COPIE INTERNE",
     precioTotalMenu: "Prix total du menu",
@@ -1098,6 +1150,16 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     rubrosDeCosteo: "Itens de custeio",
     composicionCostoPorIngrediente: "Composição do custo por ingrediente",
     pdfGeneral: "FICHA RÁPIDA",
+    deQueEs: "O que é",
+    porUnidad: "Por unidade",
+    mermaCol: "Perda",
+    pctCosto: "% do custo",
+    subrecetasTitulo: "As sub-receitas por dentro",
+    subrecetaMarca: "sub-receita",
+    usaDe: "usa {used} de {yield}",
+    precioSugeridoNota: "sugerido {price}",
+    lineasPrecio: {"cost":"Custo dos ingredientes","publicServices":"Serviços públicos","marketing":"Marketing","operationalCosts":"Custos operacionais","laborCosts":"Custos trabalhistas","isv":"ISV","profit":"Ganho sobre o custo","customProfit":"Lucro digitado à mão","fixed":"Custo fixo do negócio","commission":"Comissão de venda","margin":"Lucro","rounding":"Arredondamento e ajuste","manualAdjust":"Ajuste pelo preço digitado à mão"},
+    explicaPrecio: {"cost":"{total} de ingredientes ÷ {yield}","publicServices":"Luz, água e gás: {p}% do custo","marketing":"Publicidade e promoção: {p}% do custo","operationalCosts":"Operação diária do local: {p}% do custo","laborCosts":"Salários da equipe: {p}% do custo","isv":"Imposto: {p}% do custo","isvPrice":"Imposto de {p}% incluído no preço","profit":"O que se ganha: {p}% do custo","customProfit":"Valor fixo no lugar das porcentagens","fixed":"Despesas do mês ÷ pratos do mês","commission":"App de entrega ou cartão: {p}% do preço","margin":"O que sobra do preço, antes das despesas do local","rounding":"Diferença entre a soma e o preço de venda","manualAdjust":"Diferença entre a soma e o preço que você digitou"},
     notasAdicionales: "Notas Adicionais",
     copiaInterna: "CÓPIA INTERNA",
     precioTotalMenu: "Preço total do cardápio",
@@ -1298,6 +1360,16 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     rubrosDeCosteo: "成本项目",
     composicionCostoPorIngrediente: "各食材成本构成",
     pdfGeneral: "快速单据",
+    deQueEs: "说明",
+    porUnidad: "每单位",
+    mermaCol: "损耗",
+    pctCosto: "占成本 %",
+    subrecetasTitulo: "子配方明细",
+    subrecetaMarca: "子配方",
+    usaDe: "使用 {used}，共 {yield}",
+    precioSugeridoNota: "建议价 {price}",
+    lineasPrecio: {"cost":"食材成本","publicServices":"水电","marketing":"营销","operationalCosts":"运营成本","laborCosts":"人工成本","isv":"ISV","profit":"成本加成","customProfit":"手动填写的利润","fixed":"企业固定成本","commission":"销售佣金","margin":"利润","rounding":"取整与调整","manualAdjust":"手动定价调整"},
+    explicaPrecio: {"cost":"食材 {total} ÷ {yield}","publicServices":"水、电、燃气：成本的 {p}%","marketing":"广告与推广：成本的 {p}%","operationalCosts":"店铺日常运营：成本的 {p}%","laborCosts":"员工工资：成本的 {p}%","isv":"税：成本的 {p}%","isvPrice":"价格中包含 {p}% 的税","profit":"所得利润：成本的 {p}%","customProfit":"用固定金额代替百分比","fixed":"每月开支 ÷ 每月菜品数","commission":"外卖平台或刷卡：价格的 {p}%","margin":"价格剩余部分，未扣店铺开支","rounding":"合计与售价的差额","manualAdjust":"合计与你填写的价格的差额"},
     notasAdicionales: "补充说明",
     copiaInterna: "内部版",
     precioTotalMenu: "菜单总价",

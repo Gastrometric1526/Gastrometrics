@@ -320,4 +320,6 @@ export interface PDFExportOptions {
   dishTags?: import("@/lib/dish-tags").DishTag[]
   dishLabelMode?: import("@/lib/dish-tags").DishLabelMode
   dishIcons?: import("@/lib/pdf/dish-tags-pdf").IconPngs
+  // Para abrir subrecetas, mostrar merma y proveedor, y el costo fijo del negocio (docs/430).
+  source?: { ingredients: import("@/types/ingredient").Ingredient[]; recipes: Recipe[]; fixedCostPerPlate: number }
 }

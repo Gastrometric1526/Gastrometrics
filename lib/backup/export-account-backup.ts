@@ -17,6 +17,7 @@ import { ensureInventoryLoaded, getInventory } from "@/lib/storage/inventory"
 import { ensurePurchaseOrdersLoaded, getPurchaseOrders } from "@/lib/storage/purchase-orders"
 import { ensureInvoicesLoaded, getInvoices } from "@/lib/storage/invoices"
 import { ensureSalesImportsLoaded, getSalesImports } from "@/lib/storage/sales-imports"
+import { fixedCostPerPlateOf } from "@/types/business"
 import { generateRecipePDF } from "@/lib/pdf/recipe-pdf-generator"
 import { withCurrentLineCosts } from "@/lib/recipe-lines"
 import { generateMenuPDF } from "@/lib/pdf/menu-pdf-generator"
@@ -164,6 +165,7 @@ export async function exportAccountBackup(onProgress?: (p: ExportProgress) => vo
           includeNotes: true,
           businessName: scope.business?.name,
           businessLogo: scope.business?.logo,
+          source: { ingredients, recipes, fixedCostPerPlate: fixedCostPerPlateOf(scope.business) },
         })
         const blob = doc.output("blob")
         recipesFolder?.file(`${safeFilename(recipe.name, recipe.id)}.pdf`, blob)

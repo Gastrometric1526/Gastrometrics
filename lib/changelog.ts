@@ -33,6 +33,67 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // PDF administrativo completo: precio explicado y subrecetas por dentro (docs/430).
+    version: "2026-12-18b",
+    tutorialHref: tourHref("mis-recetas"),
+    content: {
+      es: {
+        title: "El PDF administrativo, completo",
+        items: [
+          "El desglose va del costo al precio de venta, y cada línea dice qué es: ingredientes, gastos, ISV, comisión, ganancia y redondeo.",
+          "Cada subreceta sale abierta: qué lleva, cuánto usa este plato y cuánto cuesta.",
+          "Los ingredientes muestran proveedor, merma y su % del costo.",
+          "La copia de cocina marca las subrecetas e incluye las notas.",
+        ],
+      },
+      en: {
+        title: "The complete admin PDF",
+        items: [
+          "The breakdown goes from cost to sale price, and each line says what it is: ingredients, expenses, tax, commission, profit and rounding.",
+          "Each sub-recipe is opened up: what it contains, how much this dish uses and what it costs.",
+          "Ingredients show supplier, waste and their % of the cost.",
+          "The kitchen copy marks sub-recipes and includes the notes.",
+        ],
+      },
+      da: {
+        title: "Den komplette administrative PDF",
+        items: [
+          "Fordelingen går fra kostpris til salgspris, og hver linje siger, hvad den er: ingredienser, udgifter, skat, provision, fortjeneste og afrunding.",
+          "Hver delopskrift er foldet ud: hvad den indeholder, hvor meget retten bruger, og hvad det koster.",
+          "Ingredienserne viser leverandør, svind og deres % af kostprisen.",
+          "Køkkenkopien markerer delopskrifter og har noterne med.",
+        ],
+      },
+      fr: {
+        title: "Le PDF administratif, complet",
+        items: [
+          "La répartition va du coût au prix de vente, et chaque ligne dit à quoi elle correspond : ingrédients, dépenses, taxe, commission, bénéfice et arrondi.",
+          "Chaque sous-recette est détaillée : ce qu'elle contient, la quantité utilisée par ce plat et son coût.",
+          "Les ingrédients indiquent le fournisseur, la perte et leur % du coût.",
+          "La copie de cuisine signale les sous-recettes et inclut les notes.",
+        ],
+      },
+      pt: {
+        title: "O PDF administrativo, completo",
+        items: [
+          "O detalhamento vai do custo ao preço de venda, e cada linha diz o que é: ingredientes, despesas, imposto, comissão, lucro e arredondamento.",
+          "Cada sub-receita aparece aberta: o que leva, quanto este prato usa e quanto custa.",
+          "Os ingredientes mostram fornecedor, perda e sua % do custo.",
+          "A cópia de cozinha marca as sub-receitas e inclui as notas.",
+        ],
+      },
+      zh: {
+        title: "完整的管理版 PDF",
+        items: [
+          "明细从成本一直列到售价，每一行都说明是什么：食材、开支、税、佣金、利润和取整。",
+          "每个子配方都会展开：包含什么、这道菜用了多少、成本是多少。",
+          "食材显示供应商、损耗和占成本的百分比。",
+          "厨房版会标出子配方，并包含备注。",
+        ],
+      },
+    },
+  },
+  {
     // PDF de cocina y administrativo, minimalistas (docs/429).
     version: "2026-12-18",
     tutorialHref: tourHref("mis-recetas"),
