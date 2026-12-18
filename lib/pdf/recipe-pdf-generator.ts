@@ -17,6 +17,7 @@ import type { Classification } from "@/types/recipe"
 import { trackEvent } from "@/lib/analytics/track-event"
 import { formatDate, fileDate } from "@/lib/date-format"
 import { priceBreakdown, unitCostPercent, unitMarginAmount, unitMarginPercent } from "@/lib/recipe-pricing"
+import { formatMepAmount } from "@/lib/mep"
 import { recordPdfExport } from "@/lib/pdf/track-export"
 import { isBarClassification } from "@/lib/beverage"
 import { drawDishTags } from "./dish-tags-pdf"
@@ -100,14 +101,14 @@ export function drawMetaField(
   cellRight: number,
 ): { labelRight: number; valueX: number; valueRight: number } {
   const cellWidth = cellRight - x
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(...COLORS.darkGray)
+  doc.setFont("helvetica", "normal")
+  doc.setTextColor(...MUTED)
   fitFontSize(doc, label, cellWidth * 0.62, 9, 6.5)
   doc.text(label, x, y)
   const labelRight = x + doc.getTextWidth(label)
 
   doc.setFont("helvetica", "normal")
-  doc.setTextColor(...COLORS.text)
+  doc.setTextColor(...INK)
   const valueX = Math.max(x + minOffset, labelRight + META_LABEL_GAP)
   const maxValueWidth = Math.max(1, cellRight - valueX)
   fitFontSize(doc, value, maxValueWidth, 9, 7)
@@ -135,25 +136,8 @@ const COLORS = {
   highlightBg: [240, 248, 255] as [number, number, number],
 }
 
-// Paleta categórica para gráficos (barras/pastel) de la copia administrativa — distinta
-// de COLORS (que es para la interfaz fija del documento), pensada para que 6-8 series
-// se distingan bien una de otra incluso impresas en blanco y negro (varía tono, no solo
-// saturación).
-const CHART_COLORS: [number, number, number][] = [
-  [41, 98, 255], // azul
-  [220, 38, 38], // rojo
-  [21, 128, 61], // verde
-  [217, 119, 6], // ambar
-  [124, 58, 237], // morado
-  [8, 145, 178], // cian
-  [190, 24, 93], // magenta
-  [107, 114, 128], // gris (para "Otros")
-]
-
 // ============== GRAFICOS (barra horizontal y pastel) ==============
-// jsPDF no trae charting — se dibujan a mano con sus primitivas: rect() para las barras
-// y un abanico de triangle() para cada porcion del pastel (mas confiable que construir un
-// path de arco con lines(), que exige llevar la cuenta exacta de deltas relativos).
+// jsPDF no trae gráficas: se dibujan a mano con rect(), lines() y circle().
 
 interface ChartDatum {
   label: string
@@ -161,151 +145,185 @@ interface ChartDatum {
   color: [number, number, number]
 }
 
-function drawBarChart(
-  doc: jsPDF,
-  data: ChartDatum[],
-  x: number,
-  y: number,
-  width: number,
-  formatValue: (n: number) => string,
-): number {
-  const labelWidth = width * 0.32
-  const barAreaX = x + labelWidth
-  const barAreaWidth = width * 0.48
-  const barHeight = 4.2
-  const gap = 2.6
+type Rgb = [number, number, number]
+
+// Estilo minimalista de las copias de cocina y administrativa (docs/429): fondo blanco, un solo
+// tipo de letra, negro y gris, y el color del negocio solo en la línea del encabezado y las gráficas.
+const INK: Rgb = [28, 28, 28]
+const MUTED: Rgb = [110, 110, 110]
+const HAIRLINE: Rgb = [225, 225, 225]
+
+/** Mezcla `rgb` con blanco (amount > 0) o con negro (amount < 0). */
+const shade = (rgb: Rgb, amount: number): Rgb =>
+  rgb.map((c) => Math.round(amount >= 0 ? c + (255 - c) * amount : c * (1 + amount))) as Rgb
+
+/** Tonos del color del negocio para las porciones, de la que más pesa a la que menos. */
+const SLICE_SHADES = [-0.4, 0, 0.35, 0.58, 0.76]
+const OTHERS_GRAY: Rgb = [205, 205, 205]
+
+/** «DESGLOSE DEL PRECIO» → «Desglose del precio». */
+const sentenceCase = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1).toLowerCase()
+
+/** Corta con «…» lo que no cabe en `maxWidth` con la letra actual. */
+const truncateToWidth = (doc: jsPDF, text: string, maxWidth: number): string => {
+  if (doc.getTextWidth(text) <= maxWidth) return text
+  let out = text
+  while (out.length > 1 && doc.getTextWidth(out + "…") > maxWidth) out = out.slice(0, -1)
+  return out.trimEnd() + "…"
+}
+
+/** Logo y negocio a la izquierda; tipo de copia y fechas, en gris, a la derecha. Devuelve la Y del nombre. */
+function drawCopyHeader(doc: jsPDF, recipe: Recipe, options: PDFExportOptions, rightLines: string[], margin: number): number {
+  const right = doc.internal.pageSize.getWidth() - margin
+  const logoSpace = options.businessLogo ? PDF_LOGO_SIZE + 4 : 0
+  if (options.businessLogo) drawBusinessLogo(doc, options.businessLogo, margin, margin, PDF_LOGO_SIZE, PDF_LOGO_SIZE)
+  const textY = margin + (options.businessLogo ? PDF_LOGO_SIZE / 2 + 1 : 4)
+
+  doc.setFont("helvetica", "normal")
+  doc.setFontSize(8)
+  doc.setTextColor(...MUTED)
+  const firstY = textY - (rightLines.length - 1) * 2
+  rightLines.forEach((line, i) => doc.text(line, right, firstY + i * 4, { align: "right" }))
+  const rightWidth = Math.max(...rightLines.map((line) => doc.getTextWidth(line)))
+
+  const name = sanitizeText(pdfHeaderName(recipe.businessId, options.businessName))
+  doc.setTextColor(...INK)
+  fitFontSize(doc, name, right - margin - logoSpace - rightWidth - 6, 10, 7)
+  doc.text(name, margin + logoSpace, textY)
+
+  const lineY = margin + (options.businessLogo ? PDF_LOGO_SIZE : 6) + 4
+  doc.setDrawColor(...COLORS.primary)
+  doc.setLineWidth(0.3)
+  doc.line(margin, lineY, right, lineY)
+  return lineY + 13
+}
+
+/** Nombre de la receta, en varias líneas si es largo. Devuelve la Y siguiente. */
+function drawRecipeName(doc: jsPDF, recipe: Recipe, x: number, y: number, width: number): number {
+  doc.setFont("helvetica", "bold")
+  doc.setFontSize(22)
+  doc.setTextColor(...INK)
+  const lines: string[] = doc.splitTextToSize(sanitizeText(recipe.name), width)
+  doc.text(lines, x, y)
+  return y + lines.length * 9 - 2
+}
+
+function drawSectionTitle(doc: jsPDF, text: string, x: number, y: number) {
+  doc.setFont("helvetica", "bold")
+  doc.setFontSize(11)
+  doc.setTextColor(...INK)
+  doc.text(text, x, y)
+}
+
+/**
+ * Procedimiento y observaciones en una sola lista numerada (las observaciones también llevan notas
+ * útiles: sustituciones, reposos). Sin líneas no dibuja nada. Devuelve la Y siguiente.
+ */
+function drawProcedure(doc: jsPDF, recipe: Recipe, x: number, y: number, width: number, fontSize: number): number {
+  const labels = getPdfLabels()
+  const pageHeight = doc.internal.pageSize.getHeight()
+  const steps = (recipe.procedure || []).filter((s) => sanitizeText(s))
+  const notes = (recipe.observations || []).filter((s) => sanitizeText(s))
+  const all = [...steps, ...notes]
+  if (all.length === 0) return y
+
+  y += 2
+  if (y > pageHeight - 40) {
+    doc.addPage()
+    y = x + 4
+  }
+  drawSectionTitle(doc, notes.length > 0 ? `${labels.procedimiento} ${labels.y} ${labels.observaciones}` : labels.procedimiento, x, y)
+  y += 8
+
+  const lineHeight = fontSize * 0.473
+  all.forEach((step, index) => {
+    doc.setFontSize(fontSize)
+    doc.setFont("helvetica", "normal")
+    const wrapped: string[] = doc.splitTextToSize(sanitizeText(step), width - 9)
+    const height = wrapped.length * lineHeight + 3
+    if (y + height > pageHeight - 20) {
+      doc.addPage()
+      y = x + 4
+    }
+    doc.setTextColor(...MUTED)
+    doc.text(String(index + 1), x, y)
+    doc.setTextColor(...INK)
+    doc.text(wrapped, x + 9, y, { lineHeightFactor: 1.34 })
+    y += height
+  })
+  return y
+}
+
+function drawBarChart(doc: jsPDF, data: ChartDatum[], x: number, y: number, width: number, formatValue: (n: number) => string): number {
+  const labelWidth = width * 0.34
+  const barX = x + labelWidth
+  const barAreaWidth = width * 0.42
+  const rowHeight = 7
   const maxValue = Math.max(...data.map((d) => d.value), 0.01)
 
-  let currentY = y
-  data.forEach((d) => {
-    const barWidth = Math.max(0.5, (d.value / maxValue) * barAreaWidth)
-
-    doc.setFontSize(7)
+  data.forEach((d, i) => {
+    const rowY = y + i * rowHeight
+    doc.setFontSize(8)
     doc.setFont("helvetica", "normal")
-    doc.setTextColor(...COLORS.text)
-    // BUG CORREGIDO (hallazgo de uso real): la opcion `maxWidth` de jsPDF no trunca,
-    // envuelve el texto en varias lineas — con una etiqueta que no cabe (un rubro con
-    // nombre largo, o traducido a un idioma mas largo que el espanol) la segunda linea
-    // se dibujaba fuera del alto reservado para esta fila (barHeight + gap) y quedaba
-    // montada sobre la barra de la fila siguiente. Se trunca con "…" en una sola linea
-    // en su lugar.
-    let barLabel = d.label
-    const labelMaxWidth = labelWidth - 2
-    if (doc.getTextWidth(barLabel) > labelMaxWidth) {
-      while (barLabel.length > 1 && doc.getTextWidth(barLabel + "…") > labelMaxWidth) {
-        barLabel = barLabel.slice(0, -1)
-      }
-      barLabel = barLabel.trimEnd() + "…"
-    }
-    doc.text(barLabel, x, currentY + barHeight - 1)
-
-    doc.setFillColor(...COLORS.lightGray)
-    doc.rect(barAreaX, currentY, barAreaWidth, barHeight, "F")
+    doc.setTextColor(...INK)
+    doc.text(truncateToWidth(doc, d.label, labelWidth - 3), x, rowY)
     doc.setFillColor(...d.color)
-    doc.rect(barAreaX, currentY, barWidth, barHeight, "F")
-
-    doc.setFont("helvetica", "bold")
-    doc.setTextColor(...COLORS.darkGray)
-    const barValueText = formatValue(d.value)
-    const barValueMaxWidth = width - labelWidth - barAreaWidth - 5
-    fitFontSize(doc, barValueText, barValueMaxWidth, 7)
-    doc.text(barValueText, barAreaX + barAreaWidth + 3, currentY + barHeight - 1)
-    doc.setFontSize(7)
-
-    currentY += barHeight + gap
+    doc.rect(barX, rowY - 2.3, Math.max(0.5, (d.value / maxValue) * barAreaWidth), 2.4, "F")
+    const value = formatValue(d.value)
+    fitFontSize(doc, value, width - labelWidth - barAreaWidth - 3, 8)
+    doc.text(value, x + width, rowY, { align: "right" })
   })
-
-  return currentY
+  return y + data.length * rowHeight
 }
 
-function drawPieSlice(
-  doc: jsPDF,
-  cx: number,
-  cy: number,
-  radius: number,
-  startAngle: number,
-  endAngle: number,
-  color: [number, number, number],
-) {
-  doc.setFillColor(...color)
-  const sliceAngle = endAngle - startAngle
-  const steps = Math.max(1, Math.ceil(sliceAngle / (Math.PI / 18))) // ~10 grados por triangulo
-  for (let i = 0; i < steps; i++) {
-    const a1 = startAngle + (sliceAngle * i) / steps
-    const a2 = startAngle + (sliceAngle * (i + 1)) / steps
-    const x1 = cx + Math.cos(a1) * radius
-    const y1 = cy + Math.sin(a1) * radius
-    const x2 = cx + Math.cos(a2) * radius
-    const y2 = cy + Math.sin(a2) * radius
-    doc.triangle(cx, cy, x1, y1, x2, y2, "F")
-  }
-}
-
-function drawPieChart(
-  doc: jsPDF,
-  data: ChartDatum[],
-  cx: number,
-  cy: number,
-  radius: number,
-  legendX: number,
-  legendY: number,
-  legendWidth: number,
-  formatValue: (n: number) => string,
-): number {
+function drawDonutChart(doc: jsPDF, data: ChartDatum[], x: number, y: number, width: number, formatValue: (n: number) => string): number {
+  const radius = 15
+  const cx = x + radius
+  const cy = y + radius - 3
   const total = data.reduce((sum, d) => sum + Math.max(0, d.value), 0) || 1
   let angle = -Math.PI / 2
-
+  const edges: number[] = []
   data.forEach((d) => {
-    const value = Math.max(0, d.value)
-    const slice = (value / total) * Math.PI * 2
-    if (slice > 0.001) {
-      drawPieSlice(doc, cx, cy, radius, angle, angle + slice, d.color)
-      angle += slice
-    }
-  })
-
-  doc.setDrawColor(...COLORS.white)
-  doc.setLineWidth(0.6)
-  doc.circle(cx, cy, radius, "S")
-
-  // BUG CORREGIDO (hallazgo de uso real): el valor se dibujaba siempre a
-  // legendX + 58, un offset fijo pensado para una columna mas ancha de la que en
-  // realidad queda disponible junto al pastel — con un nombre de ingrediente largo
-  // (o un porcentaje de 2 digitos) la etiqueta invadia esa posicion y el texto del
-  // monto quedaba montado literalmente encima de la etiqueta. Ahora el monto se
-  // ancla al borde derecho real de la leyenda (legendX + legendWidth) y la etiqueta
-  // se trunca con "…" para dejarle siempre el espacio que necesita.
-  let legendCurrentY = legendY
-  data.forEach((d) => {
-    const pct = (Math.max(0, d.value) / total) * 100
+    const slice = (Math.max(0, d.value) / total) * Math.PI * 2
+    if (slice <= 0.001) return
+    edges.push(angle)
     doc.setFillColor(...d.color)
-    doc.rect(legendX, legendCurrentY - 2.5, 3, 3, "F")
-
-    doc.setFontSize(7)
-    doc.setFont("helvetica", "bold")
-    const valueText = formatValue(Math.max(0, d.value))
-    const valueWidth = doc.getTextWidth(valueText)
-
-    doc.setFont("helvetica", "normal")
-    const labelGap = 3
-    const labelMaxWidth = Math.max(10, legendWidth - 5 - valueWidth - labelGap)
-    let labelText = `${d.label} (${pct.toFixed(1)}%)`
-    if (doc.getTextWidth(labelText) > labelMaxWidth) {
-      while (labelText.length > 1 && doc.getTextWidth(labelText + "…") > labelMaxWidth) {
-        labelText = labelText.slice(0, -1)
-      }
-      labelText = labelText.trimEnd() + "…"
+    // jsPDF no trae arcos: cada porción es un solo polígono (con triángulos sueltos se veían rayitas).
+    const parts = Math.max(2, Math.ceil(slice / (Math.PI / 60)))
+    const points: [number, number][] = [[cx, cy]]
+    for (let i = 0; i <= parts; i++) {
+      const a = angle + (slice * i) / parts
+      points.push([cx + Math.cos(a) * radius, cy + Math.sin(a) * radius])
     }
-    doc.setTextColor(...COLORS.text)
-    doc.text(labelText, legendX + 5, legendCurrentY)
-
-    doc.setFont("helvetica", "bold")
-    doc.text(valueText, legendX + legendWidth - valueWidth, legendCurrentY)
-
-    legendCurrentY += 4.6
+    const deltas = points.slice(1).map(([px, py], i) => [px - points[i][0], py - points[i][1]])
+    doc.lines(deltas, cx, cy, [1, 1], "F", true)
+    angle += slice
   })
+  // Separadores y centro blancos: las porciones se distinguen también en blanco y negro.
+  doc.setDrawColor(...COLORS.white)
+  doc.setLineWidth(0.5)
+  edges.forEach((a) => doc.line(cx, cy, cx + Math.cos(a) * radius, cy + Math.sin(a) * radius))
+  doc.setFillColor(...COLORS.white)
+  doc.circle(cx, cy, radius * 0.6, "F")
 
-  return legendCurrentY
+  const legendX = x + radius * 2 + 8
+  const right = x + width
+  data.forEach((d, i) => {
+    const rowY = y + i * 5.6
+    doc.setFillColor(...d.color)
+    doc.circle(legendX + 1.2, rowY - 1, 1.2, "F")
+    doc.setFontSize(8)
+    doc.setFont("helvetica", "normal")
+    doc.setTextColor(...INK)
+    const value = formatValue(Math.max(0, d.value))
+    doc.text(value, right, rowY, { align: "right" })
+    const pct = `${((Math.max(0, d.value) / total) * 100).toFixed(1)}%`
+    const pctRight = right - Math.max(24, doc.getTextWidth(value) + 4)
+    doc.text(truncateToWidth(doc, d.label, pctRight - 12 - (legendX + 5)), legendX + 5, rowY)
+    doc.setTextColor(...MUTED)
+    doc.text(pct, pctRight, rowY, { align: "right" })
+  })
+  return Math.max(cy + radius, y + data.length * 5.6)
 }
 
 // ============== MAIN GENERATOR ==============
@@ -403,11 +421,10 @@ export function recipePdfFigures(recipe: Recipe): { totalCost: number; costPerUn
 
 export function generateRecipePDF(recipe: Recipe, options: PDFExportOptions): jsPDF {
   // El color de acento del PDF sale del tema del negocio, no de una constante fija (ver
-  // docs/36, sección 5) — se aplica sobre el mismo objeto COLORS/CHART_COLORS que ya
+  // docs/36, sección 5) — se aplica sobre el mismo objeto COLORS que ya
   // usa el resto del archivo, así que no hace falta tocar cada punto donde se dibuja.
   COLORS.primary = getBusinessThemeRgb(recipe.businessId)
   COLORS.highlightBg = getBusinessThemeTintRgb(recipe.businessId)
-  CHART_COLORS[0] = COLORS.primary
 
   const labels = getPdfLabels()
   const isLandscape = options.type === "administrative"
@@ -491,7 +508,7 @@ export function generateRecipePDF(recipe: Recipe, options: PDFExportOptions): js
   return doc
 }
 
-// ============== ADMINISTRATIVE PDF (LANDSCAPE - EXCEL STYLE) ==============
+// ============== ADMINISTRATIVE PDF (LANDSCAPE - MINIMALIST, docs/429) ==============
 
 function generateAdministrativePDF(
   doc: jsPDF,
@@ -508,685 +525,335 @@ function generateAdministrativePDF(
   }
 ) {
   const labels = getPdfLabels()
-  const { pageWidth, pageHeight, margin, contentWidth } = ctx
-  let yPosition = ctx.yPosition
-
-  // ===== HEADER (Thin, professional) =====
-  // Alto subido de 18 a 20 junto con el corrimiento de las fechas de abajo (ver nota
-  // en "Right: Dates") para que la segunda linea de fecha (y=17) no quede pegada al
-  // borde inferior del encabezado.
-  doc.setFillColor(...COLORS.lightGray)
-  doc.rect(0, 0, pageWidth, 20, "F")
-  drawLine(20, COLORS.tableBorder)
-
-  // Left: Business name & logo
-  if (options.businessLogo) {
-    drawBusinessLogo(doc, options.businessLogo, margin, 2.5, PDF_LOGO_SIZE, PDF_LOGO_SIZE)
-  }
-
-  doc.setFontSize(10)
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(...COLORS.text)
-  doc.text(sanitizeText(pdfHeaderName(recipe.businessId, options.businessName)), margin + (options.businessLogo ? 18 : 0), 10)
-
-  // Franja de identificación: distingue de un vistazo esta copia (con costos y
-  // márgenes) de la copia de cocina, que no lleva esta información financiera.
-  doc.setFillColor(185, 28, 28) // rojo, ya que contiene información financiera sensible
-  doc.rect(pageWidth - margin - 62, 3, 62, 6, "F")
-  doc.setFontSize(7)
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(255, 255, 255)
-  doc.text(labels.copiaAdministrativa, pageWidth - margin - 31, 7, { align: "center" })
-  doc.setTextColor(...COLORS.text)
-
-  // Una línea explicativa además del badge — pedido explícito: que el tipo de copia
-  // "se explique solo" sin que quien lo recibe tenga que deducirlo del color.
-  doc.setFontSize(7)
-  doc.setFont("helvetica", "italic")
-  doc.setTextColor(...COLORS.secondary)
-  doc.text(labels.copiaAdministrativaSubtitle, margin + (options.businessLogo ? 18 : 0), 20)
-  doc.setTextColor(...COLORS.text)
-
-  // Center: Title
-  // BUG CORREGIDO (hallazgo de uso real: el titulo decia literalmente "Ficha Tecnica
-  // - Plato"/"Ficha Tecnica - Subreceta", la misma palabra generica para cualquier
-  // receta, en vez del nombre real). Ahora usa el nombre de la receta, truncado igual
-  // que el nombre en el bloque de metadata de abajo para que un nombre largo no se
-  // salga de la franja central.
+  const { pageHeight, margin, contentWidth } = ctx
+  const right = margin + contentWidth
+  const lang = getCurrentPdfLanguage()
   const isSubRecipe = recipe.classification?.includes("Sub Receta") || recipe.isSubRecipe
-  const titlePrefix = `${labels.fichaTecnicaTitulo} - `
-  const titleRecipeName = sanitizeText(recipe.name)
-  const shortTitleRecipeName =
-    titleRecipeName.length > 40 ? titleRecipeName.substring(0, 40) + "..." : titleRecipeName
-  const titleText = `${titlePrefix}${shortTitleRecipeName}`
-  doc.setFontSize(12)
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(...COLORS.darkGray)
-  doc.text(titleText, pageWidth / 2, 10, { align: "center" })
 
-  // Right: Dates
-  // BUG CORREGIDO (hallazgo de uso real: estas dos lineas se dibujaban en y=7 y y=12,
-  // ambas ancladas al mismo borde derecho que la franja roja "COPIA ADMINISTRATIVA"
-  // (que ocupa y=3 a y=9) — la primera linea quedaba literalmente encima de esa franja,
-  // texto sobre texto. Se bajan ambas por debajo de la franja, sin tocarla.
-  doc.setFontSize(8)
-  doc.setFont("helvetica", "normal")
-  doc.setTextColor(...COLORS.secondary)
-  const updatedAt = recipe.metadata?.updatedAt
-    ? formatDate(recipe.metadata.updatedAt)
-    : "N/A"
-  const exportedAt = formatDate(new Date())
-  doc.text(`${labels.ultimaRevision}: ${updatedAt}`, pageWidth - margin, 13, { align: "right" })
-  doc.text(`${labels.exportado}: ${exportedAt}`, pageWidth - margin, 17, { align: "right" })
+  // ===== ENCABEZADO Y NOMBRE =====
+  const updatedAt = recipe.metadata?.updatedAt ? formatDate(recipe.metadata.updatedAt) : "N/A"
+  let yPosition = drawCopyHeader(
+    doc,
+    recipe,
+    options,
+    [labels.copiaAdministrativa, `${labels.ultimaRevision}: ${updatedAt}  ·  ${labels.exportado}: ${formatDate(new Date())}`],
+    margin,
+  )
+  yPosition = drawRecipeName(doc, recipe, margin, yPosition, contentWidth)
 
-  yPosition = 26
-
-  // ===== METADATA BLOCK (Grid style) =====
-  doc.setFillColor(...COLORS.highlightBg)
-  doc.rect(margin, yPosition, contentWidth, 22, "F")
-  doc.setDrawColor(...COLORS.tableBorder)
-  doc.rect(margin, yPosition, contentWidth, 22, "S")
-
-  const metaY = yPosition + 5
-  const col1X = margin + 3
-  const col2X = margin + contentWidth * 0.35
-  const col3X = margin + contentWidth * 0.65
-
-  // Cada celda «Etiqueta: valor» pone el valor según el ancho REAL de la etiqueta (docs/373):
-  // antes iba a una distancia fija (+18, +24, +35 mm) y en pt/fr la etiqueta larga
-  // («Rendimento em peso (est.):») quedaba montada sobre su valor. El valor también se
-  // ajusta al ancho de su celda (antes se cortaba por número de letras).
-  const cellRight1 = col2X - 2
-  const cellRight2 = col3X - 2
-  const cellRight3 = margin + contentWidth - 2
-
-  // Column 1
-  drawMetaField(doc, labels.nombre, sanitizeText(recipe.name), col1X, metaY, 18, cellRight1)
-  drawMetaField(doc, labels.clasificacion, classificationLabel(recipe), col1X, metaY + 6, 24, cellRight1)
-
-  // BUG CORREGIDO (hallazgo de auditoria externa, ver docs/98/99): estas dos celdas
-  // imprimian "N/A" cuando la receta no tenia plato/etapa cargados — el PDF quedaba
-  // ensuciado con campos vacios etiquetados. Ahora, si no hay dato, no se imprime ni
-  // la etiqueta ni el valor (la celda del grid queda en blanco en vez de "Plato: N/A").
-  const platoText = sanitizeText(recipe.plate ? getRecipeStepLabel(recipe.plate, getCurrentPdfLanguage()) : "")
-  if (platoText) drawMetaField(doc, labels.plato, platoText, col1X, metaY + 12, 13, cellRight1)
-
-  // Column 2
-  // Etapa/Estación traducida (docs/204): antes salía el valor guardado en español en todos los idiomas.
-  const stepText = sanitizeText(recipe.step ? getRecipeStepLabel(recipe.step, getCurrentPdfLanguage()) : "")
-  if (stepText) drawMetaField(doc, labels.etapaEstacion, stepText, col2X, metaY, 28, cellRight2)
-  drawMetaField(doc, labels.porciones, String(recipe.servings || 1), col2X, metaY + 6, 21, cellRight2)
-
-  // Column 3
-  drawMetaField(doc, labels.rendimiento, `${recipe.yieldAmount} ${yieldUnitLabel(recipe)}`, col3X, metaY, 24, cellRight3)
-
-  // Calculate yield by weight if applicable
+  // ===== DATOS: tres columnas, solo lo que la receta tiene (docs/98, docs/373) =====
+  const platoText = sanitizeText(recipe.plate ? getRecipeStepLabel(recipe.plate, lang) : "")
+  const stepText = sanitizeText(recipe.step ? getRecipeStepLabel(recipe.step, lang) : "")
   // Mismo cálculo que la Ficha (docs/208): a gramos, sin mezclar unidades ni sumar piezas.
   const yieldByWeight = estimateYieldWeightGrams(recipe.ingredients)
-  if (yieldByWeight && yieldByWeight > 0) {
-    drawMetaField(doc, labels.rendPesoEstimado, formatYieldWeight(yieldByWeight), col3X, metaY + 6, 35, cellRight3)
-  }
+  const meta: [string, string][] = [
+    [labels.clasificacion, classificationLabel(recipe)],
+    [labels.rendimiento, `${recipe.yieldAmount} ${yieldUnitLabel(recipe)}`],
+    [labels.porciones, String(recipe.servings || 1)],
+    [labels.plato, platoText],
+    [labels.etapaEstacion, stepText],
+    [labels.rendPesoEstimado, yieldByWeight && yieldByWeight > 0 ? formatYieldWeight(yieldByWeight) : ""],
+  ]
+  const shownMeta = meta.filter(([, value]) => value)
+  const metaWidth = contentWidth / 3
+  shownMeta.forEach(([label, value], i) => {
+    const x = margin + (i % 3) * metaWidth
+    drawMetaField(doc, label, value, x, yPosition + Math.floor(i / 3) * 5.5, 0, x + metaWidth - 4)
+  })
+  yPosition += Math.ceil(shownMeta.length / 3) * 5.5 + 2
 
-  yPosition += 28
-
-  // ===== COST SUMMARY ROW (Excel style horizontal) =====
-  const costSummaryHeight = 14
-  doc.setFillColor(...COLORS.tableHeader)
-  doc.rect(margin, yPosition, contentWidth, costSummaryHeight, "F")
-
+  // ===== CIFRAS =====
   const yieldAmount = recipe.yieldAmount || 1
   const totalCost = recipe.totalCost || 0
   const costPerUnit = totalCost / yieldAmount
   const unitPrice = recipe.unitPrice || 0
   // Ganancia como en la Ficha (docs/188, docs/208): venta sin ISV incluido (Food Cost) − comisión − costo.
-  // Antes era precio − costo, y en Food Cost con ISV el PDF daba más ganancia que la pantalla.
   const unitProfit = unitPrice > 0 ? unitMarginAmount(recipe, unitPrice, costPerUnit) : recipe.customUnitProfit || 0
   const totalSales = unitPrice * yieldAmount
   const netProfitTotal = unitPrice > 0 ? unitProfit * yieldAmount : recipe.netProfit || totalSales - totalCost
   const isFoodCostRecipe = recipe.pricingMethod === "food_cost"
+  // Mismo «Costo %» y margen que la Ficha y el Dashboard (docs/188, docs/237).
+  const { foodCostPct, marginPct } = recipePdfFigures(recipe)
 
-  // Una subreceta nunca se vende directo a un cliente — es un componente interno que
-  // se usa DENTRO de otras fichas. Mostrarle "Precio Unit.", "Venta Total" y una caja
-  // verde de "Ganancia Neta" es engañoso (esos numeros no significan nada para algo que
-  // no se vende solo). En su lugar se muestra unicamente el costo de produccion, el
-  // rendimiento y el costo unitario — que es exactamente el "costo de uso" que se
-  // arrastra cuando esta subreceta se agrega como ingrediente en otra ficha
-  // (hallazgo de auditoria externa, ver docs/98, seccion 2.6).
-  const summaryData = isSubRecipe
+  // Una subreceta no se vende sola (docs/98, 2.6): solo su costo de producción y su costo de uso.
+  const figures: [string, string][] = isSubRecipe
     ? [
-        { label: labels.costoProduccion, value: formatCurrency2(totalCost) },
-        { label: labels.rendimiento.replace(":", ""), value: `${yieldAmount} ${yieldUnitLabel(recipe, yieldAmount)}` },
-        { label: labels.costoDeUso, value: formatCurrency2(costPerUnit) },
+        [labels.costoProduccion, formatCurrency2(totalCost)],
+        [labels.costoDeUso, formatCurrency2(costPerUnit)],
       ]
     : [
-        { label: labels.costoProduccion, value: formatCurrency2(totalCost) },
-        { label: labels.rendimiento.replace(":", ""), value: `${yieldAmount} ${yieldUnitLabel(recipe, yieldAmount)}` },
-        { label: labels.costoUnitario, value: formatCurrency2(costPerUnit) },
-        { label: labels.gananciaUnitaria, value: formatCurrency2(unitProfit) },
-        { label: labels.precioUnitario, value: formatCurrency2(unitPrice) },
-        { label: labels.ventaTotal, value: formatCurrency2(totalSales) },
+        [labels.costoUnitario, formatCurrency2(costPerUnit)],
+        [labels.precioUnitario, formatCurrency2(unitPrice)],
+        [labels.gananciaUnitaria, formatCurrency2(unitProfit)],
+        [labels.costoPorcentaje, formatPercent(foodCostPct)],
+        [labels.costoProduccion, formatCurrency2(totalCost)],
+        [labels.ventaTotal, formatCurrency2(totalSales)],
+        [`${labels.gananciaNeta} ${labels.total.toLowerCase()}`, formatCurrency2(netProfitTotal)],
+        [labels.margenContribucion, formatPercent(marginPct)],
       ]
-
-  const cellWidth = (contentWidth - (isSubRecipe ? 4 : 50)) / summaryData.length
-  const cellInnerWidth = cellWidth - 3 // pequeno margen para que no toque la celda vecina
-  doc.setFontSize(7)
-
-  summaryData.forEach((item, i) => {
-    const x = margin + 2 + i * cellWidth
+  const figureWidth = contentWidth / 4
+  const figureRows = Math.ceil(figures.length / 4)
+  ctx.drawLine(yPosition, HAIRLINE)
+  figures.forEach(([label, value], i) => {
+    const x = margin + (i % 4) * figureWidth
+    const y = yPosition + Math.floor(i / 4) * 15
     doc.setFont("helvetica", "normal")
-    doc.setTextColor(...COLORS.white)
-    fitFontSize(doc, item.label, cellInnerWidth, 7)
-    doc.text(item.label, x, yPosition + 5)
+    doc.setTextColor(...MUTED)
+    fitFontSize(doc, label, figureWidth - 4, 8)
+    doc.text(label, x, y + 6)
     doc.setFont("helvetica", "bold")
-    fitFontSize(doc, item.value, cellInnerWidth, 7)
-    doc.text(item.value, x, yPosition + 10)
+    doc.setTextColor(...INK)
+    fitFontSize(doc, value, figureWidth - 4, 14)
+    doc.text(value, x, y + 12)
   })
+  yPosition += figureRows * 15 + 2
+  ctx.drawLine(yPosition, HAIRLINE)
 
   if (!isSubRecipe) {
-    // Net Profit box
-    const netProfitBoxX = pageWidth - margin - 48
-    doc.setFillColor(46, 125, 50) // Green
-    doc.rect(netProfitBoxX, yPosition, 46, costSummaryHeight, "F")
-    doc.setFontSize(7)
+    const methodLabel = isFoodCostRecipe
+      ? `${isBarClassification(recipe.classification) ? "Pour Cost" : "Food Cost"} % (${labels.metaObjetivo} ${recipe.targetFoodCostPercent ?? 30}%)`
+      : isWhiteLabelPdf(recipe.businessId)
+        ? labels.metodoSeisRubrosSinMarca
+        : labels.metodoSeisRubros
+    const priceOrigin =
+      recipe.customUnitPrice !== undefined && recipe.customUnitPrice !== null ? labels.editadoManualmente : labels.calculadoAutomaticamente
     doc.setFont("helvetica", "normal")
-    doc.setTextColor(...COLORS.white)
-    doc.text(`${labels.gananciaNeta} ${labels.total}`, netProfitBoxX + 2, yPosition + 5)
-    doc.setFont("helvetica", "bold")
-    const netProfitText = formatCurrency2(netProfitTotal)
-    fitFontSize(doc, netProfitText, 46 - 4, 9)
-    doc.text(netProfitText, netProfitBoxX + 2, yPosition + 11)
+    doc.setTextColor(...MUTED)
+    const priceLine = `${labels.metodoPrecio}: ${methodLabel}   ·   ${labels.origenPrecio}: ${priceOrigin}`
+    fitFontSize(doc, priceLine, contentWidth, 8, 6)
+    doc.text(priceLine, margin, yPosition + 5)
+    yPosition += 5
   }
+  yPosition += 9
 
-  yPosition += costSummaryHeight + 6
-
-  // ===== ADVERTENCIAS DE DATOS (hallazgo de uso real, ver feedback externo) =====
-  // Con datos de entrada muy fuera de rango (p.ej. 150 unidades de un ingrediente
-  // caro) la ficha imprime costos/precios de seis cifras sin ningun aviso, restando
-  // credibilidad al documento ("COPIA ADMINISTRATIVA - CONFIDENCIAL" con numeros
-  // imposibles). Dos señales objetivas y sin umbrales de moneda fijos (la app es
-  // multi-moneda):
-  {
-    const warnings: string[] = []
-    if (!isSubRecipe && totalSales > 0 && totalCost > totalSales) {
-      warnings.push(labels.advertenciaCostoSuperaVenta)
-    }
-    // Misma regla que components/technical-sheet/index.tsx (calculations.yieldSanityWarning,
-    // hallazgo de auditoria externa, docs/98 seccion 2.6: ej. "rendimiento 1 g con 200
-    // huevos") duplicada aqui a proposito — no depende de conversion de unidades
-    // (compara solo contra ingredientes medidos en "unidad", piezas contables), asi
-    // que un solo ingrediente ya es suficiente para detectarla, sin necesitar otros
-    // ingredientes de referencia. Es el caso real que las senales anteriores (costo
-    // vs precio) no cubrian: el precio de venta tambien se calcula a partir del mismo
-    // costo inflado, asi que nunca queda por debajo de el.
-    if (recipe.yieldAmount > 0) {
-      const maxUnitIngredient = recipe.ingredients.reduce(
-        (max, ing) => (ing.unit === "unidad" && ing.quantity > max.quantity ? { name: ing.name, quantity: ing.quantity } : max),
-        { name: "", quantity: 0 },
+  // ===== AVISOS DE DATOS FUERA DE RANGO =====
+  const warnings: string[] = []
+  if (!isSubRecipe && totalSales > 0 && totalCost > totalSales) warnings.push(labels.advertenciaCostoSuperaVenta)
+  // Misma regla que la Ficha (calculations.yieldSanityWarning, docs/98): solo piezas contables.
+  if (recipe.yieldAmount > 0) {
+    const maxUnitIngredient = recipe.ingredients.reduce(
+      (max, ing) => (ing.unit === "unidad" && ing.quantity > max.quantity ? { name: ing.name, quantity: ing.quantity } : max),
+      { name: "", quantity: 0 },
+    )
+    if (maxUnitIngredient.quantity >= recipe.yieldAmount * 20) {
+      warnings.push(
+        labels.advertenciaRendimientoBajo
+          .replace("{rendimiento}", `${recipe.yieldAmount} ${yieldUnitLabel(recipe)}`)
+          .replace("{ingrediente}", sanitizeText(maxUnitIngredient.name))
+          .replace("{cantidad}", `${maxUnitIngredient.quantity} ${unitLabel("unidad", maxUnitIngredient.quantity)}`),
       )
-      if (maxUnitIngredient.quantity >= recipe.yieldAmount * 20) {
-        warnings.push(
-          labels.advertenciaRendimientoBajo
-            .replace("{rendimiento}", `${recipe.yieldAmount} ${yieldUnitLabel(recipe)}`)
-            .replace("{ingrediente}", sanitizeText(maxUnitIngredient.name))
-            .replace("{cantidad}", `${maxUnitIngredient.quantity} unidad`),
-        )
-      }
-    }
-
-    if (warnings.length > 0) {
-      const warnLineHeight = 4.2
-      const warnHeight = 5 + warnings.length * warnLineHeight
-      doc.setFillColor(255, 243, 205)
-      doc.rect(margin, yPosition, contentWidth, warnHeight, "F")
-      doc.setDrawColor(217, 119, 6)
-      doc.setLineWidth(0.4)
-      doc.rect(margin, yPosition, contentWidth, warnHeight, "S")
-      doc.setFontSize(7.5)
-      doc.setFont("helvetica", "bold")
-      doc.setTextColor(146, 64, 14)
-      doc.text(`${labels.advertenciaTitulo}:`, margin + 3, yPosition + 4.5)
-      doc.setFont("helvetica", "normal")
-      warnings.forEach((w, i) => {
-        doc.text(w, margin + 3, yPosition + 4.5 + (i + 1) * warnLineHeight, { maxWidth: contentWidth - 6 })
-      })
-      yPosition += warnHeight + 5
     }
   }
-
-  // ===== TWO COLUMN LAYOUT: Ingredients (left) + Cost Breakdown (right) =====
-  // Una subreceta no tiene rubros de venta (marketing, ganancia neta, etc. — esos
-  // porcentajes son parte de COMO se fija el precio al cliente final, y una
-  // subreceta no se vende sola) asi que ese panel no se dibuja para ella; la tabla
-  // de ingredientes usa entonces todo el ancho de contenido en vez de ceder una
-  // columna a un panel que no aplica (hallazgo de uso real: el desglose de 6 rubros
-  // seguia apareciendo en subrecetas aun despues de que el resumen superior ya
-  // mostrara solo "costo de uso").
-  const leftColWidth = isSubRecipe ? contentWidth : contentWidth * 0.68
-  const rightColWidth = contentWidth * 0.30
-  const colGap = contentWidth * 0.02
-
-  // Left: Ingredients Table
-  doc.setFontSize(10)
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(...COLORS.darkGray)
-  doc.text(labels.ingredientes.toUpperCase(), margin, yPosition)
-
-  // Se guarda el numero de pagina antes de la tabla de ingredientes: si esa tabla
-  // se extiende sola a una pagina nueva, la tabla de Desglose de Costos (dibujada
-  // aparte, a la derecha) ya no puede quedar "al lado" en la misma pagina, se
-  // apilaria debajo en vez de superponerse con contenido de otra pagina.
-  const pageBeforeIngredientsTable = doc.getNumberOfPages()
-
-  const ingredientColumns = ["#", labels.categoria, labels.ingrediente, labels.cant, labels.medida, labels.costo, labels.extension]
-  const ingredientRows = recipe.ingredients.map((ing, index) => [
-    String(index + 1),
-    categoryLabel(ing.category) || labels.general,
-    sanitizeText(ing.name),
-    ing.quantity.toFixed(2),
-    unitLabel(ing.unit, ing.quantity),
-    formatCurrency2(ing.unitCost || 0),
-    formatCurrency2(ing.extension || ing.quantity * (ing.unitCost || 0)),
-  ])
-
-  // Add total row
-  const totalExtension = recipe.ingredients.reduce(
-    (sum, ing) => sum + (ing.extension || ing.quantity * (ing.unitCost || 0)),
-    0
-  )
-  ingredientRows.push(["", "", labels.total, "", "", "", formatCurrency2(totalExtension)])
-
-  autoTable(doc, {
-    startY: yPosition + 3,
-    head: [ingredientColumns],
-    body: ingredientRows,
-    theme: "grid",
-    tableWidth: leftColWidth,
-    margin: { left: margin },
-    headStyles: {
-      fillColor: COLORS.tableHeader,
-      textColor: COLORS.white,
-      fontSize: 7,
-      fontStyle: "bold",
-      halign: "center",
-      cellPadding: 1.5,
-    },
-    bodyStyles: {
-      fontSize: 7,
-      textColor: COLORS.text,
-      cellPadding: 1.5,
-    },
-    columnStyles: {
-      0: { cellWidth: 8, halign: "center" },
-      1: { cellWidth: 28 },
-      2: { cellWidth: "auto" },
-      3: { cellWidth: 14, halign: "right" },
-      4: { cellWidth: 16, halign: "center" },
-      5: { cellWidth: 22, halign: "right" },
-      6: { cellWidth: 22, halign: "right" },
-    },
-    didParseCell: (data) => {
-      // Style total row
-      if (data.row.index === ingredientRows.length - 1) {
-        data.cell.styles.fontStyle = "bold"
-        data.cell.styles.fillColor = COLORS.lightGray
-      }
-    },
-  })
-
-  const ingredientsEndY = (doc as any).lastAutoTable.finalY
-  const ingredientsTablePaginated = doc.getNumberOfPages() > pageBeforeIngredientsTable
-
-  // Una subreceta no se vende sola, asi que los rubros de venta (marketing, costos
-  // operativos, ganancia neta, etc.) no aplican — ese panel completo se omite para
-  // ella en vez de mostrar un desglose que no significa nada para algo que no tiene
-  // precio de venta propio (misma logica ya aplicada arriba al resumen superior).
-  let costBreakdown: { label: string; percent: number; amount: number }[] = []
-  if (!isSubRecipe) {
-    // Si la tabla de ingredientes se paso a una pagina nueva, Desglose de Costos ya
-    // no puede dibujarse "al lado" de ella (quedaria calculado sobre una pagina que
-    // ya no es la actual), se apila debajo en la pagina donde termino en su lugar.
-    const rightColX = margin + leftColWidth + colGap
-    const breakdownX = ingredientsTablePaginated ? margin : rightColX
-    const breakdownWidth = ingredientsTablePaginated ? contentWidth : rightColWidth
-    const breakdownHeadingY = ingredientsTablePaginated ? ingredientsEndY + 8 : yPosition
-
-    doc.setFontSize(10)
+  if (warnings.length > 0) {
+    const amber: Rgb = [146, 64, 14]
+    doc.setFontSize(9)
+    doc.setFont("helvetica", "normal")
+    const warningLines: string[] = warnings.flatMap((w) => doc.splitTextToSize(w, contentWidth - 5) as string[])
+    const height = (warningLines.length + 1) * 4.5
+    doc.setDrawColor(217, 119, 6)
+    doc.setLineWidth(0.6)
+    doc.line(margin, yPosition - 3.5, margin, yPosition - 3.5 + height)
+    doc.setTextColor(...amber)
     doc.setFont("helvetica", "bold")
-    doc.setTextColor(...COLORS.darkGray)
-    doc.text(isFoodCostRecipe ? labels.desgloseDelPrecio : labels.desgloseDeCostos, breakdownX, breakdownHeadingY)
+    doc.text(labels.advertenciaTitulo, margin + 4, yPosition)
+    doc.setFont("helvetica", "normal")
+    warningLines.forEach((line, i) => doc.text(line, margin + 4, yPosition + (i + 1) * 4.5))
+    yPosition += height + 6
+  }
 
-    const pricingConfig = recipe.pricingConfig || {
-      publicServices: 10,
-      marketing: 10,
-      operationalCosts: 30,
-      laborCosts: 25,
-      netProfit: 30,
-      isv: 0,
-    }
+  // ===== INGREDIENTES (izquierda) Y DESGLOSE (derecha) =====
+  // Una subreceta no tiene desglose de venta: su tabla usa todo el ancho.
+  const leftColWidth = isSubRecipe ? contentWidth : contentWidth * 0.66
+  const rightColWidth = contentWidth * 0.29
+  const lineExtension = (ing: Recipe["ingredients"][number]) => ing.extension || ing.quantity * (ing.unitCost || 0)
 
-    costBreakdown = [
-      {
-        label: labels.serviciosPublicos,
-        percent: pricingConfig.publicServices,
-        amount: totalCost * (pricingConfig.publicServices / 100),
-      },
-      { label: labels.marketing, percent: pricingConfig.marketing, amount: totalCost * (pricingConfig.marketing / 100) },
-      {
-        label: labels.costosOperativos,
-        percent: pricingConfig.operationalCosts,
-        amount: totalCost * (pricingConfig.operationalCosts / 100),
-      },
-      {
-        label: labels.costosLaborales,
-        percent: pricingConfig.laborCosts,
-        amount: totalCost * (pricingConfig.laborCosts / 100),
-      },
-      { label: "ISV", percent: pricingConfig.isv, amount: totalCost * (pricingConfig.isv / 100) },
-      { label: labels.gananciaNeta, percent: pricingConfig.netProfit, amount: totalCost * (pricingConfig.netProfit / 100) },
-    ]
-
-    // Food Cost (docs/208): los 6 rubros no deciden el precio, así que mostrarlos daba otra
-    // «ganancia» que la de arriba. Se muestra cómo se reparte el precio de venta por plato.
-    if (isFoodCostRecipe && unitPrice > 0) {
-      const pb = priceBreakdown(recipe, unitPrice, costPerUnit)
-      const pct = (n: number) => (n / unitPrice) * 100
-      costBreakdown = [
-        { label: labels.costoUnitario, percent: pct(pb.cost), amount: pb.cost },
-        ...(pb.isv > 0 ? [{ label: "ISV", percent: pct(pb.isv), amount: pb.isv }] : []),
-        ...(pb.commission > 0 ? [{ label: labels.comisionVenta, percent: pct(pb.commission), amount: pb.commission }] : []),
-        { label: labels.gananciaUnitaria, percent: pct(pb.margin), amount: pb.margin },
-      ]
-    }
-    const totalPercent = costBreakdown.reduce((sum, item) => sum + item.percent, 0)
-    const totalAmount = costBreakdown.reduce((sum, item) => sum + item.amount, 0)
-
-    const breakdownRows = costBreakdown.map((item) => [item.label, formatPercent(item.percent), formatCurrency2(item.amount)])
-    breakdownRows.push([isFoodCostRecipe && unitPrice > 0 ? labels.precioUnitario : labels.total, formatPercent(totalPercent), formatCurrency2(totalAmount)])
-
+  /** Tabla sin cuadrícula ni fondos: líneas finas, encabezado gris y total en negrita. */
+  const drawTable = (head: string[], body: string[][], x: number, y: number, width: number, columns: Record<number, { cellWidth: number | "auto"; halign?: "right"; textColor?: Rgb }>) => {
     autoTable(doc, {
-      startY: breakdownHeadingY + 3,
-      head: [[labels.concepto, "%", labels.monto]],
-      body: breakdownRows,
-      theme: "grid",
-      tableWidth: breakdownWidth,
-      margin: { left: breakdownX },
-      headStyles: {
-        fillColor: COLORS.tableHeader,
-        textColor: COLORS.white,
-        fontSize: 7,
-        fontStyle: "bold",
-        halign: "center",
-        cellPadding: 1.5,
+      startY: y,
+      head: [head],
+      body,
+      theme: "plain",
+      tableWidth: width,
+      margin: { left: x, top: margin, bottom: 20 },
+      rowPageBreak: "avoid",
+      styles: {
+        fontSize: 9,
+        textColor: INK,
+        cellPadding: { top: 1.5, bottom: 1.5, left: 0, right: 2 },
+        lineColor: HAIRLINE,
+        lineWidth: { bottom: 0.2 },
       },
-      bodyStyles: {
-        fontSize: 7,
-        textColor: COLORS.text,
-        cellPadding: 1.5,
-      },
-      columnStyles: {
-        0: { cellWidth: "auto" },
-        1: { cellWidth: 15, halign: "right" },
-        2: { cellWidth: 25, halign: "right" },
-      },
+      headStyles: { fontSize: 8, fontStyle: "normal", textColor: MUTED },
+      columnStyles: columns,
       didParseCell: (data) => {
-        if (data.row.index === breakdownRows.length - 1) {
+        const column = columns[data.column.index]
+        if (column?.halign) data.cell.styles.halign = column.halign
+        if (data.column.index === head.length - 1) data.cell.styles.cellPadding = { top: 1.5, bottom: 1.5, left: 0, right: 0 }
+        if (data.section === "body" && data.row.index === body.length - 1) {
           data.cell.styles.fontStyle = "bold"
-          data.cell.styles.fillColor = COLORS.lightGray
+          data.cell.styles.textColor = INK
+          data.cell.styles.lineWidth = 0
         }
       },
     })
+    return (doc as any).lastAutoTable.finalY as number
   }
 
-  // Ambas tablas ya quedaron en la misma pagina final (o siempre estuvieron juntas
-  // si no hubo paginacion), asi que comparar sus Y aqui es seguro. Para subrecetas
-  // no hubo segunda tabla que dibujar, asi que se usa directo el fin de ingredientes.
-  yPosition = isSubRecipe
-    ? ingredientsEndY + 8
-    : Math.max(ingredientsEndY, (doc as any).lastAutoTable.finalY) + 8
-
-  // ===== GRAFICOS: desglose de costos (barras) + composicion por ingrediente (pastel) =====
-  // Pedido explicito: los PDFs administrativos/internos deben llevar la mayor cantidad de
-  // informacion, con estadisticas de barra y pastel — la tabla de arriba ya da los numeros
-  // exactos, esto da la lectura visual rapida encima.
-  // Para una subreceta sin barras (no tiene rubros de venta) y con un solo
-  // ingrediente con costo (el pastel tampoco aplicaria, ver mas abajo), no queda
-  // nada que graficar — se omite la seccion entera en vez de imprimir un
-  // encabezado "DISTRIBUCION VISUAL" seguido de espacio en blanco.
-  const chartableIngredientCount = recipe.ingredients.filter(
-    (ing) => (ing.extension || ing.quantity * (ing.unitCost || 0)) > 0,
-  ).length
-  if (!isSubRecipe || chartableIngredientCount > 1) {
-    const chartsHeight = 58
-    if (yPosition + chartsHeight > pageHeight - 20) {
-      doc.addPage()
-      yPosition = margin
-    }
-
-    doc.setFontSize(10)
-    doc.setFont("helvetica", "bold")
-    doc.setTextColor(...COLORS.darkGray)
-    doc.text(labels.distribucionVisual, margin, yPosition)
-    yPosition += 6
-
-    const chartsTop = yPosition
-    const halfWidth = contentWidth / 2 - 4
-
-    // Barras: los 6 rubros de costeo (mismos datos que la tabla de Desglose de Costos).
-    // No aplican a una subreceta (no tiene esos rubros de venta, ver arriba), asi
-    // que se omiten y el pastel de ingredientes usa el ancho completo en su lugar.
-    let barsEndY = chartsTop
-    if (!isSubRecipe) {
-      doc.setFontSize(8)
-      doc.setFont("helvetica", "bold")
-      doc.setTextColor(...COLORS.secondary)
-      doc.text(isFoodCostRecipe ? labels.desgloseDelPrecio : labels.rubrosDeCosteo, margin, chartsTop)
-      const barData: ChartDatum[] = costBreakdown
-        .filter((item) => item.amount > 0)
-        .map((item, i) => ({ label: item.label, value: item.amount, color: CHART_COLORS[i % CHART_COLORS.length] }))
-      barsEndY = drawBarChart(doc, barData, margin, chartsTop + 4, halfWidth, (n) => formatCurrency2(n))
-    }
-
-    // Pastel: composicion del costo de produccion por ingrediente (los que mas pesan,
-    // agrupando el resto en "Otros") — util para saber donde se va el dinero, no solo
-    // cuanto cuesta la receta en total. Con un solo ingrediente con costo el "pastel"
-    // es un circulo completo de un solo color — no compara nada, asi que se omite del
-    // todo en vez de imprimir un grafico sin informacion (hallazgo de auditoria
-    // externa, ver docs/98, seccion 2.6).
-    const ingredientCosts = recipe.ingredients
-      .map((ing) => ({
-        label: sanitizeText(ing.name) || labels.general,
-        value: ing.extension || ing.quantity * (ing.unitCost || 0),
-      }))
-      .filter((i) => i.value > 0)
-      .sort((a, b) => b.value - a.value)
-
-    let pieEndY = chartsTop
-    if (ingredientCosts.length > 1) {
-      const pieColX = isSubRecipe ? margin : margin + halfWidth + 8
-      doc.setFontSize(8)
-      doc.setFont("helvetica", "bold")
-      doc.setTextColor(...COLORS.secondary)
-      doc.text(labels.composicionCostoPorIngrediente, pieColX, chartsTop)
-
-      const topIngredients = ingredientCosts.slice(0, 5)
-      const otherIngredientsTotal = ingredientCosts.slice(5).reduce((sum, i) => sum + i.value, 0)
-      const pieData: ChartDatum[] = topIngredients.map((item, i) => ({
-        ...item,
-        color: CHART_COLORS[i % CHART_COLORS.length],
-      }))
-      if (otherIngredientsTotal > 0) {
-        pieData.push({ label: labels.otros, value: otherIngredientsTotal, color: CHART_COLORS[CHART_COLORS.length - 1] })
-      }
-
-      const pieRadius = 15
-      const pieCx = pieColX + pieRadius + 2
-      const pieCy = chartsTop + 6 + pieRadius
-      const pieLegendX = pieCx + pieRadius + 8
-      // Ancho real disponible para la leyenda: desde donde empieza hasta el borde
-      // derecho del area de contenido (antes se asumia un ancho fijo mas generoso
-      // del que realmente queda en esta columna, ver nota dentro de drawPieChart).
-      const pieLegendWidth = margin + contentWidth - pieLegendX
-      pieEndY = drawPieChart(doc, pieData, pieCx, pieCy, pieRadius, pieLegendX, chartsTop + 8, pieLegendWidth, (n) =>
-        formatCurrency2(n),
-      )
-    }
-
-    yPosition = Math.max(barsEndY, pieEndY, chartsTop + chartsHeight) + 6
+  const total = sentenceCase(labels.total)
+  if (yPosition > pageHeight - 45) {
+    doc.addPage()
+    yPosition = margin + 4
   }
+  const pageBeforeTable = doc.getNumberOfPages()
+  drawSectionTitle(doc, labels.ingredientes, margin, yPosition)
+  const ingredientsEndY = drawTable(
+    [labels.ingrediente, labels.categoria, labels.cantidad, labels.costo, labels.extension],
+    [
+      ...recipe.ingredients.map((ing) => [
+        sanitizeText(ing.name),
+        sentenceCase(categoryLabel(ing.category) || labels.general),
+        `${formatMepAmount(ing.quantity)} ${unitLabel(ing.unit, ing.quantity)}`.trim(),
+        formatCurrency2(ing.unitCost || 0),
+        formatCurrency2(lineExtension(ing)),
+      ]),
+      [total, "", "", "", formatCurrency2(recipe.ingredients.reduce((sum, ing) => sum + lineExtension(ing), 0))],
+    ],
+    margin,
+    yPosition + 2,
+    leftColWidth,
+    {
+      0: { cellWidth: "auto" },
+      1: { cellWidth: 36, textColor: MUTED },
+      2: { cellWidth: 34, halign: "right" },
+      3: { cellWidth: 28, halign: "right" },
+      4: { cellWidth: 30, halign: "right" },
+    },
+  )
 
-  // ===== STATISTICS (Food cost %, margen, metodo de precio) =====
-  // BUG CORREGIDO: el PDF administrativo no mostraba ninguna estadistica de
-  // rentabilidad, solo el desglose de costos por rubro. Se agrega este bloque con
-  // datos ya guardados en la receta (sin recalcular la formula de precio aqui, para
-  // no duplicar esa logica — ver components/technical-sheet/index.tsx).
-  // Igual que el desglose de costos, estas estadisticas parten del precio de venta
-  // (food cost %, margen de contribucion, metodo de precio) — sin precio de venta
-  // propio, una subreceta las mostraria como 0%/0% de forma constante y enganosa,
-  // asi que se omiten para ella.
-  if (!isSubRecipe) {
-    if (yPosition > pageHeight - 45) {
+  let costBreakdown: { label: string; percent: number; amount: number }[] = []
+  if (isSubRecipe) {
+    yPosition = ingredientsEndY + 10
+  } else {
+    // Si los ingredientes pasaron a otra página, el desglose va debajo y no «al lado».
+    const paginated = doc.getNumberOfPages() > pageBeforeTable
+    let breakdownY = paginated ? ingredientsEndY + 10 : yPosition
+    if (paginated && breakdownY > pageHeight - 80) {
       doc.addPage()
-      yPosition = margin
+      breakdownY = margin + 4
     }
-    // Mismo «Costo %» y margen que la Ficha y el Dashboard (docs/188, docs/237): sobre la venta
-    // sin ISV incluido y con la comisión descontada. Antes: costo ÷ precio con ISV y margen =
-    // 100 − costo %, así que con ISV o comisión el PDF y la pantalla no coincidían.
-    const { foodCostPct: statsFoodCostPct, marginPct: statsMarginPct } = recipePdfFigures(recipe)
-    const methodLabel =
-      recipe.pricingMethod === "food_cost"
-        ? `${isBarClassification(recipe.classification) ? "Pour Cost" : "Food Cost"} % (${labels.metaObjetivo} ${recipe.targetFoodCostPercent ?? 30}%)`
-        : isWhiteLabelPdf(recipe.businessId)
-          ? labels.metodoSeisRubrosSinMarca
-          : labels.metodoSeisRubros
-    const priceOrigin =
-      recipe.customUnitPrice !== undefined && recipe.customUnitPrice !== null
-        ? labels.editadoManualmente
-        : labels.calculadoAutomaticamente
+    const breakdownX = paginated ? margin : right - rightColWidth
+    const breakdownWidth = paginated ? contentWidth / 2 : rightColWidth
 
-    doc.setFontSize(10)
-    doc.setFont("helvetica", "bold")
-    doc.setTextColor(...COLORS.darkGray)
-    doc.text(labels.estadisticas.toUpperCase(), margin, yPosition)
-    yPosition += 3
-
-    const statsRows = [
-      [labels.costoPorcentaje, `${statsFoodCostPct.toFixed(2)}%`],
-      [labels.margenContribucion, `${statsMarginPct.toFixed(2)}%`],
-      [labels.metodoPrecio, methodLabel],
-      [labels.origenPrecio, priceOrigin],
+    const pricingConfig = recipe.pricingConfig || { publicServices: 10, marketing: 10, operationalCosts: 30, laborCosts: 25, netProfit: 30, isv: 0 }
+    const rubro = (label: string, percent: number) => ({ label, percent, amount: totalCost * (percent / 100) })
+    costBreakdown = [
+      rubro(labels.serviciosPublicos, pricingConfig.publicServices),
+      rubro(labels.marketing, pricingConfig.marketing),
+      rubro(labels.costosOperativos, pricingConfig.operationalCosts),
+      rubro(labels.costosLaborales, pricingConfig.laborCosts),
+      rubro("ISV", pricingConfig.isv),
+      rubro(labels.gananciaNeta, pricingConfig.netProfit),
     ]
-
-    autoTable(doc, {
-      startY: yPosition,
-      body: statsRows,
-      theme: "grid",
-      tableWidth: contentWidth,
-      margin: { left: margin },
-      bodyStyles: {
-        fontSize: 8,
-        textColor: COLORS.text,
-        cellPadding: 1.5,
-      },
-      columnStyles: {
-        0: { cellWidth: 55, fontStyle: "bold", fillColor: COLORS.lightGray },
-        1: { cellWidth: "auto" },
-      },
-    })
-
-    yPosition = (doc as any).lastAutoTable.finalY + 8
+    // Food Cost (docs/208): los 6 rubros no deciden el precio; se muestra cómo se reparte el
+    // precio de venta por plato.
+    const splitsPrice = isFoodCostRecipe && unitPrice > 0
+    if (splitsPrice) {
+      const pb = priceBreakdown(recipe, unitPrice, costPerUnit)
+      const part = (label: string, amount: number) => ({ label, percent: (amount / unitPrice) * 100, amount })
+      costBreakdown = [
+        part(labels.costoUnitario, pb.cost),
+        ...(pb.isv > 0 ? [part("ISV", pb.isv)] : []),
+        ...(pb.commission > 0 ? [part(labels.comisionVenta, pb.commission)] : []),
+        part(labels.gananciaUnitaria, pb.margin),
+      ]
+    }
+    drawSectionTitle(doc, sentenceCase(isFoodCostRecipe ? labels.desgloseDelPrecio : labels.desgloseDeCostos), breakdownX, breakdownY)
+    const breakdownEndY = drawTable(
+      [labels.concepto, "%", labels.monto],
+      [
+        ...costBreakdown.map((item) => [item.label, formatPercent(item.percent), formatCurrency2(item.amount)]),
+        [
+          splitsPrice ? labels.precioUnitario : total,
+          formatPercent(costBreakdown.reduce((sum, item) => sum + item.percent, 0)),
+          formatCurrency2(costBreakdown.reduce((sum, item) => sum + item.amount, 0)),
+        ],
+      ],
+      breakdownX,
+      breakdownY + 2,
+      breakdownWidth,
+      { 0: { cellWidth: "auto" }, 1: { cellWidth: 18, halign: "right", textColor: MUTED }, 2: { cellWidth: 26, halign: "right" } },
+    )
+    yPosition = (paginated ? breakdownEndY : Math.max(ingredientsEndY, breakdownEndY)) + 10
   }
 
-  // ===== PROCEDIMIENTO Y OBSERVACIONES (una sola lista numerada) =====
-  // recipe.procedure ya es el campo único desde que se fusionó con observations en
-  // components/technical-sheet/index.tsx — recipe.observations solo puede traer datos
-  // en recetas exportadas antes de esa migración (nunca se reabrieron en la app desde
-  // entonces), así que se sigue anexando aquí para no perder ese texto en el PDF.
-  // ===== FOTO DEL PLATO (docs/137): antes la copia administrativa no la incluía =====
+  // ===== GRÁFICAS: desglose (barras) y costo por ingrediente (dona) =====
+  // Pedido del dueño: la copia administrativa lleva las dos. Cada una sale solo si compara algo.
+  const barData: ChartDatum[] = costBreakdown.filter((i) => i.amount > 0).map((i) => ({ label: i.label, value: i.amount, color: COLORS.primary }))
+  const ingredientCosts = recipe.ingredients
+    .map((ing) => ({ label: sanitizeText(ing.name) || labels.general, value: lineExtension(ing) }))
+    .filter((i) => i.value > 0)
+    .sort((a, b) => b.value - a.value)
+  const othersTotal = ingredientCosts.slice(5).reduce((sum, i) => sum + i.value, 0)
+  const donutData: ChartDatum[] =
+    ingredientCosts.length > 1
+      ? [
+          ...ingredientCosts.slice(0, 5).map((item, i) => ({ ...item, color: shade(COLORS.primary, SLICE_SHADES[i]) })),
+          ...(othersTotal > 0 ? [{ label: labels.otros, value: othersTotal, color: OTHERS_GRAY }] : []),
+        ]
+      : []
+  if (barData.length > 0 || donutData.length > 0) {
+    if (yPosition + 52 > pageHeight - 20) {
+      doc.addPage()
+      yPosition = margin + 4
+    }
+    const halfWidth = contentWidth / 2 - 8
+    let chartsEndY = yPosition
+    let chartX = margin
+    if (barData.length > 0) {
+      drawSectionTitle(doc, isFoodCostRecipe ? sentenceCase(labels.desgloseDelPrecio) : labels.rubrosDeCosteo, chartX, yPosition)
+      chartsEndY = drawBarChart(doc, barData, chartX, yPosition + 9, halfWidth, formatCurrency2)
+      chartX = right - halfWidth
+    }
+    if (donutData.length > 0) {
+      drawSectionTitle(doc, labels.composicionCostoPorIngrediente, chartX, yPosition)
+      chartsEndY = Math.max(chartsEndY, drawDonutChart(doc, donutData, chartX, yPosition + 9, halfWidth, formatCurrency2))
+    }
+    yPosition = chartsEndY + 10
+  }
+
+  // ===== FOTO DEL PLATO (docs/137) =====
   if (recipe.image && options.includeImage) {
     const photoMaxHeight = 80
-    if (yPosition + photoMaxHeight + 12 > pageHeight - 15) {
+    if (yPosition + photoMaxHeight > pageHeight - 20) {
       doc.addPage()
       yPosition = margin
     }
-    doc.setFontSize(10)
-    doc.setFont("helvetica", "bold")
-    doc.setTextColor(...COLORS.darkGray)
-    doc.text(labels.fotoDelPlato.toUpperCase(), margin, yPosition)
-    const drawn = drawImageFit(doc, recipe.image, margin, yPosition + 3, 130, photoMaxHeight, "left")
-    yPosition += drawn ? drawn.height + 10 : 4
+    const drawn = drawImageFit(doc, recipe.image, margin, yPosition, 130, photoMaxHeight, "left")
+    if (drawn) yPosition += drawn.height + 10
   }
 
-  yPosition = drawAllergensLine(
-    doc,
-    labels.alergenos,
-    options,
-    margin,
-    yPosition,
-    doc.internal.pageSize.getWidth() - margin * 2,
-    pageHeight,
-    "helvetica",
-  )
-  yPosition = drawBeverageServiceLine(doc, labels, recipe, margin, yPosition, doc.internal.pageSize.getWidth() - margin * 2, pageHeight, "helvetica")
+  yPosition = drawAllergensLine(doc, labels.alergenos, options, margin, yPosition, contentWidth, pageHeight, "helvetica")
+  yPosition = drawBeverageServiceLine(doc, labels, recipe, margin, yPosition, contentWidth, pageHeight, "helvetica")
 
-  const allProcedureLines = [...(recipe.procedure || []), ...(recipe.observations || [])].filter((s) =>
-    sanitizeText(s),
-  )
+  // En una hoja apaisada la línea completa cuesta de seguir: el texto usa tres cuartos del ancho.
+  const textWidth = contentWidth * 0.75
+  yPosition = drawProcedure(doc, recipe, margin, yPosition, textWidth, 10)
 
-  if (allProcedureLines.length > 0) {
-    if (yPosition > pageHeight - 30) {
-      doc.addPage()
-      yPosition = margin
-    }
-
-    doc.setFontSize(10)
-    doc.setFont("helvetica", "bold")
-    doc.setTextColor(...COLORS.darkGray)
-    doc.text(`${labels.procedimiento} ${labels.y} ${labels.observaciones}`.toUpperCase(), margin, yPosition)
-    yPosition += 6
-
-    allProcedureLines.forEach((step, index) => {
-      const stepText = sanitizeText(step)
-      if (yPosition > pageHeight - 25) {
-        doc.addPage()
-        yPosition = margin
-      }
-
-      doc.setFontSize(8)
-      doc.setFont("helvetica", "bold")
-      doc.setTextColor(...COLORS.primary)
-      doc.text(`${index + 1}.`, margin, yPosition)
-
-      doc.setFont("helvetica", "normal")
-      doc.setTextColor(...COLORS.text)
-      const lines = doc.splitTextToSize(stepText, contentWidth - 10)
-      doc.text(lines, margin + 6, yPosition)
-      yPosition += lines.length * 4 + 3
-    })
-  }
-
-  // ===== NOTES =====
+  // ===== NOTAS =====
   if (recipe.notes) {
-    if (yPosition > pageHeight - 25) {
-      doc.addPage()
-      yPosition = margin
-    }
-    yPosition += 5
-    doc.setFontSize(9)
-    doc.setFont("helvetica", "bold")
-    doc.setTextColor(...COLORS.darkGray)
-    doc.text(`${labels.notas.toUpperCase()}:`, margin, yPosition)
-    yPosition += 4
     doc.setFont("helvetica", "normal")
-    doc.setFontSize(8)
-    doc.setTextColor(...COLORS.text)
-    const notesLines = doc.splitTextToSize(sanitizeText(recipe.notes), contentWidth)
-    doc.text(notesLines, margin, yPosition)
-  }
-
-  function drawLine(y: number, color: [number, number, number]) {
-    doc.setDrawColor(...color)
-    doc.setLineWidth(0.3)
-    doc.line(margin, y, pageWidth - margin, y)
+    doc.setFontSize(10)
+    const noteLines: string[] = doc.splitTextToSize(sanitizeText(recipe.notes), textWidth)
+    yPosition += 5
+    if (yPosition + 7 + noteLines.length * 4.7 > pageHeight - 20) {
+      doc.addPage()
+      yPosition = margin + 4
+    }
+    drawSectionTitle(doc, labels.notas, margin, yPosition)
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(10)
+    doc.text(noteLines, margin, yPosition + 7, { lineHeightFactor: 1.34 })
   }
 }
 
@@ -1207,180 +874,61 @@ function generateEmployeePDF(
   }
 ) {
   const labels = getPdfLabels()
-  const { pageWidth, margin, contentWidth } = ctx
-  let yPosition = ctx.yPosition
+  const { margin, contentWidth } = ctx
 
-  // Paleta cálida "libro de cocina" — deliberadamente distinta de la fría/corporativa
-  // de la copia administrativa, para que se sienta como una tarjeta de receta y no como
-  // una hoja de cálculo. Pedido explícito: "algo así como lo verías en un libro de cocina".
-  const COOKBOOK = {
-    cream: [250, 244, 231] as [number, number, number],
-    amber: [180, 83, 9] as [number, number, number],
-    amberLight: [253, 230, 195] as [number, number, number],
-    brown: [69, 46, 24] as [number, number, number],
-  }
+  // Minimalista (pedido del dueño, docs/429): en la cocina se leen cantidades y pasos.
+  let yPosition = drawCopyHeader(doc, recipe, options, [`${labels.copiaCocina}  ·  ${formatDate(new Date())}`], margin)
+  yPosition = drawRecipeName(doc, recipe, margin, yPosition, contentWidth)
 
-  // ===== HEADER (calido) =====
-  doc.setFillColor(...COOKBOOK.cream)
-  doc.rect(0, 0, pageWidth, 32, "F")
-  doc.setDrawColor(...COOKBOOK.amber)
-  doc.setLineWidth(0.8)
-  doc.line(0, 32, pageWidth, 32)
-
-  if (options.businessLogo) {
-    drawBusinessLogo(doc, options.businessLogo, margin, margin, PDF_LOGO_SIZE, PDF_LOGO_SIZE)
-  }
-
-  doc.setFontSize(11)
-  doc.setTextColor(...COOKBOOK.brown)
-  doc.setFont("times", "bold")
-  doc.text(sanitizeText(pdfHeaderName(recipe.businessId, options.businessName)), margin + (options.businessLogo ? 18 : 0), margin + 5)
-
-  doc.setFontSize(8)
+  const metaText = [
+    classificationLabel(recipe),
+    `${labels.rendimiento} ${recipe.yieldAmount} ${yieldUnitLabel(recipe)}`,
+    recipe.servings ? `${labels.porciones} ${recipe.servings}` : "",
+  ]
+    .filter(Boolean)
+    .join("   ·   ")
   doc.setFont("helvetica", "normal")
-  doc.setTextColor(...COLORS.secondary)
-  doc.text(`${labels.fecha}: ${formatDate(new Date())}`, margin + (options.businessLogo ? 18 : 0), margin + 11)
-
-  // Franja de identificación: distingue de un vistazo esta copia (sin costos) de la
-  // administrativa — verde, en vez de la roja "financiera" de esa otra copia.
-  doc.setFillColor(21, 128, 61)
-  doc.roundedRect(pageWidth - margin - 42, margin, 42, 6, 1, 1, "F")
-  doc.setFontSize(7)
-  doc.setFont("helvetica", "bold")
-  doc.setTextColor(255, 255, 255)
-  doc.text(labels.copiaCocina, pageWidth - margin - 21, margin + 4, { align: "center" })
-
-  // Misma idea que la copia administrativa: una línea que explica el tipo de copia,
-  // no solo el color del badge.
-  doc.setFontSize(7)
-  doc.setFont("helvetica", "italic")
-  doc.setTextColor(...COLORS.secondary)
-  doc.text(labels.copiaCocinaSubtitle, margin + (options.businessLogo ? 18 : 0), margin + 16)
-
-  yPosition = 42
-
-  // ===== RECIPE NAME (Centered, tipografia serif para sensacion de receta impresa) =====
-  doc.setFontSize(22)
-  doc.setFont("times", "bold")
-  doc.setTextColor(...COOKBOOK.brown)
-  const recipeName = sanitizeText(recipe.name)
-  doc.text(recipeName, pageWidth / 2, yPosition, { align: "center" })
-  yPosition += 7
-
-  doc.setDrawColor(...COOKBOOK.amber)
-  doc.setLineWidth(0.4)
-  doc.line(pageWidth / 2 - 18, yPosition - 3, pageWidth / 2 + 18, yPosition - 3)
-
   doc.setFontSize(10)
-  doc.setFont("times", "italic")
-  doc.setTextColor(...COLORS.secondary)
-  doc.text(classificationLabel(recipe), pageWidth / 2, yPosition, { align: "center" })
-  yPosition += 8
-
-  // ===== YIELD/SERVINGS (badge, no tabla) =====
-  const yieldServingsText = `${labels.rendimiento} ${recipe.yieldAmount} ${yieldUnitLabel(recipe)}   •   ${labels.porciones} ${recipe.servings}`
-  doc.setFontSize(10)
-  doc.setFont("helvetica", "normal")
-  const badgeWidth = doc.getTextWidth(yieldServingsText) + 10
-  doc.setFillColor(...COOKBOOK.amberLight)
-  doc.roundedRect((pageWidth - badgeWidth) / 2, yPosition - 4.5, badgeWidth, 7, 2, 2, "F")
-  doc.setTextColor(...COOKBOOK.brown)
-  doc.text(yieldServingsText, pageWidth / 2, yPosition, { align: "center" })
+  doc.setTextColor(...MUTED)
+  doc.text(metaText, margin, yPosition)
   yPosition += 10
 
-  // ===== FOTO (docs/137): hasta el ancho útil × 95 mm, centrada y sin deformar =====
+  // ===== FOTO (docs/137): hasta el ancho útil × 95 mm, sin deformar =====
   if (recipe.image && options.includeImage) {
-    const drawn = drawImageFit(doc, recipe.image, margin, yPosition, contentWidth, 95, "center")
-    if (drawn) yPosition += drawn.height + 8
+    const drawn = drawImageFit(doc, recipe.image, margin, yPosition, contentWidth, 95, "left")
+    if (drawn) yPosition += drawn.height + 10
   }
 
-  // ===== INGREDIENTS TABLE (Simple, no costs) =====
-  doc.setFontSize(13)
-  doc.setFont("times", "bold")
-  doc.setTextColor(...COOKBOOK.brown)
-  doc.text(labels.ingredientes, pageWidth / 2, yPosition, { align: "center" })
-  yPosition += 5
-
-  const ingredientRows = recipe.ingredients.map((ing) => [
-    sanitizeText(ing.name),
-    ing.quantity.toFixed(2),
-    unitLabel(ing.unit, ing.quantity),
-  ])
-
+  // ===== INGREDIENTES: cantidad y nombre, sin costos ni encabezado de tabla =====
+  if (yPosition > ctx.pageHeight - 40) {
+    doc.addPage()
+    yPosition = margin + 4
+  }
+  drawSectionTitle(doc, labels.ingredientes, margin, yPosition)
   autoTable(doc, {
-    startY: yPosition,
-    head: [[labels.ingrediente, labels.cantidad, labels.unidad]],
-    body: ingredientRows,
+    startY: yPosition + 2.5,
+    body: recipe.ingredients.map((ing) => [
+      `${formatMepAmount(ing.quantity)} ${unitLabel(ing.unit, ing.quantity)}`.trim(),
+      sanitizeText(ing.name),
+    ]),
     theme: "plain",
-    headStyles: {
-      fillColor: COOKBOOK.amberLight,
-      textColor: COOKBOOK.brown,
-      fontSize: 10,
-      fontStyle: "bold",
-      halign: "left",
+    styles: {
+      fontSize: 11,
+      textColor: INK,
+      cellPadding: { top: 1.8, bottom: 1.8, left: 0, right: 3 },
+      lineColor: HAIRLINE,
+      lineWidth: { bottom: 0.2 },
     },
-    bodyStyles: {
-      fontSize: 10,
-      textColor: COLORS.text,
-    },
-    alternateRowStyles: { fillColor: COOKBOOK.cream },
-    margin: { left: margin, right: margin },
+    columnStyles: { 0: { cellWidth: 42, fontStyle: "bold" } },
+    rowPageBreak: "avoid",
+    margin: { left: margin, right: margin, top: margin, bottom: 20 },
   })
-
   yPosition = (doc as any).lastAutoTable.finalY + 10
 
-  // ===== PROCEDIMIENTO Y OBSERVACIONES (lista numerada con medallones) =====
-  // recipe.procedure ya es el campo único (ver generateAdministrativePDF arriba para
-  // la nota completa sobre la fusión con observations). No son solo notas de costo
-  // (esas van solo en la copia administrativa) — también llevan notas de preparación
-  // útiles para cocina, como sustituciones o tiempos de reposo.
-  yPosition = drawAllergensLine(doc, labels.alergenos, options, margin, yPosition, contentWidth, ctx.pageHeight, "times")
-  yPosition = drawBeverageServiceLine(doc, labels, recipe, margin, yPosition, contentWidth, ctx.pageHeight, "times")
-  {
-    const allProcedureLines = [...(recipe.procedure || []), ...(recipe.observations || [])].filter((s) =>
-      sanitizeText(s),
-    )
+  yPosition = drawAllergensLine(doc, labels.alergenos, options, margin, yPosition, contentWidth, ctx.pageHeight, "helvetica")
+  yPosition = drawBeverageServiceLine(doc, labels, recipe, margin, yPosition, contentWidth, ctx.pageHeight, "helvetica")
 
-    if (allProcedureLines.length > 0) {
-      if (yPosition > ctx.pageHeight - 40) {
-        doc.addPage()
-        yPosition = margin
-      }
-
-      doc.setFontSize(13)
-      doc.setFont("times", "bold")
-      doc.setTextColor(...COOKBOOK.brown)
-      doc.text(`${labels.procedimiento} ${labels.y} ${labels.observaciones}`, pageWidth / 2, yPosition, {
-        align: "center",
-      })
-      yPosition += 9
-
-      allProcedureLines.forEach((step, index) => {
-        const stepText = sanitizeText(step)
-        const lines = doc.splitTextToSize(stepText, contentWidth - 14)
-        const stepHeight = Math.max(lines.length * 5, 7) + 3
-        if (yPosition + stepHeight > ctx.pageHeight - 20) {
-          doc.addPage()
-          yPosition = margin
-        }
-
-        // Medallón numerado en vez de un simple "1." — refuerzo del look de tarjeta de
-        // receta impresa en vez de documento de oficina.
-        doc.setFillColor(...COOKBOOK.amber)
-        doc.circle(margin + 3, yPosition - 1.3, 3.2, "F")
-        doc.setFontSize(8)
-        doc.setFont("helvetica", "bold")
-        doc.setTextColor(...COLORS.white)
-        doc.text(String(index + 1), margin + 3, yPosition, { align: "center" })
-
-        doc.setFontSize(10.5)
-        doc.setFont("helvetica", "normal")
-        doc.setTextColor(...COLORS.text)
-        doc.text(lines, margin + 10, yPosition)
-        yPosition += stepHeight
-      })
-    }
-  }
+  drawProcedure(doc, recipe, margin, yPosition, contentWidth, 11)
 }
 
 // ============== NORMAL PDF (PORTRAIT - PRESENTABLE) ==============

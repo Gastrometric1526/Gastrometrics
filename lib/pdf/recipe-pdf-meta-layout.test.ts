@@ -63,11 +63,10 @@ const recipe = {
 const margin = 12
 const columnsFor = (pageWidth: number) => {
   const contentWidth = pageWidth - margin * 2
-  return [
-    { x: margin + 3, right: margin + contentWidth * 0.35 - 2 },
-    { x: margin + contentWidth * 0.35, right: margin + contentWidth * 0.65 - 2 },
-    { x: margin + contentWidth * 0.65, right: margin + contentWidth - 2 },
-  ]
+  return [0, 1, 2].map((i) => {
+    const x = margin + (i * contentWidth) / 3
+    return { x, right: x + contentWidth / 3 - 4 }
+  })
 }
 
 const fontBinary = readFileSync(path.join(__dirname, "../../public/fonts/NotoSansSC-Regular-subset.ttf")).toString("binary")
@@ -84,7 +83,7 @@ describe("bloque de datos de la Ficha administrativa: etiqueta y valor sin monta
       const doc = generateRecipePDF(recipe, { type: "administrative" } as never)
       const columns = columnsFor(doc.internal.pageSize.getWidth())
       const labels = getPdfLabels()
-      const metaLabels = [labels.nombre, labels.clasificacion, labels.plato, labels.etapaEstacion, labels.porciones, labels.rendimiento, labels.rendPesoEstimado]
+      const metaLabels = [labels.clasificacion, labels.plato, labels.etapaEstacion, labels.porciones, labels.rendimiento, labels.rendPesoEstimado]
       for (const label of metaLabels) {
         const i = calls.findIndex((c) => c.text === label)
         expect(i, `${lang}: falta la etiqueta «${label}»`).toBeGreaterThanOrEqual(0)

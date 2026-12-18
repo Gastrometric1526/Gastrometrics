@@ -33,6 +33,61 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // PDF de cocina y administrativo, minimalistas (docs/429).
+    version: "2026-12-18",
+    tutorialHref: tourHref("mis-recetas"),
+    content: {
+      es: {
+        title: "PDF de recetas más limpios",
+        items: [
+          "La copia administrativa ahora es blanca y sencilla: arriba, en grande, el costo, el precio, la ganancia y el margen; debajo, los ingredientes y el desglose.",
+          "La copia de cocina deja a la vista lo que se usa al cocinar: cantidades en negrita y pasos con letra grande.",
+          "Las cifras y los datos son los mismos de siempre.",
+        ],
+      },
+      en: {
+        title: "Cleaner recipe PDFs",
+        items: [
+          "The admin copy is now white and simple: cost, price, profit and margin in large type at the top; ingredients and breakdown below.",
+          "The kitchen copy keeps in view what you use while cooking: bold quantities and steps in large type.",
+          "The figures and data are the same as always.",
+        ],
+      },
+      da: {
+        title: "Enklere opskrifts-PDF'er",
+        items: [
+          "Administrationskopien er nu hvid og enkel: øverst, med stor skrift, kostpris, pris, fortjeneste og margin; nedenunder ingredienser og fordeling.",
+          "Køkkenkopien viser det, du bruger, når du laver mad: mængder med fed og trin med stor skrift.",
+          "Tallene og oplysningerne er de samme som altid.",
+        ],
+      },
+      fr: {
+        title: "Des PDF de recettes plus clairs",
+        items: [
+          "La copie administrative est maintenant blanche et simple : en haut, en grand, le coût, le prix, le bénéfice et la marge ; en dessous, les ingrédients et la répartition.",
+          "La copie de cuisine met en avant ce qui sert en cuisinant : quantités en gras et étapes en grands caractères.",
+          "Les chiffres et les données restent les mêmes.",
+        ],
+      },
+      pt: {
+        title: "PDF de receitas mais limpos",
+        items: [
+          "A cópia administrativa agora é branca e simples: no topo, em destaque, o custo, o preço, o lucro e a margem; abaixo, os ingredientes e o detalhamento.",
+          "A cópia de cozinha deixa à vista o que se usa ao cozinhar: quantidades em negrito e passos com letra grande.",
+          "Os números e os dados são os mesmos de sempre.",
+        ],
+      },
+      zh: {
+        title: "更简洁的配方 PDF",
+        items: [
+          "管理版改为简洁的白色版面：顶部用大字显示成本、价格、利润和利润率，下方是食材和构成明细。",
+          "厨房版突出烹饪时要看的内容：加粗的用量和大字号的步骤。",
+          "数字和数据与以前完全一致。",
+        ],
+      },
+    },
+  },
+  {
     // Reportes: «Tus negocios», inventario por estación y solo negocios propios en el Dashboard (docs/428).
     version: "2026-12-17b",
     tutorialHref: tourHref("estadisticas"),
