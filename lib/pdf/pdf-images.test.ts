@@ -62,7 +62,7 @@ describe("imágenes en los PDF (docs/137)", () => {
     expect(drawn.x).toBeCloseTo(10 + (100 - 25) / 2, 6)
   })
 
-  for (const type of ["administrative", "employee", "normal"] as const) {
+  for (const type of ["administrative", "employee"] as const) {
     it(`ficha ${type}: logo del negocio y foto grande, sin deformar`, () => {
       const spy = vi.spyOn(jsPDF.API as unknown as { addImage: (...args: unknown[]) => unknown }, "addImage")
       generateRecipePDF(recipe, { type, includeImage: true, includeCosts: true, includePricing: true, businessName: "QA", businessLogo: WIDE_LOGO })

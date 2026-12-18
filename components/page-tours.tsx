@@ -277,6 +277,7 @@ export function MepTour() {
   const steps: TourStep[] = [
     { id: "header", title: t("tour_mep_header_title"), description: t("tour_mep_header_desc"), selector: '[data-tour="mep-header"]' },
     { id: "menu", title: t("tour_mep_menu_title"), description: t("tour_mep_menu_desc"), selector: '[data-tour="mep-menu"]' },
+    { id: "days", title: t("tour_mep_days_title"), description: t("tour_mep_days_desc"), selector: '[data-tour="mep-days"]' },
     { id: "areas", title: t("tour_mep_areas_title"), description: t("tour_mep_areas_desc"), selector: '[data-tour="mep-areas"]' },
     { id: "dishes", title: t("tour_mep_dishes_title"), description: t("tour_mep_dishes_desc"), selector: '[data-tour="mep-dishes"]' },
     { id: "preps", title: t("tour_mep_preps_title"), description: t("tour_mep_preps_desc"), selector: '[data-tour="mep-preps"]' },

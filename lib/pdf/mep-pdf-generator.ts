@@ -40,6 +40,8 @@ const COLORS = {
 export interface MepPDFOptions {
   menuName: string
   serviceDate?: string | null
+  /** MEP de un solo día (docs/431): sale en lugar de la fecha de servicio. */
+  prepDay?: string | null
   servings?: number | null
   preps: MepEntry[]
   dishes: MepEntry[]
@@ -119,7 +121,7 @@ export function generateMepPDF(options: MepPDFOptions): jsPDF {
     doc.roundedRect(margin, y, contentWidth, 18, 2, 2, "F")
     const info: [string, string][] = [
       [labels.mepMenu, options.menuName],
-      [labels.mepFechaServicio, options.serviceDate ? formatDate(options.serviceDate) : "-"],
+      options.prepDay ? [labels.mepDiaPreparacion, formatDate(options.prepDay)] : [labels.mepFechaServicio, options.serviceDate ? formatDate(options.serviceDate) : "-"],
       [labels.mepPersonas, options.servings ? String(options.servings) : "-"],
     ]
     info.forEach(([label, value], i) => {
@@ -162,7 +164,7 @@ export function generateMepPDF(options: MepPDFOptions): jsPDF {
     doc.setFontSize(8)
     doc.setFont("helvetica", "bold")
     doc.setTextColor(...COLORS.primary)
-    doc.text((entry.kind === "prep" ? labels.mepPreparacionBase : step(entry.stepName) || labels.platoColumna).toUpperCase(), margin, ry)
+    doc.text((entry.extra ? labels.mepAgregada : entry.kind === "prep" ? labels.mepPreparacionBase : step(entry.stepName) || labels.platoColumna).toUpperCase(), margin, ry)
     ry += 7
     doc.setFontSize(17)
     doc.setTextColor(...COLORS.text)
@@ -249,7 +251,7 @@ export function generateMepPDF(options: MepPDFOptions): jsPDF {
         body: group.entries.map((e) => [
           done.has(e.key) ? "x" : "",
           `${sanitizeText(e.name)}${e.kind === "prep" ? `
-${labels.mepPreparacionBase}${e.usedBy.length ? ` · ${labels.mepSeUsaEn}: ${sanitizeText(e.usedBy.join(", "))}` : ""}` : e.stepName ? `
+${e.extra ? labels.mepAgregada : labels.mepPreparacionBase}${e.usedBy.length ? ` · ${labels.mepSeUsaEn}: ${sanitizeText(e.usedBy.join(", "))}` : ""}` : e.stepName ? `
 ${step(e.stepName)}` : ""}`,
           amount(e),
         ]),
@@ -311,7 +313,7 @@ ${step(e.stepName)}` : ""}`,
     }
 
     // Recetas: cada plato seguido de sus subrecetas con la cantidad de ese plato.
-    const all = options.dishes.flatMap((d) => flattenDish(d).map((x) => x.entry))
+    const all = [...options.dishes.flatMap((d) => flattenDish(d).map((x) => x.entry)), ...options.preps.filter((p) => p.extra)]
     all.forEach((entry, index) => drawRecipe(entry, index, all.length))
   }
 
@@ -327,7 +329,8 @@ ${step(e.stepName)}` : ""}`,
   return doc
 }
 
-export function mepPdfFilename(menuName: string): string {
+/** Con `prepDay` el archivo lleva el día que se prepara, no el de la descarga. */
+export function mepPdfFilename(menuName: string, prepDay?: string): string {
   const name = safeFilePart(sanitizeText(menuName), "menu")
-  return `MEP_${name}_${fileDate(new Date())}.pdf`
+  return `MEP_${name}_${fileDate(prepDay ?? new Date())}.pdf`
 }

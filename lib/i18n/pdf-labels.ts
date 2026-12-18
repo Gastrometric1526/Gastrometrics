@@ -52,7 +52,6 @@ export interface PdfLabels {
   copiaAdministrativaSubtitle: string
   copiaCocina: string
   copiaCocinaSubtitle: string
-  copiaClienteSubtitle: string
   fecha: string
   creado: string
   locale: string
@@ -91,8 +90,6 @@ export interface PdfLabels {
   distribucionVisual: string
   rubrosDeCosteo: string
   composicionCostoPorIngrediente: string
-  pdfGeneral: string
-  notasAdicionales: string
   // Copia administrativa completa (docs/430)
   deQueEs: string
   porUnidad: string
@@ -164,6 +161,8 @@ export interface PdfLabels {
   mepTitulo: string
   mepMenu: string
   mepFechaServicio: string
+  mepDiaPreparacion: string
+  mepAgregada: string
   mepPersonas: string
   mepPreparaciones: string
   mepPreparacionesNota: string
@@ -268,7 +267,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     copiaAdministrativaSubtitle: "Incluye costos y márgenes — uso interno",
     copiaCocina: "COPIA DE COCINA",
     copiaCocinaSubtitle: "Ingredientes y procedimiento — sin costos",
-    copiaClienteSubtitle: "Solo nombre y descripción — sin costos",
     fecha: "Fecha",
     creado: "Creado",
     locale: "es-HN",
@@ -309,7 +307,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     distribucionVisual: "DISTRIBUCIÓN VISUAL",
     rubrosDeCosteo: "Rubros de costeo",
     composicionCostoPorIngrediente: "Composición del costo por ingrediente",
-    pdfGeneral: "FICHA RÁPIDA",
     deQueEs: "De qué es",
     porUnidad: "Por unidad",
     mermaCol: "Merma",
@@ -320,7 +317,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     precioSugeridoNota: "sugerido {price}",
     lineasPrecio: {"cost":"Costo de ingredientes","publicServices":"Servicios públicos","marketing":"Marketing","operationalCosts":"Costos operativos","laborCosts":"Costos laborales","isv":"ISV","profit":"Ganancia sobre costo","customProfit":"Ganancia escrita a mano","fixed":"Costo fijo del negocio","commission":"Comisión de venta","margin":"Ganancia","rounding":"Redondeo y ajuste","manualAdjust":"Ajuste por precio escrito a mano"},
     explicaPrecio: {"cost":"{total} de ingredientes ÷ {yield}","publicServices":"Luz, agua y gas: {p}% del costo","marketing":"Publicidad y promoción: {p}% del costo","operationalCosts":"Operación diaria del local: {p}% del costo","laborCosts":"Sueldos del personal: {p}% del costo","isv":"Impuesto: {p}% del costo","isvPrice":"Impuesto del {p}% incluido en el precio","profit":"Lo que se gana: {p}% del costo","customProfit":"Monto fijo en lugar de los porcentajes","fixed":"Gastos del mes ÷ platos del mes","commission":"App de delivery o tarjeta: {p}% del precio","margin":"Lo que queda del precio, antes de los gastos del local","rounding":"Diferencia entre la suma y el precio de venta","manualAdjust":"Diferencia entre la suma y el precio que escribiste"},
-    notasAdicionales: "Notas Adicionales",
     copiaInterna: "COPIA INTERNA",
     precioTotalMenu: "Precio total del menú",
     costoTotalMenu: "Costo del menú (platos: {n})",
@@ -380,6 +376,8 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     mepTitulo: "MISE EN PLACE",
     mepMenu: "Menú",
     mepFechaServicio: "Fecha de servicio",
+    mepDiaPreparacion: "Día de preparación",
+    mepAgregada: "Agregada",
     mepPersonas: "Personas",
     mepPreparaciones: "TOTAL POR SUBRECETA",
     mepPreparacionesNota: "Si la preparas una sola vez para todos los platos.",
@@ -478,7 +476,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     copiaAdministrativaSubtitle: "Includes costs and margins — internal use",
     copiaCocina: "KITCHEN COPY",
     copiaCocinaSubtitle: "Ingredients and procedure — no costs",
-    copiaClienteSubtitle: "Name and description only — no costs",
     fecha: "Date",
     creado: "Created",
     locale: "en-US",
@@ -519,7 +516,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     distribucionVisual: "VISUAL BREAKDOWN",
     rubrosDeCosteo: "Cost categories",
     composicionCostoPorIngrediente: "Cost composition by ingredient",
-    pdfGeneral: "QUICK SHEET",
     deQueEs: "What it is",
     porUnidad: "Per unit",
     mermaCol: "Waste",
@@ -530,7 +526,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     precioSugeridoNota: "suggested {price}",
     lineasPrecio: {"cost":"Ingredient cost","publicServices":"Utilities","marketing":"Marketing","operationalCosts":"Operational costs","laborCosts":"Labor costs","isv":"ISV","profit":"Markup over cost","customProfit":"Profit entered by hand","fixed":"Business fixed cost","commission":"Sales commission","margin":"Profit","rounding":"Rounding and adjustment","manualAdjust":"Adjustment for hand-entered price"},
     explicaPrecio: {"cost":"{total} of ingredients ÷ {yield}","publicServices":"Power, water and gas: {p}% of cost","marketing":"Advertising and promotion: {p}% of cost","operationalCosts":"Daily running of the place: {p}% of cost","laborCosts":"Staff wages: {p}% of cost","isv":"Tax: {p}% of cost","isvPrice":"{p}% tax included in the price","profit":"What you earn: {p}% of cost","customProfit":"Fixed amount instead of the percentages","fixed":"Monthly expenses ÷ monthly dishes","commission":"Delivery app or card: {p}% of the price","margin":"What's left of the price, before running expenses","rounding":"Difference between the sum and the sale price","manualAdjust":"Difference between the sum and the price you entered"},
-    notasAdicionales: "Additional Notes",
     copiaInterna: "INTERNAL COPY",
     precioTotalMenu: "Total menu price",
     costoTotalMenu: "Menu cost (dishes: {n})",
@@ -590,6 +585,8 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     mepTitulo: "MISE EN PLACE",
     mepMenu: "Menu",
     mepFechaServicio: "Service date",
+    mepDiaPreparacion: "Prep day",
+    mepAgregada: "Added",
     mepPersonas: "Guests",
     mepPreparaciones: "TOTAL PER SUB-RECIPE",
     mepPreparacionesNota: "If you make it once for all dishes.",
@@ -688,7 +685,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     copiaAdministrativaSubtitle: "Inkluderer omkostninger og marginer — intern brug",
     copiaCocina: "KØKKENKOPI",
     copiaCocinaSubtitle: "Ingredienser og fremgangsmåde — uden omkostninger",
-    copiaClienteSubtitle: "Kun navn og beskrivelse — uden omkostninger",
     fecha: "Dato",
     creado: "Oprettet",
     locale: "da-DK",
@@ -729,7 +725,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     distribucionVisual: "VISUEL FORDELING",
     rubrosDeCosteo: "Omkostningskategorier",
     composicionCostoPorIngrediente: "Omkostningssammensætning pr. ingrediens",
-    pdfGeneral: "HURTIGT ARK",
     deQueEs: "Hvad det er",
     porUnidad: "Pr. enhed",
     mermaCol: "Svind",
@@ -740,7 +735,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     precioSugeridoNota: "foreslået {price}",
     lineasPrecio: {"cost":"Ingrediensomkostning","publicServices":"Forsyninger","marketing":"Markedsføring","operationalCosts":"Driftsomkostninger","laborCosts":"Lønomkostninger","isv":"ISV","profit":"Tillæg på kostpris","customProfit":"Manuelt angivet fortjeneste","fixed":"Virksomhedens faste omkostning","commission":"Salgsprovision","margin":"Fortjeneste","rounding":"Afrunding og justering","manualAdjust":"Justering for manuel pris"},
     explicaPrecio: {"cost":"{total} i ingredienser ÷ {yield}","publicServices":"Strøm, vand og gas: {p}% af kostprisen","marketing":"Reklame og kampagner: {p}% af kostprisen","operationalCosts":"Stedets daglige drift: {p}% af kostprisen","laborCosts":"Løn til personalet: {p}% af kostprisen","isv":"Skat: {p}% af kostprisen","isvPrice":"{p}% skat inkluderet i prisen","profit":"Det, du tjener: {p}% af kostprisen","customProfit":"Fast beløb i stedet for procenterne","fixed":"Månedens udgifter ÷ månedens retter","commission":"Leveringsapp eller kort: {p}% af prisen","margin":"Det, der er tilbage af prisen, før stedets udgifter","rounding":"Forskellen mellem summen og salgsprisen","manualAdjust":"Forskellen mellem summen og den pris, du skrev"},
-    notasAdicionales: "Yderligere noter",
     copiaInterna: "INTERN KOPI",
     precioTotalMenu: "Samlet menupris",
     costoTotalMenu: "Menuens kostpris (retter: {n})",
@@ -800,6 +794,8 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     mepTitulo: "MISE EN PLACE",
     mepMenu: "Menu",
     mepFechaServicio: "Servicedato",
+    mepDiaPreparacion: "Forberedelsesdag",
+    mepAgregada: "Tilføjet",
     mepPersonas: "Gæster",
     mepPreparaciones: "TOTAL PR. UNDEROPSKRIFT",
     mepPreparacionesNota: "Hvis du laver den én gang til alle retter.",
@@ -898,7 +894,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     copiaAdministrativaSubtitle: "Inclut les coûts et marges — usage interne",
     copiaCocina: "COPIE CUISINE",
     copiaCocinaSubtitle: "Ingrédients et procédure — sans coûts",
-    copiaClienteSubtitle: "Nom et description uniquement — sans coûts",
     fecha: "Date",
     creado: "Créé le",
     locale: "fr-FR",
@@ -939,7 +934,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     distribucionVisual: "RÉPARTITION VISUELLE",
     rubrosDeCosteo: "Postes de coûts",
     composicionCostoPorIngrediente: "Composition du coût par ingrédient",
-    pdfGeneral: "FICHE RAPIDE",
     deQueEs: "À quoi ça correspond",
     porUnidad: "Par unité",
     mermaCol: "Perte",
@@ -950,7 +944,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     precioSugeridoNota: "suggéré {price}",
     lineasPrecio: {"cost":"Coût des ingrédients","publicServices":"Services publics","marketing":"Marketing","operationalCosts":"Coûts opérationnels","laborCosts":"Coûts de main-d'œuvre","isv":"ISV","profit":"Marge sur coût","customProfit":"Bénéfice saisi à la main","fixed":"Coût fixe de l'établissement","commission":"Commission de vente","margin":"Bénéfice","rounding":"Arrondi et ajustement","manualAdjust":"Ajustement du prix saisi à la main"},
     explicaPrecio: {"cost":"{total} d'ingrédients ÷ {yield}","publicServices":"Électricité, eau et gaz : {p}% du coût","marketing":"Publicité et promotion : {p}% du coût","operationalCosts":"Fonctionnement quotidien : {p}% du coût","laborCosts":"Salaires du personnel : {p}% du coût","isv":"Taxe : {p}% du coût","isvPrice":"Taxe de {p}% incluse dans le prix","profit":"Ce que vous gagnez : {p}% du coût","customProfit":"Montant fixe à la place des pourcentages","fixed":"Dépenses du mois ÷ plats du mois","commission":"Appli de livraison ou carte : {p}% du prix","margin":"Ce qui reste du prix, avant les frais de l'établissement","rounding":"Écart entre la somme et le prix de vente","manualAdjust":"Écart entre la somme et le prix saisi"},
-    notasAdicionales: "Notes Complémentaires",
     copiaInterna: "COPIE INTERNE",
     precioTotalMenu: "Prix total du menu",
     costoTotalMenu: "Coût du menu (plats : {n})",
@@ -1010,6 +1003,8 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     mepTitulo: "MISE EN PLACE",
     mepMenu: "Menu",
     mepFechaServicio: "Date du service",
+    mepDiaPreparacion: "Jour de préparation",
+    mepAgregada: "Ajoutée",
     mepPersonas: "Couverts",
     mepPreparaciones: "TOTAL PAR SOUS-RECETTE",
     mepPreparacionesNota: "Si vous la préparez une seule fois pour tous les plats.",
@@ -1108,7 +1103,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     copiaAdministrativaSubtitle: "Inclui custos e margens — uso interno",
     copiaCocina: "CÓPIA DE COZINHA",
     copiaCocinaSubtitle: "Ingredientes e modo de preparo — sem custos",
-    copiaClienteSubtitle: "Somente nome e descrição — sem custos",
     fecha: "Data",
     creado: "Criado",
     locale: "pt-BR",
@@ -1149,7 +1143,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     distribucionVisual: "DISTRIBUIÇÃO VISUAL",
     rubrosDeCosteo: "Itens de custeio",
     composicionCostoPorIngrediente: "Composição do custo por ingrediente",
-    pdfGeneral: "FICHA RÁPIDA",
     deQueEs: "O que é",
     porUnidad: "Por unidade",
     mermaCol: "Perda",
@@ -1160,7 +1153,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     precioSugeridoNota: "sugerido {price}",
     lineasPrecio: {"cost":"Custo dos ingredientes","publicServices":"Serviços públicos","marketing":"Marketing","operationalCosts":"Custos operacionais","laborCosts":"Custos trabalhistas","isv":"ISV","profit":"Ganho sobre o custo","customProfit":"Lucro digitado à mão","fixed":"Custo fixo do negócio","commission":"Comissão de venda","margin":"Lucro","rounding":"Arredondamento e ajuste","manualAdjust":"Ajuste pelo preço digitado à mão"},
     explicaPrecio: {"cost":"{total} de ingredientes ÷ {yield}","publicServices":"Luz, água e gás: {p}% do custo","marketing":"Publicidade e promoção: {p}% do custo","operationalCosts":"Operação diária do local: {p}% do custo","laborCosts":"Salários da equipe: {p}% do custo","isv":"Imposto: {p}% do custo","isvPrice":"Imposto de {p}% incluído no preço","profit":"O que se ganha: {p}% do custo","customProfit":"Valor fixo no lugar das porcentagens","fixed":"Despesas do mês ÷ pratos do mês","commission":"App de entrega ou cartão: {p}% do preço","margin":"O que sobra do preço, antes das despesas do local","rounding":"Diferença entre a soma e o preço de venda","manualAdjust":"Diferença entre a soma e o preço que você digitou"},
-    notasAdicionales: "Notas Adicionais",
     copiaInterna: "CÓPIA INTERNA",
     precioTotalMenu: "Preço total do cardápio",
     costoTotalMenu: "Custo do cardápio (pratos: {n})",
@@ -1220,6 +1212,8 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     mepTitulo: "MISE EN PLACE",
     mepMenu: "Cardápio",
     mepFechaServicio: "Data do serviço",
+    mepDiaPreparacion: "Dia de preparo",
+    mepAgregada: "Adicionada",
     mepPersonas: "Pessoas",
     mepPreparaciones: "TOTAL POR SUB-RECEITA",
     mepPreparacionesNota: "Se você prepara uma só vez para todos os pratos.",
@@ -1318,7 +1312,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     copiaAdministrativaSubtitle: "包含成本和利润率——内部使用",
     copiaCocina: "厨房版",
     copiaCocinaSubtitle: "食材和制作流程——不含成本",
-    copiaClienteSubtitle: "仅名称和描述——不含成本",
     fecha: "日期",
     creado: "创建于",
     locale: "zh-CN",
@@ -1359,7 +1352,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     distribucionVisual: "可视化分布",
     rubrosDeCosteo: "成本项目",
     composicionCostoPorIngrediente: "各食材成本构成",
-    pdfGeneral: "快速单据",
     deQueEs: "说明",
     porUnidad: "每单位",
     mermaCol: "损耗",
@@ -1370,7 +1362,6 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     precioSugeridoNota: "建议价 {price}",
     lineasPrecio: {"cost":"食材成本","publicServices":"水电","marketing":"营销","operationalCosts":"运营成本","laborCosts":"人工成本","isv":"ISV","profit":"成本加成","customProfit":"手动填写的利润","fixed":"企业固定成本","commission":"销售佣金","margin":"利润","rounding":"取整与调整","manualAdjust":"手动定价调整"},
     explicaPrecio: {"cost":"食材 {total} ÷ {yield}","publicServices":"水、电、燃气：成本的 {p}%","marketing":"广告与推广：成本的 {p}%","operationalCosts":"店铺日常运营：成本的 {p}%","laborCosts":"员工工资：成本的 {p}%","isv":"税：成本的 {p}%","isvPrice":"价格中包含 {p}% 的税","profit":"所得利润：成本的 {p}%","customProfit":"用固定金额代替百分比","fixed":"每月开支 ÷ 每月菜品数","commission":"外卖平台或刷卡：价格的 {p}%","margin":"价格剩余部分，未扣店铺开支","rounding":"合计与售价的差额","manualAdjust":"合计与你填写的价格的差额"},
-    notasAdicionales: "补充说明",
     copiaInterna: "内部版",
     precioTotalMenu: "菜单总价",
     costoTotalMenu: "菜单成本（菜品：{n}）",
@@ -1430,6 +1421,8 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     mepTitulo: "备料清单",
     mepMenu: "菜单",
     mepFechaServicio: "服务日期",
+    mepDiaPreparacion: "备餐日期",
+    mepAgregada: "已添加",
     mepPersonas: "人数",
     mepPreparaciones: "各子配方合计",
     mepPreparacionesNota: "如果为所有菜品一次性准备。",

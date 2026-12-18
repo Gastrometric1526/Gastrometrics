@@ -49,6 +49,8 @@ export interface MepEntry {
   observations: string[]
   /** Solo platos y subrecetas de un plato: sus subrecetas, con la cantidad para este plato. */
   subs?: MepEntry[]
+  /** Agregada a mano (docs/431): no sale del menú. */
+  extra?: boolean
 }
 
 export interface MepResult {
@@ -78,7 +80,7 @@ function cleanList(list: string[] | undefined): string[] {
   return (list ?? []).map((s) => (s ?? "").trim()).filter(Boolean)
 }
 
-function entryFor(recipe: Recipe, kind: MepEntry["kind"], amount: number, extra: Partial<MepEntry> = {}): MepEntry {
+export function mepEntryFor(recipe: Recipe, kind: MepEntry["kind"], amount: number, extra: Partial<MepEntry> = {}): MepEntry {
   const baseYield = baseYieldOf(recipe)
   const multiplier = amount / baseYield
   return {
@@ -103,7 +105,8 @@ function entryFor(recipe: Recipe, kind: MepEntry["kind"], amount: number, extra:
   }
 }
 
-export function buildMep(menu: Menu, recipes: Recipe[], ingredients: Ingredient[]): MepResult {
+/** `extras`: preparaciones agregadas a mano (docs/431); sus subrecetas se suman a los totales. */
+export function buildMep(menu: Menu, recipes: Recipe[], ingredients: Ingredient[], extras: { recipeId: string; amount: number }[] = []): MepResult {
   const recipesById = new Map(recipes.map((r) => [r.id, r]))
   const ingredientsById = new Map(ingredients.map((i) => [i.id, i]))
   const stepsById = new Map((menu.steps ?? []).map((s) => [s.id, s]))
@@ -129,7 +132,7 @@ export function buildMep(menu: Menu, recipes: Recipe[], ingredients: Ingredient[
   const dishes: MepEntry[] = []
   for (const [recipeId, info] of dishAmounts) {
     const recipe = recipesById.get(recipeId) as Recipe
-    dishes.push(entryFor(recipe, "dish", info.amount, { stepName: info.stepName, stepOrder: info.stepOrder }))
+    dishes.push(mepEntryFor(recipe, "dish", info.amount, { stepName: info.stepName, stepOrder: info.stepOrder }))
   }
   dishes.sort((a, b) => a.stepOrder - b.stepOrder || a.name.localeCompare(b.name))
 
@@ -155,13 +158,17 @@ export function buildMep(menu: Menu, recipes: Recipe[], ingredients: Ingredient[
     }
   }
   for (const dish of dishes) walk(recipesById.get(dish.recipeId) as Recipe, dish.multiplier, dish.name, 1)
+  for (const extra of extras) {
+    const recipe = recipesById.get(extra.recipeId)
+    if (recipe) walk(recipe, extra.amount / baseYieldOf(recipe), recipe.name, 1)
+  }
 
   const prepEntries: MepEntry[] = []
   for (const [recipeId, info] of preps) {
     const recipe = recipesById.get(recipeId) as Recipe
     const amount = roundPrepAmount(info.amount, info.unit)
     // La unidad es la de las líneas que la usan (la del ingrediente-subreceta).
-    prepEntries.push(entryFor(recipe, "prep", amount, { usedBy: Array.from(info.usedBy), depth: info.depth, yieldUnit: info.unit || recipe.yieldUnit || "g" }))
+    prepEntries.push(mepEntryFor(recipe, "prep", amount, { usedBy: Array.from(info.usedBy), depth: info.depth, yieldUnit: info.unit || recipe.yieldUnit || "g" }))
   }
   // Las más profundas primero: se necesitan para preparar las de arriba.
   prepEntries.sort((a, b) => b.depth - a.depth || a.name.localeCompare(b.name))
@@ -185,7 +192,7 @@ export function buildMep(menu: Menu, recipes: Recipe[], ingredients: Ingredient[
       const set = dishesUsing.get(sub.id) ?? new Set<string>()
       set.add(dishName)
       dishesUsing.set(sub.id, set)
-      const entry = entryFor(sub, "sub", roundPrepAmount(used, unit), { key: `sub:${key}`, depth, yieldUnit: unit || sub.yieldUnit || "g" })
+      const entry = mepEntryFor(sub, "sub", roundPrepAmount(used, unit), { key: `sub:${key}`, depth, yieldUnit: unit || sub.yieldUnit || "g" })
       entry.subs = subsOf(sub, used / baseYieldOf(sub), key, dishName, depth + 1)
       return entry
     })

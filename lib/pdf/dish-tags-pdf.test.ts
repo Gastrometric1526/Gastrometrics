@@ -36,7 +36,7 @@ afterEach(() => vi.restoreAllMocks())
 const textOf = (doc: jsPDF) => doc.output()
 
 describe("etiquetas del plato en los PDF (docs/324)", () => {
-  for (const type of ["administrative", "employee", "normal"] as const) {
+  for (const type of ["administrative", "employee"] as const) {
     it(`ficha ${type}: íconos y texto`, () => {
       const spy = vi.spyOn(jsPDF.API as unknown as { addImage: (...a: unknown[]) => unknown }, "addImage")
       const doc = generateRecipePDF(recipe, { type, dishTags: tags, dishLabelMode: "both", dishIcons: { vegan: ICON, gluten_free: ICON, soy: ICON, may_contain: ICON } })
@@ -49,10 +49,10 @@ describe("etiquetas del plato en los PDF (docs/324)", () => {
 
   it("ficha solo texto no dibuja íconos; «No mostrar» no dibuja nada", () => {
     const spy = vi.spyOn(jsPDF.API as unknown as { addImage: (...a: unknown[]) => unknown }, "addImage")
-    const text = generateRecipePDF(recipe, { type: "normal", dishTags: tags, dishLabelMode: "text", dishIcons: { vegan: ICON } })
+    const text = generateRecipePDF(recipe, { type: "employee", dishTags: tags, dishLabelMode: "text", dishIcons: { vegan: ICON } })
     expect((spy.mock.calls as unknown[][]).some((c) => c[0] === ICON)).toBe(false)
     expect(textOf(text)).toContain("Sin gluten")
-    const none = generateRecipePDF(recipe, { type: "normal", dishTags: tags, dishLabelMode: "none" })
+    const none = generateRecipePDF(recipe, { type: "employee", dishTags: tags, dishLabelMode: "none" })
     expect(textOf(none)).not.toContain("Sin gluten")
   })
 

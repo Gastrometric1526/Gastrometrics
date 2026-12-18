@@ -13,7 +13,7 @@ import {
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { FileDown, FileText, Users, File, CheckCircle, Lock, ShieldAlert } from "lucide-react"
+import { FileDown, FileText, Users, CheckCircle, Lock, ShieldAlert } from "lucide-react"
 import type { Recipe, PDFExportType } from "@/types/recipe"
 import { downloadRecipePDF } from "@/lib/pdf/recipe-pdf-generator"
 import { allergenLabelKey, getRecipeAllergens } from "@/lib/allergens"
@@ -82,7 +82,7 @@ export function RecipePDFExportDialog({
         includeImage: !!recipe.image,
         includeCosts: selectedType === "administrative",
         includePricing: selectedType === "administrative",
-        includeNotes: selectedType !== "normal",
+        includeNotes: true,
         businessName,
         businessLogo,
         // Alérgenos vigentes, desde los ingredientes actuales (docs/137).
@@ -119,12 +119,6 @@ export function RecipePDFExportDialog({
       icon: Users,
       title: t("pdfexport_type_employee_title"),
       description: t("pdfexport_type_employee_desc"),
-    },
-    {
-      value: "normal" as PDFExportType,
-      icon: File,
-      title: t("pdfexport_type_normal_title"),
-      description: t("pdfexport_type_normal_desc"),
     },
   ]
 

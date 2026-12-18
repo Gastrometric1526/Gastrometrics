@@ -93,7 +93,7 @@ test("cambiar el precio de un ingrediente: la Ficha, Mis Recetas y el PDF dan el
   await expect(page.locator('[data-tour="ficha-ingredients-table"] tbody tr').first()).toContainText("40.00")
   await page.screenshot({ path: path.join(OUT, "cascada-ficha.png"), fullPage: true })
 
-  for (const type of ["PDF administrativo", "PDF de empleado", "Ficha rápida"]) {
+  for (const type of ["PDF administrativo", "PDF de empleado"]) {
     await page.getByRole("button", { name: "Exportar PDF" }).first().click()
     const dlg = page.getByRole("dialog", { name: /Exportar receta a PDF/ })
     await expect(dlg).toBeVisible()

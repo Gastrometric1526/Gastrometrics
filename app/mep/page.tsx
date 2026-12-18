@@ -8,7 +8,8 @@
  * muestra solo el nombre y para cuánto; al tocarla se abre con sus ingredientes y cantidades
  * ya escalados, el procedimiento y las observaciones. Se marcan «Listo» (se recuerda en este
  * aparato) y se mandan o descargan como PDF (página 1: la MEP; después, una receta por página).
- * El cálculo vive en lib/mep.ts.
+ * El cálculo vive en lib/mep.ts. Organizar (docs/431): por día se elige qué preparaciones tocan y
+ * cuánto; cualquiera puede pasar a otra estación o agregarse sin estar en el menú (lib/mep-plan.ts).
  */
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
@@ -17,12 +18,18 @@ import { useRouter, useSearchParams } from "next/navigation"
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRightLeft,
+  CalendarDays,
   ChevronDown,
   ChevronsDownUp,
   ChevronsUpDown,
+  Copy,
   ExternalLink,
+  ListChecks,
+  Plus,
   RotateCcw,
   ShoppingCart,
+  Trash2,
   UtensilsCrossed,
 } from "lucide-react"
 import { GmMep } from "@/components/icons/gm-icons" // ícono propio del módulo (docs/307)
@@ -48,14 +55,19 @@ import { useIngredients, ensureIngredientsLoaded } from "@/lib/storage/ingredien
 import { getBusinessById } from "@/lib/storage/businesses"
 import { buildMep, flattenDish, formatMepAmount, groupByArea, groupDishesByStep, prepsWithKitchenArea, type MepEntry } from "@/lib/mep"
 import { getClassificationLabel } from "@/lib/classification-labels"
-import type { Classification } from "@/types/recipe"
+import { classifications, SUBRECIPE_CLASSIFICATION, type Classification } from "@/types/recipe"
 import { amountWithUnit, mepShareText, shortUnit } from "@/lib/share-text"
 import { generateMepPDF, mepPdfFilename } from "@/lib/pdf/mep-pdf-generator"
 import { getRecipeStepLabel } from "@/lib/recipe-step-labels"
-import { formatDate, toIsoDate } from "@/lib/date-format"
+import { formatDate, formatDayMonth, formatWeekdayDate, toIsoDate } from "@/lib/date-format"
 import type { Menu } from "@/lib/types/menus"
 import { useStations } from "@/lib/storage/stations"
-import { areaKeyFor, STATION_AREA_PREFIX } from "@/lib/stations"
+import { STATION_AREA_PREFIX } from "@/lib/stations"
+import { useMepPlan } from "@/lib/storage/mep-plan"
+import { applyAreas, copyDay, dayEntries, daysWithWork, extraKey, extrasFrom, menuPlanOf, moveToArea, putExtra, removeExtra, saveDay, type MepDoc } from "@/lib/mep-plan"
+import { MepAddDialog, MepDayDialog, MepMoveDialog, type AreaOption } from "@/components/mep/mep-plan-dialogs"
+import { DateField } from "@/components/ui/date-field"
+import { useToast } from "@/hooks/use-toast"
 
 function readDone(key: string): Set<string> {
   try {
@@ -94,6 +106,9 @@ function MepRow({
   onToggleOpen,
   businessId,
   tag,
+  note,
+  onMove,
+  onRemove,
   level = 0,
 }: {
   entry: MepEntry
@@ -104,6 +119,11 @@ function MepRow({
   businessId: string
   /** Agrupado por área: «Preparación base» o el paso del menú. */
   tag?: string | null
+  /** En qué días está repartida (docs/431). */
+  note?: string | null
+  onMove?: () => void
+  /** Solo las agregadas a mano: quitarla de la MEP. */
+  onRemove?: () => void
   /** 0 = plato o total; 1+ = subreceta dentro de un plato (más compacta). */
   level?: number
 }) {
@@ -123,7 +143,8 @@ function MepRow({
         />
         <button type="button" onClick={onToggleOpen} className="flex-1 min-w-0 text-left" aria-expanded={open} data-mep-toggle={entry.key}>
           <p className={`${isSub ? "text-sm font-medium" : "font-semibold"} text-foreground leading-snug line-clamp-2 break-words ${done ? "line-through text-muted-foreground" : ""}`}>{entry.name}</p>
-          {tag && <p className="text-xs font-semibold text-primary/80 truncate">{tag}</p>}
+          {tag && <p className="text-xs font-semibold text-primary/80 line-clamp-2">{tag}</p>}
+          {note && <p className="text-xs text-muted-foreground line-clamp-2">{note}</p>}
           {entry.kind === "prep" && entry.usedBy.length > 0 && (
             <p className="text-xs text-muted-foreground truncate">
               {t("mep_used_in")}: {entry.usedBy.join(", ")}
@@ -132,13 +153,24 @@ function MepRow({
           {entry.kind === "sub" && entry.usedBy.length > 0 && (
             <p className="text-xs text-muted-foreground line-clamp-2">{t("mep_also_in").replace("{dishes}", entry.usedBy.join(", "))}</p>
           )}
-          {entry.kind === "dish" && (entry.subs?.length ?? 0) > 0 && (
+          {entry.kind === "dish" && !tag && (entry.subs?.length ?? 0) > 0 && (
             <p className="text-xs text-muted-foreground truncate">{entry.subs?.length === 1 ? t("mep_subs_count_one") : t("mep_subs_count").replace("{count}", String(entry.subs?.length ?? 0))}</p>
           )}
         </button>
         <Badge variant="secondary" className={`shrink-0 tabular-nums font-semibold ${isSub ? "text-xs px-2 py-0.5" : "text-xs sm:text-sm px-2 sm:px-2.5 py-1"}`}>
           {amount}
         </Badge>
+        {onMove && (
+          <button
+            type="button"
+            onClick={onMove}
+            className="hidden sm:flex shrink-0 h-9 w-9 -mr-2 rounded-lg items-center justify-center text-muted-foreground hover:bg-muted"
+            aria-label={`${t("mep_move_action")}: ${entry.name}`}
+            title={t("mep_move_action")}
+          >
+            <ArrowRightLeft className="h-4 w-4" />
+          </button>
+        )}
         <button
           type="button"
           onClick={onToggleOpen}
@@ -166,6 +198,22 @@ function MepRow({
               {t("mep_open_recipe")} <ExternalLink className="h-3.5 w-3.5" />
             </Link>
           </div>
+          {(onMove || onRemove) && (
+            <div className="flex flex-wrap gap-2">
+              {onMove && (
+                <Button variant="outline" size="sm" className="h-9 gap-2" onClick={onMove} data-mep-move={entry.key}>
+                  <ArrowRightLeft className="h-4 w-4" />
+                  {t("mep_move_action")}
+                </Button>
+              )}
+              {onRemove && (
+                <Button variant="outline" size="sm" className="h-9 gap-2" onClick={onRemove} data-mep-remove={entry.key}>
+                  <Trash2 className="h-4 w-4" />
+                  {t("mep_extra_remove")}
+                </Button>
+              )}
+            </div>
+          )}
           <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
             <div>
               <p className="text-xs font-semibold text-muted-foreground mb-2">{t("mep_ingredients")}</p>
@@ -229,6 +277,8 @@ function MepDishTree({
   onToggleDone,
   onToggleOpen,
   businessId,
+  noteFor,
+  onMove,
 }: {
   dish: MepEntry
   done: Set<string>
@@ -236,6 +286,8 @@ function MepDishTree({
   onToggleDone: (key: string) => void
   onToggleOpen: (key: string) => void
   businessId: string
+  noteFor: (entry: MepEntry) => string | null
+  onMove: (entry: MepEntry) => void
 }) {
   const renderSubs = (list: MepEntry[] | undefined, level: number) =>
     list && list.length > 0 ? (
@@ -265,6 +317,8 @@ function MepDishTree({
         onToggleDone={() => onToggleDone(dish.key)}
         onToggleOpen={() => onToggleOpen(dish.key)}
         businessId={businessId}
+        note={noteFor(dish)}
+        onMove={() => onMove(dish)}
       />
       {renderSubs(dish.subs, 1)}
     </div>
@@ -301,11 +355,23 @@ function MepContent() {
   const requestedMenu = searchParams.get("menu")
   const menu = sortedMenus.find((m) => m.id === requestedMenu) || sortedMenus[0] || null
 
-  const mep = useMemo(() => (menu ? buildMep(menu, recipes, ingredients) : null), [menu, recipes, ingredients])
+  // Plan de la MEP (docs/431): días, estaciones elegidas y preparaciones agregadas.
+  const { toast } = useToast()
+  const { doc: planDoc, update: updatePlan } = useMepPlan(businessId)
+  const plan = useMemo(() => menuPlanOf(planDoc, menu?.id ?? ""), [planDoc, menu?.id])
+  const [day, setDay] = useState("")
+  const [dayDialog, setDayDialog] = useState(false)
+  const [moving, setMoving] = useState<MepEntry | null>(null)
+  const [adding, setAdding] = useState<{ area: string } | null>(null)
+  useEffect(() => setDay(""), [menu?.id])
+  const savePlan = async (change: (doc: MepDoc) => MepDoc) => {
+    if (!(await updatePlan(change))) toast({ title: t("mep_plan_save_error_title"), description: t("mep_plan_save_error_desc"), variant: "destructive" })
+  }
+
+  const mep = useMemo(() => (menu ? buildMep(menu, recipes, ingredients, plan.extras) : null), [menu, recipes, ingredients, plan])
   // Estaciones de trabajo (docs/424): si una sección de la cocina está en una estación, la vista
   // por sección agrupa por esa estación (las mismas de Inventario). Sin estaciones, como antes.
   const { stations } = useStations(businessId)
-  const toStation = useCallback(<T extends MepEntry>(e: T): T => ({ ...e, classification: areaKeyFor(stations, e.classification) }), [stations])
   const stationRank = useCallback(
     (key: string) => {
       const i = stations.stations.findIndex((s) => `${STATION_AREA_PREFIX}${s.id}` === key)
@@ -314,12 +380,29 @@ function MepContent() {
     [stations],
   )
   const requestedStation = searchParams.get("estacion")
-  // docs/353: las chips de sección no incluyen «Subreceta» (cada preparación va con sus platos).
-  const all = useMemo(() => (mep ? [...prepsWithKitchenArea(mep.preps, mep.dishes), ...mep.dishes].map(toStation) : []), [mep, toStation])
+  // docs/353: «Subreceta» no cuenta como sección; cada preparación va a la sección de sus platos.
+  // Después manda la estación que la persona haya elegido (docs/431).
+  const whole = useMemo(() => {
+    const place = (list: MepEntry[]) => applyAreas(list, planDoc, stations)
+    return {
+      preps: place(mep ? prepsWithKitchenArea(mep.preps, mep.dishes) : []),
+      extras: place(extrasFrom(planDoc, menu?.id ?? "", recipes)),
+      dishes: place(mep?.dishes ?? []),
+    }
+  }, [mep, planDoc, stations, menu?.id, recipes])
+  // Con un día elegido, solo lo que se hace ese día y cuánto.
+  const current = useMemo(() => {
+    if (!day) return whole
+    const pick = (list: MepEntry[]) => dayEntries(list, plan, day, recipes)
+    return { preps: pick(whole.preps), extras: pick(whole.extras), dishes: pick(whole.dishes) }
+  }, [whole, day, plan, recipes])
+  const all = useMemo(() => [...current.preps, ...current.extras, ...current.dishes], [current])
 
   // Agrupar por paso del menú o por área de la cocina (clasificación de la Ficha Técnica), y
   // filtrar un área para imprimir solo su hoja. La agrupación se recuerda en este aparato.
-  const [groupBy, setGroupBy] = useState<"step" | "area">("step")
+  const [chosenGroup, setGroupBy] = useState<"step" | "area">("step")
+  // Un día se ve siempre por estación: es la lista de trabajo de cada una.
+  const groupBy = day ? "area" : chosenGroup
   const [area, setArea] = useState<string>("all")
   useEffect(() => {
     try {
@@ -345,23 +428,22 @@ function MepContent() {
       setArea(key)
     } else setArea("all")
   }, [menu?.id, requestedStation, stations])
-  // docs/353: «Subreceta» no cuenta como sección; cada preparación va a la sección de sus platos.
-  const areaPreps = useMemo(() => (mep ? prepsWithKitchenArea(mep.preps, mep.dishes).map(toStation) : []), [mep, toStation])
-  const visiblePreps = useMemo(() => areaPreps.filter((e) => area === "all" || e.classification === area), [areaPreps, area])
-  const visibleDishes = useMemo(
-    () => (mep ? mep.dishes.map(toStation).filter((e) => area === "all" || e.classification === area) : []),
-    [mep, area, toStation],
-  )
-  const areaEntries = useMemo(() => [...visiblePreps, ...visibleDishes], [visiblePreps, visibleDishes])
+  // Si la sección elegida se queda sin nada (otro día, o se movió lo último), se ven todas.
+  const shownArea = area === "all" || areas.some((g) => g.area === area) ? area : "all"
+  const inArea = useCallback((e: MepEntry) => shownArea === "all" || e.classification === shownArea, [shownArea])
+  const visiblePreps = useMemo(() => current.preps.filter(inArea), [current, inArea])
+  const visibleExtras = useMemo(() => current.extras.filter(inArea), [current, inArea])
+  const visibleDishes = useMemo(() => current.dishes.filter(inArea), [current, inArea])
+  const areaEntries = useMemo(() => [...visiblePreps, ...visibleExtras, ...visibleDishes], [visiblePreps, visibleExtras, visibleDishes])
   const visibleAreas = useMemo(() => groupByArea(areaEntries, stationRank), [areaEntries, stationRank])
   // Lo que cuenta en el progreso: por área, totales y platos; por paso, cada plato con sus subrecetas (docs/207).
   const visible = useMemo(
-    () => (groupBy === "area" ? areaEntries : visibleDishes.flatMap((d) => flattenDish(d).map((x) => x.entry))),
-    [groupBy, areaEntries, visibleDishes],
+    () => (groupBy === "area" ? areaEntries : [...visibleDishes.flatMap((d) => flattenDish(d).map((x) => x.entry)), ...visibleExtras]),
+    [groupBy, areaEntries, visibleDishes, visibleExtras],
   )
   const [showTotals, setShowTotals] = useState(false)
 
-  const storageKey = menu ? `gm_mep_done:${businessId}:${menu.id}` : ""
+  const storageKey = menu ? `gm_mep_done:${businessId}:${menu.id}${day ? `:${day}` : ""}` : ""
   const [done, setDone] = useState<Set<string>>(new Set())
   const [openKeys, setOpenKeys] = useState<Set<string>>(new Set())
   useEffect(() => {
@@ -418,6 +500,51 @@ function MepContent() {
   const areaShort = (c: string) => areaLabel(c).split(" (")[0]
   const business = getBusinessById(businessId)
   const dateLabel = menu?.serviceDate ? formatDate(menu.serviceDate) : null
+
+  // ===== Organizar (docs/431) =====
+  const today = toIsoDate(new Date())
+  const tomorrowDate = new Date()
+  tomorrowDate.setDate(tomorrowDate.getDate() + 1)
+  const tomorrow = toIsoDate(tomorrowDate)
+  const planned = daysWithWork(plan)
+  const dayChips = [...new Set([...planned.filter((d) => d < today).slice(-3), today, tomorrow, ...planned.filter((d) => d > today), ...(day ? [day] : [])])].sort()
+  const dayLabel = (d: string) =>
+    d === today ? t("mep_day_today") : d === tomorrow ? t("mep_day_tomorrow") : formatWeekdayDate(d, language, { short: true }).replace(/\/\d{4}$/, "")
+  const lastPlanned = day ? planned.filter((d) => d < day).pop() : undefined
+  const stationSections = new Set(stations.stations.flatMap((s) => s.classifications))
+  const wholeList = [...whole.preps, ...whole.extras, ...whole.dishes]
+  // Estaciones primero; después las secciones sin estación y las que ya aparecen en esta MEP.
+  const areaOptions: AreaOption[] = [
+    ...new Set([
+      ...stations.stations.map((s) => `${STATION_AREA_PREFIX}${s.id}`),
+      ...classifications.filter((c) => c !== SUBRECIPE_CLASSIFICATION && !stationSections.has(c)),
+      ...wholeList.map((e) => e.classification).filter(Boolean),
+    ]),
+  ].map((value) => ({ value, label: areaShort(value) }))
+  const inMep = new Map(wholeList.map((e) => [e.recipeId, e]))
+  const move = (entry: MepEntry, to: string | null) => {
+    setMoving(null)
+    if (!menu) return
+    const extra = entry.extra ? plan.extras.find((x) => x.recipeId === entry.recipeId) : undefined
+    void savePlan((d) => (extra ? putExtra(d, menu.id, { ...extra, area: to ?? "" }) : moveToArea(d, entry.recipeId, to)))
+  }
+  /** «Repartida: 500 g (18/12) · 700 g (19/12)», solo en la vista de todo el menú. */
+  const noteFor = (entry: MepEntry) => {
+    if (day) return null
+    const parts = planned
+      .filter((d) => plan.days[d][entry.key])
+      .map((d) => `${amountWithUnit(plan.days[d][entry.key], entry.yieldUnit, language, formatMepAmount)} (${formatDayMonth(d)})`)
+    return parts.length ? t("mep_day_note").replace("{list}", parts.join(" · ")) : null
+  }
+  const tagFor = (entry: MepEntry) => {
+    const base = entry.extra ? t("mep_extra_tag") : entry.kind === "prep" ? t("mep_prep_tag") : entry.stepName ? stepLabel(entry.stepName) : null
+    return !entry.extra && planDoc.areas[entry.recipeId] ? [base, t("mep_moved_tag")].filter(Boolean).join(" · ") : base
+  }
+  const rowActions = (entry: MepEntry) => ({
+    note: noteFor(entry),
+    onMove: () => setMoving(entry),
+    onRemove: entry.extra && menu ? () => void savePlan((d) => removeExtra(d, menu.id, entry.recipeId)) : undefined,
+  })
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -495,14 +622,15 @@ function MepContent() {
                           className="flex-1 sm:flex-none"
                           pdfAllowed={pdfAllowed}
                           disabled={visible.length === 0}
-                          filename={mepPdfFilename(area === "all" ? menu.name : `${menu.name} ${areaShort(area)}`)}
+                          filename={mepPdfFilename(shownArea === "all" ? menu.name : `${menu.name} ${areaShort(shownArea)}`, day || undefined)}
                           subject={t("mep_share_subject").replace("{menu}", menu.name)}
                           buildPdf={() =>
                             generateMepPDF({
                               menuName: menu.name,
                               serviceDate: menu.serviceDate,
+                              prepDay: day || null,
                               servings: menu.plannedServings,
-                              preps: visiblePreps,
+                              preps: [...visiblePreps, ...visibleExtras],
                               dishes: visibleDishes,
                               businessName: business?.name,
                               businessLogo: business?.logo,
@@ -515,14 +643,15 @@ function MepContent() {
                           shareText={() =>
                             mepShareText({
                               menuName: menu.name,
-                              dateLabel,
+                              dateLabel: day ? formatDate(day) : dateLabel,
                               servings: menu.plannedServings,
-                              preps: visiblePreps,
+                              preps: [...visiblePreps, ...visibleExtras],
                               dishes: visibleDishes,
                               language,
                               stepLabel,
                               areas: groupBy === "area" ? visibleAreas.map((g) => ({ label: areaShort(g.area), entries: g.entries })) : undefined,
                               prepLabel: t("mep_prep_tag"),
+                              extraLabel: t("mep_extra_tag"),
                               labels: {
                                 title: "MEP",
                                 people: t("mep_share_people"),
@@ -563,8 +692,53 @@ function MepContent() {
                       </Link>
                     </div>
 
+                    {/* Por día (docs/431): todo el menú, o solo lo que se prepara ese día */}
+                    <div className="space-y-3 border-t border-border pt-4" data-tour="mep-days">
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                        <CalendarDays className="h-4 w-4" aria-hidden />
+                        {t("mep_day_title")}
+                      </p>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div className="-mx-4 flex min-w-0 gap-2 overflow-x-auto no-scrollbar px-4 py-0.5 sm:mx-0 sm:px-0.5">
+                          {["", ...dayChips].map((d) => (
+                            <button
+                              key={d || "all"}
+                              type="button"
+                              onClick={() => setDay(d)}
+                              aria-pressed={day === d}
+                              data-mep-day={d || "all"}
+                              className={`shrink-0 whitespace-nowrap rounded-md border px-3 py-2 text-sm transition-colors ${day === d ? "border-foreground bg-secondary font-semibold text-foreground ring-1 ring-foreground" : "border-border bg-card text-foreground hover:border-primary/40"}`}
+                            >
+                              {d ? dayLabel(d) : t("mep_day_all")}
+                              {d && plan.days[d] ? ` · ${dayEntries(wholeList, plan, d, recipes).length}` : ""}
+                            </button>
+                          ))}
+                        </div>
+                        <DateField value={day} onChange={setDay} placeholder={t("mep_day_other")} className="shrink-0 sm:w-44" />
+                      </div>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                        {day && (
+                          <Button className="gap-2" onClick={() => setDayDialog(true)} data-testid="mep-day-choose">
+                            <ListChecks className="h-4 w-4" />
+                            {t("mep_day_choose")}
+                          </Button>
+                        )}
+                        {day && !plan.days[day] && lastPlanned && (
+                          <Button variant="outline" className="gap-2" onClick={() => void savePlan((d) => copyDay(d, menu.id, lastPlanned, day))} data-testid="mep-day-copy">
+                            <Copy className="h-4 w-4" />
+                            {t("mep_day_copy").replace("{date}", formatDayMonth(lastPlanned))}
+                          </Button>
+                        )}
+                        <Button variant="outline" className="gap-2" onClick={() => setAdding({ area: shownArea === "all" ? "" : shownArea })} data-testid="mep-add">
+                          <Plus className="h-4 w-4" />
+                          {t("mep_add_action")}
+                        </Button>
+                      </div>
+                    </div>
+
                     {all.length > 0 && (
                       <div className="space-y-3 border-t border-border pt-4" data-tour="mep-areas">
+                        {!day && (
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-xs font-semibold text-muted-foreground mr-1">{t("mep_group_by")}</span>
                           <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5">
@@ -580,12 +754,13 @@ function MepContent() {
                             ))}
                           </div>
                         </div>
+                        )}
                         {areas.length > 1 && (
                           <div className="-mx-4 sm:mx-0 px-4 sm:px-0 flex gap-2 overflow-x-auto no-scrollbar pb-1">
                             <button
                               type="button"
                               onClick={() => setArea("all")}
-                              className={`shrink-0 rounded-md border px-3 py-1.5 text-sm transition-colors ${area === "all" ? "border-foreground bg-secondary font-semibold text-foreground ring-1 ring-foreground" : "border-border bg-card text-foreground hover:border-primary/40"}`}
+                              className={`shrink-0 rounded-md border px-3 py-1.5 text-sm transition-colors ${shownArea === "all" ? "border-foreground bg-secondary font-semibold text-foreground ring-1 ring-foreground" : "border-border bg-card text-foreground hover:border-primary/40"}`}
                             >
                               {t("mep_area_all")} · {all.length}
                             </button>
@@ -594,14 +769,14 @@ function MepContent() {
                                 key={g.area || "none"}
                                 type="button"
                                 onClick={() => setArea(g.area)}
-                                className={`shrink-0 rounded-md border px-3 py-1.5 text-sm transition-colors ${area === g.area ? "border-foreground bg-secondary font-semibold text-foreground ring-1 ring-foreground" : "border-border bg-card text-foreground hover:border-primary/40"}`}
+                                className={`shrink-0 rounded-md border px-3 py-1.5 text-sm transition-colors ${shownArea === g.area ? "border-foreground bg-secondary font-semibold text-foreground ring-1 ring-foreground" : "border-border bg-card text-foreground hover:border-primary/40"}`}
                               >
                                 {areaShort(g.area)} · {g.entries.length}
                               </button>
                             ))}
                           </div>
                         )}
-                        {area !== "all" && <p className="text-xs text-muted-foreground">{t("mep_area_print_hint")}</p>}
+                        {shownArea !== "all" && <p className="text-xs text-muted-foreground">{t("mep_area_print_hint")}</p>}
                       </div>
                     )}
 
@@ -639,7 +814,7 @@ function MepContent() {
 
                 {visible.length === 0 ? (
                   <Card className="border-dashed">
-                    <CardContent className="py-10 text-center text-sm text-muted-foreground">{t("mep_empty_menu")}</CardContent>
+                    <CardContent className="py-10 text-center text-sm text-muted-foreground">{day ? t("mep_day_empty") : t("mep_empty_menu")}</CardContent>
                   </Card>
                 ) : (
                   <div className="space-y-8">
@@ -661,9 +836,14 @@ function MepContent() {
                                 onToggleDone={() => toggleDone(entry.key)}
                                 onToggleOpen={() => toggleOpen(entry.key)}
                                 businessId={businessId}
-                                tag={entry.kind === "prep" ? t("mep_prep_tag") : entry.stepName ? stepLabel(entry.stepName) : null}
+                                tag={tagFor(entry)}
+                                {...rowActions(entry)}
                               />
                             ))}
+                            <Button variant="ghost" size="sm" className="h-9 gap-2 text-muted-foreground" onClick={() => setAdding({ area: g.area })} data-mep-add-area={g.area || "none"}>
+                              <Plus className="h-4 w-4" />
+                              {t("mep_add_here")}
+                            </Button>
                           </div>
                         </section>
                       ))
@@ -690,9 +870,32 @@ function MepContent() {
                                   onToggleDone={toggleDone}
                                   onToggleOpen={toggleOpen}
                                   businessId={businessId}
+                                  noteFor={noteFor}
+                                  onMove={setMoving}
                                 />
                               ))}
                             </div>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+
+                    {visibleExtras.length > 0 && (
+                      <section className="space-y-3">
+                        <h2 className="text-lg font-semibold text-foreground">{t("mep_extras_title")}</h2>
+                        <div className="space-y-2">
+                          {visibleExtras.map((entry) => (
+                            <MepRow
+                              key={entry.key}
+                              entry={entry}
+                              done={done.has(entry.key)}
+                              open={openKeys.has(entry.key)}
+                              onToggleDone={() => toggleDone(entry.key)}
+                              onToggleOpen={() => toggleOpen(entry.key)}
+                              businessId={businessId}
+                              tag={areaShort(entry.classification)}
+                              {...rowActions(entry)}
+                            />
                           ))}
                         </div>
                       </section>
@@ -720,6 +923,7 @@ function MepContent() {
                                 onToggleDone={() => toggleDone(entry.key)}
                                 onToggleOpen={() => toggleOpen(entry.key)}
                                 businessId={businessId}
+                                {...rowActions(entry)}
                               />
                             ))}
                           </div>
@@ -730,6 +934,46 @@ function MepContent() {
                     )}
                   </div>
                 )}
+
+                {day && (
+                  <MepDayDialog
+                    open={dayDialog}
+                    onOpenChange={setDayDialog}
+                    day={day}
+                    plan={plan}
+                    groups={groupByArea(wholeList, stationRank).map((g) => ({ label: areaShort(g.area), entries: g.entries }))}
+                    onSave={(items) => {
+                      setDayDialog(false)
+                      void savePlan((d) => saveDay(d, menu.id, day, items))
+                    }}
+                  />
+                )}
+                <MepMoveDialog
+                  entry={moving}
+                  onClose={() => setMoving(null)}
+                  areas={areaOptions}
+                  moved={!!moving && (moving.extra ? !!plan.extras.find((x) => x.recipeId === moving.recipeId)?.area : !!planDoc.areas[moving.recipeId])}
+                  onMove={(to) => moving && move(moving, to)}
+                />
+                <MepAddDialog
+                  open={!!adding}
+                  onOpenChange={(o) => !o && setAdding(null)}
+                  recipes={recipes}
+                  inMep={inMep}
+                  areas={areaOptions}
+                  defaultArea={adding?.area ?? ""}
+                  onMoveHere={(entry, to) => {
+                    setAdding(null)
+                    move(entry, to)
+                  }}
+                  onAdd={(recipe, amount, to) => {
+                    setAdding(null)
+                    void savePlan((d) => {
+                      const next = putExtra(d, menu.id, { recipeId: recipe.id, amount, area: to })
+                      return day ? saveDay(next, menu.id, day, { ...menuPlanOf(next, menu.id).days[day], [extraKey(recipe.id)]: amount }) : next
+                    })
+                  }}
+                />
               </>
             )}
           </div>

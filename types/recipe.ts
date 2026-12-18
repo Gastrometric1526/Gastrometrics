@@ -302,7 +302,7 @@ export interface RecipeData {
   pricingConfig?: PricingConfig // Added pricing config
 }
 
-export type PDFExportType = "administrative" | "employee" | "normal"
+export type PDFExportType = "administrative" | "employee"
 
 export interface PDFExportOptions {
   type: PDFExportType

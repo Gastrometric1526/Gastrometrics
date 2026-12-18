@@ -47,15 +47,21 @@ export function mepShareText(input: {
   /** Por área de la cocina (docs/202): si viene, la lista sale agrupada por área. */
   areas?: { label: string; entries: MepEntry[] }[]
   prepLabel?: string
+  /** Para las agregadas a mano (docs/431). */
+  extraLabel?: string
 }): string {
   const { labels, language } = input
   const amount = (e: MepEntry) => amountWithUnit(e.amount, e.yieldUnit, language, formatMepAmount)
+  const tagOf = (e: MepEntry) => {
+    const tag = e.extra ? input.extraLabel : e.kind === "prep" ? input.prepLabel : undefined
+    return tag ? ` (${tag})` : ""
+  }
   const head = [input.dateLabel, input.servings ? `${input.servings} ${labels.people}` : null].filter(Boolean).join(" · ")
   const out: string[] = [`*${labels.title} — ${input.menuName}*${head ? `\n${head}` : ""}`]
   if (input.areas) {
     for (const area of input.areas) {
       out.push("", `*${area.label}*`)
-      for (const e of area.entries) out.push(`☐ ${e.name} — ${amount(e)}${e.kind === "prep" && input.prepLabel ? ` (${input.prepLabel})` : ""}`)
+      for (const e of area.entries) out.push(`☐ ${e.name} — ${amount(e)}${tagOf(e)}`)
     }
     out.push("", `— ${labels.sentWith}`)
     return out.join("\n")

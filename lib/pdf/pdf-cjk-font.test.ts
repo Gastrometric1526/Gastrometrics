@@ -48,7 +48,7 @@ describe("tipografía china en los PDF (docs/141)", () => {
       procedure: ["切丁", "翻炒"], totalCost: 6, costPerServing: 1.5, unitPrice: 5, businessId: "main",
       metadata: { createdAt: "2026-09-29T00:00:00Z", updatedAt: "2026-09-29T00:00:00Z", version: 1 },
     } as unknown as Recipe
-    for (const type of ["administrative", "employee", "normal"] as const) {
+    for (const type of ["administrative", "employee"] as const) {
       const out = generateRecipePDF(recipe, { type } as never).output()
       expect(out).toContain("/BaseFont /NotoSansSC")
     }
