@@ -7,6 +7,7 @@
 import { NextResponse } from "next/server"
 import { hasAdminSession } from "@/lib/admin-auth"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
+import { isMissingTable } from "@/lib/supabase/missing-table"
 import { getStripeClient, isStripeConfigured } from "@/lib/stripe/client"
 import { BUCKET as PUSH_BUCKET, readConfig, sendAdminPush } from "@/lib/services/admin-push"
 import { SNAPSHOT_BUCKET } from "@/lib/services/account-snapshots"
@@ -47,6 +48,8 @@ async function tablePage(name: string, order: string[], cursor: string | null): 
   let query = admin.from(name).select("*")
   for (const column of order) query = query.order(column, { ascending: true })
   const { data, error } = await query.range(offset, offset + PAGE - 1)
+  // Productos (docs/438): sin la migración 0051 la tabla no existe, así que no hay filas.
+  if (error && name === "products" && isMissingTable(error)) return { rows: [], next: null, total: 0 }
   if (error) throw new Error(error.message)
   const rows = data ?? []
   const fit = rowsThatFit(rows, MAX_BYTES)

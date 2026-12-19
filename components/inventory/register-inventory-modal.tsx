@@ -42,6 +42,10 @@ import { getCategoryLabel, getPresentationLabel, getUnitLabel, getUnitLabelFor }
 import type { InventoryItem, InventorySnapshot } from "@/types/inventory"
 import { updateIngredientPriceAndRecalculate, requestSubRecipePricePrompt } from "@/lib/recalculate"
 import { computeWeightedAverageCost } from "@/lib/utils/weighted-average-cost"
+import { landedCost, taxToCostShare } from "@/lib/purchase-tax"
+import { useTaxProfile } from "@/lib/storage/tax-profile"
+import { InfoHint } from "@/components/info-hint"
+import { formatCurrency } from "@/lib/currency"
 import { useLanguage } from "@/contexts/language-context"
 import { getPackageContent, isBeverageCategory, type BottleWeights } from "@/lib/beverage"
 import { lossesByReason } from "@/lib/stock-losses"
@@ -60,6 +64,7 @@ type InventoryDraftEntry = {
   counted?: boolean
   calculatedQuantity?: number
   price: number
+  taxPercent?: number
   presentation?: string
   bottleWeights?: unknown
 }
@@ -103,6 +108,8 @@ interface IngredientWithQuantity extends Ingredient {
   // calcula y la muestra/edita directamente (ver el useEffect que inicializa este estado),
   // sin pasar siempre por el objeto pricing anidado.
   price: number
+  /** Impuesto de esta compra en %, sobre el precio escrito (docs/439). Vacío = el precio es el costo. */
+  taxPercent?: number
   // Nunca se asigna en este archivo — se lee de forma defensiva (item.previousPrice ||
   // item.price) al armar el snapshot de inventario, así que en la práctica siempre
   // termina usando item.price. Se deja opcional para no alterar ese comportamiento.
@@ -325,6 +332,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
         counted: ing.counted,
         calculatedQuantity: ing.calculatedQuantity,
         price: ing.price,
+        taxPercent: ing.taxPercent,
         presentation: ing.presentation,
         bottleWeights: ing.bottleWeights,
       }
@@ -385,9 +393,13 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   // and ensure data synchronization across the application
 
   // Replace the existing handleSave function with this improved version
+  const taxShare = taxToCostShare(useTaxProfile(businessId)) ?? 1
+  const purchaseCostOf = (ing: IngredientWithQuantity) =>
+    inventoryType === "nueva compra" && ing.taxPercent ? landedCost(ing.price, (ing.price * ing.taxPercent) / 100, taxShare) : ing.price
   const handleSave = async () => {
     // Create inventory snapshot with only ingredients that have quantities > 0
-    const ingredientsWithValues = ingredientsWithQuantity.filter((ing) => ing.counted)
+    // En una compra con impuesto, el precio que se guarda es lo que cuesta (docs/439).
+    const ingredientsWithValues = ingredientsWithQuantity.filter((ing) => ing.counted).map((ing) => ({ ...ing, price: purchaseCostOf(ing) }))
 
     if (ingredientsWithValues.length === 0) {
       toast({
@@ -788,6 +800,11 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
     setIngredientsWithQuantity((prev) => prev.map((ing) => (ing.id === id ? { ...ing, price: value } : ing)))
   }
 
+  const handleTaxFieldChange = (id: string, value: number) => {
+    const taxPercent = Math.min(100, Math.max(0, value)) || undefined
+    setIngredientsWithQuantity((prev) => prev.map((ing) => (ing.id === id ? { ...ing, taxPercent } : ing)))
+  }
+
   // Mejorar la función handlePresentationChange para obtener correctamente el contenido neto de la base de datos
   // y asegurar que se actualice correctamente en la base de datos
 
@@ -928,7 +945,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="w-[95vw] sm:w-[90vw] max-w-3xl mx-auto my-1 p-3 sm:p-4 flex flex-col"
+        className={`w-[95vw] sm:w-[90vw] ${inventoryType === "nueva compra" ? "max-w-4xl" : "max-w-3xl"} mx-auto my-1 p-3 sm:p-4 flex flex-col`}
         style={{
           maxHeight: "95vh",
         }}
@@ -1309,6 +1326,14 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                                 {t("inventario_register_price_paid_header")}
                               </TableHead>
                             )}
+                            {inventoryType === "nueva compra" && (
+                              <TableHead className="whitespace-nowrap sticky top-0 bg-background z-10 border-b text-center">
+                                <span className="inline-flex items-center gap-1">
+                                  {t("purchase_tax_header")}
+                                  <InfoHint about={t("purchase_tax_header")}>{t("purchase_tax_help")}</InfoHint>
+                                </span>
+                              </TableHead>
+                            )}
                           </TableRow>
                         </TableHeader>
                         {/* Modificar el TableBody para mostrar la presentación y manejar el cálculo automático
@@ -1462,6 +1487,28 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                                             )}
                                           </span>
                                         )}
+                                    </div>
+                                  </TableCell>
+                                )}
+                                {inventoryType === "nueva compra" && (
+                                  <TableCell className="py-2 text-center">
+                                    <div className="flex flex-col items-center gap-0.5">
+                                      <Input
+                                        type="number"
+                                        step="0.01"
+                                        min={0}
+                                        max={100}
+                                        aria-label={`${t("purchase_tax_header")}: ${ingredient.name}`}
+                                        value={ingredient.taxPercent || ""}
+                                        onChange={(e) => handleTaxFieldChange(ingredient.id, Number.parseFloat(e.target.value) || 0)}
+                                        className="w-16 h-8 text-center"
+                                        placeholder="0"
+                                      />
+                                      {!!ingredient.taxPercent && ingredient.price > 0 && (
+                                        <span className="text-xs text-muted-foreground whitespace-nowrap">
+                                          {t("purchase_tax_costs").replace("{amount}", formatCurrency(purchaseCostOf(ingredient)))}
+                                        </span>
+                                      )}
                                     </div>
                                   </TableCell>
                                 )}

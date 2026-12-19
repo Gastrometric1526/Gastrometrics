@@ -7,7 +7,7 @@
 // receta quedan en cocina: no hay forma de saber qué parte del combo era bebida.
 
 import { DEFAULT_VALUATION_METHOD, snapshotItemValueBy, type ValuationMethod } from "./inventory-valuation"
-import { orderPurchaseValue, receiptLines, returnValue } from "@/lib/purchase-receipt"
+import { landedUnitCost, orderPurchaseValue, receiptLines, returnCost } from "@/lib/purchase-receipt"
 import { receivedPurchaseOrdersIn, type DishPerformance } from "@/lib/sales-analytics"
 import type { Recipe } from "@/types/recipe"
 import type { Ingredient } from "@/types/ingredient"
@@ -122,15 +122,15 @@ export function computeCOGSByArea(params: {
     // Sin recepción revisada, el costo de cada línea tal como se pidió (lo de siempre).
     const lines = receiptLines(order)
     ;(order.items ?? []).forEach((item, i) => {
-      if (isBarItem(item.name)) barPurchases += order.receipt ? lines[i].receivedValue : item.purchaseCost || 0
+      if (isBarItem(item.name)) barPurchases += landedUnitCost(order, order.receipt ? lines[i].receivedValue : item.purchaseCost || 0)
     })
   }
   for (const order of purchaseOrders) {
     const names = new Map(receiptLines(order).map((l) => [l.key, l.name]))
     for (const ret of order.returns ?? []) {
       if (!inRange(ret.at)) continue
-      totalPurchases -= returnValue(order, ret).total
-      for (const l of ret.lines) if (isBarItem(names.get(l.key) || "")) barPurchases -= l.quantity * l.unitCost
+      totalPurchases -= returnCost(order, ret)
+      for (const l of ret.lines) if (isBarItem(names.get(l.key) || "")) barPurchases -= landedUnitCost(order, l.quantity * l.unitCost)
     }
   }
   barPurchases = Math.max(0, barPurchases)

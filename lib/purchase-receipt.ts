@@ -12,6 +12,7 @@
  *   Lo recibido y lo devuelto llevan esa misma tasa. Sin subtotal, la tasa es 0.
  * - Compra de una orden recibida = lo recibido × (1 + tasa). Una orden recibida sin revisión
  *   (de antes, o marcada «Recibida» en el formulario) cuenta su total, como siempre.
+ * - Con perfil de impuestos, del impuesto solo cuenta lo que no se recupera (docs/439).
  * - Una devolución nunca puede pasar de lo recibido menos lo ya devuelto.
  */
 
@@ -164,19 +165,36 @@ export function buildReturn(
   }
 }
 
-/** Compra que cuenta en Finanzas por una orden recibida: lo recibido (o el total si no se revisó). */
-export function orderPurchaseValue(order: PurchaseOrder): number {
-  return receiptSummary(order).receivedTotal
+/** Costo por unidad de una línea con el impuesto que no se recupera (docs/439). Sin regla, el de la factura. */
+export function landedUnitCost(order: PurchaseOrder, unitCost: number): number {
+  return order.taxToCost === undefined ? unitCost : unitCost * (1 + orderTaxRate(order) * order.taxToCost)
 }
 
-/** Devoluciones (con impuesto) de todas las órdenes cuya fecha cae en el período. */
+/**
+ * Compra que cuenta en Finanzas por una orden recibida: lo recibido (o el total si no se revisó),
+ * sin la parte del impuesto que el negocio recupera (docs/439).
+ */
+export function orderPurchaseValue(order: PurchaseOrder): number {
+  const sum = receiptSummary(order)
+  if (order.taxToCost === undefined) return sum.receivedTotal
+  const net = sum.receivedTotal / (1 + sum.taxRate)
+  return round2(net * (1 + sum.taxRate * order.taxToCost))
+}
+
+/** Lo que una devolución quita de las compras: con el mismo impuesto con que entró al costo. */
+export function returnCost(order: PurchaseOrder, ret: PurchaseReturn): number {
+  const value = returnValue(order, ret)
+  return order.taxToCost === undefined ? value.total : round2(value.subtotal * (1 + orderTaxRate(order) * order.taxToCost))
+}
+
+/** Devoluciones (al costo con que entraron) de todas las órdenes cuya fecha cae en el período. */
 export function returnsInPeriod(orders: PurchaseOrder[], inRange: (iso: string) => boolean): { total: number; count: number } {
   let total = 0
   let count = 0
   for (const o of orders) {
     for (const r of o.returns ?? []) {
       if (!inRange(r.at)) continue
-      total += returnValue(o, r).total
+      total += returnCost(o, r)
       count++
     }
   }

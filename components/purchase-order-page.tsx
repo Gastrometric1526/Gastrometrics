@@ -57,8 +57,10 @@ import { Edit, Copy, Trash2, PackageCheck, Undo2 } from "lucide-react"
 import { PurchaseReceiveDialog } from "@/components/purchase-receive-dialog"
 import { PurchaseReturnDialog } from "@/components/purchase-return-dialog"
 import { PurchaseReceiptSummary } from "@/components/purchase-receipt-summary"
-import { receiptLines, receiptSummary, returnValue } from "@/lib/purchase-receipt"
+import { landedUnitCost, receiptLines, receiptSummary, returnValue } from "@/lib/purchase-receipt"
 import { returnToSupplierFromInventory } from "@/lib/storage/inventory"
+import { useTaxProfile } from "@/lib/storage/tax-profile"
+import { taxToCostShare } from "@/lib/purchase-tax"
 import type { PurchaseReceipt, PurchaseReturn } from "@/types/purchase-order"
 import { purchaseOrderShareText } from "@/lib/share-text"
 import { Download } from "lucide-react"
@@ -89,6 +91,7 @@ export function PurchaseOrderPage() {
   const orderDateLabel = () =>
     formatDate(new Date())
   const businessId = params?.id as string | undefined
+  const taxProfile = useTaxProfile(businessId)
 
   const orderStatusLabels: Record<string, string> = {
     pending: t("ordenes_status_pending"),
@@ -570,15 +573,17 @@ export function PurchaseOrderPage() {
     setDetailOrder((d) => (d && d.id === updated.id ? updated : d))
   }
 
+  // Parte del impuesto de la compra que entra al costo (docs/439).
+  const taxToCost = taxToCostShare(taxProfile)
   const handleReceiveConfirm = async (receipt: PurchaseReceipt) => {
     if (!businessId || !receiveOrder) return
-    const updated: PurchaseOrder = { ...receiveOrder, status: "received", receivedAt: receiveOrder.receivedAt || receipt.at, receipt }
+    const updated: PurchaseOrder = { ...receiveOrder, status: "received", receivedAt: receiveOrder.receivedAt || receipt.at, receipt, ...(taxToCost === undefined ? {} : { taxToCost }) }
     persistOrder(updated)
     setReceiveOrder(null)
     if (user) logActivity({ user, businessId: businessId !== "main" ? businessId : null, module: "ordenes_compra", action: "received", entityLabel: updated.name })
     const lines = receiptLines(updated).filter((l) => l.receivedQuantity > 0)
     const { matchedCount, unmatchedNames } = await receivePurchaseOrderIntoInventory(
-      lines.map((l) => ({ ingredientId: l.ingredientId, name: l.name, quantity: l.receivedQuantity, unitCost: l.invoicedUnitCost })),
+      lines.map((l) => ({ ingredientId: l.ingredientId, name: l.name, quantity: l.receivedQuantity, unitCost: landedUnitCost(updated, l.invoicedUnitCost) })),
       businessId,
     )
     const diff = receiptSummary(updated).differenceTotal
@@ -600,7 +605,7 @@ export function PurchaseOrderPage() {
     if (user) logActivity({ user, businessId: businessId !== "main" ? businessId : null, module: "ordenes_compra", action: "returned", entityLabel: updated.name })
     const byKey = new Map(receiptLines(updated).map((l) => [l.key, l]))
     const { matchedCount, unmatchedNames } = await returnToSupplierFromInventory(
-      ret.lines.map((l) => ({ ingredientId: byKey.get(l.key)?.ingredientId, name: byKey.get(l.key)?.name || "", quantity: l.quantity, unitCost: l.unitCost })),
+      ret.lines.map((l) => ({ ingredientId: byKey.get(l.key)?.ingredientId, name: byKey.get(l.key)?.name || "", quantity: l.quantity, unitCost: landedUnitCost(updated, l.unitCost) })),
       businessId,
     )
     toast({ title: t("return_toast_title"), description: t("return_toast_desc").replace("{amount}", formatCurrency(returnValue(updated, ret).total)) })
@@ -701,7 +706,7 @@ export function PurchaseOrderPage() {
       status: part.status,
       supplier: part.supplier,
       createdAt: new Date().toISOString(),
-      ...(part.status === "received" ? { receivedAt: new Date().toISOString() } : {}),
+      ...(part.status === "received" ? { receivedAt: new Date().toISOString(), ...(taxToCost === undefined ? {} : { taxToCost }) } : {}),
     }))
     const updatedOrders = [...orders, ...created]
     savePurchaseOrders(businessId, updatedOrders)
@@ -722,7 +727,7 @@ export function PurchaseOrderPage() {
       const unmatched: string[] = []
       for (const order of created) {
         const r = await receivePurchaseOrderIntoInventory(
-          order.items.map((item) => ({ ingredientId: item.ingredientId, name: item.name, quantity: item.totalQuantity, unitCost: item.costPerUnit })),
+          order.items.map((item) => ({ ingredientId: item.ingredientId, name: item.name, quantity: item.totalQuantity, unitCost: landedUnitCost(order, item.costPerUnit) })),
           businessId,
         )
         matched += r.matchedCount
@@ -777,7 +782,8 @@ export function PurchaseOrderPage() {
       // Fecha de recepción (docs/305): la del momento en que pasa a «Recibida»; si deja de
       // estar recibida, se quita (ya no cuenta como compra en Finanzas).
       // Una orden recibida antes de este campo lo sigue sin tener (cuenta por su fecha).
-      ...(isNowReceived && !wasAlreadyReceived ? { receivedAt: new Date().toISOString() } : {}),
+      ...(isNowReceived && !wasAlreadyReceived ? { receivedAt: new Date().toISOString(), ...(taxToCost === undefined ? {} : { taxToCost }) } : {}),
+      ...(isNowReceived && wasAlreadyReceived && editingOrder?.taxToCost !== undefined ? { taxToCost: editingOrder.taxToCost } : {}),
       ...(isNowReceived && wasAlreadyReceived && editingOrder?.receivedAt ? { receivedAt: editingOrder.receivedAt } : {}),
       // docs/322: editar no borra lo revisado al recibir ni las devoluciones.
       ...(isNowReceived && editingOrder?.receipt ? { receipt: editingOrder.receipt } : {}),
@@ -816,7 +822,7 @@ export function PurchaseOrderPage() {
 
     if (isNowReceived && !wasAlreadyReceived) {
       const { matchedCount, unmatchedNames } = await receivePurchaseOrderIntoInventory(
-        order.items.map((item) => ({ ingredientId: item.ingredientId, name: item.name, quantity: item.totalQuantity, unitCost: item.costPerUnit })),
+        order.items.map((item) => ({ ingredientId: item.ingredientId, name: item.name, quantity: item.totalQuantity, unitCost: landedUnitCost(order, item.costPerUnit) })),
         businessId,
       )
       if (unmatchedNames.length > 0) {
@@ -1150,7 +1156,7 @@ export function PurchaseOrderPage() {
             <PurchaseReceiptSummary order={detailOrder} />
           </DetailPanel>
         )}
-        <PurchaseReceiveDialog order={receiveOrder} open={!!receiveOrder} onOpenChange={(o) => !o && setReceiveOrder(null)} onConfirm={handleReceiveConfirm} />
+        <PurchaseReceiveDialog order={receiveOrder} open={!!receiveOrder} onOpenChange={(o) => !o && setReceiveOrder(null)} onConfirm={handleReceiveConfirm} taxToCost={taxToCost} />
         <PurchaseReturnDialog order={returnOrder} open={!!returnOrder} onOpenChange={(o) => !o && setReturnOrder(null)} onConfirm={handleReturnConfirm} />
         <ActionHint
           id="orders-receive"

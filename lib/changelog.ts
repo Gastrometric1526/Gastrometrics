@@ -33,6 +33,61 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Impuesto de las compras (docs/439).
+    version: "2026-12-19d",
+    tutorialHref: tourHref("ordenes-compra"),
+    content: {
+      es: {
+        title: "El impuesto de tus compras, en su lugar",
+        items: [
+          "Di en Configuración si recuperas el impuesto de tus compras: todo, nada o una parte.",
+          "Al recibir una orden o registrar una compra, al costo entra solo lo que no recuperas: 100 + 15 cuesta 100, 115 o lo que corresponda.",
+          "Tus precios actuales y tus compras pasadas quedan como están.",
+        ],
+      },
+      en: {
+        title: "The tax on your purchases, where it belongs",
+        items: [
+          "In Settings, say whether you recover the tax on your purchases: all, none or part of it.",
+          "When you receive an order or record a purchase, only what you don't recover goes into the cost: 100 + 15 costs 100, 115 or whatever applies.",
+          "Your current prices and past purchases stay as they are.",
+        ],
+      },
+      da: {
+        title: "Afgiften på dine indkøb, hvor den hører til",
+        items: [
+          "Angiv under Indstillinger, om du får afgiften på dine indkøb tilbage: hele, intet eller en del.",
+          "Når du modtager en ordre eller registrerer et indkøb, indgår kun det, du ikke får tilbage, i kostprisen: 100 + 15 koster 100, 115 eller det, der gælder.",
+          "Dine nuværende priser og tidligere indkøb forbliver, som de er.",
+        ],
+      },
+      fr: {
+        title: "La taxe de vos achats, à sa place",
+        items: [
+          "Dans Paramètres, indiquez si vous récupérez la taxe de vos achats : en totalité, pas du tout ou en partie.",
+          "À la réception d'une commande ou à l'enregistrement d'un achat, seule la part non récupérée entre dans le coût : 100 + 15 coûte 100, 115 ou ce qui s'applique.",
+          "Vos prix actuels et vos achats passés restent inchangés.",
+        ],
+      },
+      pt: {
+        title: "O imposto das suas compras, no lugar certo",
+        items: [
+          "Em Configurações, diga se você recupera o imposto das suas compras: tudo, nada ou uma parte.",
+          "Ao receber um pedido ou registrar uma compra, só entra no custo o que você não recupera: 100 + 15 custa 100, 115 ou o que corresponder.",
+          "Seus preços atuais e compras passadas ficam como estão.",
+        ],
+      },
+      zh: {
+        title: "采购税，归位计算",
+        items: [
+          "在设置中说明你能否抵扣采购税：全部、不能或部分。",
+          "收货或登记采购时，只有不可抵扣的部分计入成本：100 + 15 的成本为 100、115 或相应金额。",
+          "现有价格和过往采购保持不变。",
+        ],
+      },
+    },
+  },
+  {
     // Productos sin receta (docs/438).
     version: "2026-12-19c",
     tutorialHref: tourHref("ventas"),

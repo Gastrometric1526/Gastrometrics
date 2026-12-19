@@ -11,7 +11,7 @@ import { formatCurrency } from "@/lib/utils"
 import { formatDate } from "@/lib/date-format"
 import { getUnitLabel } from "@/lib/ingredient-labels"
 import { cn } from "@/lib/utils"
-import { orderPurchaseValue, receiptLines, receiptSummary, returnValue } from "@/lib/purchase-receipt"
+import { orderPurchaseValue, receiptLines, receiptSummary, returnCost, returnValue } from "@/lib/purchase-receipt"
 import type { PurchaseOrder } from "@/types/purchase-order"
 
 const fmtQty = (n: number) => String(Math.round(n * 1000) / 1000)
@@ -23,7 +23,9 @@ export function PurchaseReceiptSummary({ order }: { order: PurchaseOrder }) {
   const sum = receiptSummary(order)
   const returns = order.returns ?? []
   const returnedTotal = Math.round(returns.reduce((s, r) => s + returnValue(order, r).total, 0) * 100) / 100
-  const net = Math.round((orderPurchaseValue(order) - returnedTotal) * 100) / 100
+  const net = Math.round((sum.receivedTotal - returnedTotal) * 100) / 100
+  // Lo que cuenta como compra: sin el impuesto que se recupera (docs/439).
+  const cost = Math.round((orderPurchaseValue(order) - returns.reduce((s, r) => s + returnCost(order, r), 0)) * 100) / 100
   const names = new Map(lines.map((l) => [l.key, l]))
 
   return (
@@ -39,11 +41,12 @@ export function PurchaseReceiptSummary({ order }: { order: PurchaseOrder }) {
           title={t("receipt_summary_calc_title")}
           intro={t("receipt_summary_calc_intro")}
           steps={[
-            { label: t("receive_received_total"), formula: `${formatCurrency(sum.receivedSubtotal)} × (1 + ${Math.round(sum.taxRate * 10000) / 100} %) = ${formatCurrency(orderPurchaseValue(order))}` },
+            { label: t("receive_received_total"), formula: `${formatCurrency(sum.receivedSubtotal)} × (1 + ${Math.round(sum.taxRate * 10000) / 100} %) = ${formatCurrency(sum.receivedTotal)}` },
             ...(returns.length
               ? [{ label: t("receipt_summary_returned"), formula: `${returns.map((r) => formatCurrency(returnValue(order, r).total)).join(" + ")} = ${formatCurrency(returnedTotal)}` }]
               : []),
-            { label: t("receipt_summary_net"), formula: `${formatCurrency(orderPurchaseValue(order))} − ${formatCurrency(returnedTotal)} = ${formatCurrency(net)}`, note: t("receipt_summary_net_note") },
+            { label: t("receipt_summary_net"), formula: `${formatCurrency(sum.receivedTotal)} − ${formatCurrency(returnedTotal)} = ${formatCurrency(net)}`, note: t("receipt_summary_net_note") },
+            ...(cost === net ? [] : [{ label: t("purchase_tax_to_cost"), formula: `${formatCurrency(net)} − ${formatCurrency(Math.round((net - cost) * 100) / 100)} = ${formatCurrency(cost)}`, note: t("purchase_tax_to_cost_note") }]),
           ]}
         />
       </div>
@@ -55,13 +58,19 @@ export function PurchaseReceiptSummary({ order }: { order: PurchaseOrder }) {
         </div>
         <div>
           <p className="text-xs text-muted-foreground">{t("receive_received_total")}</p>
-          <p className="font-semibold tabular-nums">{formatCurrency(orderPurchaseValue(order))}</p>
+          <p className="font-semibold tabular-nums">{formatCurrency(sum.receivedTotal)}</p>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">{t("receipt_summary_net")}</p>
           <p className="font-semibold tabular-nums">{formatCurrency(net)}</p>
         </div>
       </div>
+
+      {cost !== net && (
+        <p className="text-xs text-muted-foreground">
+          {t("purchase_tax_to_cost")}: <span className="font-medium tabular-nums text-foreground">{formatCurrency(cost)}</span>
+        </p>
+      )}
 
       {order.receipt && sum.linesWithDifference > 0 && (
         <ul className="space-y-1 text-xs">

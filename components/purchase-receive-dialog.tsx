@@ -17,7 +17,7 @@ import { CalcHelp } from "@/components/calc-help"
 import { useLanguage } from "@/contexts/language-context"
 import { formatCurrency } from "@/lib/utils"
 import { getUnitLabel } from "@/lib/ingredient-labels"
-import { lineKey, receiptLines, receiptSummary } from "@/lib/purchase-receipt"
+import { lineKey, orderPurchaseValue, receiptLines, receiptSummary } from "@/lib/purchase-receipt"
 import { cn } from "@/lib/utils"
 import type { PurchaseOrder, PurchaseReceipt } from "@/types/purchase-order"
 
@@ -28,11 +28,14 @@ export function PurchaseReceiveDialog({
   open,
   onOpenChange,
   onConfirm,
+  taxToCost: costShare,
 }: {
   order: PurchaseOrder | null
   open: boolean
   onOpenChange: (open: boolean) => void
   onConfirm: (receipt: PurchaseReceipt) => void | Promise<void>
+  /** Parte del impuesto que entra al costo (docs/439). */
+  taxToCost?: number
 }) {
   const { t, language } = useLanguage()
   const [qty, setQty] = useState<Record<string, number>>({})
@@ -140,6 +143,11 @@ export function PurchaseReceiveDialog({
               ]}
             />
           </div>
+          {sum.taxRate > 0 && costShare !== undefined && (
+            <p className="mt-2 text-xs text-muted-foreground" data-testid="receive-cost">
+              {t("purchase_tax_to_cost")}: <span className="font-medium tabular-nums text-foreground">{formatCurrency(orderPurchaseValue({ ...draft, taxToCost: costShare }))}</span>
+            </p>
+          )}
           {sum.linesWithDifference > 0 && (
             <p className="mt-2 text-xs text-muted-foreground">
               {t("receive_lines_with_diff").replace("{count}", String(sum.linesWithDifference))}

@@ -145,6 +145,33 @@ export function TaxProfileSettings({ businessId }: { businessId?: string | null 
                 </div>
               </div>
 
+              {/* Impuesto de las compras (docs/439): al costo entra solo lo que no se recupera. */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5">
+                  <p className="text-sm font-medium">{t("tax_purchases_question")}</p>
+                  <InfoHint about={t("tax_purchases_question")}>{t("tax_purchases_help")}</InfoHint>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {choice(draft.purchaseRecoverable === "all", t("tax_purchases_all"), () => update({ ...draft, purchaseRecoverable: "all" }))}
+                  {choice(draft.purchaseRecoverable === "none", t("tax_purchases_none"), () => update({ ...draft, purchaseRecoverable: "none" }))}
+                  {choice(draft.purchaseRecoverable === "part", t("tax_purchases_part"), () =>
+                    update({ ...draft, purchaseRecoverable: "part", purchaseRecoverablePercent: draft.purchaseRecoverablePercent ?? 50 }),
+                  )}
+                </div>
+                {draft.purchaseRecoverable === "part" && (
+                  <div className="space-y-1">
+                    <Label htmlFor="tax-recoverable">{t("tax_purchases_percent")}</Label>
+                    <NumericInput
+                      id="tax-recoverable"
+                      className="w-24"
+                      value={draft.purchaseRecoverablePercent ?? 0}
+                      max={100}
+                      onChange={(v) => update({ ...draft, purchaseRecoverablePercent: v })}
+                    />
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-3">
                 <div className="flex items-center gap-1.5">
                   <p className="text-sm font-medium">{t("tax_rates_title")}</p>

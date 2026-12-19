@@ -51,6 +51,11 @@ export interface PurchaseOrder {
    * recibida cuenta tal como se pidió (órdenes de antes o marcadas «Recibida» en el formulario).
    */
   receipt?: PurchaseReceipt
+  /**
+   * Parte del impuesto que entra al costo, de 0 a 1 (docs/439). Se guarda al recibir la orden
+   * para que cambiar el perfil de impuestos no cambie compras pasadas. Sin él, como siempre.
+   */
+  taxToCost?: number
   /** Devoluciones al proveedor (docs/322), la más reciente al final. */
   returns?: PurchaseReturn[]
 }
