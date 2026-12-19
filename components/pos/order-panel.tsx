@@ -84,10 +84,13 @@ export function OrderPanel({
   const { t } = useLanguage()
   const [voidTarget, setVoidTarget] = useState<PosOrderItem | null>(null)
   const items = order?.items ?? []
+  // Pedido sin mesa (docs/442): no se habla de sillas, comensales ni mesa.
+  const noTable = !!order && !order.tableId
   const pending = order ? pendingCount(order) : 0
   const groups = [0, ...Array.from({ length: seats }, (_, i) => i + 1)]
     .map((s) => ({ seat: s, items: items.filter((i) => (i.seat ?? 0) === s) }))
     .filter((g) => g.items.length > 0)
+  const addLabel = (s: number) => (noTable ? t("pos_add_dish_plain") : t("pos_add_dish").replace("{seat}", seatName(s)))
   const seatName = (s: number) => (s === 0 ? t("pos_seat_table") : t("pos_seat_n").replace("{n}", String(s)))
   // Una sola acción principal según el momento (docs/273): pedir, mandar a cocina o cobrar.
   const primary: "add" | "send" | "checkout" | null = !canOrder
@@ -112,8 +115,8 @@ export function OrderPanel({
           </SheetTitle>
           {subtitle && <SheetDescription>{subtitle}</SheetDescription>}
           {canOrder && (
-          <div className="grid grid-cols-2 gap-2 pt-2">
-            <label className="space-y-1">
+          <div className={cn("grid gap-2 pt-2", !noTable && "grid-cols-2")}>
+            {!noTable && <label className="space-y-1">
               <span className="text-xs text-muted-foreground">{t("ventas_guests_label")}</span>
               <Input
                 type="number"
@@ -123,7 +126,7 @@ export function OrderPanel({
                 max={999}
                 onChange={(e) => onPatch({ guests: e.target.value ? Math.min(999, Math.max(0, Math.round(Number(e.target.value) || 0))) : null })}
               />
-            </label>
+            </label>}
             <label className="space-y-1">
               <span className="text-xs text-muted-foreground">{t("ventas_waiter_label")}</span>
               <Input value={order?.waiter ?? ""} maxLength={40} onChange={(e) => onPatch({ waiter: e.target.value || null })} placeholder={t("ventas_optional")} />
@@ -132,7 +135,7 @@ export function OrderPanel({
           )}
         </SheetHeader>
 
-        {canOrder && (
+        {canOrder && !noTable && (
         <div className="border-b px-5 py-3 space-y-2">
           <p className="text-xs font-medium text-muted-foreground">{t("pos_order_for")}</p>
           <div className="flex flex-wrap gap-1.5" data-tour="salon-seats">
@@ -148,21 +151,23 @@ export function OrderPanel({
         <div className="flex-1 overflow-y-auto px-5 py-3 space-y-4">
           {groups.length === 0 ? (
             <div className="space-y-3 py-6 text-center">
-              <p className="text-sm text-muted-foreground">{t("pos_order_empty")}</p>
+              <p className="text-sm text-muted-foreground">{t(noTable ? "pos_order_empty_plain" : "pos_order_empty")}</p>
               {canOrder && (
                 <Button onClick={onAddDish} size="lg" className="gap-2">
                   <Plus className="h-4 w-4" />
-                  {t("pos_add_dish").replace("{seat}", seatName(seat))}
+                  {addLabel(seat)}
                 </Button>
               )}
             </div>
           ) : (
             groups.map((g) => (
               <div key={g.seat} className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold">{seatName(g.seat)}</p>
-                  <p className="text-xs tabular-nums text-muted-foreground">{formatCurrency(orderTotal({ items: g.items }))}</p>
-                </div>
+                {!noTable && (
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-semibold">{seatName(g.seat)}</p>
+                    <p className="text-xs tabular-nums text-muted-foreground">{formatCurrency(orderTotal({ items: g.items }))}</p>
+                  </div>
+                )}
                 {g.items.map((i) => (
                   <div key={i.id} className="rounded-lg border border-border p-2.5 space-y-1">
                     <div className="flex items-start gap-2">
@@ -238,7 +243,7 @@ export function OrderPanel({
           {items.length > 0 && canOrder && (
             <Button variant={primary === "add" ? "default" : "outline"} size={primary === "add" ? "lg" : "default"} onClick={onAddDish} className="w-full gap-2">
               <Plus className="h-4 w-4" />
-              {t("pos_add_dish").replace("{seat}", seatName(seat))}
+              {addLabel(seat)}
             </Button>
           )}
           {items.length > 0 && canCharge && (
@@ -270,7 +275,7 @@ export function OrderPanel({
           {order && items.length === 0 && canOrder && (
             <Button variant="ghost" onClick={onRelease} className="w-full gap-2 text-muted-foreground">
               <Receipt className="h-4 w-4" />
-              {t("pos_release_table")}
+              {t(noTable ? "pos_release_order" : "pos_release_table")}
             </Button>
           )}
         </SheetFooter>

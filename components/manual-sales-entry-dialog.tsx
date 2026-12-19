@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
 import { logActivity } from "@/lib/services/activity-log"
-import { formatCurrency } from "@/lib/currency"
+import { formatCurrency, getCurrentCurrencyCode } from "@/lib/currency"
 import { addSalesImport, updateSalesImport } from "@/lib/storage/sales-imports"
 import { getMenuUnitPriceAndCost } from "@/lib/menus"
 import { taxSpecFor } from "@/lib/tax"
@@ -22,7 +22,6 @@ import { useTaxProfile } from "@/lib/storage/tax-profile"
 import { aggregateSalesByDish, linkedContribution } from "@/lib/sales-analytics"
 import {
   PAYMENT_METHODS,
-  SALES_CHANNELS,
   addItem,
   buildImportLines,
   draftTicketsFromImport,
@@ -41,6 +40,9 @@ import {
 } from "@/lib/manual-sales"
 import type { Recipe } from "@/types/recipe"
 import type { Menu } from "@/lib/types/menus"
+import { currentUnitPrice } from "@/lib/recipe-pricing"
+import { channelLabel, channelOptions, channelPrice, channelTaxSpec, channelTicketFields, isTableChannel, repriceTicket, ruleFor } from "@/lib/sales-channels"
+import { useChannelProfile } from "@/lib/storage/sales-channels"
 import type { PaymentMethod, SalesChannel, SalesImport } from "@/types/sales-import"
 import { formatDate, toIsoDate } from "@/lib/date-format"
 import { cn } from "@/lib/utils"
@@ -120,8 +122,12 @@ export function ManualSalesEntryDialog({
   const [isSaving, setIsSaving] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
 
+  // Canales del negocio (docs/442): la cuenta nueva empieza en el primero que esté encendido.
+  const channels = useChannelProfile(businessId)
+  const currency = getCurrentCurrencyCode()
+  const firstChannel = channelOptions(channels)[0]
   const newTicket = (overrides: Partial<DraftTicket> = {}) =>
-    emptyTicket(uuidv4(), { time: saleDate === todayIso() ? nowTime() : null, ...overrides })
+    emptyTicket(uuidv4(), { channel: firstChannel.id, ...channelTicketFields(firstChannel), time: saleDate === todayIso() ? nowTime() : null, ...overrides })
 
   // Al abrir: precarga el registro a editar, o empieza con una cuenta vacía.
   useEffect(() => {
@@ -134,7 +140,7 @@ export function ManualSalesEntryDialog({
       setTickets(drafts)
       setActiveId(drafts[0]?.id ?? "")
     } else {
-      const first = emptyTicket(uuidv4(), { time: nowTime() })
+      const first = newTicket({ time: nowTime() })
       setBaseImport(null)
       setSaleDate(todayIso())
       setTickets([first])
@@ -144,7 +150,7 @@ export function ManualSalesEntryDialog({
   }, [open, editingImport])
 
   const sellables = useMemo<Sellable[]>(() => {
-    const fromRecipes = recipes.map((r) => ({ sourceType: "recipe" as const, refId: r.id, name: r.name, price: r.unitPrice ?? 0, cost: r.costPerServing ?? 0, search: normalizeSearch(r.name) }))
+    const fromRecipes = recipes.map((r) => ({ sourceType: "recipe" as const, refId: r.id, name: r.name, price: currentUnitPrice(r), cost: r.costPerServing ?? 0, search: normalizeSearch(r.name) }))
     const fromMenus = menus.map((m) => {
       const pc = getMenuUnitPriceAndCost(m, recipes)
       return { sourceType: "menu" as const, refId: m.id, name: m.name, price: pc.price, cost: pc.cost, search: normalizeSearch(m.name) }
@@ -175,10 +181,15 @@ export function ManualSalesEntryDialog({
 
   // Impuesto del día de la venta (docs/435). Lo que ya estaba guardado no se toca.
   const taxProfile = useTaxProfile(businessId)
-  const taxOf = (i: { sourceType: "recipe" | "menu"; refId: string }) =>
-    taxSpecFor(i.sourceType === "menu" ? { menu: menus.find((m) => m.id === i.refId) } : { recipe: recipes.find((r) => r.id === i.refId) }, recipes, taxProfile, saleDate)
+  const taxOf = (i: { sourceType: "recipe" | "menu"; refId: string }, channel: SalesChannel) =>
+    channelTaxSpec(
+      taxSpecFor(i.sourceType === "menu" ? { menu: menus.find((m) => m.id === i.refId) } : { recipe: recipes.find((r) => r.id === i.refId) }, recipes, taxProfile, saleDate),
+      ruleFor(channels, channel),
+      taxProfile,
+      saleDate,
+    )
   const savedIds = new Set(baseImport?.lines.map((l) => l.id))
-  const taxed = (tk: DraftTicket): DraftTicket => ({ ...tk, items: tk.items.map((i) => (savedIds.has(i.id) ? i : { ...i, tax: taxOf(i) })) })
+  const taxed = (tk: DraftTicket): DraftTicket => ({ ...tk, items: tk.items.map((i) => (savedIds.has(i.id) ? i : { ...i, tax: taxOf(i, tk.channel) })) })
 
   const active = tickets.find((tk) => tk.id === activeId) ?? tickets[0]
   const updateActive = (patch: Partial<DraftTicket> | ((tk: DraftTicket) => DraftTicket)) => {
@@ -187,10 +198,19 @@ export function ManualSalesEntryDialog({
   }
 
   const addSellable = (s: Sellable) => {
-    updateActive((tk) => addItem(tk, { id: uuidv4(), sourceType: s.sourceType, refId: s.refId, name: s.name, quantity: 1, unitPrice: s.price, unitCost: s.cost, tax: taxOf(s) }))
+    updateActive((tk) => addItem(tk, { id: uuidv4(), sourceType: s.sourceType, refId: s.refId, name: s.name, quantity: 1, unitPrice: channelPrice(s.price, ruleFor(channels, tk.channel), currency), unitCost: s.cost, tax: taxOf(s, tk.channel) }))
     setQuery("")
     searchRef.current?.focus()
   }
+
+  /** Cambia el canal: precio de carta, impuesto y comisión pasan a los de ese canal (docs/442). */
+  const changeChannel = (id: SalesChannel) =>
+    updateActive((tk) => {
+      if (tk.channel === id) return tk
+      const rule = channelOptions(channels, id).find((c) => c.id === id)
+      const next = repriceTicket(tk, rule, channels, (i) => sellables.find((s) => s.sourceType === i.sourceType && s.refId === i.refId)?.price, currency)
+      return { ...next, table: isTableChannel(id) ? tk.table : null, items: next.items.map((i) => ({ ...i, tax: taxOf(i, id) })) }
+    })
 
   const setItem = (itemId: string, patch: { quantity?: number; unitPrice?: number }) =>
     updateActive((tk) => ({
@@ -377,20 +397,20 @@ export function ManualSalesEntryDialog({
             {active && (
               <div className="space-y-4 rounded-lg border border-border p-3 sm:p-4 min-w-0">
                 <div className="flex flex-wrap gap-2">
-                  {SALES_CHANNELS.map((ch: SalesChannel) => (
+                  {channelOptions(channels, active.channel).map(({ id: ch }) => (
                     <Button
                       key={ch}
                       type="button"
                       size="sm"
                       variant={active.channel === ch ? "selected" : "outline"}
-                      onClick={() => updateActive({ channel: ch, table: ch === "takeaway" || ch === "delivery" ? null : active.table })}
+                      onClick={() => changeChannel(ch)}
                     >
-                      {t(`ventas_channel_${ch}` as never)}
+                      {channelLabel(ch, t as (k: string) => string, channels, active.channel === ch ? active.channelName : null)}
                     </Button>
                   ))}
                 </div>
 
-                {(active.channel === "dine_in" || active.channel === "bar") && (
+                {isTableChannel(active.channel) && (
                   <div className="space-y-1.5">
                     <Label htmlFor="ticket-table">{t("ventas_table_label")}</Label>
                     <div className="flex flex-wrap items-center gap-1.5">

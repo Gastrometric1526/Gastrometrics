@@ -8,8 +8,10 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { useLanguage } from "@/contexts/language-context"
 import { formatCurrency } from "@/lib/currency"
 import { toIsoDate } from "@/lib/date-format"
-import { summarizeTickets, ticketsCount, type GroupRow } from "@/lib/manual-sales"
-import type { SalesImport } from "@/types/sales-import"
+import { summarizeTickets, tableName, ticketsCount, type GroupRow } from "@/lib/manual-sales"
+import { useCanSeeCosts } from "@/components/cost-gate"
+import { channelLabel } from "@/lib/sales-channels"
+import type { SalesChannel, SalesImport } from "@/types/sales-import"
 
 type Range = "7" | "30" | "90" | "all"
 
@@ -29,10 +31,11 @@ export function TableSalesInsights({ imports }: { imports: SalesImport[] }) {
     return summarizeTickets(imports, { from: toIsoDate(from) })
   }, [imports, range])
 
+  const showCosts = useCanSeeCosts()
   const hasAnyTickets = useMemo(() => imports.some((imp) => imp.source === "manual" && imp.tickets?.length), [imports])
   if (!hasAnyTickets) return null
 
-  const channel = (k: string) => t(`ventas_channel_${k}` as never)
+  const channel = (k: string) => channelLabel(k as SalesChannel, t as (key: string) => string, null, insights.byChannel.find((r) => r.key === k)?.name)
   const payment = (k: string) => t(`ventas_payment_${k}` as never)
   const hour = (k: string) => `${k.padStart(2, "0")}:00`
 
@@ -81,7 +84,7 @@ export function TableSalesInsights({ imports }: { imports: SalesImport[] }) {
                   <TableBody>
                     {insights.byTable.map((r) => (
                       <TableRow key={r.key}>
-                        <TableCell className="font-medium text-foreground">{t("ventas_ticket_table_label").replace("{table}", r.key)}</TableCell>
+                        <TableCell className="font-medium text-foreground">{tableName(r.key, t as (k: string) => string)}</TableCell>
                         <TableCell className="text-right tabular-nums">{r.tickets}</TableCell>
                         <TableCell className="hidden text-right tabular-nums sm:table-cell">{r.guests || "—"}</TableCell>
                         <TableCell className="text-right tabular-nums">{formatCurrency(r.revenue)}</TableCell>
@@ -97,7 +100,7 @@ export function TableSalesInsights({ imports }: { imports: SalesImport[] }) {
             )}
 
             <div className="grid gap-4 md:grid-cols-2">
-              <Breakdown title={t("ventas_by_channel")} rows={insights.byChannel} label={channel} />
+              <Breakdown title={t("ventas_by_channel")} rows={insights.byChannel} label={channel} showCommission={showCosts} />
               <Breakdown title={t("ventas_by_payment")} rows={insights.byPayment} label={payment} empty={t("ventas_by_empty_payment")} />
               <Breakdown title={t("ventas_by_waiter")} rows={insights.byWaiter} label={(k) => k} empty={t("ventas_by_empty_waiter")} />
               <Breakdown title={t("ventas_by_hour")} rows={insights.byHour} label={hour} empty={t("ventas_by_empty_hour")} />
@@ -173,7 +176,7 @@ function ShareBar({ share }: { share: number }) {
   )
 }
 
-function Breakdown({ title, rows, label, empty }: { title: string; rows: GroupRow[]; label: (key: string) => string; empty?: string }) {
+function Breakdown({ title, rows, label, empty, showCommission }: { title: string; rows: GroupRow[]; label: (key: string) => string; empty?: string; showCommission?: boolean }) {
   const { t } = useLanguage()
   return (
     <div className="space-y-2 rounded-lg border border-border p-3">
@@ -190,6 +193,12 @@ function Breakdown({ title, rows, label, empty }: { title: string; rows: GroupRo
                   {formatCurrency(r.revenue)} · {ticketsCount(r.tickets, t as (k: string) => string)}
                 </span>
               </div>
+              {showCommission && r.commission ? (
+                <p className="flex justify-between gap-2 text-xs tabular-nums text-muted-foreground">
+                  <span>{t("channels_report_commission").replace("{amount}", formatCurrency(r.commission))}</span>
+                  <span className="shrink-0">{t("channels_report_after").replace("{amount}", formatCurrency(r.revenue - r.commission))}</span>
+                </p>
+              ) : null}
               <span className="block h-1.5 rounded-full bg-muted">
                 <span className="block h-full rounded-full bg-primary/70" style={{ width: `${Math.min(r.share, 100)}%` }} />
               </span>

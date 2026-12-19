@@ -10,6 +10,7 @@
 
 import { buildImportLines, emptyTicket, ticketsToSave, type DraftTicket } from "@/lib/manual-sales"
 import { modifiersUnitCost } from "@/lib/pos-modifiers"
+import { channelTicketFields, type ChannelRule } from "@/lib/sales-channels"
 import { saleRefUnitCost } from "@/lib/sale-costs"
 import type { Menu } from "@/lib/types/menus"
 import type { Recipe } from "@/types/recipe"
@@ -283,6 +284,8 @@ export function buildPosSale(
   ticketId: string,
   now = new Date(),
   taxOf?: PosTaxOf,
+  /** Canal de la cuenta (docs/442): su comisión y su nombre quedan en la venta. */
+  channel?: ChannelRule,
 ): { ticket: SalesTicket; lines: SalesImportLine[]; remaining: PosOrderItem[] } {
   const charged = itemsForSeats(order.items, pay.seats)
   const remaining = pay.seats ? order.items.filter((i) => !charged.includes(i)) : []
@@ -292,7 +295,9 @@ export function buildPosSale(
   const draft: DraftTicket = {
     ...emptyTicket(ticketId, {
       channel: order.channel,
-      table: order.tableLabel,
+      ...channelTicketFields(channel),
+      // Un pedido sin mesa no es una mesa (docs/442): antes salía en el detalle por mesas.
+      table: order.tableId ? order.tableLabel : null,
       guests: seatsGuests,
       time: `${hh}:${mm}`,
       waiter: order.waiter,

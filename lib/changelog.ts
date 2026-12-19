@@ -33,6 +33,61 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Canales de venta (docs/442).
+    version: "2026-12-20",
+    tutorialHref: tourHref("salon"),
+    content: {
+      es: {
+        title: "Canales de venta: cada uno con su precio",
+        items: [
+          "Di en Configuración → Regional → «Canales de venta» si atiendes en mesas. Sin mesas, el POS abre en tus pedidos.",
+          "Agrega tus canales, como una app de pedidos, y sube el precio solo ahí. La app te dice cuánto subir para cubrir la comisión.",
+          "El POS y las ventas aplican el precio, la comisión y el impuesto del canal, y Reportes muestra cuánto vendió y cuánto te queda en cada uno. Desde Chef de Partie; el POS, desde Sous Chef.",
+        ],
+      },
+      en: {
+        title: "Sales channels: each with its own price",
+        items: [
+          "In Settings → Regional → “Sales channels”, say whether you serve at tables. Without tables, the POS opens on your orders.",
+          "Add your channels, like a delivery app, and raise the price only there. The app tells you how much to raise to cover the commission.",
+          "The POS and sales apply the channel's price, commission and tax, and Reports shows what each one sold and what you keep. From Chef de Partie; the POS, from Sous Chef.",
+        ],
+      },
+      da: {
+        title: "Salgskanaler: hver med sin egen pris",
+        items: [
+          "Angiv under Indstillinger → Regional → »Salgskanaler«, om du serverer ved borde. Uden borde åbner POS på dine bestillinger.",
+          "Tilføj dine kanaler, f.eks. en bestillingsapp, og hæv kun prisen dér. Appen fortæller, hvor meget der skal til for at dække provisionen.",
+          "POS og salg bruger kanalens pris, provision og moms, og Rapporter viser, hvad hver kanal solgte, og hvad du beholder. Fra Chef de Partie; POS fra Sous Chef.",
+        ],
+      },
+      fr: {
+        title: "Canaux de vente : chacun avec son prix",
+        items: [
+          "Dans Paramètres → Régional → « Canaux de vente », indiquez si vous servez à table. Sans tables, le POS s'ouvre sur vos commandes.",
+          "Ajoutez vos canaux, comme une appli de commande, et augmentez le prix seulement là. L'application vous dit de combien pour couvrir la commission.",
+          "Le POS et les ventes appliquent le prix, la commission et la taxe du canal, et Rapports montre ce que chacun a vendu et ce qu'il vous reste. Dès Chef de Partie ; le POS, dès Sous Chef.",
+        ],
+      },
+      pt: {
+        title: "Canais de venda: cada um com seu preço",
+        items: [
+          "Em Configurações → Regional → “Canais de venda”, diga se você atende em mesas. Sem mesas, o POS abre nos seus pedidos.",
+          "Adicione seus canais, como um app de pedidos, e aumente o preço só ali. O app diz quanto aumentar para cobrir a comissão.",
+          "O POS e as vendas aplicam o preço, a comissão e o imposto do canal, e Relatórios mostra quanto cada um vendeu e quanto sobra. A partir do Chef de Partie; o POS, a partir do Sous Chef.",
+        ],
+      },
+      zh: {
+        title: "销售渠道：每个渠道有自己的价格",
+        items: [
+          "在“设置 → 区域 → 销售渠道”中说明是否提供桌位。没有桌位时，POS 会直接打开订单。",
+          "添加你的渠道，例如外卖平台，并只在那里提高价格。应用会告诉你提高多少才能抵消佣金。",
+          "POS 和销售会应用渠道的价格、佣金和税，报表会显示每个渠道的销售额和你留下的金额。从 Chef de Partie 起可用；POS 从 Sous Chef 起可用。",
+        ],
+      },
+    },
+  },
+  {
     // Impuesto de las compras (docs/439).
     version: "2026-12-19d",
     tutorialHref: tourHref("ordenes-compra"),

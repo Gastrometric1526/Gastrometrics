@@ -6,6 +6,7 @@
 // Menu Engineering.
 
 import { isProductRef } from "@/lib/products"
+import { channelCommissionOf } from "@/lib/manual-sales"
 import { DEFAULT_VALUATION_METHOD, snapshotValueBy, type ValuationMethod } from "./inventory-valuation"
 import { orderPurchaseValue, returnsInPeriod } from "@/lib/purchase-receipt"
 import type { SalesImport, SalesImportLine } from "@/types/sales-import"
@@ -155,6 +156,12 @@ function menuLineDeductions(revenue: number, menu: Menu, recipes: Recipe[]): { t
 // de abajo sin duplicar la logica de agrupacion/calculo de margen.
 /** ISV incluido y comisión de una línea vendida (plato, menú o factura), la misma regla de Finanzas (docs/387). */
 export function lineTaxAndCommission(line: SalesImportLine, recipes: Recipe[], menus: Menu[] = []): { tax: number; commission: number } {
+  const out = ownTaxAndCommission(line, recipes, menus)
+  // La comisión del canal (docs/442) reemplaza la de la receta, nunca se suman.
+  return typeof line.commissionPercent === "number" ? { ...out, commission: channelCommissionOf(line) } : out
+}
+
+function ownTaxAndCommission(line: SalesImportLine, recipes: Recipe[], menus: Menu[]): { tax: number; commission: number } {
   const recipe = line.recipeId ? recipes.find((r) => r.id === line.recipeId) : undefined
   const menu = !line.recipeId && line.menuId ? menus.find((m) => m.id === line.menuId) : undefined
   if (line.tax) {

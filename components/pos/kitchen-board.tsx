@@ -56,7 +56,7 @@ export function KitchenBoard({ orders, onStatus }: { orders: PosOrder[]; onStatu
                       <p className={cn("text-sm font-medium", ready && "line-through text-muted-foreground")}>
                         {i.quantity} × {i.name}
                       </p>
-                      <p className="text-xs text-muted-foreground">{seatName(i.seat)}</p>
+                      {order.tableId && <p className="text-xs text-muted-foreground">{seatName(i.seat)}</p>}
                       {i.extras.map((e) => (
                         <p key={e.extraId} className="text-xs font-medium text-foreground">
                           + {e.quantity > 1 ? `${e.quantity} × ` : ""}

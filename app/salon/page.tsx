@@ -25,7 +25,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, Building2, ChefHat, LayoutGrid, Map as MapIcon, RefreshCw, Rows3, Settings2, ShoppingBag, WifiOff } from "lucide-react"
+import { ArrowLeft, Building2, ChefHat, LayoutGrid, Map as MapIcon, Plus, RefreshCw, Rows3, Settings2, ShoppingBag, WifiOff } from "lucide-react"
 import { GmPos } from "@/components/icons/gm-icons" // ícono propio del módulo (docs/307)
 import { InfoHint } from "@/components/info-hint"
 import { TableGrid } from "@/components/pos/table-grid"
@@ -82,7 +82,7 @@ import {
 import { dequeueOrder, enqueueOrder, overlayQueued, readQueue } from "@/lib/pos-queue"
 import { savePosSaleToDay } from "@/lib/storage/sales-imports"
 import { toIsoDate, formatDate } from "@/lib/date-format"
-import { formatCurrency } from "@/lib/currency"
+import { formatCurrency, getCurrentCurrencyCode } from "@/lib/currency"
 import { notifyAdminActivity } from "@/lib/services/activity-log"
 import {
   addOrderItem,
@@ -102,6 +102,8 @@ import {
   setItemQuantity,
   setItemStatus,
 } from "@/lib/pos"
+import { attendsTables, channelLabel, channelOptions, channelPrice, channelTaxSpec, isTableChannel, ruleFor, type ChannelRule } from "@/lib/sales-channels"
+import { useChannelProfile } from "@/lib/storage/sales-channels"
 import type { FloorPlan, PosConfig, PosOrder, PosOrderExtra, PosPayment, PosVoidReason } from "@/types/pos"
 import type { Recipe } from "@/types/recipe"
 import type { Menu } from "@/lib/types/menus"
@@ -229,6 +231,10 @@ function SalonPageInner({ businessId }: { businessId: string }) {
 
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const taxProfile = useTaxProfile(businessId)
+  // Canales del negocio (docs/442). Sin mesas, el POS abre en las cuentas y no en el plano.
+  const channels = useChannelProfile(businessId)
+  const withTables = attendsTables(channels)
+  const orderChannels = channelOptions(channels).filter((c) => !isTableChannel(c.id))
   const [menus, setMenus] = useState<Menu[]>([])
   const [data, setData] = useState<PosData | null>(null)
   const [loadError, setLoadError] = useState(false)
@@ -338,7 +344,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   }, [orders])
 
   // Cartas del POS (docs/271): cada menú creado y «Mis Recetas».
-  const cartas = useMemo(
+  const baseCartas = useMemo(
     () =>
       buildCartas(menus, recipes, {
         recipes: t("pos_carta_all_recipes"),
@@ -489,6 +495,18 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     }
   }
 
+  // Carta y extras con el precio del canal de la cuenta abierta (docs/442).
+  const openRule = ruleFor(channels, openOrder?.channel ?? "dine_in")
+  const currency = getCurrentCurrencyCode()
+  const cartas = useMemo(
+    () => (openRule?.pricePercent ? baseCartas.map((c) => ({ ...c, items: c.items.map((i) => ({ ...i, price: channelPrice(i.price, openRule, currency) })) })) : baseCartas),
+    [baseCartas, openRule, currency],
+  )
+  const channelConfig = useMemo(
+    () => (openRule?.pricePercent ? { ...config, extras: config.extras.map((e) => ({ ...e, price: channelPrice(e.price, openRule, currency) })) } : config),
+    [config, openRule, currency],
+  )
+
   const ensureOrder = (): PosOrder | null => {
     if (openOrder) return openOrder
     if (!openTable) return null
@@ -501,9 +519,9 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     setDraft(null)
   }
 
-  const addTakeaway = () => {
-    const n = takeaways.length + 1
-    const order = newOrder(null, `${t("ventas_channel_takeaway")} ${n}`, null, "takeaway")
+  const addChannelOrder = (rule: ChannelRule) => {
+    const n = takeaways.filter((o) => o.channel === rule.id).length + 1
+    const order = newOrder(null, `${channelLabel(rule.id, t as (k: string) => string, channels)} ${n}`, null, rule.id)
     setDraft(order)
     setOpenKey(order.id)
     setSeat(0)
@@ -533,13 +551,16 @@ function SalonPageInner({ businessId }: { businessId: string }) {
 
   // Impuesto del momento (docs/435): la venta lo guarda siempre; el recibo y el cobro lo dicen
   // cuando el negocio configuró su perfil.
-  const saleTaxOf: PosTaxOf = (i) =>
-    taxSpecFor(
+  const saleTaxOf: PosTaxOf = (i) => {
+    const today = toIsoDate(new Date())
+    const spec = taxSpecFor(
       i.sourceType === "menu" ? { menu: menus.find((m) => m.id === i.refId) } : { recipe: recipes.find((r) => r.id === i.refId) },
       recipes,
       taxProfile,
-      toIsoDate(new Date()),
+      today,
     )
+    return channelTaxSpec(spec, openRule, taxProfile, today)
+  }
   const receiptTaxOf = taxProfile?.chargesTax ? saleTaxOf : undefined
 
   const onCheckout = async (pay: PosPayment & { received: number | null }) => {
@@ -560,7 +581,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
       // Id fijo por versión del pedido: un cobro repetido no suma la venta dos veces (docs/275).
       const ticketId = posTicketId(order)
       // Costo de hoy de cada plato (docs/381): el pedido guardado ya no lo lleva.
-      const sale = buildPosSale(orderWithCurrentCosts(order, recipes, menus), pay, recipes, isoDate, ticketId, new Date(), saleTaxOf)
+      const sale = buildPosSale({ ...orderWithCurrentCosts(order, recipes, menus), tableLabel: floor?.tables.find((tb) => tb.id === order.tableId)?.label ?? order.tableLabel }, pay, recipes, isoDate, ticketId, new Date(), saleTaxOf, openRule)
       const paidReceipt = buildPosReceipt(order, pay, new Date(), receiptTaxOf)
       const newDayId = `pos-day-${businessId || "main"}-${today}`
       const { already } = await savePosSaleToDay(
@@ -639,7 +660,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     debounced("config", () => savePosConfig(next, businessId))
   }
 
-  const seatLabel = seat === 0 ? t("pos_seat_table") : t("pos_seat_n").replace("{n}", String(seat))
+  const seatLabel = openOrder && !openOrder.tableId ? openOrder.tableLabel : seat === 0 ? t("pos_seat_table") : t("pos_seat_n").replace("{n}", String(seat))
 
   return (
     <AuthGuard>
@@ -709,7 +730,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                     {showSalon && (
                     <TabsTrigger id="salon-tab-salon" value="salon" className="gap-2">
                       <LayoutGrid className="h-4 w-4" />
-                      {t("pos_tab_floor")}
+                      {t(withTables ? "pos_tab_floor" : "pos_tab_orders")}
                       {readyTables > 0 && <TabBadge tone="success" n={readyTables} label={t("pos_badge_ready").replace("{n}", String(readyTables))} />}
                     </TabsTrigger>
                     )}
@@ -738,14 +759,14 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap gap-2">
                         {/* Con una sola área no hay nada que elegir (docs/371). */}
-                        {floor.areas.length > 1 && floor.areas.map((a) => (
+                        {withTables && floor.areas.length > 1 && floor.areas.map((a) => (
                           <Button key={a.id} size="sm" variant={a.id === area?.id ? "selected" : "outline"} aria-pressed={a.id === area?.id} className="h-10" onClick={() => setAreaId(a.id)}>
                             {a.name}
                           </Button>
                         ))}
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        <div className="inline-flex rounded-md border border-border p-0.5" role="group" aria-label={t("pos_view_label")} data-tour="salon-view">
+                        {withTables && <div className="inline-flex rounded-md border border-border p-0.5" role="group" aria-label={t("pos_view_label")} data-tour="salon-view">
                           <Button size="sm" variant={view === "grid" ? "secondary" : "ghost"} className="h-9 gap-1.5" onClick={() => chooseView("grid")} aria-pressed={view === "grid"}>
                             <Rows3 className="h-4 w-4" />
                             {t("pos_view_grid")}
@@ -754,17 +775,21 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                             <MapIcon className="h-4 w-4" />
                             {t("pos_view_map")}
                           </Button>
-                        </div>
-                        {canOrder && (
-                          <Button size="sm" variant="outline" className="h-10 gap-2" onClick={addTakeaway} data-tour="salon-takeaway">
-                            <ShoppingBag className="h-4 w-4" />
-                            {t("pos_new_takeaway")}
-                          </Button>
+                        </div>}
+                        {canOrder && orderChannels.length > 0 && (
+                          <div className="flex flex-wrap gap-2" data-tour="salon-takeaway">
+                            {orderChannels.map((c) => (
+                              <Button key={c.id} size="sm" variant="outline" className="h-10 gap-2" onClick={() => addChannelOrder(c)}>
+                                {c.id === "takeaway" ? <ShoppingBag className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                                {channelLabel(c.id, t as (k: string) => string, channels)}
+                              </Button>
+                            ))}
+                          </div>
                         )}
                       </div>
                     </div>
                     {/* Cambios del día en el plano (docs/303). */}
-                    {differsFromBase(floor) && (
+                    {withTables && differsFromBase(floor) && (
                       <div role="status" className="flex flex-col gap-2 rounded-lg border border-info/40 bg-info-soft p-3 text-sm text-info sm:flex-row sm:items-center sm:justify-between">
                         <span>{t("pos_floor_day_banner")}</span>
                         {canFloorDay && (
@@ -784,7 +809,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                         ))}
                       </div>
                     )}
-                    {areaTables.length > 0 && (
+                    {withTables && areaTables.length > 0 && (
                       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5" data-tour="salon-summary">
                         {(["free", "busy", "ready", "bill"] as const).map((s) => (
                           <div key={s} className={`flex items-center gap-2 rounded-lg border px-3 py-2 ${SUMMARY_STYLE[s]}`}>
@@ -800,7 +825,13 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                       </div>
                     )}
                     <div data-tour="salon-map">
-                      {areaTables.length === 0 ? (
+                      {!withTables ? (
+                        takeaways.length === 0 && (
+                          <Card>
+                            <CardContent className="py-10 text-center text-sm text-muted-foreground">{t("pos_no_orders")}</CardContent>
+                          </Card>
+                        )
+                      ) : areaTables.length === 0 ? (
                         <Card>
                           <CardContent className="py-10 text-center text-sm text-muted-foreground">{t("pos_area_empty")}</CardContent>
                         </Card>
@@ -910,7 +941,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
         }}
       />
 
-      <DishPicker open={pickerOpen} onOpenChange={setPickerOpen} cartas={cartas} config={config} seatLabel={seatLabel} onAdd={onAddDish} />
+      <DishPicker open={pickerOpen} onOpenChange={setPickerOpen} cartas={cartas} config={channelConfig} seatLabel={seatLabel} onAdd={onAddDish} />
       <CheckoutDialog open={checkoutOpen} onOpenChange={setCheckoutOpen} order={openOrder} saving={saving} onConfirm={onCheckout} canDiscount={canDiscount} taxOf={receiptTaxOf} />
       <ReceiptDialog
         open={!!receipt}

@@ -1,6 +1,7 @@
 "use client"
 
 import { PdfBrandingSettings } from "@/components/pdf-branding-settings"
+import { SalesChannelSettings } from "@/components/sales-channel-settings"
 import { TaxProfileSettings } from "@/components/tax-profile-settings"
 import { InfoHint } from "@/components/info-hint"
 import { PushDeviceSetting } from "@/components/push-device-setting"
@@ -692,6 +693,7 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
                 </CardContent>
               </Card>
               <TaxProfileSettings key={businessId ?? "main"} businessId={businessId} />
+              <SalesChannelSettings key={`channels-${businessId ?? "main"}`} businessId={businessId} />
             </TabsContent>
 
             <TabsContent value="notifications" className="space-y-4 mt-0">

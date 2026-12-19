@@ -6,6 +6,7 @@ import { toIsoDate } from "@/lib/date-format"
 import { formatCurrency } from "@/lib/currency"
 import type { SalesImport } from "@/types/sales-import"
 import type { Recipe } from "@/types/recipe"
+import type { ChannelProfile } from "@/lib/sales-channels"
 
 // React 18: habilita act() fuera de testing-library.
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -19,6 +20,9 @@ vi.mock("@/contexts/language-context", () => ({
 vi.mock("@/contexts/auth-context", () => ({ useAuth: () => ({ user: null }) }))
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: () => {} }) }))
 vi.mock("@/lib/services/activity-log", () => ({ logActivity: () => {} }))
+
+let profile: ChannelProfile | null = null
+vi.mock("@/lib/storage/sales-channels", () => ({ useChannelProfile: () => profile }))
 
 import { ManualSalesEntryDialog } from "./manual-sales-entry-dialog"
 
@@ -60,6 +64,28 @@ async function addBySearch(name: string) {
 }
 
 describe("Ventas: registro manual por mesas (docs/215)", () => {
+  it("al elegir una app de pedidos, el precio sube y la comisión queda en la venta (docs/442)", async () => {
+    profile = {
+      channels: [
+        { id: "takeaway", enabled: true, pricePercent: 0 },
+        { id: "own_app", name: "App de pedidos", enabled: true, pricePercent: 42.9, commissionPercent: 30 },
+      ],
+    }
+    await act(async () => {
+      root.render(<ManualSalesEntryDialog open onOpenChange={() => {}} businessId="b1" recipes={recipes} menus={[]} onSaved={() => {}} />)
+    })
+    // Sin mesas: la cuenta nueva empieza en «Para llevar» y no pide mesa.
+    expect(button(es.ventas_channel_dine_in)).toBeUndefined()
+    await addBySearch("pollo")
+    await act(async () => button("App de pedidos").click())
+    await act(async () => button(es.manual_sales_save_button).click())
+    profile = null
+    const saved = (addSalesImport.mock.calls[0] as unknown as [SalesImport])[0]
+    // 100 × 1.429 = 142.90 → 145 en lempiras (escalón de 5).
+    expect(saved.lines[0]).toMatchObject({ unitPrice: 145, revenue: 145, commissionPercent: 30 })
+    expect(saved.tickets![0]).toMatchObject({ channel: "own_app", channelName: "App de pedidos", commissionPercent: 30, table: null })
+  }, 20_000)
+
   it("arma dos cuentas con mesa, descuento y propina, y las guarda", async () => {
     const onSaved = vi.fn()
     await act(async () => {

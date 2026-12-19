@@ -14,6 +14,7 @@ import { refreshBusinesses } from "@/lib/storage/businesses"
 import { resetAllStorageCaches } from "@/lib/storage/supabase-cache"
 import { setMainPdfBranding } from "@/lib/pdf/pdf-branding"
 import { setMainTaxProfile } from "@/lib/storage/tax-profile"
+import { setMainChannelProfile } from "@/lib/storage/sales-channels"
 import { ensureTeamMembersLoaded, ensureMyMembershipsLoaded } from "@/lib/storage/team"
 import { unregisterDevice } from "@/lib/push-client"
 import { tryCarryLandingDemoIntoAccount } from "@/lib/landing-demo-carryover"
@@ -126,6 +127,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       appliedUserId = nextUserId
       setMainPdfBranding(sessionUser?.user_metadata?.pdf_branding)
       setMainTaxProfile(sessionUser?.user_metadata?.tax_profile)
+      setMainChannelProfile(sessionUser?.user_metadata?.sales_channels)
       if (!sessionUser) {
         if (!cancelled) {
           setIsLoggedIn(false)

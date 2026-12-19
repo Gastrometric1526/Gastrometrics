@@ -82,7 +82,7 @@ export function CheckoutDialog({
       <DialogContent className="max-w-md max-h-[92dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("pos_checkout_title").replace("{table}", order.tableLabel)}</DialogTitle>
-          <DialogDescription>{t("pos_checkout_desc")}</DialogDescription>
+          <DialogDescription className={cn(seats.length < 2 && "sr-only")}>{t("pos_checkout_desc")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">

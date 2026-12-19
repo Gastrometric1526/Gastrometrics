@@ -75,6 +75,8 @@ export interface Business {
   shifts?: import("@/lib/labor").StaffShift[]
   /** Perfil fiscal (docs/435, lib/tax.ts). Sin valor = el ISV de cada receta, como siempre. */
   taxProfile?: import("@/lib/tax").TaxProfile
+  /** Canales de venta (docs/442, lib/sales-channels.ts). Sin valor = los cuatro de siempre. */
+  channelProfile?: import("@/lib/sales-channels").ChannelProfile
   // Marca de los PDF (docs/229, docs/251): ver PdfBranding en lib/pdf/pdf-branding.ts.
   pdfBranding?: {
     name?: string

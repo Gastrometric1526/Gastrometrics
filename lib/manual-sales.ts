@@ -13,10 +13,10 @@
  */
 
 import { periodBoundDay, toIsoDate } from "@/lib/date-format"
+import { channelLabel } from "@/lib/sales-channels"
 import { applyTax, invoiceTotals, spreadDiscount, taxSpecOf, type TaxSpec } from "@/lib/tax"
-import type { PaymentMethod, SalesChannel, SalesImport, SalesImportLine, SalesTicket } from "@/types/sales-import"
+import type { PaymentMethod, SalesImport, SalesImportLine, SalesTicket } from "@/types/sales-import"
 
-export const SALES_CHANNELS: SalesChannel[] = ["dine_in", "takeaway", "delivery", "bar"]
 export const PAYMENT_METHODS: PaymentMethod[] = ["cash", "card", "transfer", "other"]
 
 /** Un plato o menú dentro de una cuenta, mientras se edita. */
@@ -95,10 +95,16 @@ export function buildImportLines(tickets: DraftTicket[], isoDate: string): Sales
         date: isoDate,
         ticketId: ticket.id,
         ...(tax ? { tax: tax.stored } : {}),
+        ...(typeof ticket.commissionPercent === "number" ? { commissionPercent: ticket.commissionPercent } : {}),
       })
     })
   }
   return out
+}
+
+/** Comisión del canal guardada en una línea (docs/442); 0 si la venta no la lleva. */
+export function channelCommissionOf(line: SalesImportLine): number {
+  return (Math.max(line.revenue, 0) * (line.commissionPercent ?? 0)) / 100
 }
 
 /** Las cuentas sin platos no se guardan. */
@@ -137,10 +143,16 @@ export function ticketsCount(n: number, t: (key: string) => string): string {
   return n === 1 ? t("ventas_summary_ticket_one") : t("ventas_summary_tickets").replace("{n}", String(n))
 }
 
+/** «Mesa 5». Lo cobrado en el POS antes de docs/442 ya guardaba «Mesa 5» y salía «Mesa Mesa 5». */
+export function tableName(table: string, t: (key: string) => string): string {
+  const [before, after = ""] = t("ventas_ticket_table_label").split("{table}")
+  return table.startsWith(before) && table.endsWith(after) && before + after ? table : `${before}${table}${after}`
+}
+
 /** Nombre corto de una cuenta: «Mesa 5», o el canal si no tiene mesa. */
-export function ticketLabel(ticket: Pick<SalesTicket, "table" | "channel">, t: (key: string) => string): string {
-  if (ticket.table) return t("ventas_ticket_table_label").replace("{table}", ticket.table)
-  return t(`ventas_channel_${ticket.channel}`)
+export function ticketLabel(ticket: Pick<SalesTicket, "table" | "channel" | "channelName">, t: (key: string) => string): string {
+  if (ticket.table) return tableName(ticket.table, t)
+  return channelLabel(ticket.channel, t, null, ticket.channelName)
 }
 
 // ─── Detalle por mesas ────────────────────────────────────────────────────────
@@ -153,6 +165,9 @@ export interface GroupRow {
   /** Venta promedio por cuenta. */
   avgTicket: number
   share: number
+  /** Solo por canal (docs/442): nombre del canal propio y comisión que se cobró en él. */
+  name?: string
+  commission?: number
 }
 
 export interface TicketInsights {
@@ -202,6 +217,7 @@ export function guestTicketDishes(imports: SalesImport[], opts: { from?: string;
 
 export function summarizeTickets(imports: SalesImport[], opts: { from?: string; to?: string } = {}): TicketInsights {
   type Acc = { tickets: number; guests: number; revenue: number }
+  const channelInfo = new Map<string, { name?: string; commission: number }>()
   const groups = { table: new Map<string, Acc>(), channel: new Map<string, Acc>(), waiter: new Map<string, Acc>(), payment: new Map<string, Acc>(), hour: new Map<string, Acc>() }
   let tickets = 0
   let revenue = 0
@@ -265,6 +281,10 @@ export function summarizeTickets(imports: SalesImport[], opts: { from?: string; 
       }
       add(groups.table, tk.table, rev, g)
       add(groups.channel, tk.channel, rev, g)
+      const info = channelInfo.get(tk.channel) ?? { commission: 0 }
+      info.name = tk.channelName ?? info.name
+      info.commission += lines.reduce((s, l) => s + channelCommissionOf(l), 0)
+      channelInfo.set(tk.channel, info)
       add(groups.waiter, tk.waiter, rev, g)
       add(groups.payment, tk.payment, rev, g)
       add(groups.hour, tk.time && /^\d{1,2}:/.test(tk.time) ? String(Number(tk.time.split(":")[0])) : null, rev, g)
@@ -289,7 +309,10 @@ export function summarizeTickets(imports: SalesImport[], opts: { from?: string; 
     tips: round2(tips),
     discounts: round2(discounts),
     byTable: rows(groups.table, "table"),
-    byChannel: rows(groups.channel),
+    byChannel: rows(groups.channel).map((r) => {
+      const info = channelInfo.get(r.key)
+      return { ...r, ...(info?.name ? { name: info.name } : {}), ...(info?.commission ? { commission: round2(info.commission) } : {}) }
+    }),
     byWaiter: rows(groups.waiter),
     byPayment: rows(groups.payment),
     byHour: rows(groups.hour, "hour"),

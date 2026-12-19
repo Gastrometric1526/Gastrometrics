@@ -39,6 +39,8 @@ export interface SalesImportLine {
    * cliente (impuesto incluido), salvo en facturas (`netOfTax`).
    */
   tax?: import("@/lib/tax").SaleTax
+  /** Comisión del canal al vender (docs/442): reemplaza la de la receta. Sin valor = la de la receta. */
+  commissionPercent?: number
   /** Cuenta (mesa) a la que pertenece la línea, en un registro manual por mesas (docs/215). */
   ticketId?: string | null
   /**
@@ -49,7 +51,8 @@ export interface SalesImportLine {
 }
 
 /** Dónde se atendió la cuenta (docs/215). */
-export type SalesChannel = "dine_in" | "takeaway" | "delivery" | "bar"
+/** `own_…` = canal propio del negocio (docs/442, lib/sales-channels.ts). */
+export type SalesChannel = "dine_in" | "takeaway" | "delivery" | "bar" | `own_${string}`
 export type PaymentMethod = "cash" | "card" | "transfer" | "other"
 
 /**
@@ -61,6 +64,10 @@ export type PaymentMethod = "cash" | "card" | "transfer" | "other"
 export interface SalesTicket {
   id: string
   channel: SalesChannel
+  /** Nombre del canal propio al vender (docs/442): se sigue leyendo aunque el canal se borre. */
+  channelName?: string
+  /** Comisión del canal al vender (docs/442). Sin valor = la de la ficha de cada receta. */
+  commissionPercent?: number
   /** «5», «Terraza 2»… null si no aplica (para llevar, domicilio o sin anotar). */
   table: string | null
   guests: number | null

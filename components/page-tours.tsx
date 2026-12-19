@@ -557,6 +557,13 @@ export function SettingsTour({ showDeveloperTools = true }: { showDeveloperTools
       beforeShow: clickTab("settings-tab-regional"),
     },
     {
+      id: "channels",
+      title: t("tour_settings_channels_title"),
+      description: t("tour_settings_channels_desc"),
+      selector: '[data-tour="settings-channels"]',
+      beforeShow: clickTab("settings-tab-regional"),
+    },
+    {
       id: "notifications",
       title: t("tour_settings_notifications_title"),
       description: t("tour_settings_notifications_desc"),
