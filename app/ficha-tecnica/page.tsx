@@ -1,11 +1,11 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { AuthGuard } from "@/components/auth-guard"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { InfoHint } from "@/components/info-hint"
-import { Card, CardContent } from "@/components/ui/card"
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"
 import { ArrowLeft, Database, AlertTriangle } from "lucide-react"
 import { Sidebar } from "@/components/sidebar"
@@ -88,21 +88,8 @@ export default function FichaTecnicaPage() {
     return null
   }
 
-  if (!isLoggedIn) {
-    return (
-      <div className="flex justify-center items-center min-h-screen">
-        <Card className="w-full max-w-md">
-          <CardContent className="flex flex-col items-center justify-center py-16">
-            <h3 className="text-xl font-semibold mb-2">{t("ficha_tecnica_access_required_title")}</h3>
-            <p className="text-muted-foreground text-center mb-6">
-              {t("ficha_tecnica_access_required_desc")}
-            </p>
-            <Button onClick={() => router.push("/login")}>{t("login_submit")}</Button>
-          </CardContent>
-        </Card>
-      </div>
-    )
-  }
+  // Sin sesión: igual que el resto de la app, AuthGuard manda a /login.
+  if (!isLoggedIn) return <AuthGuard>{null}</AuthGuard>
 
   if (canAccessRecipes === null) {
     return null

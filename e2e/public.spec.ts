@@ -43,6 +43,16 @@ for (const path of PUBLIC_PAGES) {
   })
 }
 
+/** Pantallas de la app: sin sesión, todas mandan a entrar (docs/440). */
+const APP_ROUTES = ["/dashboard", "/ingredientes", "/mis-recetas", "/ficha-tecnica", "/inventario", "/menus", "/mep", "/ordenes-compra", "/procesar-ordenes", "/ventas", "/salon", "/estadisticas", "/equipo", "/negocios", "/mi-plan"]
+
+for (const path of APP_ROUTES) {
+  test(`${path} sin sesión manda a iniciar sesión`, async ({ page }) => {
+    await page.goto(path)
+    await page.waitForURL(/\/login/, { timeout: 20_000 })
+  })
+}
+
 test("la portada dice desde el inicio que se importa lo que ya se tiene (docs/256)", async ({ page }) => {
   await page.goto("/")
   await expect(page.getByText("Trae lo que ya tienes").first()).toBeVisible()

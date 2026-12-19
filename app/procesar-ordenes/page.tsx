@@ -1,6 +1,7 @@
 "use client"
 
 import { useSearchParams } from "next/navigation"
+import { AuthGuard } from "@/components/auth-guard"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { InfoHint } from "@/components/info-hint"
@@ -23,7 +24,8 @@ export default function ProcesarOrdenesPage() {
   // (docs/134) — antes no revisaba el plan y cualquiera con el enlace podía usarla.
   const canAccessManualOrders = useFeatureAccess("purchase_orders_manual")
 
-  if (!isLoggedIn || canAccessManualOrders === null) {
+  if (!isLoggedIn) return <AuthGuard>{null}</AuthGuard>
+  if (canAccessManualOrders === null) {
     return null
   }
 

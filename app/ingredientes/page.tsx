@@ -3,6 +3,7 @@
 import { useCanSeeCosts } from "@/components/cost-gate"
 import { InfoHint } from "@/components/info-hint"
 import { ingredientsMissingPrice } from "@/lib/ingredient-completeness"
+import { AuthGuard } from "@/components/auth-guard"
 import type React from "react"
 import { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import { hasFeatureAccess, useFeatureAccess, useTeamPreview } from "@/lib/plan-access"
@@ -1052,13 +1053,9 @@ export default function IngredientesPage() {
     return null
   }
 
-  if (!isLoggedIn) {
-    return (
-      <div className="flex justify-center items-center min-h-screen">
-        <p>{t("ingredientes_please_login")}</p>
-      </div>
-    )
-  }
+  // Sin sesión: AuthGuard espera a saber si la hay y, si no, manda a /login (antes: un texto
+  // sin botón, que además se veía un instante con la sesión abierta mientras cargaba).
+  if (!isLoggedIn) return <AuthGuard>{null}</AuthGuard>
 
   if (canAccessIngredients === null) {
     return null

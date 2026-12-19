@@ -3,6 +3,7 @@
 import { CostOnly, useCanSeeCosts } from "@/components/cost-gate" // docs/304
 import { StatStrip, StatStripItem } from "@/components/stat-strip"
 import { StatAmount } from "@/components/stat-amount"
+import { AuthGuard } from "@/components/auth-guard"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 
 import { useState, useEffect, useMemo } from "react"
@@ -621,9 +622,9 @@ export default function InventoryPage() {
   const ordersHref = businessId ? `/ordenes-compra?business=${businessId}` : "/ordenes-compra"
   const ingredientsHref = businessId ? `/ingredientes?business=${businessId}` : "/ingredientes"
 
-  if (!isLoggedIn) {
-    return null
-  }
+  // Sin sesión: AuthGuard espera a saber si la hay y, si no, manda a /login (antes: un texto
+  // sin botón, que además se veía un instante con la sesión abierta mientras cargaba).
+  if (!isLoggedIn) return <AuthGuard>{null}</AuthGuard>
 
   // canAccessInventory === null mientras el hook todavia no confirma que ya
   // estamos montados en el cliente (ver useFeatureAccess) — no renderizar nada

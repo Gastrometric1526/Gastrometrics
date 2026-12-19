@@ -63,7 +63,7 @@ export function BusinessLockOverlay() {
           {isOwner && (
             <Link href="/mi-plan">
               <Button className="gap-2">
-                {t("landing_hero_cta_secondary")}
+                {t("featurelocked_see_plans")}
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>

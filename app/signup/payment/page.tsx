@@ -146,8 +146,8 @@ function PaymentPageInner() {
         <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] gap-6">
           <Card className="border-border shadow-2xl bg-card/95 backdrop-blur">
             <CardHeader>
-              <CardTitle className="text-2xl font-bold text-foreground flex items-center gap-2">
-                {t("signup_payment_method_title")}
+              <CardTitle className="text-2xl font-bold text-foreground">
+                <h1>{t("signup_payment_method_title")}</h1>
               </CardTitle>
               <CardDescription>
                 {change ? t("signup_payment_change_desc") : t("signup_payment_redirect_desc").replace("{plan}", plan.name)}

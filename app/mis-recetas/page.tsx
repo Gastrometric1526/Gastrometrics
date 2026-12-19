@@ -1,6 +1,7 @@
 "use client"
 
 import { MIGRATION_PRICE_EVENT } from "@/lib/migration-price"
+import { AuthGuard } from "@/components/auth-guard"
 import { useState, useEffect, useMemo } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
@@ -687,13 +688,9 @@ export default function MisRecetasPage() {
     return null
   }
 
-  if (!isLoggedIn) {
-    return (
-      <div className="flex justify-center items-center min-h-screen">
-        <p>{t("ingredientes_please_login")}</p>
-      </div>
-    )
-  }
+  // Sin sesión: AuthGuard espera a saber si la hay y, si no, manda a /login (antes: un texto
+  // sin botón, que además se veía un instante con la sesión abierta mientras cargaba).
+  if (!isLoggedIn) return <AuthGuard>{null}</AuthGuard>
 
   if (canAccessRecipes === null) {
     return null

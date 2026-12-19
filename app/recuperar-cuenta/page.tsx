@@ -98,7 +98,9 @@ export default function RecoverAccountPage() {
           ) : !kind ? (
             <>
               <CardHeader>
-                <CardTitle>{t("recover_title")}</CardTitle>
+                <CardTitle>
+                  <h1>{t("recover_title")}</h1>
+                </CardTitle>
                 <CardDescription>{t("recover_subtitle")}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -114,7 +116,9 @@ export default function RecoverAccountPage() {
           ) : (
             <>
               <CardHeader>
-                <CardTitle>{kind === "forgot_email" ? t("recover_opt_forgot_email") : t("recover_opt_lost_email")}</CardTitle>
+                <CardTitle>
+                  <h1>{kind === "forgot_email" ? t("recover_opt_forgot_email") : t("recover_opt_lost_email")}</h1>
+                </CardTitle>
                 <CardDescription>{t("recover_form_desc")}</CardDescription>
               </CardHeader>
               <CardContent>

@@ -89,8 +89,8 @@ function VentasPageInner() {
     ) : (
       <FeatureLockedPage
         feature="invoices"
-        title={t("estadisticas_ventas_locked_title")}
-        description={t("estadisticas_ventas_locked_desc")}
+        title={t("ventas_locked_title")}
+        description={t("ventas_locked_desc")}
       />
     )
   }
