@@ -439,6 +439,8 @@ export function VentasTour() {
     { id: "cashup", title: t("tour_ventas_cashup_title"), description: t("tour_ventas_cashup_desc"), selector: '[data-tour="ventas-cashup"]' },
     { id: "tables", title: t("tour_ventas_tables_title"), description: t("tour_ventas_tables_desc"), selector: '[data-tour="ventas-tables-card"]' },
     { id: "history", title: t("tour_ventas_history_title"), description: t("tour_ventas_history_desc"), selector: '[data-tour="ventas-history"]' },
+    // Impuesto por línea y perfil fiscal (docs/435).
+    { id: "taxes", title: t("tour_ventas_taxes_title"), description: t("tour_ventas_taxes_desc"), selector: '[data-tour="ventas-header"]' },
   ]
   return <PageTour steps={steps} storageKey="tour_completed_ventas" />
 }
@@ -542,6 +544,13 @@ export function SettingsTour({ showDeveloperTools = true }: { showDeveloperTools
       title: t("tour_settings_regional_title"),
       description: t("tour_settings_regional_desc"),
       selector: '[data-tour="settings-regional-fields"]',
+      beforeShow: clickTab("settings-tab-regional"),
+    },
+    {
+      id: "taxes",
+      title: t("tour_settings_taxes_title"),
+      description: t("tour_settings_taxes_desc"),
+      selector: '[data-tour="settings-taxes"]',
       beforeShow: clickTab("settings-tab-regional"),
     },
     {

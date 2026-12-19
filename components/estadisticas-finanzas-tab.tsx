@@ -59,6 +59,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useToast } from "@/hooks/use-toast"
 import { FinanzasCalculationDialog } from "@/components/finanzas-calculation-dialog"
 import { SalesHistoryBreakdown } from "@/components/sales-history-breakdown"
+import { CalcHelp } from "@/components/calc-help"
+import { taxBreakdown } from "@/lib/tax"
 import { useLanguage } from "@/contexts/language-context"
 import { salesImportDisplayName } from "@/lib/sales-import-labels"
 import type { SalesImport } from "@/types/sales-import"
@@ -273,6 +275,8 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
   // Técnica: el % de costo, el Prime Cost y el P&L se miden sobre lo que es del negocio.
   const totalTax = useMemo(() => dishPerformance.reduce((sum, d) => sum + (d.tax || 0), 0), [dishPerformance])
   const netRevenue = totalRevenue - totalTax
+  // Impuesto por tasa, de lo que cada venta guardó (docs/435).
+  const taxRates = useMemo(() => taxBreakdown(salesImports.flatMap((i) => i.lines.map((l) => l.tax))), [salesImports])
   // Food cost teórico y margen: solo con los platos que tienen receta (docs/305). La venta sin
   // vincular no tiene costo conocido; antes entraba con costo 0 y mejoraba los dos números.
   const linked = useMemo(() => linkedContribution(dishPerformance), [dishPerformance])
@@ -463,6 +467,26 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                   <p className="text-xs text-muted-foreground mt-0.5">
                     {t("finanzas_card_total_sales_net").replace("{amount}", formatCurrency(totalRevenue))}
                   </p>
+                )}
+                {taxRates.length > 0 && (
+                  <div className="mt-2 space-y-0.5 border-t border-hairline pt-2 text-xs text-muted-foreground" data-tax-by-rate>
+                    <p className="flex items-center gap-1 font-medium">
+                      {t("tax_by_rate_title")}
+                      <CalcHelp
+                        title={t("tax_by_rate_title")}
+                        steps={taxRates.map((r) => ({ label: `${r.name || t("tax_label")} ${r.percent} %`, formula: `${formatCurrency(r.net)} × ${r.percent} % = ${formatCurrency(r.amount)}` }))}
+                        footer={t("tax_by_rate_note")}
+                      />
+                    </p>
+                    {taxRates.map((r) => (
+                      <p key={`${r.id}-${r.name}-${r.percent}`} className="flex justify-between gap-2">
+                        <span>
+                          {r.name || t("tax_label")} {r.percent} %
+                        </span>
+                        <span className="tabular-nums">{formatCurrency(r.amount)}</span>
+                      </p>
+                    ))}
+                  </div>
                 )}
               </CardContent>
             </Card>

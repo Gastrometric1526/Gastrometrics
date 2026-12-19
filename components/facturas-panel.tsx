@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { saleTaxIncluded } from "@/lib/sales-analytics"
+import { applyTax, invoiceTotals, respecTax, taxSpecFor, taxSpecForCategory, type TaxSpec } from "@/lib/tax"
+import { useTaxProfile } from "@/lib/storage/tax-profile"
 import { v4 as uuidv4 } from "uuid"
 import { Plus, Receipt, Search, Trash2, Pencil, Download, Info, CheckCircle2, Ban, Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -61,6 +62,7 @@ import type { SalesImport, SalesImportLine } from "@/types/sales-import"
 import { formatDate, toIsoDate } from "@/lib/date-format"
 import { DetailPanel, openOnActivate } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
+import { CalcHelp } from "@/components/calc-help"
 
 const NONE_VALUE = "__none__"
 
@@ -75,7 +77,11 @@ interface DraftItem {
   quantity: string
   unitPrice: string
   sourceId?: string | null
+  /** Impuesto de la línea, con perfil fiscal (docs/435). */
+  tax?: TaxSpec
 }
+
+const MIXED_TAX = "__mixed__"
 
 function emptyDraftItem(): DraftItem {
   return { id: uuidv4(), description: "", quantity: "1", unitPrice: "0" }
@@ -132,18 +138,9 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
 
   const sourceOptions = useMemo(
     () => [
-      // Precio SIN impuesto (docs/187): la factura suma el impuesto encima, y en el método
-      // Food Cost % el precio de carta ya incluye el ISV — antes se cobraba dos veces.
-      ...recipes.map((r) => ({ id: `recipe:${r.id}`, name: r.name, price: (r.unitPrice || 0) - saleTaxIncluded(r.unitPrice || 0, r) })),
-      ...menus.map((m) => {
-        const enabled = m.items.filter((item) => item.enabled)
-        const net = enabled.reduce((sum, item) => {
-          const recipe = recipes.find((r) => r.id === item.recipeId)
-          const price = item.priceOverride ?? recipe?.unitPrice ?? 0
-          return sum + price - saleTaxIncluded(price, recipe)
-        }, 0)
-        return { id: `menu:${m.id}`, name: m.name, price: net }
-      }),
+      ...recipes.map((r) => ({ id: `recipe:${r.id}`, name: r.name, recipe: r, menu: undefined, price: r.unitPrice || 0 })),
+      // El mismo precio del menú que cobran el POS y el registro manual (con «elige uno», docs/314).
+      ...menus.map((m) => ({ id: `menu:${m.id}`, name: m.name, recipe: undefined, menu: m, price: getMenuUnitPriceAndCost(m, recipes).price })),
     ],
     [recipes, menus],
   )
@@ -198,6 +195,7 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
             quantity: String(item.quantity),
             unitPrice: item.unitPrice.toFixed(2),
             sourceId: item.sourceId,
+            tax: item.tax,
           }))
         : [emptyDraftItem()],
     )
@@ -224,12 +222,37 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
     }
     const source = sourceOptions.find((s) => s.id === sourceId)
     if (!source) return
-    updateDraftItem(itemId, {
-      description: source.name,
-      unitPrice: source.price > 0 ? source.price.toFixed(2) : "0",
-      sourceId,
-    })
+    if (taxMode) {
+      updateDraftItem(itemId, {
+        description: source.name,
+        unitPrice: source.price > 0 ? source.price.toFixed(2) : "0",
+        sourceId,
+        tax: taxSpecFor(source, recipes, taxProfile, draftIssueDate),
+      })
+      return
+    }
+    // Sin perfil: precio SIN impuesto (docs/187), porque la factura lo suma encima. Si la tasa
+    // está en 0 se llena con la de la receta: antes salía sin impuesto y por menos (docs/435).
+    const spec = taxSpecFor(source, recipes, null, draftIssueDate)
+    const net = applyTax(source.price, spec).net
+    updateDraftItem(itemId, { description: source.name, unitPrice: net > 0 ? net.toFixed(2) : "0", sourceId })
+    if (spec.parts.length === 1 && spec.parts[0].percent > 0 && !(Number.parseFloat(draftTaxPercent) > 0)) setDraftTaxPercent(String(spec.parts[0].percent))
   }
+
+  // ── Impuesto por línea (docs/435) ──
+  // Con perfil fiscal, cada línea lleva su categoría y el precio se escribe como en la carta.
+  // Una factura ya emitida conserva la forma en que se hizo. Sin perfil: una tasa encima.
+  const taxProfile = useTaxProfile(businessId)
+  const taxMode = editingInvoice ? !!editingInvoice.taxBreakdown : !!taxProfile
+  const savedItemIds = new Set(editingInvoice?.items.map((i) => i.id))
+  const itemTax = (item: DraftItem): TaxSpec => {
+    if (item.tax) return taxProfile && !savedItemIds.has(item.id) ? respecTax(item.tax, taxProfile, draftIssueDate) : item.tax
+    return taxProfile ? taxSpecForCategory(taxProfile, null, draftIssueDate) : { parts: [] }
+  }
+  const taxedTotals = invoiceTotals(
+    draftItems.map((item) => ({ amount: (Number.parseFloat(item.quantity) || 0) * (Number.parseFloat(item.unitPrice) || 0), tax: itemTax(item) })),
+    editingInvoice?.discount ?? 0,
+  )
 
   const draftTotals = useMemo(() => {
     const subtotal = draftItems.reduce((sum, item) => {
@@ -254,7 +277,9 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
   // fisco, no ingreso real del negocio, y mezclarlo infla el food cost % de mentira.
   const buildSalesImportFromInvoice = (invoice: Invoice): SalesImport => {
     const invoiceIsoDate = new Date(`${invoice.issueDate}T00:00:00`).toISOString()
-    const lines: SalesImportLine[] = invoice.items.map((item) => {
+    // Con impuesto por línea (docs/435), la venta es el neto y guarda su impuesto.
+    const taxed = invoice.taxBreakdown ? invoiceTotals(invoice.items, invoice.discount) : null
+    const lines: SalesImportLine[] = invoice.items.map((item, index) => {
       const recipeId = item.sourceId?.startsWith("recipe:") ? item.sourceId.slice("recipe:".length) : null
       const menuId = item.sourceId?.startsWith("menu:") ? item.sourceId.slice("menu:".length) : null
       const recipe = recipeId ? recipes.find((r) => r.id === recipeId) : undefined
@@ -271,9 +296,10 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
         menuId,
         quantity: item.quantity,
         unitPrice: item.unitPrice,
-        revenue: item.amount,
+        revenue: taxed ? taxed.lines[index].net : item.amount,
         theoreticalCost: item.quantity * unitCost,
         date: invoiceIsoDate,
+        ...(taxed ? { netOfTax: true, tax: taxed.lines[index].stored } : {}),
       }
     })
     const isoDate = invoiceIsoDate
@@ -284,7 +310,7 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
       importedAt: invoice.metadata.createdAt,
       periodStart: isoDate,
       periodEnd: isoDate,
-      totalRevenue: invoice.subtotal,
+      totalRevenue: taxed ? taxed.net : invoice.subtotal,
       totalTheoreticalCost: lines.reduce((sum, l) => sum + l.theoreticalCost, 0),
       lineCount: lines.length,
       unmatchedDishNames: lines.filter((l) => !l.recipeId && !l.menuId).map((l) => l.rawDishName),
@@ -332,6 +358,7 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
           unitPrice,
           amount: quantity * unitPrice,
           sourceId: item.sourceId,
+          ...(taxMode ? { tax: itemTax(item) } : {}),
         }
       })
       .filter((item): item is InvoiceLineItem => item !== null)
@@ -341,11 +368,12 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
       return
     }
 
-    const subtotal = items.reduce((sum, item) => sum + item.amount, 0)
-    const taxPercent = Number.parseFloat(draftTaxPercent) || 0
+    const taxed = taxMode ? invoiceTotals(items, editingInvoice?.discount ?? 0) : null
+    const subtotal = taxed ? taxed.subtotal : items.reduce((sum, item) => sum + item.amount, 0)
+    const taxPercent = taxed ? 0 : Number.parseFloat(draftTaxPercent) || 0
     // Factura del cobro del POS (docs/302): conserva su descuento y su cuenta.
     const discount = Math.min(editingInvoice?.discount ?? 0, subtotal)
-    const taxAmount = (subtotal - discount) * (taxPercent / 100)
+    const taxAmount = taxed ? taxed.taxAmount : (subtotal - discount) * (taxPercent / 100)
 
     const now = new Date().toISOString()
     const invoice: Invoice = {
@@ -363,7 +391,8 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
       notes: draftNotes.trim() || undefined,
       subtotal,
       taxAmount,
-      total: subtotal - discount + taxAmount,
+      total: taxed ? taxed.total : subtotal - discount + taxAmount,
+      ...(taxed ? { taxBreakdown: taxed.breakdown } : {}),
       ...(discount > 0 ? { discount } : {}),
       ...(editingInvoice?.posTicketId ? { posTicketId: editingInvoice.posTicketId } : {}),
       metadata: {
@@ -677,6 +706,30 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
                         {formatCurrency((Number.parseFloat(item.quantity) || 0) * (Number.parseFloat(item.unitPrice) || 0))}
                       </p>
                     </div>
+                    {taxMode && taxProfile?.chargesTax && (
+                      <Select
+                        value={itemTax(item).parts.length === 1 ? itemTax(item).parts[0].id ?? MIXED_TAX : MIXED_TAX}
+                        onValueChange={(value) =>
+                          value !== MIXED_TAX && updateDraftItem(item.id, { tax: taxSpecForCategory(taxProfile, value, draftIssueDate, !!itemTax(item).added) })
+                        }
+                      >
+                        <SelectTrigger className="h-9 text-xs" aria-label={t("tax_category_label")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {!(itemTax(item).parts.length === 1 && taxProfile.categories.some((c) => c.id === itemTax(item).parts[0].id)) && (
+                            <SelectItem value={itemTax(item).parts.length === 1 ? itemTax(item).parts[0].id ?? MIXED_TAX : MIXED_TAX}>
+                              {itemTax(item).parts.map((p) => `${p.name ?? t("tax_label")} ${p.percent} %`).join(" + ")}
+                            </SelectItem>
+                          )}
+                          {taxProfile.categories.map((c) => (
+                            <SelectItem key={c.id} value={c.id}>
+                              {c.name || t("tax_label")} · {taxSpecForCategory(taxProfile, c.id, draftIssueDate).parts[0].percent} %
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
                   </div>
                 ))}
               </div>
@@ -687,20 +740,50 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label>{t("facturas_tax_label")}</Label>
-                <NumericInput
-                  value={Number.parseFloat(draftTaxPercent) || 0}
-                  onChange={(value) => setDraftTaxPercent(String(value))}
-                  decimalPlaces={2}
-                />
-              </div>
+              {!taxMode && (
+                <div className="space-y-1.5">
+                  <Label>{t("facturas_tax_label")}</Label>
+                  <NumericInput
+                    value={Number.parseFloat(draftTaxPercent) || 0}
+                    onChange={(value) => setDraftTaxPercent(String(value))}
+                    decimalPlaces={2}
+                  />
+                  {!taxProfile && <p className="text-xs text-muted-foreground">{t("tax_invoice_setup_hint")}</p>}
+                </div>
+              )}
               <div className="space-y-1.5">
                 <Label>{t("inventario_register_notes_label")}</Label>
                 <Input value={draftNotes} onChange={(e) => setDraftNotes(e.target.value)} />
               </div>
             </div>
 
+            {taxMode ? (
+              <div className="border-t border-hairline pt-4 space-y-1.5 max-w-xs ml-auto text-right">
+                {taxedTotals.discount > 0 && (
+                  <>
+                    <TotalRow label={t("facturas_subtotal_label")} value={formatCurrency(taxedTotals.subtotal)} />
+                    <TotalRow label={t("ventas_discount_label")} value={`− ${formatCurrency(taxedTotals.discount)}`} />
+                  </>
+                )}
+                <TotalRow label={t("tax_net_label")} value={formatCurrency(taxedTotals.net)} />
+                {taxedTotals.breakdown.map((b) => (
+                  <TotalRow key={`${b.id}-${b.percent}`} label={`${b.name || t("tax_label")} ${b.percent} %`} value={formatCurrency(b.amount)} />
+                ))}
+                <div className="flex justify-between text-base font-semibold text-foreground">
+                  <span className="inline-flex items-center">
+                    {t("facturas_total_label")}
+                    <CalcHelp
+                      title={t("tax_calc_title")}
+                      steps={[
+                        ...taxedTotals.breakdown.map((b) => ({ label: `${b.name || t("tax_label")} ${b.percent} %`, formula: `${formatCurrency(b.net)} × ${b.percent} % = ${formatCurrency(b.amount)}` })),
+                        { label: t("facturas_total_label"), formula: `${formatCurrency(taxedTotals.net)} + ${formatCurrency(taxedTotals.taxAmount)} = ${formatCurrency(taxedTotals.total)}`, note: t("tax_calc_note") },
+                      ]}
+                    />
+                  </span>
+                  <span className="tabular-nums">{formatCurrency(taxedTotals.total)}</span>
+                </div>
+              </div>
+            ) : (
             <div className="border-t border-hairline pt-4 space-y-1.5 max-w-xs ml-auto text-right">
               <div className="flex justify-between text-sm text-muted-foreground">
                 <span>{t("facturas_subtotal_label")}</span>
@@ -725,6 +808,7 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
                 <span className="tabular-nums">{formatCurrency(draftTotals.total)}</span>
               </div>
             </div>
+            )}
 
             {draftError && <p className="text-sm text-destructive text-center">{draftError}</p>}
           </div>
@@ -754,8 +838,15 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
           stats={[
             { label: t("facturas_col_date"), value: formatDate(`${detailInvoice.issueDate}T00:00:00`) },
             { label: t("facturas_total_label"), value: formatCurrency(detailInvoice.total) },
-            { label: t("facturas_subtotal_label"), value: formatCurrency(detailInvoice.subtotal) },
-            { label: t("facturas_tax_total_label").replace("{percent}", String(detailInvoice.taxPercent)), value: formatCurrency(detailInvoice.taxAmount) },
+            ...(detailInvoice.taxBreakdown
+              ? [
+                  { label: t("tax_net_label"), value: formatCurrency(detailInvoice.total - detailInvoice.taxAmount) },
+                  { label: t("tax_label"), value: formatCurrency(detailInvoice.taxAmount) },
+                ]
+              : [
+                  { label: t("facturas_subtotal_label"), value: formatCurrency(detailInvoice.subtotal) },
+                  { label: t("facturas_tax_total_label").replace("{percent}", String(detailInvoice.taxPercent)), value: formatCurrency(detailInvoice.taxAmount) },
+                ]),
             { label: t("facturas_items_title"), value: detailInvoice.items.length },
           ]}
           actions={[
@@ -821,6 +912,15 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  )
+}
+
+function TotalRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-3 text-sm text-muted-foreground">
+      <span>{label}</span>
+      <span className="tabular-nums">{value}</span>
     </div>
   )
 }

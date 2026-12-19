@@ -13,6 +13,7 @@ import { setCurrentPlanOverrides } from "@/lib/plan-overrides"
 import { refreshBusinesses } from "@/lib/storage/businesses"
 import { resetAllStorageCaches } from "@/lib/storage/supabase-cache"
 import { setMainPdfBranding } from "@/lib/pdf/pdf-branding"
+import { setMainTaxProfile } from "@/lib/storage/tax-profile"
 import { ensureTeamMembersLoaded, ensureMyMembershipsLoaded } from "@/lib/storage/team"
 import { unregisterDevice } from "@/lib/push-client"
 import { tryCarryLandingDemoIntoAccount } from "@/lib/landing-demo-carryover"
@@ -124,6 +125,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (appliedUserId !== undefined && appliedUserId !== nextUserId) resetAllStorageCaches()
       appliedUserId = nextUserId
       setMainPdfBranding(sessionUser?.user_metadata?.pdf_branding)
+      setMainTaxProfile(sessionUser?.user_metadata?.tax_profile)
       if (!sessionUser) {
         if (!cancelled) {
           setIsLoggedIn(false)

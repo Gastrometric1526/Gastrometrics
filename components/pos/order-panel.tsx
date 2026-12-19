@@ -35,6 +35,7 @@ export function OrderPanel({
   subtitle,
   seats,
   order,
+  total,
   seat,
   onSeat,
   onAddDish,
@@ -58,6 +59,8 @@ export function OrderPanel({
   subtitle: string | null
   seats: number
   order: PosOrder | null
+  /** Lo que se va a cobrar, con el impuesto si se suma aparte (docs/435). */
+  total: number
   seat: number
   onSeat: (seat: number) => void
   onAddDish: () => void
@@ -217,7 +220,7 @@ export function OrderPanel({
         <Separator />
         <div className="px-5 py-3 flex items-center justify-between">
           <span className="text-sm text-muted-foreground">{t("ventas_ticket_total")}</span>
-          <span className="text-lg font-semibold tabular-nums">{formatCurrency(order ? orderTotal(order) : 0)}</span>
+          <span className="text-lg font-semibold tabular-nums">{formatCurrency(total)}</span>
         </div>
         <SheetFooter className="flex-col gap-2 border-t px-5 py-4 sm:flex-col sm:space-x-0" data-tour="salon-actions">
           {primary === "send" && (
@@ -229,7 +232,7 @@ export function OrderPanel({
           {primary === "checkout" && (
             <Button onClick={onCheckout} size="lg" className="w-full gap-2">
               <Wallet className="h-4 w-4" />
-              {t("pos_checkout")} · {formatCurrency(order ? orderTotal(order) : 0)}
+              {t("pos_checkout")} · {formatCurrency(total)}
             </Button>
           )}
           {items.length > 0 && canOrder && (

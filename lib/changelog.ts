@@ -33,6 +33,73 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Perfil fiscal, impuesto guardado en cada venta, facturas y recibo (docs/435).
+    version: "2026-12-19a",
+    tutorialHref: tourHref("ventas"),
+    content: {
+      es: {
+        title: "Impuestos claros en cada venta",
+        items: [
+          "Di una vez si cobras impuesto y tus tasas, en Configuración → Regional.",
+          "Cada venta guarda el impuesto de su día: cambiar una tasa ya no mueve lo vendido antes.",
+          "Las facturas separan el impuesto por tasa y respetan tus precios de carta.",
+          "El recibo del POS dice cuánto del total es impuesto.",
+          "Reportes suma el impuesto de cada tasa.",
+        ],
+      },
+      en: {
+        title: "Clear taxes on every sale",
+        items: [
+          "Say once whether you charge tax and your rates, in Settings → Regional.",
+          "Each sale keeps that day's tax: changing a rate no longer alters past sales.",
+          "Invoices separate tax by rate and respect your menu prices.",
+          "The POS receipt says how much of the total is tax.",
+          "Reports adds up the tax for each rate.",
+        ],
+      },
+      da: {
+        title: "Tydelig moms på hvert salg",
+        items: [
+          "Angiv én gang, om du opkræver moms, og dine satser, i Indstillinger → Regional.",
+          "Hvert salg gemmer dagens moms: En ny sats ændrer ikke længere tidligere salg.",
+          "Fakturaer viser momsen pr. sats og følger dine menupriser.",
+          "POS-kvitteringen viser, hvor meget af totalen der er moms.",
+          "Rapporter lægger momsen sammen pr. sats.",
+        ],
+      },
+      fr: {
+        title: "Des taxes claires sur chaque vente",
+        items: [
+          "Indiquez une fois si vous facturez une taxe et vos taux, dans Paramètres → Régional.",
+          "Chaque vente garde la taxe du jour : changer un taux ne modifie plus les ventes passées.",
+          "Les factures séparent la taxe par taux et respectent les prix de votre carte.",
+          "Le reçu du POS indique la part de taxe dans le total.",
+          "Les rapports additionnent la taxe de chaque taux.",
+        ],
+      },
+      pt: {
+        title: "Impostos claros em cada venda",
+        items: [
+          "Diga uma vez se você cobra imposto e suas taxas, em Configurações → Regional.",
+          "Cada venda guarda o imposto do dia: mudar uma taxa não altera mais o que já foi vendido.",
+          "As faturas separam o imposto por taxa e respeitam os preços do cardápio.",
+          "O recibo do POS diz quanto do total é imposto.",
+          "Os relatórios somam o imposto de cada taxa.",
+        ],
+      },
+      zh: {
+        title: "每笔销售的税费一目了然",
+        items: [
+          "在“设置 → 区域”中设置一次是否收税及税率。",
+          "每笔销售保存当天的税费：更改税率不再影响已有销售。",
+          "发票按税率单独列出税费，并沿用你的菜单价格。",
+          "POS 收据会显示总额中的税费。",
+          "报表会汇总各税率的税费。",
+        ],
+      },
+    },
+  },
+  {
     // MEP por día y por estación, alérgenos más claros, «?» en las pantallas y color en los PDF (docs/431–433).
     version: "2026-12-18c",
     tutorialHref: tourHref("mep"),

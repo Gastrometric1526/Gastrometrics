@@ -11,7 +11,7 @@ const receipt = (lines: number, paid = true): PosReceipt => ({
   seats: null,
   at: "2026-11-14T18:30:00.000Z",
   lines: Array.from({ length: lines }, (_, i) => ({ quantity: 1, name: `Plato ${i + 1}`, extras: i === 0 ? ["Aguacate"] : [], note: null, amount: 50 })),
-  subtotal: 50 * lines,
+  taxes: [], taxAdded: 0, subtotal: 50 * lines,
   discount: 0,
   tip: 10,
   total: 50 * lines + 10,

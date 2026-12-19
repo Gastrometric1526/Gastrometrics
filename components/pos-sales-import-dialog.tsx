@@ -46,8 +46,10 @@ import {
 } from "@/lib/storage/sales-imports"
 import type { Recipe } from "@/types/recipe"
 import { findImportOverlaps } from "@/lib/sales-import-overlap"
-import { formatDate } from "@/lib/date-format"
+import { formatDate, toIsoDate } from "@/lib/date-format"
 import { useConfirmDialog } from "@/components/confirm-dialog"
+import { applyTax, taxSpecFor } from "@/lib/tax"
+import { getTaxProfile } from "@/lib/storage/tax-profile"
 import type { SalesImport, SalesImportLine, POSColumnMapping, DateFormatHint } from "@/types/sales-import"
 import { useLanguage } from "@/contexts/language-context"
 
@@ -480,6 +482,15 @@ export function POSSalesImportDialog({
         ),
     )
 
+    // Cada venta guarda su impuesto del día (docs/435). Si el negocio lo suma aparte, el importe
+    // del reporte se toma como venta sin impuesto.
+    const taxProfile = getTaxProfile(businessId)
+    const taxFor = (recipeId: string | null, revenue: number, day: string): Partial<SalesImportLine> => {
+      if (!recipeId && !taxProfile) return {}
+      const spec = taxSpecFor({ recipe: recipes.find((r) => r.id === recipeId) }, recipes, taxProfile, day)
+      return spec.added ? { netOfTax: true } : { tax: applyTax(revenue, spec).stored }
+    }
+
     const lines: SalesImportLine[] = parsedLines.map((l) => {
       const lineDate = l.dateRaw ? parseLocaleDate(l.dateRaw, effectiveDateFormat) : null
       return {
@@ -491,6 +502,7 @@ export function POSSalesImportDialog({
         revenue: l.revenue,
         theoreticalCost: l.theoreticalCost,
         date: lineDate ? lineDate.toISOString() : null,
+        ...taxFor(l.recipeId, l.revenue, toIsoDate(lineDate ?? new Date())),
         ...(l.modifiers.length ? { modifiers: l.modifiers } : {}),
       }
     })

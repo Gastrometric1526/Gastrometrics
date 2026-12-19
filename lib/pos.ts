@@ -15,6 +15,7 @@ import type { Menu } from "@/lib/types/menus"
 import type { Recipe } from "@/types/recipe"
 import type { SaleModifier } from "@/lib/pos-modifiers"
 import type { FloorPlan, FloorTable, PosConfig, PosExtra, PosOrder, PosOrderExtra, PosOrderItem, PosPayment, PosVoid, PosVoidReason, TableShape } from "@/types/pos"
+import type { TaxSpec } from "@/lib/tax"
 import type { SalesImport, SalesImportLine, SalesTicket, SalesTicketVoid } from "@/types/sales-import"
 
 /** Tamaño del lienzo del plano, en unidades (se dibuja a escala con un SVG). */
@@ -267,6 +268,9 @@ export function emptyConfig(now = new Date()): PosConfig {
 
 // ============== COBRO ==============
 
+/** Impuesto de un plato del pedido al cobrarlo (docs/435). */
+export type PosTaxOf = (item: Pick<PosOrderItem, "sourceType" | "refId">) => TaxSpec | undefined
+
 /**
  * Una cuenta cobrada como cuenta del registro manual (mismo formato que docs/215). Se cobra
  * toda la cuenta o solo las sillas elegidas; lo que queda sigue en el pedido.
@@ -278,6 +282,7 @@ export function buildPosSale(
   isoDate: string,
   ticketId: string,
   now = new Date(),
+  taxOf?: PosTaxOf,
 ): { ticket: SalesTicket; lines: SalesImportLine[]; remaining: PosOrderItem[] } {
   const charged = itemsForSeats(order.items, pay.seats)
   const remaining = pay.seats ? order.items.filter((i) => !charged.includes(i)) : []
@@ -297,6 +302,7 @@ export function buildPosSale(
       note: pay.seats ? pay.seats.map((s) => (s === 0 ? "mesa" : `silla ${s}`)).join(", ") : null,
     }),
     items: charged.map((i) => ({
+      ...(taxOf?.(i) ? { tax: taxOf(i) } : {}),
       id: i.id,
       sourceType: i.sourceType,
       refId: i.refId,

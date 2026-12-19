@@ -17,6 +17,8 @@ import { logActivity } from "@/lib/services/activity-log"
 import { formatCurrency } from "@/lib/currency"
 import { addSalesImport, updateSalesImport } from "@/lib/storage/sales-imports"
 import { getMenuUnitPriceAndCost } from "@/lib/menus"
+import { taxSpecFor } from "@/lib/tax"
+import { useTaxProfile } from "@/lib/storage/tax-profile"
 import { aggregateSalesByDish, linkedContribution } from "@/lib/sales-analytics"
 import {
   PAYMENT_METHODS,
@@ -27,6 +29,7 @@ import {
   emptyTicket,
   knownTablesAndWaiters,
   normalizeSearch,
+  ticketAddedTax,
   ticketDiscount,
   ticketLabel,
   ticketsCount,
@@ -170,6 +173,13 @@ export function ManualSalesEntryDialog({
     [baseImport, others, saleDate],
   )
 
+  // Impuesto del día de la venta (docs/435). Lo que ya estaba guardado no se toca.
+  const taxProfile = useTaxProfile(businessId)
+  const taxOf = (i: { sourceType: "recipe" | "menu"; refId: string }) =>
+    taxSpecFor(i.sourceType === "menu" ? { menu: menus.find((m) => m.id === i.refId) } : { recipe: recipes.find((r) => r.id === i.refId) }, recipes, taxProfile, saleDate)
+  const savedIds = new Set(baseImport?.lines.map((l) => l.id))
+  const taxed = (tk: DraftTicket): DraftTicket => ({ ...tk, items: tk.items.map((i) => (savedIds.has(i.id) ? i : { ...i, tax: taxOf(i) })) })
+
   const active = tickets.find((tk) => tk.id === activeId) ?? tickets[0]
   const updateActive = (patch: Partial<DraftTicket> | ((tk: DraftTicket) => DraftTicket)) => {
     if (!active) return
@@ -177,7 +187,7 @@ export function ManualSalesEntryDialog({
   }
 
   const addSellable = (s: Sellable) => {
-    updateActive((tk) => addItem(tk, { id: uuidv4(), sourceType: s.sourceType, refId: s.refId, name: s.name, quantity: 1, unitPrice: s.price, unitCost: s.cost }))
+    updateActive((tk) => addItem(tk, { id: uuidv4(), sourceType: s.sourceType, refId: s.refId, name: s.name, quantity: 1, unitPrice: s.price, unitCost: s.cost, tax: taxOf(s) }))
     setQuery("")
     searchRef.current?.focus()
   }
@@ -221,7 +231,7 @@ export function ManualSalesEntryDialog({
   }
 
   const summary = useMemo(() => {
-    const withItems = tickets.filter((tk) => tk.items.length > 0)
+    const withItems = tickets.filter((tk) => tk.items.length > 0).map(taxed)
     const revenue = withItems.reduce((s, tk) => s + ticketTotal(tk), 0)
     const cost = withItems.reduce((s, tk) => s + tk.items.reduce((c, i) => c + i.quantity * i.unitCost, 0), 0)
     const guests = withItems.reduce((s, tk) => s + (tk.guests || 0), 0)
@@ -242,7 +252,8 @@ export function ManualSalesEntryDialog({
         ),
       ).contributionMarginPercent,
     }
-  }, [tickets, recipes, menus])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tickets, recipes, menus, taxProfile, saleDate, baseImport])
 
   const close = () => onOpenChange(false)
 
@@ -251,7 +262,7 @@ export function ManualSalesEntryDialog({
     setIsSaving(true)
     const saleDateObj = new Date(`${saleDate}T00:00:00`)
     const isoDate = saleDateObj.toISOString()
-    const toSave = tickets.filter((tk) => tk.items.length > 0)
+    const toSave = tickets.filter((tk) => tk.items.length > 0).map(taxed)
     const lines = buildImportLines(toSave, isoDate)
     const salesImport: SalesImport = {
       id: baseImport?.id ?? uuidv4(),
@@ -351,7 +362,7 @@ export function ManualSalesEntryDialog({
                     <span className="block font-medium text-foreground truncate">{ticketLabel(tk, t as (k: string) => string)}</span>
                     <span className="block text-xs text-muted-foreground tabular-nums">
                       {tk.guests ? `${tk.guests} ${t("ventas_guests_short")} · ` : ""}
-                      {tk.items.length ? formatCurrency(ticketTotal(tk)) : t("ventas_ticket_empty")}
+                      {tk.items.length ? formatCurrency(ticketTotal(taxed(tk))) : t("ventas_ticket_empty")}
                     </span>
                   </button>
                 ))}
@@ -615,8 +626,14 @@ export function ManualSalesEntryDialog({
                         <dd className="text-right">− {formatCurrency(ticketDiscount(active))}</dd>
                       </>
                     )}
+                    {ticketAddedTax(taxed(active)) > 0 && (
+                      <>
+                        <dt className="text-muted-foreground">{t("tax_label")}</dt>
+                        <dd className="text-right">{formatCurrency(ticketAddedTax(taxed(active)))}</dd>
+                      </>
+                    )}
                     <dt className="font-semibold text-foreground">{t("ventas_ticket_total")}</dt>
-                    <dd className="text-right font-semibold text-foreground">{formatCurrency(ticketTotal(active))}</dd>
+                    <dd className="text-right font-semibold text-foreground">{formatCurrency(ticketTotal(taxed(active)))}</dd>
                     {active.tip > 0 && (
                       <>
                         <dt className="text-muted-foreground">{t("ventas_tip_label")}</dt>

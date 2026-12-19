@@ -73,6 +73,8 @@ export interface Business {
   /** Personal y turnos (docs/322, lib/labor.ts); solo en los negocios. */
   staff?: import("@/lib/labor").StaffMember[]
   shifts?: import("@/lib/labor").StaffShift[]
+  /** Perfil fiscal (docs/435, lib/tax.ts). Sin valor = el ISV de cada receta, como siempre. */
+  taxProfile?: import("@/lib/tax").TaxProfile
   // Marca de los PDF (docs/229, docs/251): ver PdfBranding en lib/pdf/pdf-branding.ts.
   pdfBranding?: {
     name?: string

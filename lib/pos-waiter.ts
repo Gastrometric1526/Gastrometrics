@@ -11,7 +11,8 @@
  * - el recibo (pre-cuenta o pagado) y la factura que salen del cobro.
  */
 
-import { itemsForSeats, itemTotal, itemUnitPrice, minutesSince, orderTotal, tableStatus, type TableStatus } from "@/lib/pos"
+import { itemsForSeats, itemTotal, itemUnitPrice, minutesSince, orderTotal, tableStatus, type PosTaxOf, type TableStatus } from "@/lib/pos"
+import { invoiceTotals, type TaxAmount, type TaxSpec } from "@/lib/tax"
 import type { FeatureKey } from "@/lib/plans"
 import { withoutParts } from "@/lib/team-parts"
 import type { Invoice, InvoiceLineItem } from "@/types/invoice"
@@ -124,6 +125,8 @@ export interface PosReceiptLine {
   extras: string[]
   note: string | null
   amount: number
+  /** Impuesto de la línea (docs/435). */
+  tax?: TaxSpec
 }
 
 export interface PosReceipt {
@@ -140,6 +143,10 @@ export interface PosReceipt {
   subtotal: number
   discount: number
   tip: number
+  /** Cuánto del total es impuesto, por tasa (docs/435). Vacío = sin dato. */
+  taxes: TaxAmount[]
+  /** Impuesto sumado encima del subtotal (0 si los precios ya lo incluyen). */
+  taxAdded: number
   total: number
   payment: PaymentMethod | null
   received: number | null
@@ -155,12 +162,14 @@ export function buildPosReceipt(
   order: PosOrder,
   pay: (PosPayment & { received?: number | null }) | null,
   now = new Date(),
+  taxOf?: PosTaxOf,
 ): PosReceipt {
   const items = itemsForSeats(order.items, pay?.seats ?? null)
   const subtotal = orderTotal({ items })
   const discount = pay ? Math.min(Math.max(pay.discount, 0), subtotal) : 0
   const tip = pay ? Math.max(pay.tip, 0) : 0
-  const total = round2(subtotal - discount + tip)
+  const taxed = invoiceTotals(items.map((i) => ({ amount: itemTotal(i), tax: taxOf?.(i) })), discount)
+  const total = round2(subtotal - discount + taxed.taxAdded + tip)
   const received = pay?.payment === "cash" ? pay.received ?? null : null
   return {
     paid: !!pay,
@@ -176,10 +185,13 @@ export function buildPosReceipt(
       extras: i.extras.map((e) => (e.quantity > 1 ? `${e.quantity} × ${e.name}` : e.name)),
       note: i.note,
       amount: itemTotal(i),
+      ...(taxOf?.(i) ? { tax: taxOf(i) } : {}),
     })),
     subtotal,
     discount: round2(discount),
     tip: round2(tip),
+    taxes: taxed.breakdown,
+    taxAdded: taxed.taxAdded,
     total,
     payment: pay?.payment ?? null,
     received,
@@ -214,7 +226,10 @@ export function posInvoice(
     quantity: l.quantity,
     unitPrice: round2(l.amount / l.quantity),
     amount: l.amount,
+    ...(l.tax ? { tax: l.tax } : {}),
   }))
+  // Con impuesto por línea (docs/435), la factura dice cuánto del total es impuesto.
+  const taxed = items.some((i) => i.tax) ? invoiceTotals(items, receipt.discount) : null
   const subtotal = round2(items.reduce((s, i) => s + i.amount, 0))
   const now = new Date().toISOString()
   return {
@@ -231,8 +246,9 @@ export function posInvoice(
     discount: receipt.discount > 0 ? receipt.discount : undefined,
     notes: input.notes?.trim() || undefined,
     subtotal,
-    taxAmount: 0,
-    total: round2(subtotal - receipt.discount),
+    taxAmount: taxed?.taxAmount ?? 0,
+    ...(taxed ? { taxBreakdown: taxed.breakdown } : {}),
+    total: taxed ? taxed.total : round2(subtotal - receipt.discount),
     posTicketId: input.posTicketId,
     metadata: { createdAt: now, updatedAt: now, version: 1 },
   }

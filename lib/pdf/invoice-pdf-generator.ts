@@ -195,14 +195,24 @@ export function generateInvoicePDF(invoice: Invoice, options: InvoicePDFOptions 
     doc.text(value, pageWidth - margin, y, { align: "right" })
   }
 
-  totalsRow(labels.subtotal, formatCurrency(invoice.subtotal), false, yPosition)
-  yPosition += 6
+  // Con desglose por tasa (docs/435) y sin descuento, el subtotal repetiría el total.
+  if (!invoice.taxBreakdown || (invoice.discount ?? 0) > 0) {
+    totalsRow(labels.subtotal, formatCurrency(invoice.subtotal), false, yPosition)
+    yPosition += 6
+  }
   // Descuento de una factura que sale del cobro del POS (docs/302).
   if (invoice.discount && invoice.discount > 0) {
     totalsRow(labels.descuento, `− ${formatCurrency(invoice.discount)}`, false, yPosition)
     yPosition += 6
   }
-  if (invoice.taxPercent > 0) {
+  if (invoice.taxBreakdown) {
+    totalsRow(labels.sinImpuesto, formatCurrency(invoice.total - invoice.taxAmount), false, yPosition)
+    yPosition += 6
+    for (const b of invoice.taxBreakdown) {
+      totalsRow(`${sanitizeText(b.name) || labels.impuesto} (${b.percent}%)`, formatCurrency(b.amount), false, yPosition)
+      yPosition += 6
+    }
+  } else if (invoice.taxPercent > 0) {
     totalsRow(`${labels.impuesto} (${invoice.taxPercent}%)`, formatCurrency(invoice.taxAmount), false, yPosition)
     yPosition += 6
   }

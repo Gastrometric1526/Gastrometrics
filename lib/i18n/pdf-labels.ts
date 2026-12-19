@@ -146,6 +146,7 @@ export interface PdfLabels {
   cliente: string
   subtotal: string
   impuesto: string
+  sinImpuesto: string
   descripcion: string
   sinCliente: string
   facturaAvisoNoFiscal: string
@@ -361,6 +362,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     cliente: "Cliente",
     subtotal: "Subtotal",
     impuesto: "Impuesto",
+    sinImpuesto: "Sin impuesto",
     descripcion: "Descripción",
     sinCliente: "Sin datos de cliente",
     facturaAvisoNoFiscal: "Este documento no constituye una factura fiscal oficial — verifica los requisitos de facturación de tu país.",
@@ -570,6 +572,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     cliente: "Client",
     subtotal: "Subtotal",
     impuesto: "Tax",
+    sinImpuesto: "Before tax",
     descripcion: "Description",
     sinCliente: "No client details",
     facturaAvisoNoFiscal: "This document is not an official tax invoice — check your country's invoicing requirements.",
@@ -779,6 +782,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     cliente: "Kunde",
     subtotal: "Subtotal",
     impuesto: "Moms",
+    sinImpuesto: "Uden moms",
     descripcion: "Beskrivelse",
     sinCliente: "Ingen kundeoplysninger",
     facturaAvisoNoFiscal: "Dette dokument er ikke en officiel skattefaktura — tjek dit lands fakturakrav.",
@@ -988,6 +992,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     cliente: "Client",
     subtotal: "Sous-total",
     impuesto: "Taxe",
+    sinImpuesto: "Hors taxe",
     descripcion: "Description",
     sinCliente: "Sans informations client",
     facturaAvisoNoFiscal: "Ce document ne constitue pas une facture fiscale officielle — vérifiez les exigences de facturation de votre pays.",
@@ -1197,6 +1202,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     cliente: "Cliente",
     subtotal: "Subtotal",
     impuesto: "Imposto",
+    sinImpuesto: "Sem imposto",
     descripcion: "Descrição",
     sinCliente: "Sem dados do cliente",
     facturaAvisoNoFiscal: "Este documento não constitui uma fatura fiscal oficial — verifique os requisitos de faturamento do seu país.",
@@ -1406,6 +1412,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     cliente: "客户",
     subtotal: "小计",
     impuesto: "税费",
+    sinImpuesto: "不含税",
     descripcion: "描述",
     sinCliente: "无客户信息",
     facturaAvisoNoFiscal: "本文件不是官方税务发票——请查阅你所在国家/地区的开票要求。",

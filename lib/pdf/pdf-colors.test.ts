@@ -40,7 +40,7 @@ describe("colores de los PDF (docs/433)", () => {
 
   it("el recibo sale con el color del negocio", () => {
     const op = ([r, g, b]: Rgb) => [r, g, b].map((v) => (v / 255).toFixed(3).replace(/\.?0+$/, "")).join(" ")
-    const receipt = { paid: true, tableLabel: "Mesa 1", at: "2026-12-18T12:00:00.000Z", lines: [], subtotal: 10, discount: 0, tip: 0, total: 10 } as never
+    const receipt = { paid: true, tableLabel: "Mesa 1", at: "2026-12-18T12:00:00.000Z", lines: [], subtotal: 10, discount: 0, tip: 0, total: 10, taxes: [], taxAdded: 0 } as never
     localStorage.setItem(themeStorageKey("biz"), "verde-albahaca")
     const green = pdfColors("biz").ink
     const out = generatePosReceiptPDF(receipt, { businessId: "biz" }).output()

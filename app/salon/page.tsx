@@ -31,6 +31,8 @@ import { InfoHint } from "@/components/info-hint"
 import { TableGrid } from "@/components/pos/table-grid"
 import { ReceiptDialog } from "@/components/pos/receipt-dialog"
 import { realPosOnlyMember } from "@/components/pos/pos-only-redirect"
+import { taxSpecFor } from "@/lib/tax"
+import { useTaxProfile } from "@/lib/storage/tax-profile"
 import { buildPosReceipt, newlyReady, readyItemIds, type PosReceipt } from "@/lib/pos-waiter"
 import { usePart } from "@/lib/plan-access"
 import { dailyReset, differsFromBase, restoreBase } from "@/lib/pos-floor-base"
@@ -85,6 +87,7 @@ import { notifyAdminActivity } from "@/lib/services/activity-log"
 import {
   addOrderItem,
   buildPosSale,
+  type PosTaxOf,
   defaultFloorPlan,
   emptyConfig,
   mergeSaleIntoDay,
@@ -225,6 +228,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   const [receipt, setReceipt] = useState<{ receipt: PosReceipt; ticketId: string } | null>(null)
 
   const [recipes, setRecipes] = useState<Recipe[]>([])
+  const taxProfile = useTaxProfile(businessId)
   const [menus, setMenus] = useState<Menu[]>([])
   const [data, setData] = useState<PosData | null>(null)
   const [loadError, setLoadError] = useState(false)
@@ -525,6 +529,17 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     // La carta queda abierta para seguir pidiendo; ella misma avisa lo agregado (docs/273).
   }
 
+  // Impuesto del momento (docs/435): la venta lo guarda siempre; el recibo y el cobro lo dicen
+  // cuando el negocio configuró su perfil.
+  const saleTaxOf: PosTaxOf = (i) =>
+    taxSpecFor(
+      i.sourceType === "menu" ? { menu: menus.find((m) => m.id === i.refId) } : { recipe: recipes.find((r) => r.id === i.refId) },
+      recipes,
+      taxProfile,
+      toIsoDate(new Date()),
+    )
+  const receiptTaxOf = taxProfile?.chargesTax ? saleTaxOf : undefined
+
   const onCheckout = async (pay: PosPayment & { received: number | null }) => {
     if (!openOrder) return
     if (readQueue(businessId)[openOrder.id]) {
@@ -543,8 +558,8 @@ function SalonPageInner({ businessId }: { businessId: string }) {
       // Id fijo por versión del pedido: un cobro repetido no suma la venta dos veces (docs/275).
       const ticketId = posTicketId(order)
       // Costo de hoy de cada plato (docs/381): el pedido guardado ya no lo lleva.
-      const sale = buildPosSale(orderWithCurrentCosts(order, recipes, menus), pay, recipes, isoDate, ticketId)
-      const paidReceipt = buildPosReceipt(order, pay)
+      const sale = buildPosSale(orderWithCurrentCosts(order, recipes, menus), pay, recipes, isoDate, ticketId, new Date(), saleTaxOf)
+      const paidReceipt = buildPosReceipt(order, pay, new Date(), receiptTaxOf)
       const newDayId = `pos-day-${businessId || "main"}-${today}`
       const { already } = await savePosSaleToDay(
         businessId,
@@ -839,6 +854,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
       </div>
 
       <OrderPanel
+        total={openOrder ? buildPosReceipt(openOrder, null, new Date(), receiptTaxOf).total : 0}
         open={!!openKey && (!!openTable || !!openOrder)}
         onOpenChange={(o) => {
           if (!o) {
@@ -880,7 +896,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
         onPrecheck={() => {
           if (!openOrder) return
           try {
-            downloadPosReceiptPDF(buildPosReceipt(openOrder, null), { businessId, businessName, seatName: (s) => (s === 0 ? t("pos_seat_table") : t("pos_seat_n").replace("{n}", String(s))) })
+            downloadPosReceiptPDF(buildPosReceipt(openOrder, null, new Date(), receiptTaxOf), { businessId, businessName, seatName: (s) => (s === 0 ? t("pos_seat_table") : t("pos_seat_n").replace("{n}", String(s))) })
           } catch (error) {
             console.error("[salon] No se pudo hacer la pre-cuenta:", error)
             toast({ title: t("pos_receipt_error"), variant: "destructive" })
@@ -893,7 +909,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
       />
 
       <DishPicker open={pickerOpen} onOpenChange={setPickerOpen} cartas={cartas} config={config} seatLabel={seatLabel} onAdd={onAddDish} />
-      <CheckoutDialog open={checkoutOpen} onOpenChange={setCheckoutOpen} order={openOrder} saving={saving} onConfirm={onCheckout} canDiscount={canDiscount} />
+      <CheckoutDialog open={checkoutOpen} onOpenChange={setCheckoutOpen} order={openOrder} saving={saving} onConfirm={onCheckout} canDiscount={canDiscount} taxOf={receiptTaxOf} />
       <ReceiptDialog
         open={!!receipt}
         onOpenChange={(o) => !o && setReceipt(null)}

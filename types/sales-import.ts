@@ -33,6 +33,12 @@ export interface SalesImportLine {
    * incluye el ISV. lib/sales-analytics.ts lo pone al leer una importación de factura.
    */
   netOfTax?: boolean
+  /**
+   * Impuesto del momento de la venta (docs/435, lib/tax.ts): tasa, neto e impuesto. Sin valor =
+   * venta anterior, que se calcula con la receta como siempre. `revenue` es lo que pagó el
+   * cliente (impuesto incluido), salvo en facturas (`netOfTax`).
+   */
+  tax?: import("@/lib/tax").SaleTax
   /** Cuenta (mesa) a la que pertenece la línea, en un registro manual por mesas (docs/215). */
   ticketId?: string | null
   /**

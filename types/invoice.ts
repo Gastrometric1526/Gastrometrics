@@ -16,6 +16,8 @@ export interface InvoiceLineItem {
   // Referencia opcional a la receta/menú de donde se tomó el precio sugerido — solo
   // para poder re-seleccionarla al editar, nunca se relee el precio actual desde acá.
   sourceId?: string | null
+  /** Impuesto de la línea (docs/435). Sin valor = factura con una sola tasa encima (`taxPercent`). */
+  tax?: import("@/lib/tax").TaxSpec
 }
 
 export type InvoiceStatus = "draft" | "issued" | "paid" | "void"
@@ -38,6 +40,11 @@ export interface Invoice {
   total: number
   /** Descuento sobre el subtotal (facturas que salen del cobro del POS, docs/302). */
   discount?: number
+  /**
+   * Desglose por tasa (docs/435). Con él, cada línea lleva su `tax`, `subtotal` es la suma de
+   * los precios como están escritos y la venta neta es `total − taxAmount`.
+   */
+  taxBreakdown?: import("@/lib/tax").TaxAmount[]
   /**
    * Cuenta del POS de la que sale la factura (docs/302). La venta ya está en el registro
    * del día: Facturas no la vuelve a sumar como venta al guardarla ni al editarla.

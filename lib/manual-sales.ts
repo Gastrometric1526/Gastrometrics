@@ -13,6 +13,7 @@
  */
 
 import { periodBoundDay, toIsoDate } from "@/lib/date-format"
+import { applyTax, invoiceTotals, spreadDiscount, taxSpecOf, type TaxSpec } from "@/lib/tax"
 import type { PaymentMethod, SalesChannel, SalesImport, SalesImportLine, SalesTicket } from "@/types/sales-import"
 
 export const SALES_CHANNELS: SalesChannel[] = ["dine_in", "takeaway", "delivery", "bar"]
@@ -27,6 +28,8 @@ export interface DraftItem {
   quantity: number
   unitPrice: number
   unitCost: number
+  /** Impuesto al venderlo (docs/435). Sin valor = venta anterior, se calcula con la receta. */
+  tax?: TaxSpec
 }
 
 export interface DraftTicket extends SalesTicket {
@@ -48,32 +51,38 @@ export function ticketDiscount(ticket: DraftTicket): number {
   return Math.min(Math.max(ticket.discount || 0, 0), ticketSubtotal(ticket))
 }
 
-export function ticketTotal(ticket: DraftTicket): number {
-  return round2(ticketSubtotal(ticket) - ticketDiscount(ticket))
+/** Impuesto que se suma encima (0 si los precios ya lo incluyen), docs/435. */
+export function ticketAddedTax(ticket: DraftTicket): number {
+  return invoiceTotals(ticket.items.map((i) => ({ amount: i.quantity * i.unitPrice, tax: i.tax })), ticketDiscount(ticket)).taxAdded
 }
+
+export function ticketTotal(ticket: DraftTicket): number {
+  return round2(ticketSubtotal(ticket) - ticketDiscount(ticket) + ticketAddedTax(ticket))
+}
+
+const taxKey = (tax?: TaxSpec) => (tax ? JSON.stringify([!!tax.added, tax.parts.map((p) => [p.id ?? "", p.percent])]) : "")
+const sameTax = (a?: TaxSpec, b?: TaxSpec) => taxKey(a) === taxKey(b)
 
 /** Agrega un plato a la cuenta; si ya estaba con el mismo precio, suma la cantidad. */
 export function addItem(ticket: DraftTicket, item: DraftItem): DraftTicket {
-  const same = ticket.items.find((i) => i.sourceType === item.sourceType && i.refId === item.refId && i.unitPrice === item.unitPrice)
+  const same = ticket.items.find((i) => i.sourceType === item.sourceType && i.refId === item.refId && i.unitPrice === item.unitPrice && sameTax(i.tax, item.tax))
   if (same) return { ...ticket, items: ticket.items.map((i) => (i === same ? { ...i, quantity: i.quantity + item.quantity } : i)) }
   return { ...ticket, items: [...ticket.items, item] }
 }
 
 /**
  * Líneas a guardar. Cada línea lleva su `ticketId`; el descuento de la cuenta se resta del
- * `revenue` en proporción a cada línea (el resto del redondeo va a la última).
+ * `revenue` en proporción a cada línea (el resto del redondeo va a la última). Con impuesto
+ * (docs/435), la línea guarda su tasa, neto e impuesto, y `revenue` es lo que pagó el cliente.
  */
 export function buildImportLines(tickets: DraftTicket[], isoDate: string): SalesImportLine[] {
   const out: SalesImportLine[] = []
   for (const ticket of tickets) {
-    const subtotal = ticketSubtotal(ticket)
-    const discount = ticketDiscount(ticket)
-    let given = 0
+    const amounts = ticket.items.map((item) => round2(item.quantity * item.unitPrice))
+    const shares = spreadDiscount(amounts, ticketDiscount(ticket))
     ticket.items.forEach((item, index) => {
-      const gross = round2(item.quantity * item.unitPrice)
-      const isLast = index === ticket.items.length - 1
-      const share = subtotal > 0 ? (isLast ? round2(discount - given) : round2((gross / subtotal) * discount)) : 0
-      given = round2(given + share)
+      const paid = round2(amounts[index] - shares[index])
+      const tax = item.tax ? applyTax(paid, item.tax) : null
       out.push({
         id: item.id,
         rawDishName: item.name,
@@ -81,10 +90,11 @@ export function buildImportLines(tickets: DraftTicket[], isoDate: string): Sales
         menuId: item.sourceType === "menu" ? item.refId : null,
         quantity: item.quantity,
         unitPrice: item.unitPrice,
-        revenue: round2(gross - share),
+        revenue: tax ? tax.gross : paid,
         theoreticalCost: item.quantity * item.unitCost,
         date: isoDate,
         ticketId: ticket.id,
+        ...(tax ? { tax: tax.stored } : {}),
       })
     })
   }
@@ -110,6 +120,7 @@ export function draftTicketsFromImport(imp: SalesImport, newId: () => string): D
       quantity: l.quantity,
       unitPrice: l.unitPrice ?? (l.quantity > 0 ? l.revenue / l.quantity : 0),
       unitCost: l.quantity > 0 ? l.theoreticalCost / l.quantity : 0,
+      ...(l.tax ? { tax: taxSpecOf(l.tax) } : {}),
     }
   }
   const tickets = imp.tickets ?? []

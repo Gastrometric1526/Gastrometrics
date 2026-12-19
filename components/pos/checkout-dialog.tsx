@@ -19,8 +19,8 @@ import { NumericInput } from "@/components/ui/numeric-input"
 import { formatCurrency } from "@/lib/currency"
 import { useLanguage } from "@/contexts/language-context"
 import { PAYMENT_METHODS } from "@/lib/manual-sales"
-import { orderTotal, seatsInOrder } from "@/lib/pos"
-import { cashChange, quickCashAmounts, tipFromPercent } from "@/lib/pos-waiter"
+import { orderTotal, seatsInOrder, type PosTaxOf } from "@/lib/pos"
+import { buildPosReceipt, cashChange, quickCashAmounts, tipFromPercent } from "@/lib/pos-waiter"
 import { cn } from "@/lib/utils"
 import type { PosOrder, PosPayment } from "@/types/pos"
 import type { PaymentMethod } from "@/types/sales-import"
@@ -32,6 +32,7 @@ export function CheckoutDialog({
   saving,
   onConfirm,
   canDiscount = true,
+  taxOf,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -40,6 +41,8 @@ export function CheckoutDialog({
   onConfirm: (pay: PosPayment & { received: number | null }) => void
   /** Dar descuentos es una parte del POS que se da por persona (docs/303). */
   canDiscount?: boolean
+  /** Impuesto de cada plato, si el negocio configuró su perfil (docs/435). */
+  taxOf?: PosTaxOf
 }) {
   const { t } = useLanguage()
   const [split, setSplit] = useState<number[] | null>(null)
@@ -62,7 +65,9 @@ export function CheckoutDialog({
   const seats = seatsInOrder(order)
   const subtotal = orderTotal(order, split)
   const disc = canDiscount ? Math.min(Math.max(discount, 0), subtotal) : 0
-  const total = Math.round((subtotal - disc + Math.max(tip, 0)) * 100) / 100
+  // Los mismos montos del recibo y de la venta guardada.
+  const { total, taxes, taxAdded } = buildPosReceipt(order, { seats: split, payment, discount: disc, tip }, new Date(), taxOf)
+  const taxTotal = taxes.reduce((s, x) => s + x.amount, 0)
   const change = payment === "cash" ? cashChange(total, received) : null
   const short = payment === "cash" && received > 0 && change === null
   const seatName = (s: number) => (s === 0 ? t("pos_seat_table") : t("pos_seat_n").replace("{n}", String(s)))
@@ -156,6 +161,12 @@ export function CheckoutDialog({
                 <span className="tabular-nums">− {formatCurrency(disc)}</span>
               </div>
             )}
+            {taxAdded > 0 && (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">{t("tax_label")}</span>
+                <span className="tabular-nums">{formatCurrency(taxAdded)}</span>
+              </div>
+            )}
             {tip > 0 && (
               <div className="flex justify-between">
                 <span className="text-muted-foreground">{t("ventas_tip_label")}</span>
@@ -166,6 +177,9 @@ export function CheckoutDialog({
               <span>{t("pos_checkout_charge")}</span>
               <span className="tabular-nums">{formatCurrency(total)}</span>
             </div>
+            {taxTotal > taxAdded + 0.005 && (
+              <p className="text-right text-xs text-muted-foreground">{t("tax_included_note").replace("{amount}", formatCurrency(taxTotal))}</p>
+            )}
             {change !== null && (
               <div className="flex justify-between pt-1 text-base font-semibold text-success" role="status">
                 <span>{t("pos_change_label")}</span>

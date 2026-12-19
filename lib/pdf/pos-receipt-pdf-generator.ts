@@ -103,9 +103,19 @@ function draw(doc: jsPDF, r: PosReceipt, o: PosReceiptPdfOptions, labels: PdfLab
 
   row(labels.subtotal, formatCurrency(r.subtotal))
   if (r.discount > 0) row(labels.descuento, `− ${formatCurrency(r.discount)}`)
+  // Impuesto por tasa (docs/435): si todo se suma aparte, antes del total; si el precio ya lo
+  // incluye, después, porque solo informa.
+  const taxRows = () => r.taxes.forEach((b) => row(`${clean(b.name) || labels.impuesto} ${b.percent}%`, formatCurrency(b.amount)))
+  const allAdded = r.taxAdded > 0 && Math.abs(r.taxes.reduce((s, b) => s + b.amount, 0) - r.taxAdded) < 0.005
+  if (allAdded) taxRows()
+  else if (r.taxAdded > 0) row(labels.impuesto, formatCurrency(r.taxAdded))
   if (r.tip > 0) row(labels.propina, formatCurrency(r.tip))
   y += 0.5
   row(labels.total.toUpperCase(), formatCurrency(r.total), 11, true)
+  if (!allAdded && r.taxes.length > 0) {
+    row(labels.sinImpuesto, formatCurrency(r.taxes.reduce((s, b) => s + b.net, 0)))
+    taxRows()
+  }
   const pay = paymentLabel(labels, r.payment)
   if (pay) row(labels.formaPago, pay, 8)
   if (r.received != null) row(labels.recibido, formatCurrency(r.received), 8)

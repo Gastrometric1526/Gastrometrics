@@ -15,6 +15,7 @@ import type { BusinessExpenses } from "@/types/business"
 import type { Ingredient } from "@/types/ingredient"
 import type { Menu } from "@/lib/types/menus"
 import { taxIncludedIn } from "@/lib/food-cost-pricing"
+import { saleTaxAmount } from "@/lib/tax"
 import { saleCommissionAmount } from "@/lib/recipe-pricing"
 import { menuItemShares } from "@/lib/menu-shares"
 import { LEGACY_PRICING_METHOD } from "@/types/business"
@@ -155,6 +156,13 @@ function menuLineDeductions(revenue: number, menu: Menu, recipes: Recipe[]): { t
 export function lineTaxAndCommission(line: SalesImportLine, recipes: Recipe[], menus: Menu[] = []): { tax: number; commission: number } {
   const recipe = line.recipeId ? recipes.find((r) => r.id === line.recipeId) : undefined
   const menu = !line.recipeId && line.menuId ? menus.find((m) => m.id === line.menuId) : undefined
+  if (line.tax) {
+    // La venta guardó su impuesto (docs/435): se usa ese, no el de la receta de hoy.
+    const tax = saleTaxAmount(line.tax)
+    const paid = line.netOfTax ? line.revenue + tax : line.revenue
+    const commission = menu ? menuLineDeductions(paid, menu, recipes).commission : saleCommissionAmount(paid, recipe)
+    return { tax: line.netOfTax ? 0 : tax, commission }
+  }
   return menu ? menuLineDeductions(line.revenue, menu, recipes) : lineDeductions(line, recipe)
 }
 
@@ -168,7 +176,7 @@ function aggregateLines(lines: SalesImportLine[], recipes: Recipe[], menus: Menu
     const menu = !line.recipeId && line.menuId ? menus.find((m) => m.id === line.menuId) : undefined
     const name = recipe?.name || menu?.name || line.rawDishName
 
-    const { tax, commission } = menu ? menuLineDeductions(line.revenue, menu, recipes) : lineDeductions(line, recipe)
+    const { tax, commission } = lineTaxAndCommission(line, recipes, menus)
     const existing = map.get(key)
     if (existing) {
       existing.quantitySold += line.quantity
