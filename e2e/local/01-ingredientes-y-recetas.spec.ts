@@ -84,7 +84,8 @@ test("Ficha Técnica: crear una receta con costo y precio sugerido", async ({ pa
   await expect(summary).toContainText("85.00")
 
   await page.locator('[data-journey="ficha-save-btn"]').click()
-  await expect(page.getByText(/guardad/i).first()).toBeVisible()
+  // El aviso real de guardado: antes se buscaba «guardad…» y lo cumplía un texto fijo de la pantalla.
+  await expect(page.getByText("«Pizza de prueba» se guardó en Mis Recetas").first()).toBeVisible({ timeout: 20_000 })
   expect(errors).toEqual([])
 })
 
