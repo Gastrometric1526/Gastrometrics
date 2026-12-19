@@ -6,6 +6,8 @@
 import type { Recipe, RecipeIngredient } from "@/types/recipe"
 import type { Ingredient } from "@/types/ingredient"
 import { priceBreakdown, saleCommissionAmount } from "@/lib/recipe-pricing"
+import { taxIncludedIn } from "@/lib/food-cost-pricing"
+import { customerPaysFor, taxPercentInPrice } from "@/lib/recipe-tax"
 import { indexById, mermaGrossFactor, recipeBaseYield } from "@/lib/recipe-consumption"
 import { linesToShow } from "@/lib/recipe-lines"
 import { DEFAULT_PRICING_PERCENTAGES } from "@/lib/pricing-percentages"
@@ -43,7 +45,7 @@ export function priceLines(recipe: Recipe, fixedCostPerPlate = 0): PriceLine[] {
     const parts = priceBreakdown(recipe, price, cost)
     return [
       { key: "cost", amount: parts.cost },
-      { key: "isv", amount: parts.isv, percent: recipe.isv || 0 },
+      { key: "isv", amount: parts.isv, percent: taxPercentInPrice(recipe) },
       { key: "commission", amount: parts.commission, percent: commissionPercent },
       { key: "margin", amount: parts.margin },
     ]
@@ -62,12 +64,14 @@ export function priceLines(recipe: Recipe, fixedCostPerPlate = 0): PriceLine[] {
       rubro("marketing", recipe.marketing ?? config?.marketing ?? d.marketing),
       rubro("operationalCosts", recipe.operationalCosts ?? config?.operationalCosts ?? d.operationalCosts),
       rubro("laborCosts", recipe.laborCosts ?? config?.laborCosts ?? d.laborCosts),
-      rubro("isv", recipe.isv ?? config?.isv ?? d.isv),
+      ...(recipe.taxMode ? [] : [rubro("isv", recipe.isv ?? config?.isv ?? d.isv)]),
       rubro("profit", recipe.contributionMargin ?? config?.netProfit ?? d.contributionMargin),
       { key: "fixed", amount: fixedCostPerPlate },
     )
   }
-  lines.push({ key: "commission", amount: saleCommissionAmount(price, recipe), percent: commissionPercent })
+  // Con perfil fiscal el impuesto va sobre el precio, no sobre el costo (docs/437).
+  if (recipe.taxMode) lines.push({ key: "isv", amount: taxIncludedIn(price, taxPercentInPrice(recipe)), percent: taxPercentInPrice(recipe) })
+  lines.push({ key: "commission", amount: saleCommissionAmount(customerPaysFor(recipe, price), recipe), percent: commissionPercent })
   if (price > 0) {
     const rest = price - lines.reduce((sum, l) => sum + l.amount, 0)
     lines.push({ key: recipe.customUnitPrice ? "manualAdjust" : "rounding", amount: rest })

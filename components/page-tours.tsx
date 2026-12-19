@@ -78,6 +78,7 @@ export function FichaTecnicaTour({ hasIngredients }: { hasIngredients: boolean }
       description: t("tour_ficha_pricing_desc"),
       selector: '[data-tour="ficha-pricing"]',
     },
+    { id: "price-tax", title: t("tour_ficha_price_tax_title"), description: t("tour_ficha_price_tax_desc"), selector: '[data-tour="ficha-price-tax"]' },
     {
       id: "summary",
       title: t("tour_ficha_summary_title"),

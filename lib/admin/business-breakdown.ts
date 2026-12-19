@@ -48,6 +48,7 @@ export interface BreakdownRecipe {
   classification: string | null
   pricingMethod: string | null
   isv: number | null
+  taxMode?: "included" | "added" | null
   salesCommissionPercent: number | null
   /** Copia traída de otro espacio con «Migrar» (metadata.migratedFrom, docs/340). */
   migratedFrom?: string | null
@@ -146,7 +147,7 @@ function stats(
   const priced = sellable.filter((r) => num(r.unitPrice) > 0 && num(r.yieldAmount) > 0)
   const averageMargin = priced.length
     ? priced.reduce((sum, r) => {
-        const asRecipe = { pricingMethod: r.pricingMethod ?? undefined, isv: num(r.isv), salesCommissionPercent: num(r.salesCommissionPercent) } as unknown as Recipe
+        const asRecipe = { pricingMethod: r.pricingMethod ?? undefined, isv: num(r.isv), taxMode: r.taxMode ?? undefined, salesCommissionPercent: num(r.salesCommissionPercent) } as unknown as Recipe
         return sum + unitMarginPercent(asRecipe, num(r.unitPrice), num(r.totalCost) / num(r.yieldAmount))
       }, 0) / priced.length
     : null

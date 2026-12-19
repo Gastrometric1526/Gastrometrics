@@ -22,6 +22,11 @@ import { useLanguage } from "@/contexts/language-context"
 import { formatCurrency, getCurrentCurrencyCode } from "@/lib/currency"
 import { roundSalePrice } from "@/lib/price-rounding"
 import { saveRecipe } from "@/lib/storage/recipes"
+import { useTaxProfile } from "@/lib/storage/tax-profile"
+import { newRecipeTax } from "@/lib/tax"
+import { taxPercentInPrice } from "@/lib/recipe-tax"
+import { taxIncludedIn } from "@/lib/food-cost-pricing"
+import { toIsoDate } from "@/lib/date-format"
 import { getPresentationLabel, getUnitLabel } from "@/lib/ingredient-labels"
 import {
   BAR_CLASSIFICATIONS,
@@ -114,9 +119,13 @@ export function SellByServingDialog({ ingredient: openIngredient, businessId, on
     if (ingredient && !nameEdited) setName(`${ingredient.name} · ${choiceLabel}`)
   }, [ingredient, choiceLabel, nameEdited])
 
-  const suggestedPrice = serving ? roundSalePrice(priceForTargetCost(serving.cost, target), getCurrentCurrencyCode()) : 0
+  // Negocio que cobra impuesto (docs/437): el precio sugerido lo lleva dentro, o se suma al cobrar.
+  const taxProfile = useTaxProfile(businessId)
+  const tax = newRecipeTax(taxProfile, { classification: BAR_CLASSIFICATIONS[barKind] }, toIsoDate(new Date()))
+  const taxInside = taxPercentInPrice(tax)
+  const suggestedPrice = serving ? roundSalePrice(priceForTargetCost(serving.cost, target) * (1 + taxInside / 100), getCurrentCurrencyCode()) : 0
   const finalPrice = priceInput && priceInput > 0 ? priceInput : suggestedPrice
-  const resultingCostPercent = serving && finalPrice > 0 ? (serving.cost / finalPrice) * 100 : 0
+  const resultingCostPercent = serving && finalPrice > 0 ? (serving.cost / (finalPrice - taxIncludedIn(finalPrice, taxInside))) * 100 : 0
 
   const mermaPercent =
     ingredient?.originalNetContent && ingredient.pricing?.netContent && ingredient.originalNetContent > ingredient.pricing.netContent
@@ -149,7 +158,7 @@ export function SellByServingDialog({ ingredient: openIngredient, businessId, on
       costPerServing: serving.cost,
       unitPrice: finalPrice,
       totalPrice: finalPrice,
-      netProfit: finalPrice - serving.cost,
+      netProfit: finalPrice - taxIncludedIn(finalPrice, taxInside) - serving.cost,
       customUnitPrice: customPrice,
       ...DEFAULT_RUBROS,
       pricingConfig: {
@@ -161,6 +170,7 @@ export function SellByServingDialog({ ingredient: openIngredient, businessId, on
         isv: DEFAULT_RUBROS.isv,
         isDefault: false,
       },
+      ...tax,
       pricingMethod: "food_cost",
       targetFoodCostPercent: target,
       businessId: businessId || "main",

@@ -58,6 +58,8 @@ type Props = {
   isDefault: boolean
   onUseDefaults: () => void
   onSaveDefault: () => void
+  /** El impuesto va sobre el precio (perfil fiscal, docs/437): no es un rubro. */
+  hideTax?: boolean
 }
 
 export function PercentageSettingsDialog({
@@ -75,6 +77,7 @@ export function PercentageSettingsDialog({
   isDefault,
   onUseDefaults,
   onSaveDefault,
+  hideTax = false,
 }: Props) {
   const { t } = useLanguage()
   const isFoodCost = pricingMethod === "food_cost"
@@ -98,7 +101,7 @@ export function PercentageSettingsDialog({
         )}
 
         <div className="space-y-5">
-          {GROUPS.map((group) => (
+          {GROUPS.filter((g) => !hideTax || g.titleKey !== "ficha_tecnica_pct_group_tax").map((group) => (
             <section key={group.titleKey} className="space-y-4">
               <h3 className="text-xs font-semibold text-muted-foreground">{t(group.titleKey)}</h3>
               {group.rows.map((row) => {

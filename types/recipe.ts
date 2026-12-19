@@ -184,6 +184,8 @@ export interface RecipeOriginalCosts {
   timestamp: string | number
 }
 
+export type RecipeTaxMode = "included" | "added"
+
 export interface Recipe {
   // Basic Info
   id: string
@@ -237,6 +239,10 @@ export interface Recipe {
   operationalCosts?: number
   laborCosts?: number
   isv?: number
+  /** El impuesto va sobre el precio (docs/437): dentro («included») o aparte («added»). Sin él, la regla de antes (lib/recipe-tax.ts). */
+  taxMode?: RecipeTaxMode
+  /** Categoría de impuesto elegida para esta receta; sin ella, la de su clasificación. */
+  taxCategoryId?: string
   // Método de costeo elegido para esta receta puntual — si no está definido, se usa el
   // método por defecto del negocio (Business.pricingMethod). Ver types/business.ts.
   pricingMethod?: "gastrometrics" | "food_cost"

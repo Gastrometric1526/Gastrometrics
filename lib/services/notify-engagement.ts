@@ -390,16 +390,19 @@ interface RecipeRow {
   op: number | null
   lb: number | null
   isv: number | null
+  tm?: string | null
   cm: number | null
 }
 
 /** Food cost objetivo de una receta según su método (mismos rubros por defecto que la Ficha Técnica). */
-export function recipeTargetFoodCost(r: Pick<RecipeRow, "method" | "target" | "ps" | "mk" | "op" | "lb" | "isv" | "cm">): number {
+export function recipeTargetFoodCost(r: Pick<RecipeRow, "method" | "target" | "ps" | "mk" | "op" | "lb" | "isv" | "cm" | "tm">): number {
   // Food Cost %: el precio guardado incluye el ISV (docs/156), así que contra ese precio
   // el objetivo efectivo es objetivo ÷ (1 + ISV).
-  if (r.method === "food_cost") return (Number(r.target) || 30) / (1 + (Number(r.isv) || 0) / 100)
-  const sum = (Number(r.ps ?? 10) || 0) + (Number(r.mk ?? 10) || 0) + (Number(r.op ?? 30) || 0) + (Number(r.lb ?? 25) || 0) + (Number(r.isv ?? 0) || 0) + (Number(r.cm ?? 30) || 0)
-  return 100 / (1 + sum / 100)
+  // Con el impuesto aparte (docs/437) el precio guardado ya es el neto.
+  const onPrice = r.tm === "added" ? 1 : 1 + (Number(r.isv) || 0) / 100
+  if (r.method === "food_cost") return (Number(r.target) || 30) / onPrice
+  const sum = (Number(r.ps ?? 10) || 0) + (Number(r.mk ?? 10) || 0) + (Number(r.op ?? 30) || 0) + (Number(r.lb ?? 25) || 0) + (r.tm ? 0 : Number(r.isv ?? 0) || 0) + (Number(r.cm ?? 30) || 0)
+  return 100 / (1 + sum / 100) / (r.tm ? onPrice : 1)
 }
 
 export function marginIssueFor(r: RecipeRow, tolerance = ENGAGEMENT_RULES.marginTolerancePoints): MarginIssue | null {
@@ -449,7 +452,7 @@ export async function runEngagementEmails(options: { dryRun?: boolean; now?: num
       admin
         .from("recipes")
         .select(
-          "owner_id, business_id, name, created_at, is_sub_recipe, unit_price:data->unitPrice, cost:data->costPerServing, method:data->>pricingMethod, target:data->targetFoodCostPercent, ps:data->publicServices, mk:data->marketing, op:data->operationalCosts, lb:data->laborCosts, isv:data->isv, cm:data->contributionMargin",
+          "owner_id, business_id, name, created_at, is_sub_recipe, unit_price:data->unitPrice, cost:data->costPerServing, method:data->>pricingMethod, target:data->targetFoodCostPercent, ps:data->publicServices, mk:data->marketing, op:data->operationalCosts, lb:data->laborCosts, isv:data->isv, tm:data->>taxMode, cm:data->contributionMargin",
         )
         .in("owner_id", c)
         .order("created_at", { ascending: true })

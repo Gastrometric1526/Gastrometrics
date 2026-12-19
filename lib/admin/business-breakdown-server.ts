@@ -25,7 +25,7 @@ const s = (v: unknown) => (typeof v === "string" ? v : null)
 
 // Texto plano (no literal) para que supabase-js no intente tipar las rutas del JSON (TS2589).
 const RECIPE_SELECT: string =
-  "business_id, is_sub_recipe, classification, total:data->totalCost, price:data->unitPrice, yield:data->yieldAmount, method:data->>pricingMethod, isv:data->isv, commission:data->salesCommissionPercent, migrated:data->metadata->>migratedFrom"
+  "business_id, is_sub_recipe, classification, total:data->totalCost, price:data->unitPrice, yield:data->yieldAmount, method:data->>pricingMethod, isv:data->isv, taxMode:data->>taxMode, commission:data->salesCommissionPercent, migrated:data->metadata->>migratedFrom"
 const INVENTORY_SELECT: string = "business_id, status:data->>status"
 // Solo los totales de cada venta, nunca sus líneas (docs/315).
 const SALES_SELECT: string = "business_id, created_at, revenue:data->totalRevenue, cost:data->totalTheoreticalCost, at:data->>importedAt, periodEnd:data->>periodEnd"
@@ -100,6 +100,7 @@ export async function getBusinessBreakdown(userId: string, businesses: Breakdown
       classification: s(r.classification),
       pricingMethod: s(r.method),
       isv: n(r.isv),
+      taxMode: r.taxMode === "included" || r.taxMode === "added" ? r.taxMode : null,
       salesCommissionPercent: n(r.commission),
       migratedFrom: s(r.migrated),
     })),

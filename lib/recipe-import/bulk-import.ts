@@ -126,6 +126,8 @@ export interface BulkPricingDefaults {
   targetFoodCostPercent: number
   percentages: PricingPercentages
   ctx: PricingContext
+  /** Impuesto de las recetas nuevas según el perfil fiscal del negocio (newRecipeTax, docs/437). */
+  tax?: Pick<Recipe, "taxMode" | "isv">
 }
 
 /** La receta lista para guardar: filas como las de la Ficha, costo total y por porción, y precio sugerido. */
@@ -163,6 +165,7 @@ export function buildImportedRecipe(
       isDefault: false,
     },
     ...pricing.percentages,
+    ...pricing.tax,
     pricingMethod: pricing.pricingMethod,
     targetFoodCostPercent: pricing.targetFoodCostPercent,
     businessId,

@@ -17,6 +17,7 @@
 import type { Recipe } from "@/types/recipe"
 import { DEFAULT_TARGET_FOOD_COST_PERCENT, LEGACY_PRICING_METHOD, type PricingMethod } from "@/types/business"
 import { coverCommission, foodCostBasePrice, taxIncludedIn } from "@/lib/food-cost-pricing"
+import { customerPaysFor, priceTaxPercent, taxPercentInPrice } from "@/lib/recipe-tax"
 import { roundSalePrice } from "@/lib/price-rounding"
 
 export interface PricingContext {
@@ -51,12 +52,14 @@ export function saleCommissionAmount(revenue: number, recipe: Recipe | undefined
 export function suggestedUnitPrice(recipe: Recipe, unitCost: number, ctx: PricingContext): number {
   if (!(unitCost > 0)) return 0
   const commission = recipe.salesCommissionPercent || 0
-  const isv = recipe.isv || 0
+  // Impuesto sobre el precio: dentro o aparte (docs/437). La comisión se cobra sobre lo que paga el cliente.
+  const inPrice = taxPercentInPrice(recipe)
+  const onPrice = priceTaxPercent(recipe)
 
   if (pricingMethodOf(recipe) === "food_cost") {
     const target = recipe.targetFoodCostPercent || ctx.defaultTargetFoodCostPercent || DEFAULT_TARGET_FOOD_COST_PERCENT
-    const base = foodCostBasePrice(unitCost, target, isv)
-    return base > 0 ? roundSalePrice(coverCommission(base, commission, isv), ctx.currencyCode) : 0
+    const base = foodCostBasePrice(unitCost, target, inPrice)
+    return base > 0 ? roundSalePrice(coverCommission(base, commission, onPrice), ctx.currencyCode) : 0
   }
 
   // Seis rubros sobre el costo de producción (mismos valores por defecto que la Ficha Técnica).
@@ -71,27 +74,27 @@ export function suggestedUnitPrice(recipe: Recipe, unitCost: number, ctx: Pricin
       (recipe.marketing ?? 10) +
       (recipe.operationalCosts ?? 30) +
       (recipe.laborCosts ?? 25) +
-      isv +
+      (recipe.taxMode ? 0 : recipe.isv || 0) +
       (recipe.contributionMargin ?? 30)
     unitProfit = unitCost * (rubros / 100) + (ctx.fixedCostPerPlate || 0)
   }
-  return roundSalePrice(coverCommission(unitCost + unitProfit, commission), ctx.currencyCode)
+  return roundSalePrice(coverCommission((unitCost + unitProfit) * (1 + inPrice / 100), commission, onPrice), ctx.currencyCode)
 }
 
 /** Margen de contribución (%) de un precio, medido como en la Ficha Técnica (sobre la venta sin ISV en Food Cost). */
 export function unitMarginPercent(recipe: Recipe, price: number, unitCost: number): number {
   if (!(price > 0)) return 0
-  const isvPerUnit = pricingMethodOf(recipe) === "food_cost" ? taxIncludedIn(price, recipe.isv || 0) : 0
+  const isvPerUnit = taxIncludedIn(price, taxPercentInPrice(recipe))
   const netSales = price - isvPerUnit
-  const commission = price * commissionFraction(recipe)
+  const commission = customerPaysFor(recipe, price) * commissionFraction(recipe)
   return netSales > 0 ? ((netSales - unitCost - commission) / netSales) * 100 : 0
 }
 
 /** Ganancia por plato en dinero, como en la Ficha: venta sin ISV (Food Cost) − costo − comisión (docs/188). */
 export function unitMarginAmount(recipe: Recipe, price: number, unitCost: number): number {
   if (!(price > 0)) return 0
-  const isvPerUnit = pricingMethodOf(recipe) === "food_cost" ? taxIncludedIn(price, recipe.isv || 0) : 0
-  return price - isvPerUnit - price * commissionFraction(recipe) - unitCost
+  const isvPerUnit = taxIncludedIn(price, taxPercentInPrice(recipe))
+  return price - isvPerUnit - customerPaysFor(recipe, price) * commissionFraction(recipe) - unitCost
 }
 
 /**
@@ -101,15 +104,15 @@ export function unitMarginAmount(recipe: Recipe, price: number, unitCost: number
  */
 export function priceBreakdown(recipe: Recipe, price: number, unitCost: number): { cost: number; isv: number; commission: number; margin: number } {
   if (!(price > 0)) return { cost: unitCost, isv: 0, commission: 0, margin: 0 }
-  const isv = pricingMethodOf(recipe) === "food_cost" ? taxIncludedIn(price, recipe.isv || 0) : 0
-  const commission = price * commissionFraction(recipe)
+  const isv = taxIncludedIn(price, taxPercentInPrice(recipe))
+  const commission = customerPaysFor(recipe, price) * commissionFraction(recipe)
   return { cost: unitCost, isv, commission, margin: price - isv - commission - unitCost }
 }
 
 /** «Costo %» de la Ficha: costo ÷ venta sin ISV (Food Cost) × 100 (docs/188). */
 export function unitCostPercent(recipe: Recipe, price: number, unitCost: number): number {
   if (!(price > 0)) return 0
-  const isvPerUnit = pricingMethodOf(recipe) === "food_cost" ? taxIncludedIn(price, recipe.isv || 0) : 0
+  const isvPerUnit = taxIncludedIn(price, taxPercentInPrice(recipe))
   const netSales = price - isvPerUnit
   return netSales > 0 ? (unitCost / netSales) * 100 : 0
 }

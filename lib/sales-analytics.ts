@@ -15,6 +15,7 @@ import type { BusinessExpenses } from "@/types/business"
 import type { Ingredient } from "@/types/ingredient"
 import type { Menu } from "@/lib/types/menus"
 import { taxIncludedIn } from "@/lib/food-cost-pricing"
+import { priceTaxPercent, taxPercentInPrice } from "@/lib/recipe-tax"
 import { saleTaxAmount } from "@/lib/tax"
 import { saleCommissionAmount } from "@/lib/recipe-pricing"
 import { menuItemShares } from "@/lib/menu-shares"
@@ -105,10 +106,8 @@ export function linkedContribution(dishes: DishPerformance[]): { netRevenue: num
 }
 
 /** ISV incluido en el importe de una venta de esa receta (0 si no aplica). */
-export function saleTaxIncluded(revenue: number, recipe: Pick<Recipe, "pricingMethod" | "isv"> | undefined): number {
-  if (!recipe || !(recipe.isv && recipe.isv > 0)) return 0
-  const method = recipe.pricingMethod || LEGACY_PRICING_METHOD
-  return method === "food_cost" ? taxIncludedIn(revenue, recipe.isv) : 0
+export function saleTaxIncluded(revenue: number, recipe: Pick<Recipe, "pricingMethod" | "isv" | "taxMode"> | undefined): number {
+  return taxIncludedIn(revenue, taxPercentInPrice(recipe))
 }
 
 /**
@@ -118,8 +117,7 @@ export function saleTaxIncluded(revenue: number, recipe: Pick<Recipe, "pricingMe
  */
 function lineDeductions(line: SalesImportLine, recipe: Recipe | undefined): { tax: number; commission: number } {
   if (!line.netOfTax) return { tax: saleTaxIncluded(line.revenue, recipe), commission: saleCommissionAmount(line.revenue, recipe) }
-  const isv = recipe && (recipe.pricingMethod || LEGACY_PRICING_METHOD) === "food_cost" ? recipe.isv || 0 : 0
-  return { tax: 0, commission: saleCommissionAmount(line.revenue * (1 + Math.max(isv, 0) / 100), recipe) }
+  return { tax: 0, commission: saleCommissionAmount(line.revenue * (1 + priceTaxPercent(recipe) / 100), recipe) }
 }
 
 /**

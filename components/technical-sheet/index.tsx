@@ -17,6 +17,12 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { Check, ChevronDown, ChevronsUpDown, Settings, RotateCcw, Calculator, CircleHelp, Info, AlertTriangle, Eraser, History, X } from "lucide-react"
 import { CalculationInfoDialog } from "./calculation-info-dialog"
+import { PriceTaxSection } from "./price-tax-section"
+import { customerPaysFor, priceTaxPercent, taxPercentInPrice } from "@/lib/recipe-tax"
+import { useTaxProfile } from "@/lib/storage/tax-profile"
+import { percentAt, taxCategoryOf } from "@/lib/tax"
+import { toIsoDate } from "@/lib/date-format"
+import type { RecipeTaxMode } from "@/types/recipe"
 import { PercentageSettingsDialog } from "./percentage-settings-dialog"
 import {
   DEFAULT_PRICING_PERCENTAGES,
@@ -248,11 +254,29 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   const [marketing, setMarketing] = useState<number>(DEFAULT_PRICING_PERCENTAGES.marketing)
   const [operationalCosts, setOperationalCosts] = useState<number>(DEFAULT_PRICING_PERCENTAGES.operationalCosts)
   const [laborCosts, setLaborCosts] = useState<number>(DEFAULT_PRICING_PERCENTAGES.laborCosts)
-  const [isv, setIsv] = useState<number>(DEFAULT_PRICING_PERCENTAGES.isv)
+  const [isvInput, setIsv] = useState<number>(DEFAULT_PRICING_PERCENTAGES.isv)
+  // Impuesto sobre el precio (docs/437, lib/recipe-tax.ts): una receta nueva de un negocio que cobra
+  // impuesto lo lleva sobre el precio; una guardada conserva su regla hasta que la persona acepte.
+  const taxProfile = useTaxProfile(businessId)
+  const [savedTaxMode, setSavedTaxMode] = useState<RecipeTaxMode | undefined>(undefined)
+  const [taxCategoryId, setTaxCategoryId] = useState<string | undefined>(undefined)
+  const chargesTax = !!taxProfile?.chargesTax
+  const isSubRecipeSheet = recipe.classification === SUBRECIPE_CLASSIFICATION
+  const profileTaxMode: RecipeTaxMode | undefined = savedTaxMode ?? (mode === "new" && chargesTax ? (taxProfile?.pricesIncludeTax ? "included" : "added") : undefined)
+  // Una subreceta no se vende sola: sin impuesto de venta.
+  const taxMode = isSubRecipeSheet ? undefined : profileTaxMode
+  const taxCategory = taxProfile ? taxCategoryOf(taxProfile, { classification: recipe.classification, taxCategoryId }) : undefined
+  const isv = !profileTaxMode
+    ? isvInput
+    : isSubRecipeSheet || (taxProfile && !chargesTax)
+      ? 0
+      : taxCategory
+        ? percentAt(taxCategory, toIsoDate(new Date()))
+        : isvInput
   // Los seis rubros juntos, para la pantalla de porcentajes (docs/226).
   const percentages: PricingPercentages = useMemo(
-    () => ({ publicServices, marketing, operationalCosts, laborCosts, isv, contributionMargin }),
-    [publicServices, marketing, operationalCosts, laborCosts, isv, contributionMargin],
+    () => ({ publicServices, marketing, operationalCosts, laborCosts, isv: taxMode ? 0 : isv, contributionMargin }),
+    [publicServices, marketing, operationalCosts, laborCosts, isv, taxMode, contributionMargin],
   )
   const applyPercentages = useCallback((p: PricingPercentages) => {
     setPublicServices(p.publicServices)
@@ -323,6 +347,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
       setOperationalCosts(p.operationalCosts)
       setLaborCosts(p.laborCosts)
       setIsv(p.isv)
+      setSavedTaxMode(p.taxMode)
+      setTaxCategoryId(p.taxCategoryId)
       setCustomUnitProfitInput(p.customUnitProfitInput || "")
       setCustomPriceInput(p.customPriceInput || "")
       setPaxModifier(p.paxModifier || 0)
@@ -392,6 +418,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         operationalCosts,
         laborCosts,
         isv,
+        taxMode: savedTaxMode,
+        taxCategoryId,
         customUnitProfitInput,
         customPriceInput,
         paxModifier,
@@ -409,6 +437,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
       operationalCosts,
       laborCosts,
       isv,
+      savedTaxMode,
+      taxCategoryId,
       customUnitProfitInput,
       customPriceInput,
       paxModifier,
@@ -470,6 +500,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
     setPricingMethod(pricingDefaults.pricingMethod || DEFAULT_PRICING_METHOD)
     setTargetFoodCostPercent(pricingDefaults.targetFoodCostPercent || DEFAULT_TARGET_FOOD_COST_PERCENT)
     setSalesCommissionPercent(0)
+    setSavedTaxMode(undefined)
+    setTaxCategoryId(undefined)
     setSubRecipePriceUpdate("ask")
     setOpenPopovers({})
     setRestoredDraftAt(null)
@@ -521,6 +553,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         setOperationalCosts(existingRecipe.operationalCosts ?? DEFAULT_PRICING_PERCENTAGES.operationalCosts)
         setLaborCosts(existingRecipe.laborCosts ?? DEFAULT_PRICING_PERCENTAGES.laborCosts)
         setIsv(existingRecipe.isv || 0)
+        setSavedTaxMode(existingRecipe.taxMode)
+        setTaxCategoryId(existingRecipe.taxCategoryId)
         setPricingMethod(existingRecipe.pricingMethod || LEGACY_PRICING_METHOD)
         setTargetFoodCostPercent(
           existingRecipe.targetFoodCostPercent ||
@@ -758,7 +792,11 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
     const marketingAmount = productionCost * (marketing / 100)
     const operationalCostsAmount = productionCost * (operationalCosts / 100)
     const laborCostsAmount = productionCost * (laborCosts / 100)
-    const isvAmount = productionCost * (isv / 100)
+    // Sobre el precio o como rubro del costo (docs/437): nunca las dos.
+    const isvAmount = taxMode ? 0 : productionCost * (isv / 100)
+    const taxed = { pricingMethod, isv, taxMode }
+    const taxInPrice = taxPercentInPrice(taxed)
+    const taxOnPrice = priceTaxPercent(taxed)
     const netProfitAmount = productionCost * (contributionMargin / 100)
 
     // Costo fijo del negocio, prorrateado a esta receta (documento 01, sección de rubros).
@@ -806,15 +844,15 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
     const commissionFraction = Math.min(Math.max(salesCommissionPercent || 0, 0), 90) / 100
 
     // Método GastroMetrics (conservador): seis rubros sumados sobre el costo de producción.
-    const gastrometricsPrice = roundSalePrice(coverCommission(unitCost + unitProfit, salesCommissionPercent || 0), currencyCode)
+    const gastrometricsPrice = roundSalePrice(coverCommission((unitCost + unitProfit) * (1 + taxInPrice / 100), salesCommissionPercent || 0, taxOnPrice), currencyCode)
 
     // Método Food Cost % (estándar de industria): Precio = Costo unitario / Food Cost % objetivo.
     // Ej. costo unitario L20, food cost objetivo 30% → precio = 20 / 0.30 = L66.67 → redondeado L70.
     // No usa los seis rubros — es un solo número, más simple pero menos granular.
     // Desde docs/156 el ISV también entra en este método, como impuesto SOBRE el precio
     // (costo ÷ % objetivo × (1 + ISV)): el precio sugerido ya lo incluye.
-    const foodCostBase = foodCostBasePrice(unitCost, targetFoodCostPercent, isv)
-    const foodCostPrice = foodCostBase > 0 ? roundSalePrice(coverCommission(foodCostBase, salesCommissionPercent || 0, isv), currencyCode) : 0
+    const foodCostBase = foodCostBasePrice(unitCost, targetFoodCostPercent, taxInPrice)
+    const foodCostPrice = foodCostBase > 0 ? roundSalePrice(coverCommission(foodCostBase, salesCommissionPercent || 0, taxOnPrice), currencyCode) : 0
 
     const recommendedPrice = pricingMethod === "food_cost" ? foodCostPrice : gastrometricsPrice
 
@@ -827,14 +865,14 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
     const finalPrice = customPriceValue !== undefined ? customPriceValue : recommendedPrice
 
     const totalSales = finalPrice * effectiveYield
-    const commissionPerUnit = finalPrice * commissionFraction
+    const commissionPerUnit = customerPaysFor(taxed, finalPrice) * commissionFraction
     const totalCommission = commissionPerUnit * effectiveYield
 
     // Food Cost %: el ISV va incluido en el precio y es del Estado, no del negocio — se
     // descuenta de la ganancia, y el margen y el "Costo %" se miden sobre la venta sin
     // impuesto (así el Costo % coincide con el objetivo). En GastroMetrics el ISV ya es
     // uno de los rubros sobre el costo y esto no cambia (decisión del dueño, docs/156).
-    const foodCostIsvPerUnit = pricingMethod === "food_cost" ? taxIncludedIn(finalPrice, isv) : 0
+    const foodCostIsvPerUnit = taxIncludedIn(finalPrice, taxInPrice)
     const totalFoodCostIsv = foodCostIsvPerUnit * effectiveYield
     const netSales = totalSales - totalFoodCostIsv
 
@@ -891,6 +929,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
     operationalCosts,
     laborCosts,
     isv,
+    taxMode,
     businessId,
     pricingMethod,
     targetFoodCostPercent,
@@ -920,6 +959,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
       operationalCosts,
       laborCosts,
       isv,
+      taxMode,
+      taxCategoryId: taxMode ? taxCategoryId : undefined,
     }))
   }, [
     calculations,
@@ -929,6 +970,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
     operationalCosts,
     laborCosts,
     isv,
+    taxMode,
+    taxCategoryId,
     customUnitProfitInput,
     customPriceInput,
   ])
@@ -1255,6 +1298,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         operationalCosts,
         laborCosts,
         isv,
+        taxMode,
+        taxCategoryId: taxMode ? taxCategoryId : undefined,
         pricingMethod,
         targetFoodCostPercent,
         salesCommissionPercent: salesCommissionPercent > 0 ? salesCommissionPercent : undefined,
@@ -1361,6 +1406,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
     operationalCosts,
     laborCosts,
     isv,
+    taxMode,
+    taxCategoryId,
     customUnitProfitInput,
     customPriceInput,
     calculations.yieldByWeight,
@@ -2196,17 +2243,19 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                 }
                 values={percentages}
                 onChange={setPercentage}
+                hideTax={!!taxMode}
                 editable={isEditMode}
                 pricingMethod={pricingMethod}
                 unitCost={calculations.unitCost}
                 suggestedPrice={calculations.gastrometricsPrice}
                 fixedCostPercent={calculations.fixedCostPercentage}
                 hasCustomPrice={parsePositiveOrUndefined(customPriceInput) !== undefined}
-                isDefault={samePricingPercentages(percentages, defaultPercentages)}
+                isDefault={samePricingPercentages(percentages, taxMode ? { ...defaultPercentages, isv: 0 } : defaultPercentages)}
                 onUseDefaults={() => applyPercentages(defaultPercentages)}
                 onSaveDefault={async () => {
-                  await saveDefaultPricingPercentages(businessId, percentages)
-                  setDefaultPercentages(percentages)
+                  const next = taxMode ? { ...percentages, isv: defaultPercentages.isv } : percentages
+                  await saveDefaultPricingPercentages(businessId, next)
+                  setDefaultPercentages(next)
                   toast({
                     title: t("ficha_tecnica_pct_saved_toast_title"),
                     description: t("ficha_tecnica_pct_saved_toast_desc"),
@@ -2360,6 +2409,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                 <span>{isBarRecipe ? t("ficha_tecnica_field_target_beverage_cost") : t("ficha_tecnica_field_target_food_cost")}</span>
                 <span className="font-mono">{targetFoodCostPercent.toFixed(2)}%</span>
               </div>
+              {!taxMode && (
               <div className="flex flex-wrap items-center gap-2 border-b pb-2">
                 <Label htmlFor="isv-food-cost" className="text-sm whitespace-nowrap">
                   {t("ficha_tecnica_field_isv")}
@@ -2380,7 +2430,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                   <span className="text-sm font-medium">{isv}%</span>
                 )}
               </div>
-              {isv > 0 && (
+              )}
+              {isv > 0 && taxMode !== "added" && (
                 <div className="flex justify-between items-center border-b pb-2 text-sm text-muted-foreground">
                   <span>{t("ficha_tecnica_isv_food_cost_step").replace("{percent}", String(isv))}</span>
                   <span className="font-mono">× (1 + {isv}%)</span>
@@ -2428,7 +2479,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                   value: calculations.laborCostsAmount,
                   percentage: laborCosts,
                 },
-                { label: t("ficha_tecnica_item_isv"), value: calculations.isvAmount, percentage: isv },
+                ...(taxMode ? [] : [{ label: t("ficha_tecnica_item_isv"), value: calculations.isvAmount, percentage: isv }]),
                 {
                   label: t("ficha_tecnica_item_net_profit"),
                   value: calculations.netProfitAmount,
@@ -2463,6 +2514,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                   <span className="font-mono">{item.value > 0 ? formatCurrency(item.value) : ""}</span>
                 </div>
               ))}
+              {taxMode && isv > 0 && <p className="text-sm text-muted-foreground">{t("ficha_tax_row")} ({isv} %)</p>}
               <div className="flex justify-between items-center pt-2 font-bold">
                 <span>{t("ficha_tecnica_total_label")}</span>
                 <span className="font-mono">
@@ -2517,6 +2569,24 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         </CardContent>
         )}
       </Card>
+      )}
+
+      {seeCosts && chargesTax && taxProfile && !isSubRecipeSheet && (
+        <PriceTaxSection
+          profile={taxProfile}
+          recipe={{ ...recipe, pricingMethod, isv, taxMode, taxCategoryId, salesCommissionPercent, customUnitPrice: parsePositiveOrUndefined(customPriceInput) }}
+          price={calculations.finalPrice}
+          suggestedPrice={calculations.recommendedPrice}
+          unitCost={calculations.unitCost}
+          editable={isEditMode}
+          onPrice={handlePriceChange}
+          onCategory={setTaxCategoryId}
+          onAdopt={() => {
+            // El precio de hoy se queda como está: lo que cambia es cuánto de él es impuesto.
+            handlePriceChange(String(calculations.finalPrice))
+            setSavedTaxMode("included")
+          }}
+        />
       )}
 
       {seeCosts && (
@@ -2724,6 +2794,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         paxModifier={paxModifier}
         paxMultiplier={calculations.paxMultiplier}
         pricingMethod={pricingMethod}
+        taxMode={taxMode}
         targetFoodCostPercent={targetFoodCostPercent}
         percentages={{ publicServices, marketing, operationalCosts, laborCosts, isv, contributionMargin }}
         amounts={{

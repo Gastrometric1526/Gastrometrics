@@ -29,6 +29,8 @@ export interface RecipeDraftPricing {
   operationalCosts: number
   laborCosts: number
   isv: number
+  taxMode?: "included" | "added"
+  taxCategoryId?: string
   customUnitProfitInput: string
   customPriceInput: string
   paxModifier: number

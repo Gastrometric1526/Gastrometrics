@@ -9,6 +9,9 @@ import {
 } from "lucide-react"
 import { formatCurrency } from "@/lib/currency"
 import type { PricingMethod } from "@/types/business"
+import type { RecipeTaxMode } from "@/types/recipe"
+import { customerPaysFor, priceTaxPercent, taxPercentInPrice } from "@/lib/recipe-tax"
+import { taxIncludedIn } from "@/lib/food-cost-pricing"
 import { useLanguage } from "@/contexts/language-context"
 
 // Explica, con los numeros reales de ESTA receta ya sustituidos en cada formula (no un
@@ -27,6 +30,8 @@ interface CalculationInfoDialogProps {
   paxModifier: number
   paxMultiplier: number
   pricingMethod: PricingMethod
+  /** Impuesto sobre el precio (docs/437). */
+  taxMode?: RecipeTaxMode
   targetFoodCostPercent: number
   percentages: {
     publicServices: number
@@ -65,6 +70,7 @@ export function CalculationInfoDialog({
   paxModifier,
   paxMultiplier,
   pricingMethod,
+  taxMode,
   targetFoodCostPercent,
   percentages,
   amounts,
@@ -82,10 +88,12 @@ export function CalculationInfoDialog({
   const paxIsActive = paxModifier > 0 && paxMultiplier !== 1
   const foodCostNet = targetFoodCostPercent > 0 ? unitCost / (targetFoodCostPercent / 100) : 0
   // Food Cost % lleva el ISV sobre el precio (docs/156); GastroMetrics lo trae como rubro.
+  const taxed = { pricingMethod, taxMode, isv: percentages.isv }
+  const isvInside = taxPercentInPrice(taxed)
   const basePrice =
-    pricingMethod === "food_cost" ? foodCostBasePrice(unitCost, targetFoodCostPercent, percentages.isv) : unitCost + unitProfit
+    pricingMethod === "food_cost" ? foodCostBasePrice(unitCost, targetFoodCostPercent, isvInside) : (unitCost + unitProfit) * (1 + isvInside / 100)
   const commissionFraction = Math.min(Math.max(salesCommissionPercent, 0), 90) / 100
-  const isvInPrice = pricingMethod === "food_cost" ? percentages.isv : 0
+  const isvInPrice = priceTaxPercent(taxed)
   const rawPrice = coverCommission(basePrice, salesCommissionPercent, isvInPrice)
   const roundedPrice = pricingMethod === "food_cost" ? foodCostPrice : gastrometricsPrice
 
@@ -94,7 +102,7 @@ export function CalculationInfoDialog({
     { label: t("ficha_tecnica_item_marketing"), pct: percentages.marketing, amount: amounts.marketingAmount },
     { label: t("ficha_tecnica_item_operational_costs"), pct: percentages.operationalCosts, amount: amounts.operationalCostsAmount },
     { label: t("ficha_tecnica_item_labor_costs"), pct: percentages.laborCosts, amount: amounts.laborCostsAmount },
-    { label: t("ficha_tecnica_item_isv"), pct: percentages.isv, amount: amounts.isvAmount },
+    ...(taxMode ? [] : [{ label: t("ficha_tecnica_item_isv"), pct: percentages.isv, amount: amounts.isvAmount }]),
     { label: t("ficha_tecnica_item_net_profit"), pct: percentages.contributionMargin, amount: amounts.netProfitAmount },
   ]
 
@@ -157,7 +165,7 @@ export function CalculationInfoDialog({
                 <div className="p-3 bg-muted/50 rounded border font-mono text-xs sm:text-sm">
                   {formatCurrency(unitCost)} ÷ {targetFoodCostPercent}% = {formatCurrency(foodCostNet)}
                 </div>
-                {percentages.isv > 0 && (
+                {isvInside > 0 && (
                   <div className="mt-2 p-3 bg-muted/50 rounded border font-mono text-xs sm:text-sm">
                     {t("ficha_tecnica_isv_food_cost_step").replace("{percent}", String(percentages.isv))}:{" "}
                     {formatCurrency(foodCostNet)} × (1 + {percentages.isv}%) = {formatCurrency(basePrice)}
@@ -186,8 +194,13 @@ export function CalculationInfoDialog({
                   {yieldAmount.toFixed(0)} = {formatCurrency(unitProfit)} ({t("ficha_tecnica_col_unit_profit")})
                 </div>
                 <div className="mt-2 p-3 bg-muted/50 rounded border font-mono text-xs sm:text-sm">
-                  {formatCurrency(unitCost)} + {formatCurrency(unitProfit)} = {formatCurrency(basePrice)}
+                  {formatCurrency(unitCost)} + {formatCurrency(unitProfit)} = {formatCurrency(unitCost + unitProfit)}
                 </div>
+                {isvInside > 0 && (
+                  <div className="mt-2 p-3 bg-muted/50 rounded border font-mono text-xs sm:text-sm">
+                    {t("ficha_tecnica_isv_food_cost_step").replace("{percent}", String(isvInside))}: {formatCurrency(unitCost + unitProfit)} × (1 + {isvInside}%) = {formatCurrency(basePrice)}
+                  </div>
+                )}
               </div>
             )}
 
@@ -227,7 +240,8 @@ export function CalculationInfoDialog({
                   <span>{t("ficha_tecnica_net_profit_total_sales_label")}</span>
                   <span className="font-mono">
                     {formatCurrency(totalSales)} − {formatCurrency(productionCost)}
-                    {commissionFraction > 0 && <> − {formatCurrency(totalSales * commissionFraction)}</>} ={" "}
+                    {taxIncludedIn(totalSales, isvInside) > 0 && <> − {formatCurrency(taxIncludedIn(totalSales, isvInside))}</>}
+                    {commissionFraction > 0 && <> − {formatCurrency(customerPaysFor(taxed, totalSales) * commissionFraction)}</>} ={" "}
                     {formatCurrency(netProfit)}
                   </span>
                 </div>

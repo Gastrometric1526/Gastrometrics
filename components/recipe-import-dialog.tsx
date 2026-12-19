@@ -30,7 +30,9 @@ import { classifyWorkbook } from "@/lib/workbook-kind"
 import { setPendingFile } from "@/lib/pending-file"
 import type { PdfDocumentInfo } from "@/lib/recipe-import/pdf"
 import { RECIPE_URL_ERROR_CODES, type RecipeUrlErrorCode } from "@/lib/recipe-import/url-recipe"
-import { formatDate } from "@/lib/date-format"
+import { formatDate, toIsoDate } from "@/lib/date-format"
+import { getTaxProfile } from "@/lib/storage/tax-profile"
+import { newRecipeTax } from "@/lib/tax"
 import { collectRecipes } from "@/lib/recipe-import/split-recipes"
 // Guardar varias recetas (docs/415) se carga al tocar «Traer»: no pesa al abrir Mis Recetas.
 import type { BulkImportResult } from "@/lib/recipe-import/bulk-import"
@@ -790,6 +792,7 @@ export function RecipeImportDialog({
           targetFoodCostPercent: defaults.targetFoodCostPercent || DEFAULT_TARGET_FOOD_COST_PERCENT,
           percentages: getDefaultPricingPercentages(business),
           ctx: pricingContextFor(business),
+          tax: newRecipeTax(getTaxProfile(business), {}, toIsoDate(new Date())),
         },
         addIngredient,
         saveRecipe,

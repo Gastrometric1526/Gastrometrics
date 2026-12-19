@@ -16,7 +16,8 @@ import { menuItemShares } from "@/lib/menu-shares"
 import { taxIncludedIn } from "@/lib/food-cost-pricing"
 import { LEGACY_PRICING_METHOD } from "@/types/business"
 import type { Menu } from "@/lib/types/menus"
-import type { Recipe } from "@/types/recipe"
+import type { Recipe, RecipeTaxMode } from "@/types/recipe"
+import { taxPercentInPrice } from "@/lib/recipe-tax"
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -251,9 +252,20 @@ export function respecTax(spec: TaxSpec, profile: TaxProfile, day: string): TaxS
   }
 }
 
-/** ISV que el precio de la receta ya lleva dentro (Food Cost %); en 6 rubros es un costo. */
-const includedIsv = (recipe: Pick<Recipe, "pricingMethod" | "isv"> | undefined): number =>
-  recipe && (recipe.pricingMethod || LEGACY_PRICING_METHOD) === "food_cost" ? Math.max(recipe.isv || 0, 0) : 0
+/** Categoría de una receta: la elegida en su ficha (si sigue existiendo) o la de su clasificación (docs/437). */
+export function taxCategoryOf(profile: TaxProfile, recipe: { classification?: string | null; taxCategoryId?: string } | null | undefined): TaxCategory | undefined {
+  return (recipe?.taxCategoryId ? profile.categories.find((c) => c.id === recipe.taxCategoryId) : undefined) ?? categoryFor(profile, recipe?.classification)
+}
+
+/**
+ * Impuesto de una receta NUEVA de un negocio que cobra impuesto: la categoría de su clasificación
+ * y la forma del negocio. Sin perfil (o sin cobrar impuesto) o en una subreceta no agrega nada.
+ */
+export function newRecipeTax(profile: TaxProfile | null, recipe: { classification?: string | null; isSubRecipe?: boolean }, day: string): { taxMode?: RecipeTaxMode; isv?: number } {
+  if (!profile?.chargesTax || recipe.isSubRecipe) return {}
+  const category = taxCategoryOf(profile, recipe)
+  return { taxMode: profile.pricesIncludeTax ? "included" : "added", isv: category ? percentAt(category, day) : 0 }
+}
 
 /**
  * Impuesto de lo que se vende hoy. Con perfil manda el perfil; sin perfil, la regla de siempre.
@@ -267,11 +279,14 @@ export function taxSpecFor(what: { recipe?: Recipe; menu?: Menu }, recipes: Reci
       })
     : [{ recipe: what.recipe, weight: 1 }]
   if (profile && !profile.chargesTax) return { parts: [{ percent: 0, weight: 1 }] }
-  const added = !!profile && !profile.pricesIncludeTax && !dishes.some((d) => includedIsv(d.recipe) > 0)
+  // Una receta «aparte» siempre suma su impuesto, aunque el negocio haya cambiado a precios con
+  // impuesto; una que ya lo lleva dentro nunca se cobra dos veces (docs/437).
+  const inside = (r: Recipe | undefined) => r?.taxMode === "included" || taxPercentInPrice(r) > 0
+  const added = !!profile && (dishes.every((d) => d.recipe?.taxMode === "added") || (!profile.pricesIncludeTax && !dishes.some((d) => inside(d.recipe))))
   const parts: TaxSpecPart[] = []
   for (const { recipe, weight } of dishes) {
-    const category = profile ? categoryFor(profile, recipe?.classification) : undefined
-    const percent = profile ? (category ? percentAt(category, day) : 0) : includedIsv(recipe)
+    const category = profile ? taxCategoryOf(profile, recipe) : undefined
+    const percent = profile ? (category ? percentAt(category, day) : 0) : taxPercentInPrice(recipe)
     const same = parts.find((p) => p.id === category?.id && p.percent === percent)
     if (same) same.weight += weight
     else parts.push({ ...(category ? { id: category.id, name: category.name } : {}), percent, weight })

@@ -818,7 +818,7 @@ function generateAdministrativePDF(
   if (breakdown.length > 0) {
     const breakdownSum = breakdown.reduce((sum, line) => sum + line.amount, 0)
     const explain = (line: PriceLine) =>
-      labels.explicaPrecio[line.key === "isv" && isFoodCostRecipe && unitPrice > 0 ? "isvPrice" : line.key]
+      labels.explicaPrecio[line.key === "isv" && (isFoodCostRecipe || recipe.taxMode) && unitPrice > 0 ? "isvPrice" : line.key]
         .replace("{p}", String(Number((line.percent ?? 0).toFixed(2))))
         .replace("{total}", formatCurrency2(totalCost))
         .replace("{yield}", `${formatMepAmount(yieldAmount)} ${yieldUnitLabel(recipe, yieldAmount)}`)

@@ -33,6 +33,67 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Precio de venta e impuestos en la Ficha (docs/437).
+    version: "2026-12-19b",
+    tutorialHref: tourHref("ficha-tecnica"),
+    content: {
+      es: {
+        title: "El precio de tus recetas, con su impuesto a la vista",
+        items: [
+          "Si tu negocio cobra impuesto, la Ficha Técnica muestra la venta neta, el impuesto y lo que paga el cliente.",
+          "Escribe el precio con o sin impuesto y elige la categoría de cada receta.",
+          "Food Cost, margen y ganancia sobre el costo salen juntos, cada uno con su «¿Cómo se calcula?».",
+          "Tus recetas guardadas no cambian: tú decides si pasarlas, viendo antes qué cambia.",
+        ],
+      },
+      en: {
+        title: "Your recipe prices, with the tax in plain sight",
+        items: [
+          "If your business charges tax, the Recipe Sheet shows the net sale, the tax and what the customer pays.",
+          "Enter the price with or without tax and choose each recipe's category.",
+          "Food Cost, margin and markup appear together, each with its “How is it calculated?”.",
+          "Your saved recipes don't change: you decide whether to move them, seeing first what changes.",
+        ],
+      },
+      da: {
+        title: "Dine opskriftspriser med synlig moms",
+        items: [
+          "Hvis din virksomhed opkræver moms, viser opskriften nettosalget, momsen og det, kunden betaler.",
+          "Skriv prisen med eller uden moms, og vælg kategori for hver opskrift.",
+          "Food cost, margin og avance på kostprisen vises samlet, hver med »Hvordan beregnes det?«.",
+          "Dine gemte opskrifter ændres ikke: du bestemmer, om de skal flyttes, og ser først, hvad der ændres.",
+        ],
+      },
+      fr: {
+        title: "Le prix de vos recettes, taxe bien visible",
+        items: [
+          "Si votre établissement facture une taxe, la fiche technique montre la vente nette, la taxe et ce que paie le client.",
+          "Saisissez le prix avec ou sans taxe et choisissez la catégorie de chaque recette.",
+          "Food cost, marge et gain sur le coût s'affichent ensemble, chacun avec son « Comment est-ce calculé ? ».",
+          "Vos recettes enregistrées ne changent pas : vous décidez de les passer, en voyant d'abord ce qui change.",
+        ],
+      },
+      pt: {
+        title: "O preço das suas receitas, com o imposto à vista",
+        items: [
+          "Se o seu negócio cobra imposto, a Ficha Técnica mostra a venda líquida, o imposto e o que o cliente paga.",
+          "Digite o preço com ou sem imposto e escolha a categoria de cada receita.",
+          "Food cost, margem e ganho sobre o custo aparecem juntos, cada um com seu “Como se calcula?”.",
+          "Suas receitas salvas não mudam: você decide se quer passá-las, vendo antes o que muda.",
+        ],
+      },
+      zh: {
+        title: "配方售价，税款一目了然",
+        items: [
+          "如果你的店铺收税，技术配方表会显示净售价、税款和顾客支付的金额。",
+          "输入含税或不含税的价格，并为每个配方选择类别。",
+          "食材成本率、毛利率和成本加成率一起显示，各自附有计算说明。",
+          "已保存的配方不会改变：你可以先查看变化，再决定是否更改。",
+        ],
+      },
+    },
+  },
+  {
     // Perfil fiscal, impuesto guardado en cada venta, facturas y recibo (docs/435).
     version: "2026-12-19a",
     tutorialHref: tourHref("ventas"),
