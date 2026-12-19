@@ -32,6 +32,7 @@ const MIGRATION_TABLES = [
   { id: "0042", table: "security_rate_limits" },
   { id: "0043", table: "stripe_events" },
   { id: "0049", table: "url_import_reservations" },
+  { id: "0051", table: "products" },
 ]
 const PROBLEM_EVENTS = new Set(["bounced", "failed", "complained", "suppressed", "delivery_delayed"])
 
