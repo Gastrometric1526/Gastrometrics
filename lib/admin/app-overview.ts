@@ -17,6 +17,7 @@ export const APP_MODULES = [
   "invoices",
   "sales_imports",
   "pos_data",
+  "products",
   "team_members",
 ] as const
 export type AppModule = (typeof APP_MODULES)[number]

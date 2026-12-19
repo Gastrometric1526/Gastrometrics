@@ -28,7 +28,7 @@ import { toPackages } from "@/lib/beverage"
 import { useInventory, useInventoryHistory, ensureInventoryLoaded, ensureInventoryHistoryLoaded } from "@/lib/storage/inventory"
 import { ensureSalesImportsLoaded, getSalesImports } from "@/lib/storage/sales-imports"
 import { useIngredients } from "@/lib/storage/ingredients"
-import { useRecipes } from "@/lib/storage/recipes"
+import { useSellableRecipes } from "@/lib/storage/products"
 import { useMenus } from "@/lib/menus"
 import type { InventoryItem } from "@/types/inventory"
 import type { TheoreticalStockEntry } from "@/lib/theoretical-stock"
@@ -148,7 +148,7 @@ export function StockControlReport({ businessId }: { businessId: string }) {
   const items = useInventory(scope)
   const snapshots = useInventoryHistory(scope)
   const ingredients = useIngredients(scope)
-  const recipes = useRecipes(scope)
+  const recipes = useSellableRecipes(scope)
   const menus = useMenus(businessId || "main")
   const [sales, setSales] = useState<SalesImport[]>([])
   useEffect(() => {

@@ -441,6 +441,8 @@ export function VentasTour() {
     { id: "tables", title: t("tour_ventas_tables_title"), description: t("tour_ventas_tables_desc"), selector: '[data-tour="ventas-tables-card"]' },
     { id: "history", title: t("tour_ventas_history_title"), description: t("tour_ventas_history_desc"), selector: '[data-tour="ventas-history"]' },
     // Impuesto por línea y perfil fiscal (docs/435).
+    // Productos sin receta (docs/438).
+    { id: "products", title: t("tour_ventas_products_title"), description: t("tour_ventas_products_desc"), selector: "#ventas-tab-productos" },
     { id: "taxes", title: t("tour_ventas_taxes_title"), description: t("tour_ventas_taxes_desc"), selector: '[data-tour="ventas-header"]' },
   ]
   return <PageTour steps={steps} storageKey="tour_completed_ventas" />

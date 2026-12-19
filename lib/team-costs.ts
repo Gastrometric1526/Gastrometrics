@@ -26,6 +26,7 @@ export const COSTLESS_TABLES = [
   "purchase_orders",
   "sales_imports",
   "businesses",
+  "products",
 ] as const
 export type CostlessTable = (typeof COSTLESS_TABLES)[number]
 
@@ -71,6 +72,7 @@ const COST_KEYS: Record<CostlessTable, string[]> = {
   inventory_snapshots: ["price", "totalPrice", "priceAtDate", "previousPrice", "totalValue"],
   purchase_orders: [...LINE_KEYS, "total", "subtotal", "tax", "unitPrice", "totalPrice"],
   sales_imports: [...LINE_KEYS, "totalTheoreticalCost"],
+  products: ["cost"],
   businesses: ["netProfitPercentage", "targetFoodCostPercent", "hourlyRate", "rate"],
 }
 

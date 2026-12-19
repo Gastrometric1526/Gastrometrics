@@ -19,7 +19,7 @@ import { ActionHint } from "@/components/action-hint"
 import { useToast } from "@/hooks/use-toast"
 import { useLanguage } from "@/contexts/language-context"
 import { formatCurrency } from "@/lib/currency"
-import { getRecipes, ensureRecipesLoaded } from "@/lib/storage/recipes"
+import { ensureSellablesLoaded, getSellableRecipes } from "@/lib/storage/products"
 import { getMenus, ensureMenusLoaded } from "@/lib/menus"
 import { getSalesImports, deleteSalesImport, ensureSalesImportsLoaded } from "@/lib/storage/sales-imports"
 import { ManualSalesEntryDialog } from "@/components/manual-sales-entry-dialog"
@@ -90,7 +90,7 @@ export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([ensureRecipesLoaded(businessId), ensureMenusLoaded(businessId)]).then(() => {
+    Promise.all([ensureSellablesLoaded(businessId), ensureMenusLoaded(businessId)]).then(() => {
       if (!cancelled) setRefreshKey((k) => k + 1)
     })
     return () => {
@@ -98,7 +98,7 @@ export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true
     }
   }, [businessId])
 
-  const recipes = useMemo(() => getRecipes(businessId), [businessId, refreshKey])
+  const recipes = useMemo(() => getSellableRecipes(businessId), [businessId, refreshKey])
   const menus = useMemo(() => getMenus(businessId), [businessId, refreshKey])
   const manualEntries = useMemo(
     () => salesImports.filter((imp) => imp.source === "manual").sort((a, b) => b.importedAt.localeCompare(a.importedAt)),

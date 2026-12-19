@@ -5,6 +5,7 @@
 // Rotacion de Inventario, Varianza de Precios de Proveedores, P&L simplificado,
 // Menu Engineering.
 
+import { isProductRef } from "@/lib/products"
 import { DEFAULT_VALUATION_METHOD, snapshotValueBy, type ValuationMethod } from "./inventory-valuation"
 import { orderPurchaseValue, returnsInPeriod } from "@/lib/purchase-receipt"
 import type { SalesImport, SalesImportLine } from "@/types/sales-import"
@@ -48,6 +49,8 @@ export interface DishPerformance {
    * Menu Engineering, y se avisa qué parte de la venta representa.
    */
   linked: boolean
+  /** Producto o servicio vendido sin costo conocido (docs/438): se dice «Sin costo». */
+  noCost?: boolean
 }
 
 /** Venta neta (sin ISV incluido) de una lista de platos. */
@@ -168,8 +171,11 @@ function aggregateLines(lines: SalesImportLine[], recipes: Recipe[], menus: Menu
   const map = new Map<string, DishPerformance>()
 
   lines.forEach((line) => {
-    const key =
-      line.recipeId || (line.menuId ? `menu:${line.menuId}` : `unmatched:${line.rawDishName.trim().toLowerCase()}`)
+    // Un producto vendido sin costo conocido (docs/438) no es costo cero: va aparte y sin vincular.
+    const noCost = isProductRef(line.recipeId) && !(line.theoreticalCost > 0)
+    const key = noCost
+      ? `nocost:${line.recipeId}`
+      : line.recipeId || (line.menuId ? `menu:${line.menuId}` : `unmatched:${line.rawDishName.trim().toLowerCase()}`)
     const recipe = line.recipeId ? recipes.find((r) => r.id === line.recipeId) : undefined
     const menu = !line.recipeId && line.menuId ? menus.find((m) => m.id === line.menuId) : undefined
     const name = recipe?.name || menu?.name || line.rawDishName
@@ -195,7 +201,8 @@ function aggregateLines(lines: SalesImportLine[], recipes: Recipe[], menus: Menu
         contributionMarginPercent: 0,
         unitPrice: 0,
         unitCost: 0,
-        linked: Boolean(line.recipeId || line.menuId),
+        linked: !noCost && Boolean(line.recipeId || line.menuId),
+        ...(noCost ? { noCost } : {}),
       })
     }
   })

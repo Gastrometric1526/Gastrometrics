@@ -259,6 +259,10 @@ export interface Recipe {
   image?: string
   notes?: string
   isSubRecipe?: boolean
+  /** Producto sin receta presentado como receta para vender (lib/products.ts, docs/438). Nunca se guarda en `recipes`. */
+  product?: { kind: "purchased" | "service" | "package"; noCost: boolean }
+  /** Lo que lleva un paquete: porciones de recetas u otros productos. */
+  productContents?: { recipeId: string; quantity: number }[]
   subRecipeId?: string
   presentation?: string // Added presentation field for subrecipes
 

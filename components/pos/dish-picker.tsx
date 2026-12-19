@@ -171,7 +171,7 @@ export function DishPicker({
                   <SelectContent>
                     {cartas.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
-                        {c.id === RECIPES_CARTA ? t("pos_carta_all_recipes") : t("pos_carta_menu").replace("{name}", c.name)}
+                        {c.kind === "products" ? c.name : c.id === RECIPES_CARTA ? t("pos_carta_all_recipes") : t("pos_carta_menu").replace("{name}", c.name)}
                       </SelectItem>
                     ))}
                   </SelectContent>

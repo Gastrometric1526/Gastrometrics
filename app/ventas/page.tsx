@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, Armchair, UploadCloud, Receipt as ReceiptIcon, ClipboardList } from "lucide-react"
+import { ArrowLeft, Armchair, UploadCloud, Receipt as ReceiptIcon, ClipboardList, Package } from "lucide-react"
 import { GmSales } from "@/components/icons/gm-icons" // ícono propio del módulo (docs/307)
 import { InfoHint } from "@/components/info-hint"
 import { Button } from "@/components/ui/button"
@@ -19,8 +19,10 @@ import { ManualSalesTab } from "@/components/manual-sales-tab"
 import { POSSalesImportDialog } from "@/components/pos-sales-import-dialog"
 import { SalesHistoryBreakdown } from "@/components/sales-history-breakdown"
 import { FacturasPanel } from "@/components/facturas-panel"
+import { ProductsPanel } from "@/components/products-panel"
+import { useCanSeeCosts } from "@/components/cost-gate"
 import { VentasTour } from "@/components/page-tours"
-import { getRecipes, ensureRecipesLoaded } from "@/lib/storage/recipes"
+import { ensureSellablesLoaded, getSellableRecipes } from "@/lib/storage/products"
 import { getMenus, ensureMenusLoaded } from "@/lib/menus"
 import { getSalesImports, ensureSalesImportsLoaded } from "@/lib/storage/sales-imports"
 import type { Recipe } from "@/types/recipe"
@@ -49,6 +51,8 @@ function VentasPageInner() {
   const searchParams = useSearchParams()
   const businessId = searchParams.get("business") || "main"
   const { t } = useLanguage()
+  // Productos sin receta (docs/438): los arma quien ve costos.
+  const canEditProducts = useCanSeeCosts()
   const canAccessManualSales = useFeatureAccess("manual_sales")
   const canAccessFinance = useFeatureAccess("stats_finance")
   const canAccessInvoices = useFeatureAccess("invoices")
@@ -65,7 +69,7 @@ function VentasPageInner() {
   const [isImportOpen, setIsImportOpen] = useState(false)
 
   useEffect(() => {
-    ensureRecipesLoaded(businessId).then(() => setRecipes(getRecipes(businessId)))
+    ensureSellablesLoaded(businessId).then(() => setRecipes(getSellableRecipes(businessId)))
     ensureMenusLoaded(businessId).then(() => setMenus(getMenus(businessId)))
     ensureSalesImportsLoaded(businessId).then(() => setSalesImports(getSalesImports(businessId)))
   }, [businessId])
@@ -96,7 +100,7 @@ function VentasPageInner() {
   // útil si el default fuera "registrar". El query param ?tab= (usado por el enlace
   // desde Finanzas y por la redirección de /facturas) siempre gana sobre esto.
   const defaultTab =
-    ["registrar", "facturas"].includes(searchParams.get("tab") || "")
+    ["registrar", "facturas", ...(canEditProducts ? ["productos"] : [])].includes(searchParams.get("tab") || "")
       ? searchParams.get("tab")!
       : canAccessManualSales || canAccessFinance || canSeeSalesHistory
         ? "registrar"
@@ -129,14 +133,20 @@ function VentasPageInner() {
 
               <Tabs defaultValue={defaultTab} className="w-full">
                 <TabsList className="max-w-full overflow-x-auto no-scrollbar">
-                  <TabsTrigger id="ventas-tab-registrar" value="registrar" className="gap-2">
+                  <TabsTrigger id="ventas-tab-registrar" value="registrar" className="gap-1.5 px-2 sm:gap-2 sm:px-3">
                     <ClipboardList className="h-4 w-4" />
                     {t("ventas_tab_registrar")}
                   </TabsTrigger>
-                  <TabsTrigger id="ventas-tab-facturas" value="facturas" className="gap-2">
+                  <TabsTrigger id="ventas-tab-facturas" value="facturas" className="gap-1.5 px-2 sm:gap-2 sm:px-3">
                     <ReceiptIcon className="h-4 w-4" />
                     {t("nav_facturas")}
                   </TabsTrigger>
+                  {canEditProducts && (
+                    <TabsTrigger id="ventas-tab-productos" value="productos" className="gap-1.5 px-2 sm:gap-2 sm:px-3">
+                      <Package className="h-4 w-4" />
+                      {t("products_title")}
+                    </TabsTrigger>
+                  )}
                 </TabsList>
 
                 <TabsContent value="registrar" className="space-y-6 mt-4">
@@ -190,6 +200,12 @@ function VentasPageInner() {
                 <TabsContent value="facturas" className="mt-4">
                   <FacturasPanel businessId={businessId} />
                 </TabsContent>
+
+                {canEditProducts && (
+                  <TabsContent value="productos" className="mt-4">
+                    <ProductsPanel businessId={businessId} />
+                  </TabsContent>
+                )}
               </Tabs>
               {(canAccessManualSales || canAccessFinance || canSeeSalesHistory) && <VentasTour />}
             </div>

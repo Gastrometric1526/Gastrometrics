@@ -41,6 +41,7 @@
 import { createHash } from "node:crypto"
 import { gzipSync, gunzipSync } from "node:zlib"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
+import { isMissingTable } from "@/lib/supabase/missing-table"
 
 export const SNAPSHOT_BUCKET = "account-backups"
 
@@ -59,6 +60,7 @@ export const SNAPSHOT_TABLES = [
   "pos_column_mappings",
   "dish_name_mappings",
   "pos_data",
+  "products",
   // Las personas invitadas de la cuenta (docs/387): tiene owner_id y se perdía al restaurar.
   "team_members",
 ] as const
@@ -197,6 +199,8 @@ async function readOwnedRows(admin: Admin, name: string, accountId: string): Pro
   const rows: Record<string, unknown>[] = []
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await table(admin, name).select("*").eq("owner_id", accountId).order("id").range(from, from + PAGE - 1)
+    // Productos (docs/438): sin la migración 0051 no hay tabla; el respaldo sale igual.
+    if (name === "products" && isMissingTable(error)) return []
     if (error) throw error
     rows.push(...((data as Record<string, unknown>[]) ?? []))
     if (!data || data.length < PAGE) return rows

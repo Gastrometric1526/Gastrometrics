@@ -12,6 +12,7 @@ import JSZip from "jszip"
 import { getAllBusinesses, refreshBusinesses } from "@/lib/storage/businesses"
 import { ensureIngredientsLoaded, getIngredients } from "@/lib/storage/ingredients"
 import { ensureRecipesLoaded, getRecipes } from "@/lib/storage/recipes"
+import { ensureProductsLoaded, getProducts } from "@/lib/storage/products"
 import { ensureMenusLoaded, getMenus } from "@/lib/menus"
 import { ensureInventoryLoaded, getInventory } from "@/lib/storage/inventory"
 import { ensurePurchaseOrdersLoaded, getPurchaseOrders } from "@/lib/storage/purchase-orders"
@@ -107,6 +108,7 @@ export async function exportAccountBackup(onProgress?: (p: ExportProgress) => vo
     tick(`${scope.label}: ${tr("nav_mis_recetas")}`)
     await ensureRecipesLoaded(bizIdForLoaders)
     const recipes = getRecipes(bizIdForLoaders)
+    await ensureProductsLoaded(bizIdForLoaders)
 
     tick(`${scope.label}: ${tr("nav_menus")}`)
     await ensureMenusLoaded(bizIdForOrders)
@@ -130,6 +132,7 @@ export async function exportAccountBackup(onProgress?: (p: ExportProgress) => vo
       businessId: scope.id,
       ingredients,
       recipes,
+      products: getProducts(bizIdForLoaders),
       menus,
       inventory,
       purchaseOrders,

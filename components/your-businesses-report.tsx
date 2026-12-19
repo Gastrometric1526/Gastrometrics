@@ -17,7 +17,7 @@ import { useLanguage } from "@/contexts/language-context"
 import { useAuth } from "@/contexts/auth-context"
 import { getAllBusinesses, refreshBusinesses } from "@/lib/storage/businesses"
 import { getSalesImports, ensureSalesImportsLoaded } from "@/lib/storage/sales-imports"
-import { getRecipes, ensureRecipesLoaded } from "@/lib/storage/recipes"
+import { ensureSellablesLoaded, getSellableRecipes } from "@/lib/storage/products"
 import { getMenus, ensureMenusLoaded } from "@/lib/menus"
 import { getIngredients, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
 import { getInventory, getInventoryHistory, ensureInventoryLoaded, ensureInventoryHistoryLoaded } from "@/lib/storage/inventory"
@@ -42,7 +42,7 @@ export function YourBusinessesReport({ refreshKey = 0 }: { refreshKey?: number }
       await Promise.all(
         mine.flatMap((b) => [
           ensureSalesImportsLoaded(b.id),
-          ensureRecipesLoaded(b.id),
+          ensureSellablesLoaded(b.id),
           ensureMenusLoaded(b.id),
           ensureIngredientsLoaded(b.id),
           ensureInventoryLoaded(b.id),
@@ -57,7 +57,7 @@ export function YourBusinessesReport({ refreshKey = 0 }: { refreshKey?: number }
           name: b.name,
           summary: summarizeBusiness({
             salesImports: getSalesImports(b.id),
-            recipes: getRecipes(b.id),
+            recipes: getSellableRecipes(b.id),
             menus: getMenus(b.id),
             ingredients: getIngredients(b.id),
             inventory: getInventory(b.id),

@@ -24,7 +24,7 @@ import {
   Calculator,
 } from "lucide-react"
 import { formatCurrency } from "@/lib/currency"
-import { getRecipes, ensureRecipesLoaded } from "@/lib/storage/recipes"
+import { ensureSellablesLoaded, getSellableRecipes } from "@/lib/storage/products"
 import { getMenus, ensureMenusLoaded } from "@/lib/menus"
 import { getIngredients, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
 import {
@@ -143,7 +143,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
   useEffect(() => {
     let cancelled = false
     Promise.all([
-      ensureRecipesLoaded(businessId),
+      ensureSellablesLoaded(businessId),
       ensureIngredientsLoaded(businessId),
       ensurePurchaseOrdersLoaded(businessId),
       ensureInventoryLoaded(businessId),
@@ -158,7 +158,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
     }
   }, [businessId])
 
-  const recipes = useMemo(() => getRecipes(businessId), [businessId, refreshKey])
+  const recipes = useMemo(() => getSellableRecipes(businessId), [businessId, refreshKey])
   const menus = useMemo(() => getMenus(businessId), [businessId, refreshKey])
   const ingredients = useMemo(() => getIngredients(businessId), [businessId, refreshKey])
   const purchaseOrders = useMemo(() => getPurchaseOrders(businessId), [businessId, refreshKey])
@@ -200,11 +200,11 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
         scopeIds = ["main", ...ownBusinesses(getAllBusinesses(), authUser?.id).map((b) => b.id)]
       }
       await Promise.all(
-        scopeIds.flatMap((id) => [ensureSalesImportsLoaded(id), ensureRecipesLoaded(id), ensureMenusLoaded(id)]),
+        scopeIds.flatMap((id) => [ensureSalesImportsLoaded(id), ensureSellablesLoaded(id), ensureMenusLoaded(id)]),
       )
       if (cancelled) return
       setCombinedSalesImports(scopeIds.flatMap((id) => getSalesImports(id)))
-      setCombinedRecipes(scopeIds.flatMap((id) => getRecipes(id)))
+      setCombinedRecipes(scopeIds.flatMap((id) => getSellableRecipes(id)))
       setCombinedMenus(scopeIds.flatMap((id) => getMenus(id)))
       setCombinedBusinessCount(scopeIds.length)
     })()
@@ -861,14 +861,14 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                   </TableHeader>
                   <TableBody>
                     {dishPerformance.map((d) => (
-                      <TableRow key={d.recipeId || d.name}>
+                      <TableRow key={`${d.recipeId || d.name}${d.noCost ? "-nocost" : ""}`}>
                         <TableCell className="text-sm max-w-[240px]">
                           <span className="truncate block" title={d.name}>
                             {d.name}
                           </span>
                           {!d.linked && (
                             <Badge variant="outline" className="mt-1 text-xs text-warning">
-                              {t("finanzas_unlinked_badge")}
+                              {d.noCost ? t("products_no_cost") : t("finanzas_unlinked_badge")}
                             </Badge>
                           )}
                         </TableCell>

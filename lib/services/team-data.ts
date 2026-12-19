@@ -16,6 +16,9 @@ import type { Recipe } from "@/types/recipe"
 import type { SalesImport } from "@/types/sales-import"
 import { CostlessWriteError, isCostlessTable, mergeCostlessWrite, redactCostData, type CostlessTable } from "@/lib/team-costs"
 import { fillSaleCosts } from "@/lib/sale-costs"
+import { withProducts } from "@/lib/products"
+import type { Ingredient } from "@/types/ingredient"
+import type { Product } from "@/types/product"
 
 export interface TeamRow {
   id: string
@@ -110,8 +113,13 @@ export async function handleTeamData(
   if (!allowed) return fail(403, "no_feature")
 
   const recipesAndMenus = async () => {
-    const [recipeRows, menus] = await Promise.all([store.select("recipes", businessId), loadMenus(businessId)])
-    return { recipes: recipeRows.map(rowRecipe), menus }
+    const [recipeRows, menus, productRows] = await Promise.all([store.select("recipes", businessId), loadMenus(businessId), store.select("products", businessId)])
+    const recipes = recipeRows.map(rowRecipe)
+    if (!productRows.length) return { recipes, menus }
+    // Productos sin receta (docs/438): su costo también lo pone el servidor.
+    const ingredients = (await store.select("ingredients", businessId)).map((r) => ({ ...r.data, id: r.id }) as unknown as Ingredient)
+    const products = productRows.map((r) => ({ ...r.data, id: r.id, name: r.name }) as unknown as Product)
+    return { recipes: withProducts(recipes, products, ingredients), menus }
   }
 
   if (req.op === "delete") {

@@ -29,6 +29,7 @@
 import { NextResponse } from "next/server"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
+import { isMissingTable } from "@/lib/supabase/missing-table"
 import { snapshotBeforeSafely } from "@/lib/services/account-snapshots"
 import { sendActivityPush } from "@/lib/services/activity-push-server"
 
@@ -48,6 +49,7 @@ const MAIN_WORKSPACE_TABLES = [
   "pos_column_mappings",
   "dish_name_mappings",
   "invoices",
+  "products",
 ] as const
 
 export async function POST(request: Request) {
@@ -83,8 +85,9 @@ export async function POST(request: Request) {
     // 2. Contenido del espacio "main" (business_id null) — no cuelga de ningún negocio,
     //    así que ningún cascade lo alcanza; se borra tabla por tabla.
     for (const table of MAIN_WORKSPACE_TABLES) {
-      const { error } = await admin.from(table).delete().eq("owner_id", userId).is("business_id", null)
-      if (error) {
+      const { error } = await admin.from(table as "recipes").delete().eq("owner_id", userId).is("business_id", null)
+      // Productos (docs/438): sin la migración 0051 todavía no hay nada que borrar.
+      if (error && !(table === "products" && isMissingTable(error))) {
         console.error(`[api/account/wipe-content] Error borrando ${table} (main):`, error)
         return NextResponse.json({ error: "No se pudo borrar el contenido. Intenta de nuevo." }, { status: 500 })
       }

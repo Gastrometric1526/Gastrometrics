@@ -10,6 +10,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { handleTeamData, type TeamDataRequest, type TeamRow } from "@/lib/services/team-data"
 // lib/menus.ts no: arrastra la caché del navegador (hooks de React) al servidor.
 import { menuForCost } from "@/lib/menu-cost"
+import { isMissingTable } from "@/lib/supabase/missing-table"
 
 export const dynamic = "force-dynamic"
 
@@ -51,7 +52,12 @@ export async function POST(request: Request) {
         hasFeature: (b, f) => rpcTrue("has_feature_access", { target_business_id: b, feature_key: f }),
       },
       {
-        select: async (table, b) => check(await db.from(table).select("*").eq(table === "businesses" ? "id" : "business_id", b)) ?? [],
+        select: async (table, b) => {
+          const res = await db.from(table).select("*").eq(table === "businesses" ? "id" : "business_id", b)
+          // Productos (docs/438): sin la migración 0051 todavía no hay tabla, y no hay productos.
+          if (table === "products" && isMissingTable(res.error)) return []
+          return check(res) ?? []
+        },
         byIds: async (table, ids) => check(await db.from(table).select("*").in("id", ids)) ?? [],
         upsert: async (table, rows) => {
           check(await db.from(table).upsert(rows))

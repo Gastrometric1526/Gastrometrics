@@ -65,7 +65,7 @@ import { PosSettings } from "@/components/pos/pos-settings"
 import { useToast } from "@/hooks/use-toast"
 import { useLanguage } from "@/contexts/language-context"
 import { useFeatureAccess, getAccessBlockReason } from "@/lib/plan-access"
-import { getRecipes, ensureRecipesLoaded } from "@/lib/storage/recipes"
+import { ensureSellablesLoaded, getSellableRecipes } from "@/lib/storage/products"
 import { getMenus, ensureMenusLoaded } from "@/lib/menus"
 import { ensureSalesImportsLoaded } from "@/lib/storage/sales-imports"
 import {
@@ -246,7 +246,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({})
 
   useEffect(() => {
-    ensureRecipesLoaded(businessId).then(() => setRecipes(getRecipes(businessId)))
+    ensureSellablesLoaded(businessId).then(() => setRecipes(getSellableRecipes(businessId)))
     ensureMenusLoaded(businessId).then(() => setMenus(getMenus(businessId)))
     ensureSalesImportsLoaded(businessId).catch(() => {})
   }, [businessId])
@@ -342,6 +342,8 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     () =>
       buildCartas(menus, recipes, {
         recipes: t("pos_carta_all_recipes"),
+        products: t("products_title"),
+        productKind: (k) => t(`products_kind_${k}` as const),
         other: t("pos_category_other"),
         wholeMenu: t("pos_carta_whole_menu"),
         classification: (c) => getClassificationLabel(c as never, language),
@@ -824,7 +826,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                       onRestoreBase={onRestoreBase}
                       plan={floor}
                       config={config}
-                      recipes={recipes.filter((r) => !!r.id)}
+                      recipes={recipes.filter((r) => !!r.id && !r.product)}
                       areaId={area?.id ?? floor.areas[0]?.id}
                       onArea={setAreaId}
                       onPlan={onPlan}

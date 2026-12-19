@@ -93,6 +93,7 @@ import { getAccessBlockReason } from "@/lib/plan-access"
 import { formatCurrency } from "@/lib/currency"
 import type { Ingredient } from "@/types/ingredient"
 import { useRecipes } from "@/lib/storage/recipes"
+import { useSellableRecipes } from "@/lib/storage/products"
 import { useMenus } from "@/lib/menus"
 import { useInventoryHistory } from "@/lib/storage/inventory"
 import { ensureSalesImportsLoaded, getSalesImports } from "@/lib/storage/sales-imports"
@@ -169,6 +170,8 @@ export default function InventoryPage() {
   // Stock teórico (docs/134): último conteo + compras recibidas − consumo de las ventas
   // registradas después, según las recetas. Se calcula al vuelo, sin modificar datos.
   const recipesForStock = useRecipes(businessId)
+  // Lo vendido sin receta también gasta inventario (docs/438).
+  const sellablesForStock = useSellableRecipes(businessId)
   const menusForStock = useMenus(businessId || "main")
   const historyForStock = useInventoryHistory(businessId)
   const [salesForStock, setSalesForStock] = useState<SalesImport[]>([])
@@ -187,11 +190,11 @@ export default function InventoryPage() {
         items,
         snapshots: historyForStock,
         salesImports: salesForStock,
-        recipes: recipesForStock,
+        recipes: sellablesForStock,
         ingredients,
         menus: menusForStock,
       }),
-    [items, historyForStock, salesForStock, recipesForStock, ingredients, menusForStock],
+    [items, historyForStock, salesForStock, sellablesForStock, ingredients, menusForStock],
   )
 
   const syncInventoryWithDatabase = (

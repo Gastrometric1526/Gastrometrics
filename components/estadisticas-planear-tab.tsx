@@ -30,7 +30,7 @@ import { formatMonthYear, formatWeekdayDate, toIsoDate } from "@/lib/date-format
 import { getDateLocale } from "@/lib/i18n/translations"
 import { cn } from "@/lib/utils"
 import { getSalesImports } from "@/lib/storage/sales-imports"
-import { getRecipes } from "@/lib/storage/recipes"
+import { getSellableRecipes } from "@/lib/storage/products"
 import { lineTaxAndCommission } from "@/lib/sales-analytics"
 import { getMenus } from "@/lib/menus"
 import { getBusinessById } from "@/lib/storage/businesses"
@@ -70,7 +70,7 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
     let foodCost = 0
     // ISV incluido y comisiones de lo vendido (docs/386): no son ganancia.
     let deductions = 0
-    const recipes = getRecipes(businessId)
+    const recipes = getSellableRecipes(businessId)
     const menus = getMenus(businessId)
     for (const imp of imports) {
       for (const line of imp.lines ?? []) {

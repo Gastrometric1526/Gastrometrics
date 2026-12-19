@@ -43,7 +43,7 @@ import { hasPdfAccess, usePdfAccess } from "@/lib/plan-access" // PDF por tipo (
 import { FeatureLockedPage } from "@/components/feature-locked"
 import { AdminRestrictedPage } from "@/components/admin-restricted"
 import { getBusinessById } from "@/lib/storage/businesses"
-import { getRecipes, ensureRecipesLoaded } from "@/lib/storage/recipes"
+import { ensureSellablesLoaded, getSellableRecipes } from "@/lib/storage/products"
 import { getMenus, ensureMenusLoaded, getMenuUnitPriceAndCost } from "@/lib/menus"
 import {
   useInvoices,
@@ -130,8 +130,8 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
 
   useEffect(() => {
     ensureInvoicesLoaded(businessId)
-    Promise.all([ensureRecipesLoaded(businessId), ensureMenusLoaded(businessId)]).then(() => {
-      setRecipes(getRecipes(businessId))
+    Promise.all([ensureSellablesLoaded(businessId), ensureMenusLoaded(businessId)]).then(() => {
+      setRecipes(getSellableRecipes(businessId))
       setMenus(getMenus(businessId))
     })
   }, [businessId])

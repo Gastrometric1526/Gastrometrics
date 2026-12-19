@@ -33,6 +33,67 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Productos sin receta (docs/438).
+    version: "2026-12-19c",
+    tutorialHref: tourHref("ventas"),
+    content: {
+      es: {
+        title: "Vende también lo que no lleva receta",
+        items: [
+          "En Ventas → Productos, crea un agua, un servicio o un paquete sin inventar una receta.",
+          "Un producto comprado toma el costo de su ingrediente y lo descuenta del inventario.",
+          "Un paquete suma lo que lleva. Un servicio puede ir sin costo, y entonces queda fuera del margen.",
+          "Salen en el POS, en el registro de ventas, en las facturas y en tus reportes.",
+        ],
+      },
+      en: {
+        title: "Sell what doesn't need a recipe too",
+        items: [
+          "In Sales → Products, create a water, a service or a package without making up a recipe.",
+          "A purchased product takes its ingredient's cost and is deducted from inventory.",
+          "A package adds up what's inside. A service can go without a cost, and then it stays out of the margin.",
+          "They appear in the POS, the sales log, invoices and your reports.",
+        ],
+      },
+      da: {
+        title: "Sælg også det, der ikke har en opskrift",
+        items: [
+          "Under Salg → Produkter kan du oprette en vand, en ydelse eller en pakke uden at opfinde en opskrift.",
+          "Et indkøbt produkt får ingrediensens kostpris og trækkes fra lageret.",
+          "En pakke lægger indholdet sammen. En ydelse kan stå uden kostpris og holdes så uden for marginen.",
+          "De vises i POS, salgsregistreringen, fakturaer og dine rapporter.",
+        ],
+      },
+      fr: {
+        title: "Vendez aussi ce qui n'a pas de recette",
+        items: [
+          "Dans Ventes → Produits, créez une eau, un service ou un lot sans inventer de recette.",
+          "Un produit acheté prend le coût de son ingrédient et est déduit de l'inventaire.",
+          "Un lot additionne son contenu. Un service peut rester sans coût ; il est alors hors de la marge.",
+          "Ils apparaissent dans le POS, le registre des ventes, les factures et vos rapports.",
+        ],
+      },
+      pt: {
+        title: "Venda também o que não tem receita",
+        items: [
+          "Em Vendas → Produtos, crie uma água, um serviço ou um pacote sem inventar uma receita.",
+          "Um produto comprado usa o custo do ingrediente e é descontado do inventário.",
+          "Um pacote soma o que leva. Um serviço pode ficar sem custo e, nesse caso, fica fora da margem.",
+          "Aparecem no POS, no registro de vendas, nas faturas e nos seus relatórios.",
+        ],
+      },
+      zh: {
+        title: "没有配方的商品也能销售",
+        items: [
+          "在“销售 → 产品”中创建一瓶水、一项服务或一个组合包，无需编造配方。",
+          "外购产品使用其食材的成本，并从库存中扣除。",
+          "组合包会合计内含物品。服务可以没有成本，此时不计入毛利。",
+          "它们会出现在 POS、销售登记、发票和报告中。",
+        ],
+      },
+    },
+  },
+  {
     // Precio de venta e impuestos en la Ficha (docs/437).
     version: "2026-12-19b",
     tutorialHref: tourHref("ficha-tecnica"),

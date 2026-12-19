@@ -28,11 +28,13 @@ export interface PosCarta {
   /** "recipes" o el id del menú. */
   id: string
   name: string
-  kind: "menu" | "recipes"
+  kind: "menu" | "recipes" | "products"
   items: PosSellable[]
 }
 
 export const RECIPES_CARTA = "recipes"
+/** Productos sin receta (docs/438). */
+export const PRODUCTS_CARTA = "products"
 
 type CartaRecipe = Recipe
 
@@ -57,7 +59,14 @@ function fromRecipe(r: CartaRecipe, key: string, category: string, price: number
 export function buildCartas(
   menus: Menu[],
   recipes: CartaRecipe[],
-  labels: { recipes: string; other: string; wholeMenu: string; classification?: (classification: string) => string },
+  labels: {
+    recipes: string
+    products?: string
+    other: string
+    wholeMenu: string
+    classification?: (classification: string) => string
+    productKind?: (kind: "purchased" | "service" | "package") => string
+  },
 ): PosCarta[] {
   // Nombre visible de la clasificación (traducido); sin función, el texto guardado.
   const groupOf = (c: string | undefined) => (c ? (labels.classification ? labels.classification(c) : c) : labels.other)
@@ -92,10 +101,16 @@ export function buildCartas(
 
   const all = recipes
     // Las subrecetas (marca o clasificación) no se venden solas: no van a la carta (docs/277).
-    .filter((r) => !r.isSubRecipe && r.classification !== SUBRECIPE_CLASSIFICATION)
+    .filter((r) => !r.product && !r.isSubRecipe && r.classification !== SUBRECIPE_CLASSIFICATION)
     .map((r) => fromRecipe(r, `recipe:${r.id}`, groupOf(r.classification), currentUnitPrice(r)))
     .sort((a, b) => a.name.localeCompare(b.name))
   cartas.push({ id: RECIPES_CARTA, name: labels.recipes, kind: "recipes", items: all })
+
+  const products = recipes
+    .filter((r) => !!r.product)
+    .map((r) => fromRecipe(r, r.id, labels.productKind?.(r.product!.kind) ?? labels.other, r.unitPrice ?? 0))
+    .sort((a, b) => a.name.localeCompare(b.name))
+  if (products.length) cartas.push({ id: PRODUCTS_CARTA, name: labels.products ?? "", kind: "products", items: products })
   return cartas
 }
 

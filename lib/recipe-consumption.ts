@@ -64,6 +64,12 @@ export function accumulateRecipeConsumption(
   if (!(multiplier > 0)) return
   const sourceName = options.sourceName ?? recipe.name
 
+  // Paquete (docs/438): gasta lo que lleva adentro.
+  for (const part of recipe.productContents ?? []) {
+    const inner = recipesById.get(part.recipeId)
+    if (inner) accumulateRecipeConsumption(inner, (part.quantity * multiplier) / recipeBaseYield(inner), recipesById, ingredientsById, acc, { ...options, depth: depth + 1, sourceName: inner.name })
+  }
+
   for (const line of recipe.ingredients ?? []) {
     if (!line.ingredientId || !(line.quantity > 0)) continue
     const ingredient = ingredientsById.get(line.ingredientId)
