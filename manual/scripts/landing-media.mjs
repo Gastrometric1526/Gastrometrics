@@ -166,7 +166,7 @@ await page.evaluateOnNewDocument((tours) => {
   document.addEventListener("DOMContentLoaded", () => {
     const st = document.createElement("style")
     // Botón flotante de feedback / instalar, botón de ayuda (docs/204) y avisos que tapan la pantalla.
-    st.textContent = 'div.fixed[class*="bottom-4"][class*="right-4"]{display:none!important}[data-sonner-toaster],[role=status],[data-feedback-card],[data-tour=support-chat],[data-journey-card],[data-guided-journey],[data-gm-page-tour],[data-tour-overlay]{display:none!important}'
+    st.textContent = 'div.fixed[class*="bottom-4"][class*="right-4"]{display:none!important}[data-sonner-toaster],[role=status],ol[class*="z-[100]"][class*="flex-col-reverse"],[data-feedback-card],[data-tour=support-chat],[data-journey-card],[data-guided-journey],[data-gm-page-tour],[data-tour-overlay]{display:none!important}'
     // Respaldo: las variables del naranja de la marca, por si algún contenedor pone otro color.
     st.textContent += 'html,html *{--primary:14 87% 54%!important;--primary-foreground:60 9.1% 97.8%!important}'
     document.head.appendChild(st)

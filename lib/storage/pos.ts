@@ -5,6 +5,7 @@
  * Pedidos: el último en guardar gana (cada cambio guarda el pedido completo).
  */
 
+import { pickPosConfigRow } from "@/lib/pos-rows"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import type { FloorPlan, PosConfig, PosOrder } from "@/types/pos"
 import { orderWithoutCosts } from "@/lib/pos"
@@ -39,9 +40,9 @@ export async function fetchPosData(businessId?: string | null): Promise<PosData>
   }
   const rows = data ?? []
   const floorRow = rows.find((r) => r.kind === "floor")
-  // Por id exacto: en «config» también viven el horario del personal (`::staff`, docs/323) y
-  // las estaciones (`::stations`, docs/424).
-  const configRow = rows.find((r) => r.id === `${dbId(businessId)}::config`) ?? rows.find((r) => r.kind === "config" && !/::(staff|stations)$/.test(String(r.id)))
+  // Por id exacto: en «config» también viven el horario, las estaciones y el plan de la MEP
+  // (lib/pos-rows.ts, docs/441).
+  const configRow = pickPosConfigRow(rows, `${dbId(businessId)}::config`)
   return {
     floor: floorRow ? (floorRow.data as unknown as FloorPlan) : null,
     config: configRow ? (configRow.data as unknown as PosConfig) : null,

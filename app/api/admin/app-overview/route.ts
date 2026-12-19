@@ -4,6 +4,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { selectAll } from "@/lib/admin/select-all"
 import { isConfirmedAccount } from "@/lib/admin/confirmed-accounts"
 import { APP_MODULES, computeAppOverview, type AppModule } from "@/lib/admin/app-overview"
+import { isPosRow } from "@/lib/pos-rows"
 import { exampleNamesFor } from "@/lib/example-seed"
 
 // Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
@@ -51,7 +52,7 @@ export async function GET() {
 
   const owners: Partial<Record<AppModule, string[]>> = {}
   APP_MODULES.forEach((module, i) => {
-    owners[module] = (ownerLists[i].data ?? []).map((r) => r.owner_id).filter(Boolean)
+    owners[module] = (ownerLists[i].data ?? []).filter((r) => module !== "pos_data" || isPosRow(String(r.id))).map((r) => r.owner_id).filter(Boolean)
   })
 
   const overview = computeAppOverview({
