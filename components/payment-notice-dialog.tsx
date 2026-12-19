@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
+import { attentionClosed, claimAttention } from "@/lib/attention"
 import { formatDate } from "@/lib/date-format"
 import { getPlanBySlug } from "@/lib/plans"
 import type { PaymentRecord } from "@/lib/payment-notice"
@@ -42,8 +43,9 @@ export function PaymentNoticeDialog() {
         setPayment(json.payment)
         const tryOpen = () => {
           if (cancelled) return
-          if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
-            timer = setTimeout(tryOpen, 1500)
+          // Espera su turno y 1 minuto desde lo último que salió solo (docs/436).
+          if (claimAttention("important") !== "granted") {
+            timer = setTimeout(tryOpen, 3000)
             return
           }
           setOpen(true)
@@ -59,6 +61,11 @@ export function PaymentNoticeDialog() {
     // Una vez por sesión de usuario; pathname solo decide si es una página de la app.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id])
+
+  const close = () => {
+    attentionClosed(false)
+    setOpen(false)
+  }
 
   const updateCard = async () => {
     setOpening(true)
@@ -81,7 +88,7 @@ export function PaymentNoticeDialog() {
   const amount = formatMoney(payment.amountCents, payment.currency)
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(o) => !o && close()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-2">
@@ -107,11 +114,11 @@ export function PaymentNoticeDialog() {
                   </a>
                 </Button>
               )}
-              <Button onClick={() => setOpen(false)}>{t("payment_notice_ok")}</Button>
+              <Button onClick={close}>{t("payment_notice_ok")}</Button>
             </>
           ) : (
             <>
-              <Button variant="outline" onClick={() => setOpen(false)} disabled={opening}>
+              <Button variant="outline" onClick={close} disabled={opening}>
                 {t("payment_notice_later")}
               </Button>
               <Button onClick={updateCard} disabled={opening} className="gap-2">

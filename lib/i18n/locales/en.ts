@@ -7855,6 +7855,7 @@ const en: Record<string, string> = {
   tour_settings_taxes_desc: "Say whether you charge tax, whether your prices include it, and your rates. The POS, sales and invoices do the math for you.",
   tour_ventas_taxes_title: "Set your tax once",
   tour_ventas_taxes_desc: "Save your rates in Settings → Regional → “Taxes and invoices”. Each sale and invoice separates its tax, and changing a rate never alters past sales.",
+  plan_change_notice_tour: "See what changed",
 }
 
 export default en

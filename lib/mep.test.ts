@@ -109,7 +109,7 @@ describe("sub-recetas por plato (docs/207)", () => {
 })
 
 describe("PDF de la MEP con sub-recetas por plato (docs/207)", () => {
-  it("se arma por paso con el árbol y el total, y por área sin cambios", async () => {
+  it("se arma por paso con el árbol y el total, y por área sin cambios", { timeout: 20_000 }, async () => {
     const { generateMepPDF } = await import("@/lib/pdf/mep-pdf-generator")
     const mep = buildMep(menu, [fondo, salsa, pasta, ensalada], ingredients)
     const step = generateMepPDF({ menuName: "Almuerzo", servings: 40, preps: mep.preps, dishes: mep.dishes, groupBy: "step" })

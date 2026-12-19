@@ -9,6 +9,7 @@ import { requestedTourMatches } from "@/lib/tour-links"
 import { withTourFlows } from "@/lib/tour-flows"
 import { hintsOff, turnOffHints } from "@/lib/hints"
 import { pageTourWaits, readJourney } from "@/lib/journey"
+import { attentionClosed, claimAttention } from "@/lib/attention"
 
 export type TourStep = {
   id: string
@@ -170,15 +171,19 @@ type PageTourProps = {
   variant?: "tour" | "hint"
   /** Se abre aunque el tutorial guiado esté activo (plan nuevo, Configuración: los abre la persona). */
   ignoreJourney?: boolean
+  /** Lo pidió la persona (tutorial de plan nuevo): sale sin esperar turno (docs/436). */
+  asked?: boolean
 }
 
-export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finishLabel, onFinish, onStart, onClose, onStepChange, variant = "tour", ignoreJourney = false }: PageTourProps) {
+export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finishLabel, onFinish, onStart, onClose, onStepChange, variant = "tour", ignoreJourney = false, asked = false }: PageTourProps) {
   const { t } = useLanguage()
   const isHint = variant === "hint"
   // Conexiones entre módulos y ejemplos de cada paso (docs/208, lib/tour-flows.ts).
   const steps = withTourFlows(storageKey, rawSteps, t)
   const [isOpen, setIsOpen] = useState(false)
   const [stepIndex, setStepIndex] = useState(0)
+  // Se abrió solo: al cerrarlo, lo demás descansa (docs/436).
+  const autoRef = useRef(false)
   const [rect, setRect] = useState<Rect | null>(null)
   const [placement, setPlacement] = useState<Placement>("center")
   const startTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -217,13 +222,18 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
     // Una pista nunca se abre encima de otro tutorial: espera a que se cierre (docs/219).
     const open = (attempts: number) => {
       // Tampoco encima de una ventana abierta que no contiene lo que señala: resaltaría algo tapado (docs/371).
-      const modal = isHint ? document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]') : null
+      const modal = document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')
       const target = modal && steps[0]?.selector ? document.querySelector(steps[0].selector) : null
       const blockedByModal = !!modal && !(target && modal.contains(target))
-      if (isHint && (document.querySelector("[data-gm-page-tour]") || blockedByModal) && attempts > 0) {
-        startTimerRef.current = setTimeout(() => open(attempts - 1), 1000)
-        return
+      const auto = !requested && !asked
+      if (auto) {
+        const coach = document.querySelector("[data-gm-page-tour]:not([data-journey-pill])")
+        const turn = coach || blockedByModal ? "busy" : claimAttention("tip", { ignoreScreen: true })
+        if (turn === "busy" && attempts > 0) startTimerRef.current = setTimeout(() => open(attempts - 1), 1000)
+        // «resting»: acaba de cerrar otra cosa; sale en otra visita (docs/436).
+        if (turn !== "granted") return
       }
+      autoRef.current = auto
       onStart?.()
       setIsOpen(true)
       setStepIndex(0)
@@ -252,6 +262,7 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
       localStorage.removeItem(storageKey)
       // El tutorial guiado espera esta respuesta para saber que el tutorial existe aquí.
       window.dispatchEvent(new CustomEvent("gm:tour:ack", { detail: { storageKey } }))
+      autoRef.current = false
       onStart?.()
       setStepIndex(0)
       setIsOpen(true)
@@ -261,12 +272,14 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageKey])
 
-  const close = () => {
+  const close = (finished = false) => {
+    if (autoRef.current) attentionClosed(!finished)
+    autoRef.current = false
     localStorage.setItem(storageKey, "true")
     setIsOpen(false)
     onClose?.()
     // El tutorial guiado (docs/221) pasa a la siguiente etapa al cerrarse el de la página.
-    if (!isHint) window.dispatchEvent(new CustomEvent("gm:tour:closed", { detail: { storageKey } }))
+    if (!isHint) window.dispatchEvent(new CustomEvent("gm:tour:closed", { detail: { storageKey, finished } }))
   }
 
   // Nota: `close()` ya dispara `onClose` en ambos caminos (saltar y terminar),
@@ -361,7 +374,7 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
 
   const goNext = () => {
     if (isLast) {
-      close()
+      close(true)
       onFinish?.()
       return
     }
@@ -512,7 +525,7 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
         }
       >
         <button
-          onClick={close}
+          onClick={() => close()}
           aria-label={t("tour_skip_aria")}
           className="absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
         >

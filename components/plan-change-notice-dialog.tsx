@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import {
   AlertDialog,
   AlertDialogAction,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -17,6 +18,7 @@ import { diffPlanCapabilities } from "@/lib/plan-capabilities"
 import { EMAIL_DATE_LOCALES, normalizeEmailLang } from "@/lib/i18n/email-labels"
 import { PLAN_TOUR_PENDING_KEY, planTourId } from "@/lib/plan-tour"
 import { formatDate as formatDMY } from "@/lib/date-format"
+import { attentionClosed, claimAttention } from "@/lib/attention"
 
 interface PlanChangeNotice {
   fromPlanSlug: string
@@ -44,6 +46,20 @@ export function PlanChangeNoticeDialog() {
   const { t, language } = useLanguage()
   const [notice, setNotice] = useState<PlanChangeNotice | null>(null)
 
+  const [open, setOpen] = useState(false)
+
+  // Espera su turno: nunca encima de otra ventana ni pegada a la anterior (docs/436).
+  useEffect(() => {
+    if (!notice || open) return
+    let timer: ReturnType<typeof setTimeout>
+    const tryOpen = () => {
+      if (claimAttention("important") === "granted") setOpen(true)
+      else timer = setTimeout(tryOpen, 3000)
+    }
+    timer = setTimeout(tryOpen, 600)
+    return () => clearTimeout(timer)
+  }, [notice, open])
+
   useEffect(() => {
     if (!isLoggedIn) return
     let cancelled = false
@@ -63,7 +79,7 @@ export function PlanChangeNoticeDialog() {
     }
   }, [isLoggedIn])
 
-  if (!notice) return null
+  if (!notice || !open) return null
 
   const fromPlan = getPlanBySlug(notice.fromPlanSlug)
   const toPlan = getPlanBySlug(notice.toPlanSlug)
@@ -73,11 +89,11 @@ export function PlanChangeNoticeDialog() {
   const locale = EMAIL_DATE_LOCALES[normalizeEmailLang(language)]
   const formatDate = (iso: string) => formatDMY(iso)
 
-  const handleClose = () => {
-    // Al cerrar el aviso empieza el tutorial del plan nuevo (components/plan-tour.tsx,
-    // docs/157). Queda guardado como pendiente: si la persona todavía no terminó el
-    // tutorial de bienvenida, sale en su próxima visita al Dashboard.
-    try {
+  const handleClose = (withTour: boolean) => {
+    // El recorrido del plan nuevo (components/plan-tour.tsx, docs/157) sale solo si la persona
+    // lo pide aquí (docs/436): antes empezaba solo al cerrar el aviso. Queda guardado como
+    // pendiente si todavía no terminó el tutorial de bienvenida.
+    if (withTour) try {
       localStorage.setItem(
         PLAN_TOUR_PENDING_KEY,
         JSON.stringify({
@@ -89,13 +105,15 @@ export function PlanChangeNoticeDialog() {
     } catch {
       /* sin almacenamiento: no hay tutorial, el aviso igual se cierra */
     }
-    window.dispatchEvent(new CustomEvent("gm:plan-tour"))
+    if (withTour) window.dispatchEvent(new CustomEvent("gm:plan-tour"))
+    attentionClosed(false)
+    setOpen(false)
     setNotice(null)
     fetch("/api/plan/change-notice", { method: "POST" }).catch(() => {})
   }
 
   return (
-    <AlertDialog open onOpenChange={(open) => !open && handleClose()}>
+    <AlertDialog open onOpenChange={(open) => !open && handleClose(false)}>
       <AlertDialogContent className="max-h-[90vh] overflow-y-auto">
         <AlertDialogHeader>
           <AlertDialogTitle>{t("plan_change_notice_title")}</AlertDialogTitle>
@@ -172,7 +190,8 @@ export function PlanChangeNoticeDialog() {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogAction onClick={handleClose}>{t("plan_change_notice_close")}</AlertDialogAction>
+          <AlertDialogCancel>{t("plan_change_notice_close")}</AlertDialogCancel>
+          <AlertDialogAction onClick={() => handleClose(true)}>{t("plan_change_notice_tour")}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

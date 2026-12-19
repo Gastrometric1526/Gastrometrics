@@ -22,6 +22,7 @@ import { VALUE_MOMENT_EVENT, loadAskState, migrateLegacyRating, saveAskState, to
 import { countOwnRecipesAllBusinesses } from "@/lib/storage/recipes"
 import { usePlanStatus, planExpiryOf } from "@/lib/plan-status"
 import { useTeamPreview } from "@/lib/plan-access"
+import { attentionClosed, claimAttention } from "@/lib/attention"
 
 const QUIET_PREFIXES = ["/login", "/signup", "/forgot-password", "/reset-password", "/recuperar-cuenta", "/planes", "/about", "/contacto", "/admin", "/recursos", "/caracteristicas", "/software", "/resenas", "/calculadora-food-cost", "/terminos", "/politica", "/aviso"]
 
@@ -103,18 +104,18 @@ export function FeedbackOrchestrator() {
       if (pathname === "/dashboard" && ratingDue(state, ctx)) {
         const m = state.moments
         const moment = m.cascade_recalc ? "cascade_recalc" : m.first_pdf ? "first_pdf" : m.first_priced_recipe ? "first_priced_recipe" : null
-        setRating({ moment })
+        if (claimAttention("offer") === "granted") setRating({ moment })
         return
       }
       // «Regala un mes, gana un mes» ya no sale aquí: lo decide el coordinador de
       // invitaciones (components/invite-coordinator.tsx, docs/367), con la misma pausa.
       const q = nextQuestion(state, ctx)
       if (q) {
-        setQuestion(q)
+        if (claimAttention("offer") === "granted") setQuestion(q)
         return
       }
       // Ya respondió las preguntas: invitación final a la reseña pública (docs/265).
-      if (pathname === "/dashboard" && reviewInviteDue(state, ctx)) setReviewInvite(true)
+      if (pathname === "/dashboard" && reviewInviteDue(state, ctx) && claimAttention("offer") === "granted") setReviewInvite(true)
     }
     let timer: ReturnType<typeof setTimeout> = setTimeout(decide, 6000)
     return () => {
@@ -125,6 +126,7 @@ export function FeedbackOrchestrator() {
   }, [user, pathname, previewActive])
 
   const finish = (target: "rating" | "review" | QuestionDef["key"], status: "answered" | "dismissed") => {
+    attentionClosed(status === "dismissed")
     if (user) saveAskState(user.id, recordAsk(loadAskState(user.id), target, status, Date.now()))
     if (target === "rating") setRating(null)
     else if (target === "review") setReviewInvite(false)

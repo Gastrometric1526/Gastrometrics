@@ -7879,6 +7879,7 @@ const es = {
   tour_settings_taxes_desc: "Di si cobras impuesto, si tus precios ya lo incluyen y tus tasas. El POS, las ventas y las facturas hacen la cuenta solos.",
   tour_ventas_taxes_title: "El impuesto, solo una vez",
   tour_ventas_taxes_desc: "Guarda tus tasas en Configuración → Regional → «Impuestos y facturas». Cada venta y cada factura separa su impuesto, y cambiar una tasa no mueve lo ya vendido.",
+  plan_change_notice_tour: "Ver qué cambió",
 }
 
 export default es

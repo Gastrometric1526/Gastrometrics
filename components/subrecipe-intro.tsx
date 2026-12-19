@@ -16,6 +16,7 @@
 import { useEffect, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { Layers } from "lucide-react"
+import { attentionClosed, claimAttention } from "@/lib/attention"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/contexts/auth-context"
@@ -79,7 +80,7 @@ export function SubrecipeIntro() {
         } catch {}
         return
       }
-      if ((all.count ?? 0) < 1 || document.querySelector(DIALOG_OPEN)) return
+      if ((all.count ?? 0) < 1 || claimAttention("offer") !== "granted") return
       try {
         window.localStorage.setItem(key, new Date().toISOString())
       } catch {
@@ -98,9 +99,13 @@ export function SubrecipeIntro() {
   }, [user, previewActive, onAppPage, pathname])
 
   if (!open) return null
+  const close = (dismissed: boolean) => {
+    attentionClosed(dismissed)
+    setOpen(false)
+  }
 
   return (
-    <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
+    <Dialog open onOpenChange={(o) => !o && close(true)}>
       <DialogContent className="max-w-md" data-subrecipe-intro>
         <DialogHeader>
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">
@@ -114,13 +119,13 @@ export function SubrecipeIntro() {
           <Button
             className="w-full"
             onClick={() => {
-              setOpen(false)
+              close(false)
               router.push("/ficha-tecnica")
             }}
           >
             {t("subrecipe_intro_cta")}
           </Button>
-          <Button variant="ghost" className="w-full" onClick={() => setOpen(false)}>
+          <Button variant="ghost" className="w-full" onClick={() => close(true)}>
             {t("nudge_later")}
           </Button>
         </DialogFooter>

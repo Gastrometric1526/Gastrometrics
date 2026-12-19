@@ -7843,6 +7843,7 @@ const fr: Record<string, string> = {
   tour_settings_taxes_desc: "Indiquez si vous facturez une taxe, si vos prix l'incluent, et vos taux. Le POS, les ventes et les factures font le calcul.",
   tour_ventas_taxes_title: "La taxe, une seule fois",
   tour_ventas_taxes_desc: "Enregistrez vos taux dans Paramètres → Régional → « Taxes et factures ». Chaque vente et chaque facture isole sa taxe, et un nouveau taux ne change pas les ventes passées.",
+  plan_change_notice_tour: "Voir ce qui a changé",
 }
 
 export default fr

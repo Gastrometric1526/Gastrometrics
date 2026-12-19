@@ -26,6 +26,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
+import { attentionClosed, claimAttention } from "@/lib/attention"
 import { useToast } from "@/hooks/use-toast"
 import { getLocalizedPlans, getLocalizedPlan, getPlanBySlug } from "@/lib/plans"
 import { getDateLocale } from "@/lib/i18n/translations"
@@ -75,6 +76,11 @@ export function PlanExpiryDialog() {
   const [selected, setSelected] = useState<string | undefined>(defaultSlug)
   useEffect(() => setSelected(defaultSlug), [defaultSlug])
 
+  const close = () => {
+    attentionClosed(false)
+    setOpen(false)
+  }
+
   const formatDate = (iso: string) => formatWeekdayDate(iso, getDateLocale(language))
 
   // Apertura automática: una vez por etapa y fecha de vencimiento.
@@ -94,8 +100,8 @@ export function PlanExpiryDialog() {
     // para no encimarse.
     let timer: ReturnType<typeof setTimeout>
     const tryOpen = () => {
-      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
-        timer = setTimeout(tryOpen, 1500)
+      if (claimAttention("important") !== "granted") {
+        timer = setTimeout(tryOpen, 3000)
         return
       }
       markSeen(key!)
@@ -169,7 +175,7 @@ export function PlanExpiryDialog() {
   if (renewal?.status === "scheduled") {
     const plan = getLocalizedPlan(getPlanBySlug(renewal.planSlug), language)
     return (
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(o) => !o && close()}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
@@ -182,7 +188,7 @@ export function PlanExpiryDialog() {
           </DialogHeader>
           {error && <p className="text-sm text-destructive text-center">{error}</p>}
           <DialogFooter className="flex-col gap-2 sm:flex-col">
-            <Button onClick={() => setOpen(false)} className="w-full">
+            <Button onClick={close} className="w-full">
               {t("plan_expiry_ok")}
             </Button>
             <Button variant="ghost" onClick={cancelScheduled} disabled={busy} className="w-full text-muted-foreground">
@@ -197,7 +203,7 @@ export function PlanExpiryDialog() {
   const failed = renewal?.status === "payment_failed"
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(o) => !o && close()}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <div
@@ -250,7 +256,7 @@ export function PlanExpiryDialog() {
               <p className="text-xs text-muted-foreground">{t("plan_expiry_referral_desc")}</p>
             </div>
             <Button asChild size="sm" className="h-9 shrink-0">
-              <Link href="/mi-plan#invita" onClick={() => setOpen(false)}>
+              <Link href="/mi-plan#invita" onClick={close}>
                 {t("plan_expiry_referral_cta")}
               </Link>
             </Button>
@@ -260,11 +266,11 @@ export function PlanExpiryDialog() {
         {cancelled && !failed ? (
           <DialogFooter className="flex-col gap-2 sm:flex-col">
             <Button asChild className="w-full">
-              <Link href="/mi-plan" onClick={() => setOpen(false)}>
+              <Link href="/mi-plan" onClick={close}>
                 {t("mi_plan_keep_subscription")}
               </Link>
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setOpen(false)} className="w-full text-muted-foreground">
+            <Button variant="ghost" size="sm" onClick={close} className="w-full text-muted-foreground">
               {t("plan_expiry_later")}
             </Button>
           </DialogFooter>
@@ -322,10 +328,10 @@ export function PlanExpiryDialog() {
                 : t("plan_expiry_pay_button").replace("{plan}", selectedPlan?.name || "")}
           </Button>
           <div className="flex items-center justify-between gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setOpen(false)} className="text-muted-foreground">
+            <Button variant="ghost" size="sm" onClick={close} className="text-muted-foreground">
               {t("plan_expiry_later")}
             </Button>
-            <Link href="/mi-plan" onClick={() => setOpen(false)} className="text-sm font-medium text-primary hover:underline">
+            <Link href="/mi-plan" onClick={close} className="text-sm font-medium text-primary hover:underline">
               {t("plan_expiry_see_plans")}
             </Link>
           </div>

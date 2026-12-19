@@ -7804,6 +7804,7 @@ const zh: Record<string, string> = {
   tour_settings_taxes_desc: "设置是否收税、价格是否含税以及税率。POS、销售和发票会自动计算。",
   tour_ventas_taxes_title: "税费只需设置一次",
   tour_ventas_taxes_desc: "在“设置 → 区域 → 税费与发票”中保存税率。每笔销售和每张发票都会单独列出税费，更改税率不会影响已有销售。",
+  plan_change_notice_tour: "查看变化",
 }
 
 export default zh

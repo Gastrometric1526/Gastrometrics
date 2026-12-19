@@ -15,6 +15,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/contexts/language-context"
+import { attentionClosed, claimAttention } from "@/lib/attention"
 
 interface UnlockItem {
   href: string
@@ -31,21 +32,31 @@ export function ModuleUnlockDialog({ open, items, onClose }: { open: boolean; it
   useEffect(() => {
     if (!open) return
     // Una vez visible se queda (no se cierra sola si después se abre otra cosa).
-    const check = () =>
-      setNoTour((shown) => shown || !document.querySelector("[data-gm-page-tour], [role=dialog][data-state=open]:not([data-module-unlock]), [role=alertdialog]"))
-    check()
-    const id = window.setInterval(check, 1500)
+    // Pide turno (docs/436): si hoy ya salió algo, se anuncia otro día; el menú los resalta igual.
+    let id = 0
+    const check = () => {
+      const turn = claimAttention("offer")
+      if (turn === "busy") return
+      window.clearInterval(id)
+      if (turn === "granted") setNoTour(true)
+    }
+    id = window.setInterval(check, 2500)
     return () => window.clearInterval(id)
   }, [open])
 
   if (!open || items.length === 0) return null
-  const go = (href: string) => {
+  const close = (dismissed: boolean) => {
+    setNoTour(false)
+    attentionClosed(dismissed)
     onClose()
+  }
+  const go = (href: string) => {
+    close(false)
     router.push(href)
   }
 
   return (
-    <Dialog open={noTour} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={noTour} onOpenChange={(next) => !next && close(true)}>
       <DialogContent className="sm:max-w-[460px]" data-module-unlock="">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -74,7 +85,7 @@ export function ModuleUnlockDialog({ open, items, onClose }: { open: boolean; it
           ))}
         </ul>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} className="w-full sm:w-auto">
+          <Button variant="outline" onClick={() => close(true)} className="w-full sm:w-auto">
             {t("module_unlock_later")}
           </Button>
         </DialogFooter>

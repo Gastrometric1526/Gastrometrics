@@ -13,6 +13,7 @@
  * del menú lateral lo vuelve a empezar (components/sidebar.tsx).
  */
 
+import { attentionClosed, claimAttention } from "@/lib/attention"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
@@ -341,6 +342,19 @@ export function GuidedJourney() {
 
   // Cuenta nueva: empieza sola. Cuenta que ya existía: elige (tarjeta de presentación).
   const isExisting = useMemo(() => (loaded ? looksExisting(ingredients, recipes) : false), [loaded, ingredients, recipes])
+  // La tarjeta «¿quieres el tutorial?» pide turno como todo lo que sale solo (docs/436).
+  const [introTurn, setIntroTurn] = useState(false)
+  useEffect(() => {
+    if (!enabled || state !== null || !isExisting || welcomedRecently || introTurn) return
+    let timer: ReturnType<typeof setTimeout>
+    const ask = () => {
+      const turn = claimAttention("offer")
+      if (turn === "granted") setIntroTurn(true)
+      else if (turn === "busy") timer = setTimeout(ask, 2500)
+    }
+    timer = setTimeout(ask, 2500)
+    return () => clearTimeout(timer)
+  }, [enabled, state, isExisting, welcomedRecently, introTurn])
   // Importó en la bienvenida (pedido del dueño, docs/427): empieza solo, sin pedirle agregar
   // ingredientes ni crear recetas; solo explica los módulos.
   useEffect(() => {
@@ -606,7 +620,14 @@ export function GuidedJourney() {
     if (!pageTourKey || !chapterId) return
     tourAckRef.current = null
     const onClosed = (event: Event) => {
-      if ((event as CustomEvent<{ storageKey?: string }>).detail?.storageKey === pageTourKey) completeChapter(chapterId)
+      const detail = (event as CustomEvent<{ storageKey?: string; finished?: boolean }>).detail
+      if (detail?.storageKey !== pageTourKey) return
+      completeChapter(chapterId)
+      // Lo cerró con la X: la etapa siguiente no sale enseguida, queda la píldora (docs/436).
+      if (detail.finished === false) {
+        writePaused(true)
+        setPaused(true)
+      }
     }
     window.addEventListener("gm:tour:closed", onClosed)
     const open = setTimeout(() => window.dispatchEvent(new CustomEvent("gm:tour:restart", { detail: { storageKey: pageTourKey } })), 900)
@@ -671,17 +692,21 @@ export function GuidedJourney() {
     }
     const ok = await confirm(t("journey_skip_confirm_desc"), { title: t("journey_skip_confirm_title"), confirmLabel: t("journey_skip_confirm_ok") })
     if (!ok) return
+    attentionClosed(true) // sin tutorial: lo demás tampoco sale enseguida (docs/436)
     const next = skipJourney(state ?? { ...EMPTY_JOURNEY, existing: true })
     writeJourney(next)
     setState(next)
     void saveAccountSkip({ skipped: true, at: next.at ?? Date.now() })
   }
-  // «Saltar esta parte» (pedido del dueño, docs/427): la etapa queda vista y sigue la siguiente.
+  // «Saltar esta parte» (docs/427): la etapa queda vista. La siguiente espera en la píldora «en
+  // pausa · Continuar» en vez de salir enseguida (pedido del dueño, docs/436).
   const skipPart = () => {
     if (!state || position.status !== "active") return
     const next = skipChapter(state, position.chapter.id)
     writeJourney(next)
     setState(next)
+    attentionClosed(true)
+    pause()
   }
 
   if (!enabled || typeof document === "undefined") return confirmDialog
@@ -759,7 +784,7 @@ export function GuidedJourney() {
 
   // Cuenta que ya existía y todavía no eligió.
   if (state === null) {
-    if (!isExisting) return confirmDialog
+    if (!isExisting || !introTurn) return confirmDialog
     return (
       <>
         {floating(
@@ -772,6 +797,7 @@ export function GuidedJourney() {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
+                  attentionClosed(true)
                   const next = skipJourney({ ...EMPTY_JOURNEY, existing: true })
                   writeJourney(next)
                   setState(next)

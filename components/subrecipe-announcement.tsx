@@ -23,6 +23,8 @@ import { isQuiet } from "@/components/feedback/feedback-orchestrator"
 import { ensureMyMembershipsLoaded } from "@/lib/storage/team"
 import { realPosOnlyMember } from "@/components/pos/pos-only-redirect"
 import { tourHref } from "@/lib/tour-links"
+import { attentionClosed, claimAttention } from "@/lib/attention"
+import { SUBRECIPE_INTRO_KEY } from "@/components/subrecipe-intro"
 import { GmSaucepan } from "@/components/icons/gm-icons"
 
 /** Cuentas creadas antes de este día ven el aviso (el tutorial ya lo enseña desde aquí). */
@@ -56,13 +58,16 @@ export function SubrecipeAnnouncement() {
     let timer: ReturnType<typeof setTimeout>
     const decide = async () => {
       if (cancelled) return
-      // Novedades, vencimiento, una encuesta o un tutorial abiertos: espera a que se cierren.
-      if (document.querySelector('[role="dialog"], [role="alertdialog"], [data-tour-overlay], [data-journey-coach]')) {
-        if (++tries < 40) timer = setTimeout(decide, 3000)
-        return
-      }
       await ensureMyMembershipsLoaded().catch(() => {})
       if (cancelled || realPosOnlyMember()) return
+      // Un turno para todo lo que sale solo (docs/436): si hoy ya salió algo, otro día.
+      const turn = claimAttention("offer")
+      if (turn === "busy" && ++tries < 40) timer = setTimeout(decide, 3000)
+      if (turn !== "granted") return
+      // El recordatorio de subrecetas (subrecipe-intro) dice lo mismo: con uno basta.
+      try {
+        window.localStorage.setItem(`${SUBRECIPE_INTRO_KEY}${user.id}`, new Date().toISOString())
+      } catch {}
       setOpen(true)
     }
     timer = setTimeout(decide, 2500)
@@ -73,7 +78,8 @@ export function SubrecipeAnnouncement() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, userProfile?.createdAt, pathname, previewActive])
 
-  const close = () => {
+  const close = (dismissed: boolean) => {
+    attentionClosed(dismissed)
     if (user) {
       try {
         window.localStorage.setItem(seenKey(user.id), "1")
@@ -86,7 +92,7 @@ export function SubrecipeAnnouncement() {
 
   if (!open) return null
   return (
-    <Dialog open onOpenChange={(o) => !o && close()}>
+    <Dialog open onOpenChange={(o) => !o && close(true)}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <span className="mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -102,12 +108,12 @@ export function SubrecipeAnnouncement() {
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:gap-0">
-          <Button variant="ghost" onClick={close}>
+          <Button variant="ghost" onClick={() => close(true)}>
             {t("subrecipe_announce_ok")}
           </Button>
           <Button
             onClick={() => {
-              close()
+              close(false)
               router.push(tourHref("ficha-tecnica"))
             }}
           >

@@ -7839,6 +7839,7 @@ const da: Record<string, string> = {
   tour_settings_taxes_desc: "Angiv, om du opkræver moms, om dine priser er inklusive, og dine satser. POS, salg og fakturaer regner selv.",
   tour_ventas_taxes_title: "Indstil moms én gang",
   tour_ventas_taxes_desc: "Gem dine satser i Indstillinger → Regional → »Moms og fakturaer«. Hvert salg og hver faktura udskiller momsen, og en ny sats ændrer ikke tidligere salg.",
+  plan_change_notice_tour: "Se, hvad der er ændret",
 }
 
 export default da

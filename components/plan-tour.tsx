@@ -27,9 +27,8 @@ function readPending(): PendingPlanTour | null {
 }
 
 /**
- * Tutorial del plan nuevo (docs/157). Sale en el Dashboard justo después de cerrar el
- * aviso de cambio de plan (components/plan-change-notice-dialog.tsx), una vez por cada
- * cambio. Recorre el menú lateral señalando cada módulo con algo nuevo y, para los que
+ * Tutorial del plan nuevo (docs/157). Sale en el Dashboard cuando la persona toca «Ver qué
+ * cambió» en el aviso de cambio de plan (components/plan-change-notice-dialog.tsx, docs/436). Recorre el menú lateral señalando cada módulo con algo nuevo y, para los que
  * todavía no aparecen porque la cuenta no tiene suficientes recetas (lib/module-reveal.ts),
  * explica cuándo se van a desbloquear en vez de señalar algo que no está. Al bajar de
  * plan, explica que los datos se conservan.
@@ -117,6 +116,7 @@ export function PlanTour() {
       storageKey={`gm_plan_tour_done:${pending.id}`}
       // Lo abre un cambio de plan: sale aunque el tutorial guiado esté activo (docs/221).
       ignoreJourney
+      asked
       startDelay={500}
       finishLabel={t("plan_tour_finish")}
       onStart={() => window.dispatchEvent(new CustomEvent("gm:tour", { detail: { active: true } }))}

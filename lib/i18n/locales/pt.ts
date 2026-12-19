@@ -7842,6 +7842,7 @@ const pt: Record<string, string> = {
   tour_settings_taxes_desc: "Diga se você cobra imposto, se os preços já o incluem e quais são as taxas. O POS, as vendas e as faturas fazem a conta.",
   tour_ventas_taxes_title: "O imposto, uma vez só",
   tour_ventas_taxes_desc: "Salve suas taxas em Configurações → Regional → “Impostos e faturas”. Cada venda e cada fatura separa o imposto, e mudar uma taxa não altera o que já foi vendido.",
+  plan_change_notice_tour: "Ver o que mudou",
 }
 
 export default pt

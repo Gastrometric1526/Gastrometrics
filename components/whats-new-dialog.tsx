@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Sparkles } from "lucide-react"
@@ -10,6 +10,7 @@ import { PLAN_TOUR_PENDING_KEY } from "@/lib/plan-tour"
 import { LATEST_CHANGELOG_VERSION, changelogDate, getChangelogEntry } from "@/lib/changelog"
 import { parseTourHref, TOUR_KEY_PREFIX } from "@/lib/tour-links"
 import { formatDate } from "@/lib/date-format"
+import { attentionClosed, claimAttention } from "@/lib/attention"
 import { usePathname, useRouter } from "next/navigation"
 import { GraduationCap } from "lucide-react"
 
@@ -30,6 +31,8 @@ export function WhatsNewDialog() {
   const { user } = useAuth()
   const { language, t } = useLanguage()
   const [open, setOpen] = useState(false)
+  // Salió sola (no la pidió la persona): al cerrarla, lo demás descansa (docs/436).
+  const auto = useRef(false)
   const [version, setVersion] = useState<string>(LATEST_CHANGELOG_VERSION)
   const router = useRouter()
   const pathname = usePathname()
@@ -50,14 +53,21 @@ export function WhatsNewDialog() {
 
     const key = `${SEEN_KEY_PREFIX}${user.id}`
     const seenVersion = typeof window !== "undefined" ? localStorage.getItem(key) : LATEST_CHANGELOG_VERSION
-    if (seenVersion !== LATEST_CHANGELOG_VERSION) {
+    if (seenVersion === LATEST_CHANGELOG_VERSION) return
+    // Una por semana como mucho y solo con la pantalla libre (docs/436); si hoy no toca, la
+    // novedad queda igual en «Notificaciones».
+    const timer = setTimeout(() => {
+      if (claimAttention("offer", { news: true }) !== "granted") return
+      auto.current = true
       setVersion(LATEST_CHANGELOG_VERSION)
       setOpen(true)
-    }
+    }, 1200)
+    return () => clearTimeout(timer)
   }, [user])
 
   useEffect(() => {
     const onOpen = (e: Event) => {
+      auto.current = false
       const wanted = (e as CustomEvent<{ version?: string }>).detail?.version
       setVersion(wanted || LATEST_CHANGELOG_VERSION)
       setOpen(true)
@@ -67,6 +77,8 @@ export function WhatsNewDialog() {
   }, [])
 
   const handleClose = () => {
+    if (auto.current) attentionClosed(true)
+    auto.current = false
     if (user && version === LATEST_CHANGELOG_VERSION) {
       localStorage.setItem(`${SEEN_KEY_PREFIX}${user.id}`, LATEST_CHANGELOG_VERSION)
     }

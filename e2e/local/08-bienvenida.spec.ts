@@ -104,7 +104,9 @@ test("cuenta vacía: bienvenida antes del Dashboard, importar en el paso 1 y no 
   // docs/427: el recorrido empieza solo y, como ya importó, no le pide cargar ingredientes.
   const card = page.locator("[data-gm-page-tour]")
   await expect(card.getByRole("heading", { name: es.journey_welcome_imported_title })).toBeVisible({ timeout: 20_000 })
+  // docs/436: lo que sigue no sale enseguida; espera en la píldora hasta que la persona la toca.
   await card.getByTestId("journey-skip-part").click()
+  await page.locator("[data-journey-pill]").click()
   await expect(card).toBeVisible()
   await expect(card).not.toContainText(es.journey_go_ingredients_title)
   await expect(card.getByTestId("journey-skip")).toBeVisible()
@@ -136,6 +138,7 @@ test("cuenta vacía que toca «Saltar»: no la vuelve a ver aunque siga sin dato
   const card = page.locator("[data-gm-page-tour]")
   await expect(card.getByTestId("journey-skip-part")).toBeVisible({ timeout: 20_000 })
   await card.getByTestId("journey-skip-part").click()
+  await page.locator("[data-journey-pill]").click()
   await expect(card).toContainText(es.journey_go_ingredients_title)
   // La Ficha, la primera vez, ofrece importar la receta aunque no siga el tutorial.
   await page.goto("/ficha-tecnica", { waitUntil: "networkidle" })

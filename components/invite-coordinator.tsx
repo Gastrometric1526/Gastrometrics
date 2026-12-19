@@ -33,6 +33,7 @@ import { ensureMyMembershipsLoaded, getMyMemberships } from "@/lib/storage/team"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { logActivity, type ActivityModule } from "@/lib/services/activity-log"
 import { tourHref } from "@/lib/tour-links"
+import { attentionClosed, claimAttention } from "@/lib/attention"
 import type { TranslationKey } from "@/lib/i18n/translations"
 
 const DIALOG_OPEN = '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [data-tour-overlay]'
@@ -120,7 +121,7 @@ export function InviteCoordinator() {
         referralDone: referral?.status === "answered" || (referral?.shows ?? 0) >= 3,
         referralLastShownAt: referral?.at,
       })
-      if (!next || document.querySelector(DIALOG_OPEN)) return
+      if (!next || claimAttention("offer") !== "granted") return
       const now = Date.now()
       // Sin almacenamiento no se muestra, para no repetirla en cada página.
       if (!saveInviteState(user.id, recordShown(state, next, now))) return
@@ -207,6 +208,7 @@ export function InviteCoordinator() {
   if (!view) return null
 
   const finish = (result: "opened" | "later" | "never") => {
+    attentionClosed(result !== "opened")
     const current = loadInviteState(user.id, user.user_metadata?.gm_invites_off)
     let next = recordResult(current, pick, result)
     const offChanged = next.off.length !== current.off.length
