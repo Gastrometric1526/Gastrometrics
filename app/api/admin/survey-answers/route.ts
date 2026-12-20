@@ -3,7 +3,7 @@
  * Vienen de activity_log (módulo «encuesta»): por pregunta, cuántas veces se eligió cada
  * opción, el promedio de las escalas y las respuestas de texto más recientes.
  *
- * Desde docs/213 también cada respuesta suelta (`answers`, las 500 más recientes) con el correo
+ * Desde docs/213 también cada respuesta suelta (`answers`, las 2000 más recientes; desde docs/453 todas, para agrupar por país, plan y tipo) con el correo
  * de quien respondió, para /admin → Buzón → Encuestas.
  */
 
@@ -49,7 +49,7 @@ export async function GET() {
       if (users.users.length < 200) break
     }
   }
-  const answers = rows.slice(0, 500).map((r) => ({ ...r, email: emailById.get(r.userId) ?? null }))
+  const answers = rows.map((r) => ({ ...r, email: emailById.get(r.userId) ?? null }))
   // Horas ahorradas (docs/372): última respuesta de cada persona a «hours_saved».
   const hoursRows = rows.filter((r) => r.question === "hours_saved").map((r) => ({ userId: r.userId, answer: r.answer ?? "", at: r.at }))
   const hours = summarizeHoursSaved(hoursRows)

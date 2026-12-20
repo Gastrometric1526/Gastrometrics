@@ -9,11 +9,12 @@ import { useLanguage } from "@/contexts/language-context"
 import { MessageCircleQuestion, ListChecks } from "lucide-react"
 import { formatDate, formatDateTime } from "@/lib/date-format"
 import { QUESTIONS } from "@/lib/feedback/ask-rules"
-import type { QuestionSummary, SurveyAnswerRow } from "@/lib/feedback/survey-summary"
+import { summarizeSurveyAnswers, type QuestionSummary, type SurveyAnswerRow } from "@/lib/feedback/survey-summary"
 import type { TranslationKey } from "@/lib/i18n/translations"
 import { useAdminTick } from "@/components/admin/live"
 import { AccountLink } from "@/components/admin/account-link"
 import { KpiCard } from "@/components/admin/ui"
+import { PulseFilterBar, usePulse } from "@/components/admin/pulse-ui"
 
 type AnswerRow = SurveyAnswerRow & { email: string | null }
 
@@ -54,8 +55,13 @@ export function SurveyPanel() {
     return a.answer
   }
 
-  const answered = (summary ?? []).filter((q) => q.total > 0)
-  const shown = filter === "all" ? answers : answers.filter((a) => a.question === filter)
+  // Por país, plan, tipo de negocio y canal (docs/453): las respuestas de las cuentas que quedan.
+  const { data: pulse, filters, setFilters } = usePulse()
+  const filtering = Object.values(filters).some(Boolean) && pulse !== null
+  const ids = filtering ? new Set(pulse.accounts.map((a) => a.id)) : null
+  const group = ids ? answers.filter((a) => ids.has(a.userId)) : answers
+  const answered = (ids ? summarizeSurveyAnswers(group) : (summary ?? [])).filter((q) => q.total > 0)
+  const shown = filter === "all" ? group : group.filter((a) => a.question === filter)
 
   return (
     <div className="space-y-6">
@@ -68,8 +74,9 @@ export function SurveyPanel() {
           <CardDescription>{t("admin_survey_desc")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <PulseFilterBar data={pulse} filters={filters} onChange={setFilters} />
           {/* Horas ahorradas (docs/372): la cifra pública de la portada sale de aquí, desde 10 personas. */}
-          {hoursSaved && hoursSaved.answers > 0 && (
+          {!filtering && hoursSaved && hoursSaved.answers > 0 && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <KpiCard label={t("admin_hours_saved_answers")} value={hoursSaved.answers} />
               <KpiCard label={t("admin_hours_saved_avg")} value={hoursSaved.avgPerWeek === null ? "—" : `${hoursSaved.avgPerWeek} h`} />
@@ -126,7 +133,7 @@ export function SurveyPanel() {
               {t("admin_survey_all_title")}
             </CardTitle>
             <CardDescription>
-              {t("admin_survey_all_desc").replace("{shown}", String(answers.length)).replace("{total}", String(total))}
+              {t("admin_survey_all_desc").replace("{shown}", String(shown.length)).replace("{total}", String(total))}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
