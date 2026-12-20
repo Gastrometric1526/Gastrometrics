@@ -13,6 +13,7 @@ const OPEN_PATHS = ["/completar-perfil", "/terminos-de-uso", "/politica-privacid
 
 interface SessionUserLike {
   app_metadata?: Record<string, unknown> | null
+  user_metadata?: Record<string, unknown> | null
 }
 
 /** Proveedores con los que entra la cuenta («email», «google»…). */
@@ -25,18 +26,29 @@ export function authProviders(user: SessionUserLike | null | undefined): string[
 
 /**
  * Una cuenta que entró con Google y nunca aceptó los Términos tiene que completar su perfil
- * (país, moneda y aceptación) antes de usar la app. Las cuentas de correo y contraseña ya lo
- * hicieron al registrarse. Puro.
+ * (país, moneda y aceptación) antes de usar la app. Desde docs/452 también las de correo creadas
+ * con el registro corto (`profile_pending`), que ya aceptaron los Términos pero todavía no
+ * dijeron su país. Las cuentas anteriores y los invitados de un equipo no pasan por aquí. Puro.
  */
 export function needsProfileCompletion(
   user: SessionUserLike | null | undefined,
-  profile: { termsVersion?: string | null } | null | undefined,
+  profile: { termsVersion?: string | null; nationality?: string | null } | null | undefined,
   pathname: string,
 ): boolean {
   if (!user || !profile) return false
-  if (profile.termsVersion) return false
-  if (!authProviders(user).includes("google")) return false
+  if (!shortSignupPending(user, profile)) {
+    if (profile.termsVersion) return false
+    if (!authProviders(user).includes("google")) return false
+  }
   return !OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(p.endsWith("/") ? p : `${p}/`))
+}
+
+/** Cuenta del registro corto (docs/452) a la que todavía le falta su país. Puro. */
+export function shortSignupPending(
+  user: SessionUserLike | null | undefined,
+  profile: { nationality?: string | null } | null | undefined,
+): boolean {
+  return Boolean(user?.user_metadata?.profile_pending === true && profile && !profile.nationality)
 }
 
 /** Adónde volver después del retorno de Google: solo rutas internas. Puro. */

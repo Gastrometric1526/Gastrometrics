@@ -52,9 +52,9 @@ export function MarketingFooter() {
           <Link href="/resenas" className="hover:text-foreground transition-colors">
             {t("reviews_page_title")}
           </Link>
-          {/* Calculadora gratis (docs/178). */}
-          <Link href="/calculadora-food-cost" className="hover:text-foreground transition-colors">
-            {t("calc_footer_link")}
+          {/* Herramientas gratis (docs/452), con la calculadora de docs/178 entre ellas. */}
+          <Link href="/herramientas" className="hover:text-foreground transition-colors">
+            {t("tools_title")}
           </Link>
           <a
             href={TRUSTPILOT_URL}

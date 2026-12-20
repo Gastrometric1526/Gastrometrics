@@ -7,7 +7,7 @@
  */
 export interface IndustryPage {
   slug: string
-  key: "pastry" | "restaurant" | "catering" | "bar" | "truck"
+  key: "pastry" | "restaurant" | "catering" | "bar" | "truck" | "chef" | "home"
   /** Captura real de public/landing/<idioma>/desk-<screen>.webp */
   screen: string
   screenUrl: string
@@ -17,6 +17,25 @@ export interface IndustryPage {
 }
 
 export const industryPages: IndustryPage[] = [
+  // Chefs privados y cocina desde casa (docs/452, pedido del dueño).
+  {
+    slug: "cocina-desde-casa",
+    key: "home",
+    screen: "ficha",
+    screenUrl: "gastrometrics.org/ficha-tecnica",
+    points: ["/caracteristicas/fichas-tecnicas", "/caracteristicas/costeo", "/caracteristicas/importacion"],
+    metaTitle: "Costeo para vender comida desde casa — Gastrometrics",
+    metaDescription: "Cuánto te cuesta cada postre o plato por encargo, con empaque, gas y tu tiempo, y a cuánto venderlo. Gratis para empezar.",
+  },
+  {
+    slug: "chefs-privados",
+    key: "chef",
+    screen: "precio",
+    screenUrl: "gastrometrics.org/ficha-tecnica",
+    points: ["/caracteristicas/costeo", "/caracteristicas/fichas-tecnicas", "/caracteristicas/menus"],
+    metaTitle: "Costeo para chefs privados y cenas a domicilio — Gastrometrics",
+    metaDescription: "Cotiza cada cena con su costo real por persona y escala tus recetas a tus invitados. Empieza gratis, sin tarjeta.",
+  },
   {
     slug: "reposteria",
     key: "pastry",

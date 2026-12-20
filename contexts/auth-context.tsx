@@ -69,7 +69,7 @@ interface AuthContextType {
   user: User | null
   userProfile: UserProfile | null
   login: (email: string, password: string) => Promise<void>
-  signUp: (email: string, password: string, profile: SignUpProfileData, options: SignUpOptions) => Promise<void>
+  signUp: (email: string, password: string, profile: SignUpProfileData | null, options: SignUpOptions) => Promise<void>
   logout: () => Promise<void>
   updateUserProfile: (profile: UserProfile) => Promise<{ emailUpdateFailed: boolean }>
   // Sincroniza el idioma elegido en la UI (contexts/language-context.tsx) hacia
@@ -293,7 +293,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
-  const signUp = useCallback(async (email: string, password: string, profile: SignUpProfileData, options: SignUpOptions) => {
+  const signUp = useCallback(async (email: string, password: string, profile: SignUpProfileData | null, options: SignUpOptions) => {
     // Antes llamaba a supabase.auth.signUp() directo desde el cliente — eso dispara
     // automáticamente el correo GENÉRICO de confirmación de Supabase, sin forma de
     // evitarlo desde acá. La ruta de servidor usa admin.generateLink en su lugar:
@@ -310,12 +310,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Campaña de la primera visita (docs/383), si llegó por un enlace con utm.
         acquisition: readAcquisition() ?? undefined,
         profile: {
-          fullName: profile.fullName,
-          nationality: profile.nationality,
-          currency: profile.currency,
-          businessType: profile.businessType,
-          businessSize: profile.businessSize,
-          industryExperience: profile.industryExperience,
+          fullName: profile?.fullName,
+          nationality: profile?.nationality,
+          currency: profile?.currency,
+          businessType: profile?.businessType,
+          businessSize: profile?.businessSize,
+          industryExperience: profile?.industryExperience,
           preferredLanguage: options.preferredLanguage,
           productUpdatesOptIn: options.productUpdatesOptIn ?? false,
         },
@@ -384,8 +384,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .from("profiles")
         .update({
           full_name: profile.fullName,
-          nationality: profile.nationality,
-          currency: profile.currency,
+          nationality: profile?.nationality,
+          currency: profile?.currency,
           business_type: profile.businessType,
           business_size: profile.businessSize,
           industry_experience: profile.industryExperience,

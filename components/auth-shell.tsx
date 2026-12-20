@@ -12,6 +12,7 @@ import type React from "react"
 import { useEffect, useState } from "react"
 import { CheckCircle2 } from "lucide-react"
 import { useLanguage } from "@/contexts/language-context"
+import { PublicLanguageSelect } from "@/components/public-language-select"
 import { LaptopFrame, mediaLang } from "@/components/landing-showcase"
 
 const SCREENS = [
@@ -83,7 +84,8 @@ export function AuthShell({ children, wide }: { children: React.ReactNode; wide?
     <div className={`gm-landing-root min-h-screen bg-background grid ${GRID[w]}`}>
       <div className="relative flex items-center justify-center p-4 py-10 overflow-hidden">
         <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[360px] bg-[radial-gradient(60%_60%_at_30%_0%,hsl(var(--primary)/0.08),transparent_70%)]" />
-        <div className="relative w-full flex justify-center">{children}</div>
+        <PublicLanguageSelect className="absolute right-3 top-3 z-10" />
+        <div className="relative w-full flex justify-center pt-8 sm:pt-0">{children}</div>
       </div>
       <div className={`hidden ${ASIDE[w]} lg:sticky lg:top-0 lg:h-screen`}>
         <Showcase />

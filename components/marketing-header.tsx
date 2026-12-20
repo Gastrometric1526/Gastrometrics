@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Menu } from "lucide-react"
+import { PublicLanguageSelect } from "@/components/public-language-select"
 import { GastrometricsLogo } from "@/components/gastrometrics-logo"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -23,7 +24,7 @@ export function MarketingHeader() {
   const navItems = [
     { href: "/about", label: t("marketing_nav_product"), match: (p: string) => p === "/about" || p.startsWith("/caracteristicas") },
     { href: "/planes", label: t("marketing_nav_pricing"), match: (p: string) => p === "/planes" },
-    { href: "/recursos", label: t("marketing_nav_resources"), match: (p: string) => p.startsWith("/recursos") || p === "/calculadora-food-cost" },
+    { href: "/recursos", label: t("marketing_nav_resources"), match: (p: string) => p.startsWith("/recursos") || p.startsWith("/herramientas") || p === "/calculadora-food-cost" },
   ]
 
   return (
@@ -50,7 +51,8 @@ export function MarketingHeader() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
+          <PublicLanguageSelect />
           <Link href="/login" className="hidden md:inline-flex">
             <Button variant="ghost" className="h-11">
               {t("marketing_login")}

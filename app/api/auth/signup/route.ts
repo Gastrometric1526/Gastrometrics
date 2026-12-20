@@ -109,6 +109,8 @@ export async function POST(request: Request) {
         product_updates_opt_in: profile.productUpdatesOptIn === true,
         terms_accepted_at: new Date().toISOString(),
         terms_version: CURRENT_LEGAL_VERSION,
+        // Registro corto (docs/452): lo que falta se pregunta dentro, en /completar-perfil.
+        ...(profile.nationality ? {} : { profile_pending: true }),
         // De qué campaña llegó (docs/383): limpio campo por campo, o nada.
         ...(acquisition ? { acquisition } : {}),
       },

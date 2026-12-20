@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next"
 import { featurePages } from "@/lib/feature-pages"
 import { resourceArticles } from "@/lib/resource-articles"
 import { seoLandings } from "@/lib/seo-landings"
+import { FREE_TOOLS } from "@/lib/free-tools"
 import { industryPages } from "@/lib/industry-pages"
 import { canonicalSiteUrl } from "@/lib/site-url"
 
@@ -25,6 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/recursos",
     "/resenas",
     "/calculadora-food-cost",
+    "/herramientas",
   ]
 
   const featureRoutes = featurePages.map((f) => `/caracteristicas/${f.slug}`)
@@ -35,7 +37,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Páginas por tipo de negocio (docs/403).
   const industryRoutes = industryPages.map((p) => `/para/${p.slug}`)
 
-  return [...staticRoutes, ...featureRoutes, ...resourceRoutes, ...softwareRoutes, ...industryRoutes].map((path) => ({
+  const toolRoutes = FREE_TOOLS.filter((tool) => tool.slug).map((tool) => tool.href)
+
+  return [...staticRoutes, ...toolRoutes, ...featureRoutes, ...resourceRoutes, ...softwareRoutes, ...industryRoutes].map((path) => ({
     url: `${siteUrl}${path}`,
     lastModified: now,
   }))

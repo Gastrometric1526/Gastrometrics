@@ -11,10 +11,12 @@ import { setCurrentPlanSlug } from "@/lib/plan-access"
  * plan que se muestre (con su tutorial del plan nuevo, docs/157).
  */
 export function FounderGrantTrigger() {
-  const { user } = useAuth()
+  const { user, userProfile } = useAuth()
+  // Registro corto (docs/452): primero su nombre y su país, para que el aviso al dueño los lleve.
+  const waiting = user?.user_metadata?.profile_pending === true && !userProfile?.nationality
 
   useEffect(() => {
-    if (!user) return
+    if (!user || waiting) return
     const doneKey = `gm_founder_checked:${user.id}`
     try {
       if (localStorage.getItem(doneKey)) return
@@ -52,7 +54,7 @@ export function FounderGrantTrigger() {
       cancelled = true
       if (timer) clearTimeout(timer)
     }
-  }, [user])
+  }, [user, waiting])
 
   return null
 }

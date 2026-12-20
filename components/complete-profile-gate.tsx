@@ -2,7 +2,8 @@
 
 /**
  * Quien entró con Google por primera vez completa su perfil (país, moneda y aceptación de los
- * Términos) antes de usar la app (docs/254). Las cuentas de correo no pasan por aquí.
+ * Términos) antes de usar la app (docs/254). También las cuentas de correo del registro corto
+ * (docs/452). Al terminar se vuelve a donde iba (por ejemplo, a pagar el plan elegido).
  */
 
 import { useEffect } from "react"
@@ -17,7 +18,7 @@ export function CompleteProfileGate() {
   const needed = needsProfileCompletion(user, userProfile, pathname)
 
   useEffect(() => {
-    if (needed) router.replace("/completar-perfil")
+    if (needed) router.replace(`/completar-perfil?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)
   }, [needed, router])
 
   return null

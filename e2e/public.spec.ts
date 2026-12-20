@@ -23,6 +23,15 @@ const PUBLIC_PAGES = [
   "/para/catering",
   "/para/cafeterias-y-bares",
   "/para/food-trucks",
+  "/para/cocina-desde-casa",
+  "/para/chefs-privados",
+  // Herramientas gratis (docs/452).
+  "/herramientas",
+  "/herramientas/precio-de-venta",
+  "/herramientas/escalar-receta",
+  "/herramientas/convertidor-de-unidades",
+  "/herramientas/merma",
+  "/herramientas/catering",
   // Artículos de rentabilidad de /recursos (docs/419).
   "/recursos/como-hacer-rentable-un-restaurante",
   "/recursos/como-saber-que-platos-dejan-mas-ganancia",
@@ -55,7 +64,7 @@ for (const path of APP_ROUTES) {
 
 test("la portada dice desde el inicio que se importa lo que ya se tiene (docs/256)", async ({ page }) => {
   await page.goto("/")
-  await expect(page.getByText("Trae lo que ya tienes").first()).toBeVisible()
+  await expect(page.getByRole("link", { name: /Trae tus recetas e ingredientes desde Excel/ })).toBeVisible()
 })
 
 test("Planes muestra los 5 planes", async ({ page }) => {
@@ -150,21 +159,20 @@ test("portada: mover el precio de la mantequilla actualiza el costo de las recet
   await expect(demo.getByText("$0.55").first()).toBeVisible()
   await demo.locator("input[type=range]").fill("16")
   await expect(demo.getByText("$0.75").first()).toBeVisible()
-  // El precio de venta sube al sugerido, como en la app (docs/162, docs/410).
-  await expect(demo.getByText("subió de $1.00 a $1.50").first()).toBeVisible()
+  // Precio actual y sugerido, cada uno con su nombre (docs/162, docs/452).
+  await expect(demo.getByText("Tu precio actual quedó corto: con $1.50").first()).toBeVisible()
   // Lo que se pierde sin cambiar el precio, por semana y por mes (docs/418): $84 y $364 a $16 por kg.
   await expect(demo.getByText("−$84.00")).toBeVisible()
   await expect(demo.getByText("−$364.00")).toBeVisible()
 })
 
-test("portada: titular del dueño con importar justo debajo, la app en uso va de fondo y ya no está «Pruébalo sin cuenta» (docs/418)", async ({ page }) => {
+test("portada: dice qué hace, deja probar sin cuenta y muestra la Ficha sin difuminar (docs/452)", async ({ page }) => {
   await page.goto("/")
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Una buena cocina también debe ser un buen negocio")
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Conoce tus costos. Controla tu cocina. Mejora tu rentabilidad.")
+  await expect(page.getByText("Una buena cocina también debe ser un buen negocio")).toBeVisible()
+  await expect(page.getByText("Plan gratuito permanente · Sin tarjeta · Sin instalaciones").first()).toBeVisible()
+  await expect(page.getByRole("link", { name: "Probar sin crear una cuenta" })).toHaveAttribute("href", "#demo")
   await expect(page.getByRole("link", { name: /Trae tus recetas e ingredientes desde Excel o cualquier documento/ })).toBeVisible()
-  const first = page.getByTestId("hero-backdrop").locator("img").first()
-  await expect(first).toHaveAttribute("src", /\/landing\/es\/phone-importar\.webp$/)
-  await expect.poll(() => first.evaluate((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0)).toBe(true)
-  await expect(page.locator("#calculadora")).toHaveCount(0)
   await expect(page.locator("#ficha")).toBeVisible()
 })
 
@@ -229,7 +237,7 @@ test("los artículos no llevan la captura de la app en medio del texto (docs/405
 for (const lang of ["en", "da", "fr", "pt", "zh"]) {
   test(`en ${lang} nada se sale del ancho en la portada, planes y una página por negocio (docs/409)`, async ({ page }) => {
     await page.addInitScript((l) => localStorage.setItem("app_language", l), lang)
-    for (const path of ["/", "/planes", "/para/restaurantes"]) {
+    for (const path of ["/", "/planes", "/para/restaurantes", "/herramientas/catering", "/signup"]) {
       await page.goto(path, { waitUntil: "networkidle" })
       await expectNoHorizontalOverflow(page)
     }
@@ -251,19 +259,14 @@ test("la primera vista de la visita se anota con el idioma del navegador, no con
   await context.close()
 })
 
-// docs/411: en el registro, la lista de país tapaba la primera o la última opción en el celular:
+// docs/411: en el registro, la lista de país (hoy en /completar-perfil, docs/452; se prueba con
+// la de moneda de la calculadora, que es la misma pieza) tapaba la primera o la última opción en el celular:
 // llegaba hasta el borde de la pantalla (debajo de la barra del navegador) y las flechas de
 // desplazamiento ocupaban el lugar de una opción y movían la lista al pasar el dedo.
 for (const [width, height] of [[390, 844], [390, 560], [1280, 800]] as const) {
-  test(`registro ${width}×${height}: la lista de país deja ver enteras la primera y la última opción (docs/411)`, async ({ page, isMobile }) => {
+  test(`lista ${width}×${height}: deja ver enteras la primera y la última opción (docs/411)`, async ({ page, isMobile }) => {
     await page.setViewportSize({ width, height })
-    await page.goto("/signup")
-    await page.getByLabel(/nombre completo/i).fill("Prueba Lista")
-    await page.getByLabel(/correo electrónico/i).fill("lista@gastrometrics.test")
-    const passwords = page.locator("input[type=password]")
-    await passwords.nth(0).fill("Clave-de-prueba-123")
-    await passwords.nth(1).fill("Clave-de-prueba-123")
-    await page.getByRole("button", { name: /siguiente/i }).click()
+    await page.goto("/calculadora-food-cost")
     await page.getByRole("combobox").first().click()
     const list = page.getByRole("listbox")
     await expect(list).toBeVisible()
@@ -301,6 +304,31 @@ for (const [width, height] of [[390, 844], [390, 560], [1280, 800]] as const) {
     }
   })
 }
+
+test("registro corto: solo correo, contraseña y términos antes de entrar (docs/452)", async ({ page }) => {
+  await page.goto("/signup")
+  await expect(page.locator("#email")).toBeVisible()
+  await expect(page.locator("input[type=password]")).toHaveCount(1)
+  await expect(page.getByRole("combobox")).toHaveCount(1) // solo el idioma
+  await expect(page.getByLabel(/nombre completo/i)).toHaveCount(0)
+})
+
+test("el idioma elegido en la portada sigue en una herramienta y en el registro (docs/452)", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("combobox", { name: "Idioma" }).selectOption("en")
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Know your costs")
+  await page.goto("/herramientas/merma")
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Waste calculator")
+  await page.goto("/signup")
+  await expect(page.getByRole("combobox", { name: "Language" })).toHaveValue("en")
+})
+
+test("herramienta de catering: 50 personas × 100 + 2000 + 1000 con 20 % de ganancia = 200 por persona (docs/452)", async ({ page }) => {
+  await page.goto("/herramientas/catering")
+  for (const [id, value] of [["people", "50"], ["food", "100"], ["staff", "2000"], ["other", "1000"], ["margin", "20"]]) await page.locator(`#catering-${id}`).fill(value)
+  await expect(page.getByTestId("tool-result")).toContainText("200.00")
+  await expect(page.getByTestId("tool-result")).toContainText("10,000.00")
+})
 
 test("cookies de Google Ads: sin permiso no se carga nada; Aceptar la carga y «Cookies» vuelve a preguntar (docs/420)", async ({ page }) => {
   const google: string[] = []

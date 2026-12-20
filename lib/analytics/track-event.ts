@@ -6,7 +6,11 @@ import { emitValueMoment } from "@/lib/feedback/ask-store"
 import type { ValueMoment } from "@/lib/feedback/ask-rules"
 
 export type ProductEventName =
+  | "signup_started"
   | "signup_completed"
+  | "profile_completed"
+  | "demo_used"
+  | "tool_used"
   | "first_ingredient_created"
   | "first_recipe_created"
   | "first_pdf_exported"

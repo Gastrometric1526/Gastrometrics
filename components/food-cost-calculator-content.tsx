@@ -10,43 +10,24 @@ import dynamic from "next/dynamic"
 import { LandingHoursSaved } from "@/components/landing-hours-saved"
 import { CtaBand, MarketingPage, PageHero } from "@/components/marketing-ui"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { CurrencyField, NumberField, toNumber as num, useToolCurrency, useUsedOnce } from "@/components/tools/tool-fields"
+import { ToolList } from "@/components/tools/tool-list"
 import { useLanguage } from "@/contexts/language-context"
-import { CURRENCY_OPTIONS } from "@/lib/currency"
 import { publicSalePrice, realCostWithWaste } from "@/lib/public-calculator"
 
 // «Tu tiempo, con tus números» (docs/372) en su propio paquete, como estaba en la portada.
 const LandingTimeCalculator = dynamic(() => import("@/components/landing-time-calculator").then((m) => m.LandingTimeCalculator))
 
-const num = (s: string) => {
-  const n = parseFloat(s.replace(",", "."))
-  return Number.isFinite(n) ? n : 0
-}
-
-function NumberField({ id, label, help, value, onChange }: { id: string; label: string; help?: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <Input id={id} type="number" inputMode="decimal" min="0" step="any" value={value} onChange={(e) => onChange(e.target.value)} />
-      {help && <p className="text-xs text-muted-foreground">{help}</p>}
-    </div>
-  )
-}
-
 export function FoodCostCalculatorContent() {
   const { t } = useLanguage()
-  const [currency, setCurrency] = useState("HNL")
+  const { currency, setCurrency, symbol, money } = useToolCurrency()
+  const used = useUsedOnce("tool_used")
   const [cost, setCost] = useState("")
   const [target, setTarget] = useState("30")
   const [isv, setIsv] = useState("0")
   const [commission, setCommission] = useState("0")
   const [purchase, setPurchase] = useState("")
   const [waste, setWaste] = useState("10")
-
-  const symbol = CURRENCY_OPTIONS.find((c) => c.code === currency)?.symbol ?? ""
-  const money = (n: number) => `${symbol} ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
   const result = publicSalePrice({
     unitCost: num(cost),
@@ -65,28 +46,14 @@ export function FoodCostCalculatorContent() {
       <PageHero kicker={t("calc_kicker")} title={t("calc_title")} subtitle={t("calc_subtitle")} compact />
       {/* La herramienta primero (docs/405): en computadora el resultado va al lado de los campos,
           así se ve sin bajar; en el celular, debajo. */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-4 space-y-6">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-4 space-y-6" onInput={used}>
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-lg">{t("calc_price_heading")}</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-6 lg:grid-cols-2 lg:items-start">
             <div className="space-y-4">
-              <div className="space-y-1.5">
-                <Label>{t("calc_currency_label")}</Label>
-                <Select value={currency} onValueChange={setCurrency}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CURRENCY_OPTIONS.map((c) => (
-                      <SelectItem key={c.code} value={c.code}>
-                        {c.symbol} · {c.code} — {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <CurrencyField value={currency} onChange={setCurrency} />
               <NumberField id="calc-cost" label={t("calc_cost_label")} value={cost} onChange={setCost} />
               <NumberField id="calc-target" label={t("calc_target_label")} help={t("calc_target_help")} value={target} onChange={setTarget} />
               <div className="grid gap-4 sm:grid-cols-2">
@@ -166,6 +133,11 @@ export function FoodCostCalculatorContent() {
           </CardContent>
         </Card>
       </div>
+
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-5">
+        <h2 className="text-2xl font-semibold text-foreground">{t("tools_other")}</h2>
+        <ToolList except="foodcost" />
+      </section>
 
       {/* Horas ahorradas y tu tiempo (antes en la portada, docs/402). */}
       <LandingHoursSaved />

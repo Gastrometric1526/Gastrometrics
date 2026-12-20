@@ -26,6 +26,8 @@ import { isExampleIngredientName, isExampleRecipeName } from "@/lib/example-seed
 import dynamic from "next/dynamic"
 import { usePageFileDrop } from "@/components/global-file-drop"
 import { onboardingCheckedKey, saveOnboardingState, setOnboardingActive, trackWelcome, type OnboardingStep } from "@/lib/onboarding"
+import { goalDestination } from "@/lib/first-goal"
+import { hasFeatureAccess } from "@/lib/plan-access"
 import { journeyAfterWelcome, readJourney, writeJourney } from "@/lib/journey"
 
 // Las ventanas de importar se cargan al abrirlas: la bienvenida sigue liviana.
@@ -137,7 +139,7 @@ function WelcomeContent() {
     },
     (screen === 1 || screen === 2) && importing === null,
   )
-  const leave = async (status: "skipped" | "done") => {
+  const leave = async (status: "skipped" | "done", to = "/dashboard") => {
     setLeaving(true)
     setOnboardingActive(null)
     trackWelcome(status === "done" ? "done" : screen === 1 || screen === 2 ? (`skipped:${screen}` as const) : "skipped:hello")
@@ -148,8 +150,10 @@ function WelcomeContent() {
     try {
       if (user) sessionStorage.setItem(onboardingCheckedKey(user.id), "1")
     } catch {}
-    router.replace("/dashboard")
+    router.replace(to)
   }
+  // Lo que dijo que quería resolver primero (docs/452): al terminar se le ofrece ir directo.
+  const goal = goalDestination(user?.user_metadata?.first_goal, hasFeatureAccess)
 
   if (!user || !checked) return <div className="min-h-screen bg-background" aria-hidden="true" />
 
@@ -281,6 +285,11 @@ function WelcomeContent() {
                       : t("welcome_done_empty")}
                   </p>
                 </div>
+                {goal && (
+                  <Button variant="secondary" className="h-11 w-full" onClick={() => void leave("done", goal.href)} disabled={leaving}>
+                    {t(goal.label)}
+                  </Button>
+                )}
                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                   <Button variant="outline" onClick={() => go(2)} disabled={leaving}>
                     {t("welcome_back")}

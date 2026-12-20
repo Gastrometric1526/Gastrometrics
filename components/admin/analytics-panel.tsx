@@ -31,8 +31,12 @@ interface AnalyticsData {
 // pagar. Claves de traducción acá en vez de en la base — ver
 // supabase/migrations/0029_product_events.sql para el nombre real de cada evento.
 const EVENT_LABEL_KEYS: Record<string, string> = {
+  demo_used: "admin_analytics_event_demo_used",
+  tool_used: "admin_analytics_event_tool_used",
+  signup_started: "admin_analytics_event_signup_started",
   signup_completed: "admin_analytics_event_signup",
   account_confirmed: "admin_analytics_event_confirmed", // docs/201: la cuenta cuenta desde aquí
+  profile_completed: "admin_analytics_event_profile_completed",
   first_ingredient_created: "admin_analytics_event_first_ingredient",
   first_recipe_created: "admin_analytics_event_first_recipe",
   first_pdf_exported: "admin_analytics_event_first_pdf",

@@ -3,13 +3,16 @@
  * correo: aquí se guardan país, moneda, idioma y la aceptación de los Términos, igual que en
  * el registro con correo (app/api/auth/signup/route.ts), y la invitación de un colega si venía
  * de un enlace /r/<código>.
+ * Desde docs/452 también completa las cuentas del registro corto, que ya aceptaron los Términos:
+ * a ellas no se les vuelve a pedir ni se les cambia la fecha en que aceptaron.
  */
 
 import { NextResponse } from "next/server"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { CURRENT_LEGAL_VERSION } from "@/lib/legal"
-import { COUNTRIES } from "@/lib/types/user"
+import { BUSINESS_SIZES, BUSINESS_TYPES, COUNTRIES, EXPERIENCE_LEVELS } from "@/lib/types/user"
+import { isFirstGoal } from "@/lib/first-goal"
 import { normalizeEmailLang } from "@/lib/i18n/email-labels"
 import { REFERRAL } from "@/lib/referrals"
 import { recordReferralAtSignup } from "@/lib/services/referrals"
@@ -28,16 +31,30 @@ export async function POST(request: Request) {
   const language = normalizeEmailLang(body?.preferredLanguage)
   const productUpdatesOptIn = body?.productUpdatesOptIn === true
 
-  if (body?.acceptedTerms !== true) {
+  // Opcionales: solo valores conocidos.
+  const businessType = BUSINESS_TYPES.find((b) => b.value === body?.businessType)?.value ?? ""
+  const businessSize = BUSINESS_SIZES.find((b) => b.value === body?.businessSize)?.value ?? ""
+  const industryExperience = EXPERIENCE_LEVELS.find((b) => b.value === body?.industryExperience)?.value ?? ""
+  const firstGoal = isFirstGoal(body?.firstGoal) ? body.firstGoal : null
+
+  const admin = getSupabaseAdminClient()
+  const { data: beforeRow } = await admin.from("profiles").select("terms_version").eq("id", user.id).maybeSingle()
+  const alreadyAccepted = Boolean((beforeRow as { terms_version?: string | null } | null)?.terms_version)
+  if (!alreadyAccepted && body?.acceptedTerms !== true) {
     return NextResponse.json({ error: "Debes aceptar los Términos de Uso, la Política de Privacidad y el Aviso de Responsabilidad." }, { status: 400 })
   }
   if (!fullName || !COUNTRIES.some((c) => c.code === nationality) || !COUNTRIES.some((c) => c.currency === currency)) {
     return NextResponse.json({ error: "Faltan datos." }, { status: 400 })
   }
 
-  const admin = getSupabaseAdminClient()
-  const acceptedAt = new Date().toISOString()
-  const { data: before } = await admin.from("profiles").select("terms_version").eq("id", user.id).maybeSingle()
+  const consent = alreadyAccepted
+    ? {}
+    : { product_updates_opt_in: productUpdatesOptIn, terms_accepted_at: new Date().toISOString(), terms_version: CURRENT_LEGAL_VERSION }
+  const details = {
+    ...(businessType ? { business_type: businessType } : {}),
+    ...(businessSize ? { business_size: businessSize } : {}),
+    ...(industryExperience ? { industry_experience: industryExperience } : {}),
+  }
   const { error } = await admin
     .from("profiles")
     .update({
@@ -45,9 +62,8 @@ export async function POST(request: Request) {
       nationality,
       currency,
       preferred_language: language,
-      product_updates_opt_in: productUpdatesOptIn,
-      terms_accepted_at: acceptedAt,
-      terms_version: CURRENT_LEGAL_VERSION,
+      ...details,
+      ...consent,
     } as never)
     .eq("id", user.id)
   if (error) {
@@ -61,14 +77,15 @@ export async function POST(request: Request) {
       nationality,
       currency,
       preferred_language: language,
-      product_updates_opt_in: productUpdatesOptIn,
-      terms_accepted_at: acceptedAt,
-      terms_version: CURRENT_LEGAL_VERSION,
+      ...details,
+      ...consent,
+      ...(firstGoal ? { first_goal: firstGoal } : {}),
+      profile_pending: false,
     },
   })
 
   // Solo la primera vez: invitación de un colega y evento de registro del embudo.
-  if (!(before as { terms_version?: string | null } | null)?.terms_version) {
+  if (!alreadyAccepted) {
     const cookieCode = (request.headers.get("cookie") || "")
       .split(";")
       .map((part) => part.trim())
@@ -85,6 +102,9 @@ export async function POST(request: Request) {
     const { error: eventError } = await admin.from("product_events").insert([{ event_name: "signup_completed" }] as never)
     if (eventError) console.error("[api/auth/complete-profile] Error registrando el evento:", eventError)
   }
+
+  const { error: doneError } = await admin.from("product_events").insert([{ event_name: "profile_completed" }] as never)
+  if (doneError) console.error("[api/auth/complete-profile] Error registrando el evento:", doneError)
 
   return NextResponse.json({ ok: true })
 }

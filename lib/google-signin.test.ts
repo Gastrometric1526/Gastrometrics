@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { authProviders, needsProfileCompletion, safeNextPath } from "./google-signin"
+import { authProviders, needsProfileCompletion, safeNextPath, shortSignupPending } from "./google-signin"
 
 describe("entrar con Google", () => {
   const google = { app_metadata: { provider: "google", providers: ["google"] } }
@@ -38,5 +38,19 @@ describe("entrar con Google", () => {
     expect(safeNextPath("/\n/evil.com")).toBe("/dashboard")
     expect(safeNextPath("/ /evil.com")).toBe("/dashboard")
     expect(safeNextPath("/support?chat=1")).toBe("/support?chat=1")
+  })
+})
+
+describe("registro corto (docs/452)", () => {
+  const short = { app_metadata: { provider: "email" }, user_metadata: { profile_pending: true } }
+  it("pide el perfil hasta que haya país", () => {
+    expect(needsProfileCompletion(short, { termsVersion: "1.8", nationality: "" }, "/dashboard")).toBe(true)
+    expect(needsProfileCompletion(short, { termsVersion: "1.8", nationality: "HN" }, "/dashboard")).toBe(false)
+    expect(needsProfileCompletion(short, { termsVersion: "1.8", nationality: "" }, "/completar-perfil")).toBe(false)
+  })
+  it("una cuenta de antes o un invitado sin país no pasa por ahí", () => {
+    const old = { app_metadata: { provider: "email" }, user_metadata: {} }
+    expect(shortSignupPending(old, { nationality: "" })).toBe(false)
+    expect(needsProfileCompletion(old, { termsVersion: "1.2", nationality: "" }, "/dashboard")).toBe(false)
   })
 })

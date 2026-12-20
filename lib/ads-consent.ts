@@ -20,7 +20,7 @@ export const ADS_CONSENT_EVENT = "gm-ads-consent"
 
 export type AdsConsent = "granted" | "denied"
 
-const AUTH_ROUTES = [/^\/signup(\/|$)/, /^\/login$/, /^\/para(\/|$)/, /^\/resenas$/, /^\/aviso-de-responsabilidad$/]
+const AUTH_ROUTES = [/^\/signup(\/|$)/, /^\/login$/, /^\/resenas$/, /^\/aviso-de-responsabilidad$/]
 
 export function isAdsRoute(pathname: string | null | undefined): boolean {
   if (!pathname) return false

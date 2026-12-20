@@ -20,7 +20,11 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit"
 // feedback.type, que también usan check constraints o listas fijas en vez de aceptar
 // cualquier string).
 const VALID_EVENTS = [
+  "signup_started",
   "signup_completed",
+  "profile_completed",
+  "demo_used",
+  "tool_used",
   "first_ingredient_created",
   "first_recipe_created",
   "first_pdf_exported",

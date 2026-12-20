@@ -24,6 +24,8 @@ export const MARKETING_ROUTE_PATTERNS: RegExp[] = [
   /^\/recursos(\/|$)/,
   /^\/software(\/|$)/,
   /^\/calculadora-food-cost$/,
+  /^\/herramientas(\/|$)/,
+  /^\/para(\/|$)/,
 ]
 
 export function isMarketingRoute(pathname: string | null | undefined): boolean {
