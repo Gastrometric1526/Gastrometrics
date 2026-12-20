@@ -71,7 +71,7 @@ export function DetailPanel({
           if ((event.target as HTMLElement | null)?.closest("[data-gm-page-tour]")) event.preventDefault()
         }}
       >
-        <SheetHeader className="text-left">
+        <SheetHeader>
           <SheetTitle className="pr-6">{title}</SheetTitle>
           {badges.length > 0 ? (
             <SheetDescription asChild>

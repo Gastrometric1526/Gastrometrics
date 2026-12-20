@@ -126,7 +126,7 @@ export function RecipePDFExportDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl">
+          <DialogTitle className="flex items-center gap-2">
             {t("pdfexport_dialog_title")}
           </DialogTitle>
           <DialogDescription>
@@ -209,7 +209,7 @@ export function RecipePDFExportDialog({
         </div>
         )}
 
-        <DialogFooter className="flex flex-col sm:flex-row gap-2">
+        <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">
             {canExportAtAll === false ? t("common_close") : t("common_cancel")}
           </Button>

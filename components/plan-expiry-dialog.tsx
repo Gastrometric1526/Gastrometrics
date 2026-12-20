@@ -181,7 +181,7 @@ export function PlanExpiryDialog() {
             <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
               <CheckCircle2 className="h-6 w-6 text-primary" />
             </div>
-            <DialogTitle className="text-center">{t("plan_expiry_scheduled_title")}</DialogTitle>
+            <DialogTitle>{t("plan_expiry_scheduled_title")}</DialogTitle>
             <DialogDescription className="text-center">
               {t("plan_expiry_scheduled_desc").replace("{plan}", plan.name).replace("{date}", formatDate(renewal.startsAt))}
             </DialogDescription>
@@ -217,7 +217,7 @@ export function PlanExpiryDialog() {
               <CalendarClock className={`h-6 w-6 ${expiry?.urgency === "today" ? "text-destructive" : "text-warning"}`} />
             )}
           </div>
-          <DialogTitle className="text-center">{failed ? t("plan_expiry_failed_title") : title}</DialogTitle>
+          <DialogTitle>{failed ? t("plan_expiry_failed_title") : title}</DialogTitle>
           <DialogDescription className="text-center">
             {failed ? t("plan_expiry_failed_desc") : (cancelled ? t("plan_expiry_cancelled_body") : t("plan_expiry_body")).replace("{date}", expiresLabel)}
           </DialogDescription>
@@ -270,7 +270,7 @@ export function PlanExpiryDialog() {
                 {t("mi_plan_keep_subscription")}
               </Link>
             </Button>
-            <Button variant="ghost" size="sm" onClick={close} className="w-full text-muted-foreground">
+            <Button variant="ghost" onClick={close} className="w-full text-muted-foreground">
               {t("plan_expiry_later")}
             </Button>
           </DialogFooter>
@@ -328,7 +328,7 @@ export function PlanExpiryDialog() {
                 : t("plan_expiry_pay_button").replace("{plan}", selectedPlan?.name || "")}
           </Button>
           <div className="flex items-center justify-between gap-2">
-            <Button variant="ghost" size="sm" onClick={close} className="text-muted-foreground">
+            <Button variant="ghost" onClick={close} className="text-muted-foreground">
               {t("plan_expiry_later")}
             </Button>
             <Link href="/mi-plan" onClick={close} className="text-sm font-medium text-primary hover:underline">

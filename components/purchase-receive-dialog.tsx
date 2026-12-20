@@ -218,7 +218,7 @@ export function PurchaseReceiveDialog({
           <Input id="receive-invoice" value={invoice} onChange={(e) => setInvoice(e.target.value)} placeholder={t("receive_invoice_placeholder")} />
         </div>
 
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+        <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("common_cancel")}
           </Button>

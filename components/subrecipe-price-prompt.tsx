@@ -122,7 +122,7 @@ export function SubRecipePricePrompt() {
           </span>
         </label>
 
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <DialogFooter>
           <Button variant="outline" disabled={saving} onClick={() => finish([])}>
             {t("subrecipe_price_prompt_no")}
           </Button>

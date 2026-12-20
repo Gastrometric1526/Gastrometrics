@@ -87,7 +87,7 @@ export function PercentageSettingsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-xl grid-cols-1 gap-5 overflow-y-auto overflow-x-hidden p-5 sm:w-[calc(100%-4rem)] sm:p-7 md:w-full [&>*]:min-w-0">
+      <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-xl grid-cols-1 overflow-y-auto overflow-x-hidden sm:w-[calc(100%-4rem)] md:w-full [&>*]:min-w-0">
         <DialogHeader className="px-0 pr-10 text-left sm:pr-10">
           <DialogTitle>{t("ficha_tecnica_percentage_settings_title")}</DialogTitle>
           <DialogDescription>{t("ficha_tecnica_pct_dialog_desc")}</DialogDescription>

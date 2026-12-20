@@ -174,7 +174,7 @@ export function DishOptions({
           </label>
         </div>
 
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:gap-2 sm:space-x-0">
+        <DialogFooter>
           <Button variant="outline" size="lg" onClick={onClose}>
             {t("common_cancel")}
           </Button>

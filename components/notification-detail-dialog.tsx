@@ -57,7 +57,7 @@ export function NotificationDetailDialog({ entry, onClose }: { entry: ActivityLo
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-[460px]">
         <DialogHeader>
-          <DialogTitle className="flex items-start gap-2 text-left">
+          <DialogTitle className="flex items-start gap-2">
             <span>{formatActivityEntry(entry, t)}</span>
           </DialogTitle>
           <DialogDescription className="text-left">{formatDateTime(entry.createdAt)}</DialogDescription>
@@ -78,7 +78,7 @@ export function NotificationDetailDialog({ entry, onClose }: { entry: ActivityLo
             <p className="leading-relaxed">{why}</p>
           </div>
         )}
-        <DialogFooter className="gap-2 sm:gap-2">
+        <DialogFooter>
           <Button variant="outline" onClick={onClose} className="w-full sm:w-auto">
             {t("whats_new_close")}
           </Button>

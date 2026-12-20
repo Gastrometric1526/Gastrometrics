@@ -116,7 +116,7 @@ export function FirstResultTrialDialog() {
           <DialogDescription>{t("trial_offer_body").replace("{plan}", planName)}</DialogDescription>
         </DialogHeader>
         <p className="text-sm text-muted-foreground">{t("trial_offer_fine")}</p>
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+        <DialogFooter>
           <Button variant="outline" onClick={() => close(true)} disabled={busy}>
             {t("trial_offer_later")}
           </Button>

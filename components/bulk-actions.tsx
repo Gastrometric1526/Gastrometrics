@@ -211,7 +211,7 @@ export function BulkMigrateDialog({
           </div>
         )}
 
-        <DialogFooter className="flex flex-col-reverse gap-2 sm:flex-row">
+        <DialogFooter>
           {outcome ? (
             <Button type="button" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">
               {t("bulk_done")}
@@ -262,7 +262,7 @@ export function BulkDeleteDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {children}
-        <DialogFooter className="flex flex-col-reverse gap-2 sm:flex-row">
+        <DialogFooter>
           <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)} className="w-full sm:w-auto">
             {t("common_cancel")}
           </Button>

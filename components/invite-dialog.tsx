@@ -35,7 +35,7 @@ export function InviteDialog({ view, onOpen, onLater, onNever }: { view: InviteV
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">
             <Icon className="h-6 w-6" />
           </div>
-          <DialogTitle className="text-center">{view.title}</DialogTitle>
+          <DialogTitle>{view.title}</DialogTitle>
           <DialogDescription className="text-center">{view.description}</DialogDescription>
         </DialogHeader>
         {(view.chip || view.note) && (

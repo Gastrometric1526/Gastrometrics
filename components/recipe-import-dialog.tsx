@@ -1452,7 +1452,7 @@ export function RecipeImportDialog({
           </div>
         )}
 
-        <DialogFooter className="gap-2 sm:gap-0">
+        <DialogFooter>
           {bulkResult ? (
             <Button onClick={() => goTo(recipeLink())}>{t("recipe_import_multi_go")}</Button>
           ) : multi && !parsed ? (

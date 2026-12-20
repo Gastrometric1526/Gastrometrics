@@ -988,7 +988,7 @@ export default function InventoryPage() {
             <Package className="h-10 w-10 text-muted-foreground" aria-hidden />
           </div>
           <p className="text-center text-sm text-muted-foreground px-4">{t("inventario_no_ingredients_body")}</p>
-          <DialogFooter className="flex flex-col sm:flex-row sm:justify-center gap-2 mt-2">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setIsNoIngredientsDialogOpen(false)}>
               {t("common_cancel")}
             </Button>

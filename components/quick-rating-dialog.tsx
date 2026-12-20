@@ -167,7 +167,7 @@ export function QuickRatingDialog({
                 </div>
               )}
             </div>
-            <DialogFooter className="gap-2 sm:gap-0">
+            <DialogFooter>
               <Button variant="ghost" onClick={close}>
                 {t("quick_rating_later")}
               </Button>

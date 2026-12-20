@@ -25,7 +25,7 @@ function Frame({ title, desc, onClose, children, action, disabled, onConfirm, de
           <DialogDescription>{desc}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">{children}</div>
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+        <DialogFooter>
           <Button variant="outline" onClick={onClose}>{t("common_back")}</Button>
           <Button variant={destructive ? "destructive" : "default"} disabled={disabled} onClick={onConfirm} className="tabular-nums">{action}</Button>
         </DialogFooter>

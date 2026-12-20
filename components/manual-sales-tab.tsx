@@ -388,7 +388,7 @@ export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true
             {t("manual_sales_delete_confirm_prefix")} <strong>"{entryToDelete ? salesImportDisplayName(entryToDelete, t, language) : ""}"</strong>
             {t("manual_sales_delete_confirm_suffix")}
           </p>
-          <DialogFooter className="flex flex-col sm:flex-row gap-2">
+          <DialogFooter>
             <Button
               variant="outline"
               onClick={() => setEntryToDelete(null)}

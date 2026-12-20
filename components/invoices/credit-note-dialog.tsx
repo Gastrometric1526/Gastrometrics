@@ -77,7 +77,7 @@ export function CreditNoteDialog({ invoice, invoices, saving, onClose, onConfirm
           )}
           <p className="text-xs text-muted-foreground">{t("credit_refund_note")}</p>
         </div>
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+        <DialogFooter>
           <Button variant="outline" onClick={onClose}>{t("common_back")}</Button>
           <Button disabled={!preview || saving} onClick={() => preview && onConfirm(preview)} className="tabular-nums">
             {t("credit_save").replace("{n}", formatCurrency(preview?.total ?? 0))}

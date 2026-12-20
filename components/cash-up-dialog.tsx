@@ -365,7 +365,7 @@ export function CashUpDialog({ open, onOpenChange, businessId, salesImport, onSa
           </div>
         </div>
 
-        <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
+        <DialogFooter className="sm:justify-between">
           <div className="flex gap-2">
             {salesImport.cashUp && (
               <Button type="button" variant="ghost" className="text-destructive" disabled={isSaving} onClick={() => persist(undefined)}>

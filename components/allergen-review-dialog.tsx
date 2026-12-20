@@ -136,7 +136,7 @@ export function AllergenReviewDialog({
           </ul>
         )}
         <p className="text-xs text-muted-foreground">{t("allergen_suggest_note")}</p>
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+        <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("allergen_review_later")}
           </Button>

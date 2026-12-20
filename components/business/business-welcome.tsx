@@ -84,7 +84,7 @@ export function BusinessWelcomeDialog({
             </div>
             <p className="text-xs text-muted-foreground">{t("bizwelcome_later")}</p>
           </div>
-          <DialogFooter className="flex-col gap-2 sm:flex-row">
+          <DialogFooter>
             <Button variant="ghost" onClick={onClose}>
               {t("bizwelcome_not_now")}
             </Button>
@@ -266,7 +266,7 @@ export function BringFromMainDialog({
           </div>
         )}
 
-        <DialogFooter className="flex-col gap-2 sm:flex-row">
+        <DialogFooter>
           {result ? (
             <>
               <Button variant="outline" onClick={onClose}>

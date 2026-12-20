@@ -117,7 +117,7 @@ export function WhatsNewDialog() {
             </li>
           ))}
         </ul>
-        <DialogFooter className="gap-2 sm:gap-2">
+        <DialogFooter>
           {tutorialHref ? (
             <>
               <Button variant="outline" onClick={handleClose} className="w-full sm:w-auto">

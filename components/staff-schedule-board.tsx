@@ -467,7 +467,7 @@ function PersonDialog({ person, showRate, onClose, onSave }: { person: StaffMemb
             </label>
           )}
         </div>
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+        <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             {t("common_cancel")}
           </Button>

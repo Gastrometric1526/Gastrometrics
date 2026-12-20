@@ -295,7 +295,7 @@ export function BookingEditor({ initial, isNew, onClose, onSave, customers, sell
         </div>
         {margin?.(draft)}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+        <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={saving}>{t("common_cancel")}</Button>
           <Button disabled={saving || deposit > total} onClick={() => (invalid ? setTried(true) : onSave(draft, isNew && deposit > 0 ? { amount: deposit, method: choice.method } : null))}>
             {t("common_save")}

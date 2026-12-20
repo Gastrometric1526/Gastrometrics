@@ -1060,7 +1060,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
               {t("finanzas_delete_import_desc").replace("{count}", String(importToDelete?.lineCount ?? 0))}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="flex flex-col sm:flex-row gap-2">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setImportToDelete(null)} disabled={deletingImport} className="w-full sm:w-auto">
               {t("common_cancel")}
             </Button>

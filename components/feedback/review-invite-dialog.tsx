@@ -20,7 +20,7 @@ export function ReviewInviteDialog({ onFinish }: { onFinish: (status: "answered"
           <DialogTitle>{t("review_invite_title")}</DialogTitle>
           <DialogDescription>{t("review_invite_desc")}</DialogDescription>
         </DialogHeader>
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:gap-0">
+        <DialogFooter>
           <Button variant="ghost" onClick={() => onFinish("dismissed")}>
             {t("quick_rating_later")}
           </Button>

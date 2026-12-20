@@ -63,7 +63,7 @@ export function OfficialInvoiceDialog({ invoice, country, saving, onClose, onCon
             </>
           )}
         </div>
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+        <DialogFooter>
           <Button variant="outline" onClick={onClose}>{t("common_back")}</Button>
           <Button disabled={missing || saving} onClick={() => onConfirm({ status, ...(emitted ? { reference: reference.trim(), date } : {}) })}>{t("facturas_save_button")}</Button>
         </DialogFooter>

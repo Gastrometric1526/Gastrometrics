@@ -951,7 +951,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
         }}
       >
         <DialogHeader className="border-b pb-3 flex-shrink-0">
-          <DialogTitle className="text-lg font-semibold">{t("inventario_register_button")}</DialogTitle>
+          <DialogTitle>{t("inventario_register_button")}</DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground mt-1">
             {t("inventario_register_step_progress")
               .replace("{step}", String(step))
@@ -1679,7 +1679,6 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                     type="button"
                     variant="outline"
                     onClick={handlePrevious}
-                    size="sm"
                     className="gap-1"
                   >
                     <ChevronLeft className="h-4 w-4" />
@@ -1689,12 +1688,12 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
               </div>
               <div>
                 {step < 3 ? (
-                  <Button type="button" onClick={handleNext} size="sm" className="gap-1">
+                  <Button type="button" onClick={handleNext} className="gap-1">
                     {t("tour_next")}
                     <ChevronRight className="h-4 w-4" />
                   </Button>
                 ) : (
-                  <Button type="button" onClick={handleSave} size="sm" disabled={ingredientsWithValues.length === 0}>
+                  <Button type="button" onClick={handleSave} disabled={ingredientsWithValues.length === 0}>
                     {t("common_save")}
                   </Button>
                 )}

@@ -5,6 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { OVERLAY_BACKDROP, OVERLAY_DESCRIPTION, OVERLAY_FOOTER, OVERLAY_GAP, OVERLAY_HEADER, OVERLAY_PADDING, OVERLAY_SURFACE, OVERLAY_TITLE } from "@/components/ui/overlay-styles"
 import { useLanguage } from "@/contexts/language-context"
 
 const Dialog = DialogPrimitive.Root
@@ -22,7 +23,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      OVERLAY_BACKDROP,
       className,
     )}
     {...props}
@@ -52,10 +53,13 @@ const DialogContent = React.forwardRef<
         // Layout and spacing
         // Una sola columna que puede encogerse (docs/371): sin minmax(0,1fr), la columna crece hasta el
         // hijo más ancho que no se parte y el contenido se sale por la derecha en el celular.
-        "grid grid-cols-[minmax(0,1fr)] gap-4",
+        "grid grid-cols-[minmax(0,1fr)]",
+        OVERLAY_GAP,
         // Styling
         // docs/371: ventana sobre superficie, esquina de 6 px (lo que flota sí lleva sombra).
-        "border bg-card p-6 shadow-overlay rounded-lg",
+        OVERLAY_SURFACE,
+        OVERLAY_PADDING,
+        "rounded-lg",
         // Overflow handling (docs/352): en el celular, si el contenido es más alto que la pantalla,
         // se desplaza dentro de la ventana en vez de quedar cortado. Las que manejan su propio
         // desplazamiento (flex con una zona que se desplaza) siguen pasando overflow-hidden.
@@ -92,13 +96,13 @@ DialogContent.displayName = DialogPrimitive.Content.displayName
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   // docs/274: alineado con el contenido (antes px-8 en celular lo corría 32 px adentro); pr-8 deja lugar a la X.
-  <div className={cn("flex flex-col space-y-1.5 pr-8 text-left", className)} {...props} />
+  <div className={cn(OVERLAY_HEADER, className)} {...props} />
 )
 DialogHeader.displayName = "DialogHeader"
 
 const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 gap-2 sm:gap-0", className)}
+    className={cn(OVERLAY_FOOTER, className)}
     {...props}
   />
 )
@@ -110,7 +114,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-lg font-semibold leading-none tracking-tight", className)}
+    className={cn(OVERLAY_TITLE, className)}
     {...props}
   />
 ))
@@ -120,7 +124,7 @@ const DialogDescription = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Description ref={ref} className={cn("text-sm text-muted-foreground", className)} {...props} />
+  <DialogPrimitive.Description ref={ref} className={cn(OVERLAY_DESCRIPTION, className)} {...props} />
 ))
 DialogDescription.displayName = DialogPrimitive.Description.displayName
 

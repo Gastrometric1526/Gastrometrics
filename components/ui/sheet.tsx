@@ -6,6 +6,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { OVERLAY_BACKDROP, OVERLAY_DESCRIPTION, OVERLAY_FOOTER, OVERLAY_GAP, OVERLAY_HEADER, OVERLAY_PADDING, OVERLAY_SURFACE, OVERLAY_TITLE } from "@/components/ui/overlay-styles"
 import { useLanguage } from "@/contexts/language-context"
 
 const Sheet = SheetPrimitive.Root
@@ -22,7 +23,7 @@ const SheetOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Overlay
     className={cn(
-      "fixed inset-0 z-50 bg-black/80  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      OVERLAY_BACKDROP,
       className
     )}
     {...props}
@@ -32,7 +33,7 @@ const SheetOverlay = React.forwardRef<
 SheetOverlay.displayName = SheetPrimitive.Overlay.displayName
 
 const sheetVariants = cva(
-  "fixed z-50 gap-4 bg-background p-6 shadow-overlay transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
+  "fixed z-50 gap-4 bg-card p-5 sm:p-6 shadow-overlay transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
   {
     variants: {
       side: {
@@ -86,7 +87,7 @@ const SheetHeader = ({
     className={cn(
       // docs/274: sin padding horizontal propio (lo pone SheetContent o quien lo use); antes
       // px-8 en celular se sumaba al p-6 del panel y sm:px-0 borraba el px-5 de quien lo pasaba.
-      "flex flex-col space-y-2 pr-8 text-left",
+      OVERLAY_HEADER,
       className
     )}
     {...props}
@@ -100,7 +101,7 @@ const SheetFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2",
+      OVERLAY_FOOTER,
       className
     )}
     {...props}
@@ -114,7 +115,7 @@ const SheetTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Title
     ref={ref}
-    className={cn("text-lg font-semibold text-foreground", className)}
+    className={cn(OVERLAY_TITLE, className)}
     {...props}
   />
 ))
@@ -126,7 +127,7 @@ const SheetDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Description
     ref={ref}
-    className={cn("text-sm text-muted-foreground", className)}
+    className={cn(OVERLAY_DESCRIPTION, className)}
     {...props}
   />
 ))

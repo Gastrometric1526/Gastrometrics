@@ -104,7 +104,7 @@ export function PaymentNoticeDialog() {
         </DialogHeader>
         {paid && payment.nextAt && <p className="text-sm text-muted-foreground">{t("payment_notice_next").replace("{date}", formatDate(payment.nextAt))}</p>}
         {!paid && <p className="text-sm text-muted-foreground">{t("payment_notice_failed_hint")}</p>}
-        <DialogFooter className="gap-2 sm:gap-0">
+        <DialogFooter>
           {paid ? (
             <>
               {payment.invoiceUrl && (

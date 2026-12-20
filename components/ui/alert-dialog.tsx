@@ -4,6 +4,7 @@ import * as React from "react"
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog"
 
 import { cn } from "@/lib/utils"
+import { OVERLAY_BACKDROP, OVERLAY_DESCRIPTION, OVERLAY_FOOTER, OVERLAY_GAP, OVERLAY_HEADER, OVERLAY_PADDING, OVERLAY_SURFACE, OVERLAY_TITLE } from "@/components/ui/overlay-styles"
 import { buttonVariants } from "@/components/ui/button"
 
 const AlertDialog = AlertDialogPrimitive.Root
@@ -18,7 +19,7 @@ const AlertDialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Overlay
     className={cn(
-      "fixed inset-0 z-50 bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      OVERLAY_BACKDROP,
       className,
     )}
     {...props}
@@ -37,7 +38,7 @@ const AlertDialogContent = React.forwardRef<
       ref={ref}
       className={cn(
         // Base positioning and centering
-        "fixed left-[50%] top-[50%] z-50 translate-x-[-50%] translate-y-[-50%]",
+        "fixed left-[50%] top-[calc(50%+max(var(--gm-top-legal,0px),var(--gm-top-preview,0px))/2)] z-50 translate-x-[-50%] translate-y-[-50%]",
         // Responsive width with safe margins
         "w-[calc(100%-2rem)] sm:w-[calc(100%-4rem)] md:w-full",
         // Default max-width
@@ -47,11 +48,14 @@ const AlertDialogContent = React.forwardRef<
         // Layout and spacing
         // Una sola columna que puede encogerse (docs/371): sin minmax(0,1fr), la columna crece hasta el
         // hijo más ancho que no se parte y el contenido se sale por la derecha en el celular.
-        "grid grid-cols-[minmax(0,1fr)] gap-4",
+        "grid grid-cols-[minmax(0,1fr)]",
+        OVERLAY_GAP,
         // Styling
-        "border bg-card p-6 shadow-overlay rounded-lg",
+        OVERLAY_SURFACE,
+        OVERLAY_PADDING,
+        "rounded-lg",
         // Overflow handling
-        "overflow-y-auto",
+        "overflow-y-auto overflow-x-hidden",
         // Animations
         "duration-200",
         "data-[state=open]:animate-in data-[state=closed]:animate-out",
@@ -68,13 +72,13 @@ const AlertDialogContent = React.forwardRef<
 AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName
 
 const AlertDialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col space-y-2 text-center sm:text-left", className)} {...props} />
+  <div className={cn(OVERLAY_HEADER, "pr-0", className)} {...props} />
 )
 AlertDialogHeader.displayName = "AlertDialogHeader"
 
 const AlertDialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 gap-2 sm:gap-0", className)}
+    className={cn(OVERLAY_FOOTER, className)}
     {...props}
   />
 )
@@ -84,7 +88,7 @@ const AlertDialogTitle = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Title>
 >(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Title ref={ref} className={cn("text-lg font-semibold", className)} {...props} />
+  <AlertDialogPrimitive.Title ref={ref} className={cn(OVERLAY_TITLE, className)} {...props} />
 ))
 AlertDialogTitle.displayName = AlertDialogPrimitive.Title.displayName
 
@@ -92,7 +96,7 @@ const AlertDialogDescription = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Description>
 >(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Description ref={ref} className={cn("text-sm text-muted-foreground", className)} {...props} />
+  <AlertDialogPrimitive.Description ref={ref} className={cn(OVERLAY_DESCRIPTION, className)} {...props} />
 ))
 AlertDialogDescription.displayName = AlertDialogPrimitive.Description.displayName
 
@@ -110,7 +114,7 @@ const AlertDialogCancel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Cancel
     ref={ref}
-    className={cn(buttonVariants({ variant: "outline" }), "mt-2 sm:mt-0", className)}
+    className={cn(buttonVariants({ variant: "outline" }), className)}
     {...props}
   />
 ))

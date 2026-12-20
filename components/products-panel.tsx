@@ -398,7 +398,7 @@ export function ProductsPanel({ businessId }: { businessId: string }) {
                   </div>
                 )}
               </div>
-              <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+              <DialogFooter>
                 <Button variant="outline" onClick={() => setDraft(null)}>
                   {t("products_cancel")}
                 </Button>

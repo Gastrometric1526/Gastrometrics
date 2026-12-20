@@ -514,7 +514,7 @@ export function MermaManagementDialog({
         <DialogContent className="max-w-7xl h-[90vh] flex flex-col p-0" data-journey="merma-dialog">
           <div className="flex-shrink-0 p-4 border-b">
             <DialogHeader>
-              <DialogTitle className="text-xl flex items-center justify-between">
+              <DialogTitle className="flex items-center justify-between">
                 {t("ingredientes_merma_dialog_title")}
                 <Button
                   variant="outline"

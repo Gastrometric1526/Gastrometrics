@@ -129,7 +129,7 @@ export function MigrationPriceDialog() {
           ))}
         </ul>
 
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:gap-0">
+        <DialogFooter>
           <Button variant="ghost" onClick={() => setReview(null)} disabled={saving}>
             {t("migprice_later")}
           </Button>

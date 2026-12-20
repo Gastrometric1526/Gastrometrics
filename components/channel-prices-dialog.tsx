@@ -131,7 +131,7 @@ export function ChannelPricesDialog({ target, businessId, recipes, seeCosts, onC
             })}
           </ul>
         </div>
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+        <DialogFooter>
           <Button variant="outline" onClick={onClose}>{t("common_cancel")}</Button>
           <Button disabled={saving} onClick={() => void save()}>{t("products_save")}</Button>
         </DialogFooter>

@@ -107,7 +107,7 @@ export function SubrecipeAnnouncement() {
             </div>
           </DialogDescription>
         </DialogHeader>
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:gap-0">
+        <DialogFooter>
           <Button variant="ghost" onClick={() => close(true)}>
             {t("subrecipe_announce_ok")}
           </Button>

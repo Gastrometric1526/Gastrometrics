@@ -796,7 +796,7 @@ export default function MenusPage() {
                     <DialogDescription>{pdfAsk?.menu.name}</DialogDescription>
                   </DialogHeader>
                   <DishLabelModePicker value={labelMode} onChange={setLabelMode} />
-                  <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+                  <DialogFooter>
                     <Button variant="outline" onClick={() => setPdfAsk(null)}>
                       {t("common_cancel")}
                     </Button>

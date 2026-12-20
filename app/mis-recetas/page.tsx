@@ -1217,7 +1217,7 @@ export default function MisRecetasPage() {
               </Alert>
             )}
           </div>
-          <DialogFooter className="flex flex-col sm:flex-row gap-2">
+          <DialogFooter>
             <Button
               variant="outline"
               onClick={() => {
@@ -1367,7 +1367,7 @@ export default function MisRecetasPage() {
               </div>
             )}
           </div>
-          <DialogFooter className="flex flex-col sm:flex-row gap-2">
+          <DialogFooter>
             <Button
               variant="outline"
               onClick={() => {

@@ -111,7 +111,7 @@ export function SubrecipeIntro() {
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">
             <Layers className="h-6 w-6" />
           </div>
-          <DialogTitle className="text-center">{t("subrecipe_intro_title")}</DialogTitle>
+          <DialogTitle>{t("subrecipe_intro_title")}</DialogTitle>
           <DialogDescription className="text-center">{t("subrecipe_intro_body")}</DialogDescription>
         </DialogHeader>
         <p className="text-center text-sm text-muted-foreground">{t("subrecipe_intro_why")}</p>

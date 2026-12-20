@@ -110,7 +110,7 @@ export function StationsSetupDialog({
         ) : (
           <p className="text-sm text-muted-foreground">{t("stations_setup_no_recipes")}</p>
         )}
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+        <DialogFooter>
           <Button variant="outline" onClick={onCreateEmpty}>
             {t("stations_create_empty")}
           </Button>
@@ -315,7 +315,7 @@ export function StationEditor({
             </ul>
           </fieldset>
         </div>
-        <DialogFooter className="flex-col-reverse gap-2 pt-2 sm:flex-row">
+        <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("common_cancel")}
           </Button>

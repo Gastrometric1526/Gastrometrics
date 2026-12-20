@@ -147,7 +147,7 @@ export function MepDayDialog({
             </Button>
           )}
         </div>
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+        <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("common_cancel")}
           </Button>
@@ -311,7 +311,7 @@ export function MepAddDialog({
           </div>
         )}
         {recipe && (
-          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+          <DialogFooter>
             <Button variant="outline" className="gap-2" onClick={() => setRecipe(null)}>
               <ArrowLeft className="h-4 w-4" aria-hidden />
               {t("common_back")}
