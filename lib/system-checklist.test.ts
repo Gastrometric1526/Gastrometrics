@@ -27,7 +27,11 @@ describe("2. Planes y permisos", () => {
     expect(getMinimumPlanForFeature("price_import")?.slug).toBe("home-cook")
     expect(getMinimumPlanForFeature("inventory")?.slug).toBe("chef-de-partie")
     expect(getMinimumPlanForFeature("menus")?.slug).toBe("chef-de-partie")
-    expect(getMinimumPlanForFeature("manual_sales")?.slug).toBe("chef-de-partie")
+    // docs/457: ventas y cotizaciones desde Home Cook; POS Express desde Chef de Partie; POS profesional desde Sous Chef.
+    expect(getMinimumPlanForFeature("manual_sales")?.slug).toBe("home-cook")
+    expect(getMinimumPlanForFeature("bookings")?.slug).toBe("home-cook")
+    expect(getMinimumPlanForFeature("pos")?.slug).toBe("chef-de-partie")
+    expect(getMinimumPlanForFeature("pos_pro")?.slug).toBe("sous-chef")
     expect(getMinimumPlanForFeature("stats_finance")?.slug).toBe("sous-chef")
     expect(getMinimumPlanForFeature("team")?.slug).toBe("sous-chef")
   })
