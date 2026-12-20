@@ -4,6 +4,7 @@
  * Forma de pago de un cobro (docs/445): una sola, o el total repartido en varias. La usan el
  * cobro de una mesa, los anticipos y la entrega de un encargo.
  */
+import { flushSync } from "react-dom"
 import { Split } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { NumericInput } from "@/components/ui/numeric-input"
@@ -46,7 +47,10 @@ export function PaymentFields({ value, onChange, total, allowSplit = true, credi
                 // Queda seleccionado para que escribir encima lo reemplace y no lo alargue (docs/446).
                 onFocus={(e) => {
                   const input = e.currentTarget
-                  if (!value.amounts[m] && missing > 0) onChange({ ...value, amounts: { ...value.amounts, [m]: missing } })
+                  // En el mismo instante (flushSync): si se completaba un momento después, escribir
+                  // muy rápido pegaba las cifras, «500500» (docs/451).
+                  if (!value.amounts[m] && missing > 0) flushSync(() => onChange({ ...value, amounts: { ...value.amounts, [m]: missing } }))
+                  input.select()
                   requestAnimationFrame(() => input.select())
                 }}
                 onChange={(v) => onChange({ ...value, amounts: { ...value.amounts, [m]: v } })}

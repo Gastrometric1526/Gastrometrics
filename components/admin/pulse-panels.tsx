@@ -77,7 +77,7 @@ export function TodayPulse({ onOpenHealth }: { onOpenHealth: () => void }) {
         </p>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <AdminCard title={t("admin_contact_title")} icon={MessageCircle} description={t("admin_contact_desc")}>
           {!data ? <LoadingBlock rows={4} /> : <ContactList rows={data.contact} />}
           <Button variant="outline" size="sm" className="mt-4" onClick={onOpenHealth}>

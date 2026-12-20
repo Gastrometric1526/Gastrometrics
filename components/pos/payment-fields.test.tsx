@@ -18,7 +18,9 @@ it("al tocar un pago vacío pone lo que falta y lo deja seleccionado", async () 
   const el = document.body.appendChild(document.createElement("div"))
   await act(async () => createRoot(el).render(<Host />))
   const card = el.querySelectorAll("input")[1]
-  await act(async () => card.focus())
+  // Desde el primer instante, sin esperar (docs/451): escribir rápido pegaba las cifras.
+  card.focus()
+  expect([card.value, card.selectionStart, card.selectionEnd]).toEqual(["233", 0, 3])
   await act(async () => {
     await new Promise((r) => setTimeout(r, 40))
   })

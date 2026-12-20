@@ -49,8 +49,9 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
 
     const [isFocused, setIsFocused] = React.useState(false)
 
-    // Update internal value when prop changes
-    React.useEffect(() => {
+    // El texto sigue al valor antes de pintar (docs/451): con useEffect llegaba un momento después
+    // y, si se escribía muy rápido, las cifras se pegaban.
+    React.useLayoutEffect(() => {
       if (!isFocused) {
         if (value === undefined || value === null || value === "" || value === 0) {
           setInternalValue("")
