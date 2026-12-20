@@ -190,6 +190,17 @@ export const GmShifts = make(
   </>,
 )
 
+/** Encargos (docs/445): una caja de pastel con su lazo y la fecha de entrega. */
+export const GmBookings = make(
+  "GmBookings",
+  <>
+    <path d="M4 10.5h16v9H4z" />
+    <path d="M3 7h18v3.5H3z" />
+    <path d="M12 7v12.5" />
+    <path d="M12 7C9.5 7 7.8 5.9 8.3 4.5 8.9 3 11.4 4 12 7zM12 7c2.5 0 4.2-1.1 3.7-2.5C15.1 3 12.6 4 12 7z" />
+  </>,
+)
+
 /** Negocios: local con toldo. */
 export const GmBusinesses = make(
   "GmBusinesses",

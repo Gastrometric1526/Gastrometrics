@@ -20,7 +20,7 @@ import { toIsoDate } from "@/lib/date-format"
 import { posInvoice, type PosReceipt } from "@/lib/pos-waiter"
 import { downloadPosReceiptPDF } from "@/lib/pdf/pos-receipt-pdf-generator"
 import { downloadInvoicePDF } from "@/lib/pdf/invoice-pdf-generator"
-import { addInvoiceWithNextNumber } from "@/lib/storage/invoices"
+import { addInvoiceWithNextNumber, ensureInvoicesLoaded, getInvoices } from "@/lib/storage/invoices"
 import { getBusinessById } from "@/lib/storage/businesses"
 import { hasPdfAccess } from "@/lib/plan-access"
 
@@ -33,6 +33,7 @@ export function ReceiptDialog({
   businessName,
   canInvoice,
   canReceipts = true,
+  customer,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -44,6 +45,8 @@ export function ReceiptDialog({
   canInvoice: boolean
   /** Recibo y pre-cuenta: parte del POS que se da por persona (docs/303). */
   canReceipts?: boolean
+  /** Cliente del encargo (docs/445): la factura ya sale con sus datos. */
+  customer?: { name: string; taxId: string; email: string }
 }) {
   const { t } = useLanguage()
   const { toast } = useToast()
@@ -57,12 +60,27 @@ export function ReceiptDialog({
   useEffect(() => {
     if (open) {
       setInvoicing(false)
-      setClient("")
-      setTaxId("")
-      setEmail("")
+      setClient(customer?.name ?? "")
+      setTaxId(customer?.taxId ?? "")
+      setEmail(customer?.email ?? "")
       setInvoiceNumber(null)
     }
-  }, [open])
+  }, [open, customer])
+
+  // Un recibo abierto otra vez no hace una segunda factura de la misma venta (docs/445).
+  useEffect(() => {
+    if (!open || !ticketId || !canInvoice) return
+    let off = false
+    ensureInvoicesLoaded(businessId)
+      .then(() => {
+        const made = getInvoices(businessId).find((i) => i.posTicketId === ticketId && i.status !== "void")
+        if (!off && made) setInvoiceNumber(made.number)
+      })
+      .catch(() => {})
+    return () => {
+      off = true
+    }
+  }, [open, ticketId, canInvoice, businessId])
 
   if (!receipt) return null
   const seatName = (s: number) => (s === 0 ? t("pos_seat_table") : t("pos_seat_n").replace("{n}", String(s)))

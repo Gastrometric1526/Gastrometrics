@@ -201,6 +201,7 @@ export function CashUpDialog({ open, onOpenChange, businessId, salesImport, onSa
                       <span className="font-medium text-foreground">{methodLabel(r.method)}</span>
                       <span className="block text-xs text-muted-foreground tabular-nums">
                         {t("cashup_sales_tips").replace("{sales}", formatCurrency(r.sales)).replace("{tips}", formatCurrency(r.tips))}
+                        {r.other !== 0 && <span className="block">{t("cashup_bookings").replace("{n}", formatCurrency(r.other))}</span>}
                       </span>
                     </td>
                     <td className="px-2 py-2 sm:px-3 text-right tabular-nums">{formatCurrency(r.expected)}</td>
@@ -234,8 +235,20 @@ export function CashUpDialog({ open, onOpenChange, businessId, salesImport, onSa
             </table>
           </div>
 
-          {(result.unassigned.tickets > 0 || result.other.tickets > 0) && (
+          {(result.unassigned.tickets > 0 || result.other.tickets > 0 || result.deposits > 0 || result.credit.tickets > 0) && (
             <div className="space-y-1 text-xs text-muted-foreground">
+              {result.deposits > 0 && (
+                <p className="flex items-start gap-1.5">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  {t("cashup_deposits_used").replace("{n}", formatCurrency(result.deposits))}
+                </p>
+              )}
+              {result.credit.tickets > 0 && (
+                <p className="flex items-start gap-1.5">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  {t("cashup_credit").replace("{n}", formatCurrency(result.credit.amount))}
+                </p>
+              )}
               {result.unassigned.tickets > 0 && (
                 <p className="flex items-start gap-1.5">
                   <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />

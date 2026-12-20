@@ -10,6 +10,7 @@
 
 import { buildImportLines, emptyTicket, ticketsToSave, type DraftTicket } from "@/lib/manual-sales"
 import { modifiersUnitCost } from "@/lib/pos-modifiers"
+import { mainMethod, withTip } from "@/lib/ticket-payments"
 import { channelTicketFields, type ChannelRule } from "@/lib/sales-channels"
 import { saleRefUnitCost } from "@/lib/sale-costs"
 import type { Menu } from "@/lib/types/menus"
@@ -301,7 +302,8 @@ export function buildPosSale(
       guests: seatsGuests,
       time: `${hh}:${mm}`,
       waiter: order.waiter,
-      payment: pay.payment,
+      payment: pay.payments?.length ? mainMethod(pay.payments) : pay.payment,
+      ...(pay.payments?.length ? { payments: withTip(pay.payments.map(({ tip: _t, ...p }) => p), pay.tip) } : {}),
       discount: pay.discount,
       tip: pay.tip,
       note: pay.seats ? pay.seats.map((s) => (s === 0 ? "mesa" : `silla ${s}`)).join(", ") : null,

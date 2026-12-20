@@ -6,6 +6,7 @@
 
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { emitValueMoment } from "@/lib/feedback/ask-store"
+import { spaceKey } from "@/lib/pos-rows"
 import { createBusinessScopedCache } from "./supabase-cache"
 import { teamDelete, teamInsertSale, teamRead, teamUpdateSaleIfRev, teamUpsert, usesTeamRoute, type TeamRouteRow } from "./team-data"
 import type { Database } from "@/types/database"
@@ -211,7 +212,9 @@ async function fetchDishMappings(businessId: string): Promise<DishNameMapping[]>
     console.error("[SalesImports] Error cargando emparejamientos de plato:", error)
     throw error
   }
-  return (data ?? []).map(rowToDishMapping)
+  // Lo guardado antes con «main::» va primero: si el mismo plato se volvió a guardar, gana lo nuevo (docs/445).
+  const rows = [...(data ?? [])].sort((a, b) => Number(b.id.startsWith("main::")) - Number(a.id.startsWith("main::")))
+  return [...new Map(rows.map(rowToDishMapping).map((m) => [m.normalizedPosName, m])).values()]
 }
 
 export function ensureDishNameMappingsLoaded(businessId?: string | null): Promise<void> {
@@ -236,7 +239,7 @@ export async function saveDishNameMapping(mapping: DishNameMapping, businessId?:
 
   const supabase = getSupabaseBrowserClient()
   const { error } = await supabase.from("dish_name_mappings").upsert({
-    id: `${dbId(businessId)}::${mapping.normalizedPosName}`,
+    id: `${spaceKey(businessId, ownerId)}::${mapping.normalizedPosName}`,
     business_id: toDbBusinessId(businessId),
     owner_id: ownerId,
     updated_at: new Date().toISOString(),

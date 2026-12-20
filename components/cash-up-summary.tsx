@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/contexts/language-context"
 import { formatCurrency } from "@/lib/currency"
 import { formatDate, toIsoDate } from "@/lib/date-format"
-import { summarizeCashUps } from "@/lib/cash-up"
+import { hasCashMovement, summarizeCashUps } from "@/lib/cash-up"
 import type { SalesImport } from "@/types/sales-import"
 
 type Range = "7" | "30" | "90"
@@ -25,11 +25,11 @@ export function CashUpSummaryCard({ imports, onOpenDay }: { imports: SalesImport
     return summarizeCashUps(imports, { from: toIsoDate(from) })
   }, [imports, range])
 
-  if (!imports.some((imp) => imp.source === "manual" && imp.lines.length > 0)) return null
+  if (!imports.some(hasCashMovement)) return null
   const dayLabel = (day: string) => formatDate(new Date(`${day}T00:00:00`))
   const byDay = new Map(imports.map((imp) => [imp.id, imp]))
   const pendingIds = imports
-    .filter((imp) => imp.source === "manual" && !imp.cashUp && imp.lines.length > 0)
+    .filter((imp) => !imp.cashUp && hasCashMovement(imp))
     .map((imp) => imp.id)
 
   return (

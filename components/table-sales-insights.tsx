@@ -9,6 +9,8 @@ import { useLanguage } from "@/contexts/language-context"
 import { formatCurrency } from "@/lib/currency"
 import { toIsoDate } from "@/lib/date-format"
 import { summarizeTickets, tableName, ticketsCount, type GroupRow } from "@/lib/manual-sales"
+import { bookingMoney } from "@/lib/booking-money"
+import { CalcHelp } from "@/components/calc-help"
 import { useCanSeeCosts } from "@/components/cost-gate"
 import { channelLabel } from "@/lib/sales-channels"
 import type { SalesChannel, SalesImport } from "@/types/sales-import"
@@ -32,8 +34,15 @@ export function TableSalesInsights({ imports }: { imports: SalesImport[] }) {
   }, [imports, range])
 
   const showCosts = useCanSeeCosts()
+  const bookings = useMemo(() => {
+    if (range === "all") return bookingMoney(imports)
+    const from = new Date()
+    from.setDate(from.getDate() - (Number(range) - 1))
+    return bookingMoney(imports, { from: toIsoDate(from) })
+  }, [imports, range])
+  const hasBookings = useMemo(() => imports.some((i) => !!i.money?.length || !!i.tickets?.some((x) => x.bookingId)), [imports])
   const hasAnyTickets = useMemo(() => imports.some((imp) => imp.source === "manual" && imp.tickets?.length), [imports])
-  if (!hasAnyTickets) return null
+  if (!hasAnyTickets && !hasBookings) return null
 
   const channel = (k: string) => channelLabel(k as SalesChannel, t as (key: string) => string, null, insights.byChannel.find((r) => r.key === k)?.name)
   const payment = (k: string) => t(`ventas_payment_${k}` as never)
@@ -57,6 +66,27 @@ export function TableSalesInsights({ imports }: { imports: SalesImport[] }) {
         </div>
       </CardHeader>
       <CardContent className="space-y-5">
+        {hasBookings && (
+          <div className="space-y-2 rounded-lg border border-border p-3">
+            <p className="flex items-center gap-1 text-sm font-medium text-foreground">
+              {t("bk_report_title")}
+              <CalcHelp
+                title={t("bk_report_title")}
+                intro={t("bk_held_intro")}
+                steps={[
+                  { label: t("bk_kpi_held"), formula: t("bk_held_formula"), note: t("bk_held_note") },
+                  { label: t("bk_kpi_owed"), formula: t("bk_owed_formula"), note: t("bk_owed_note") },
+                ]}
+              />
+            </p>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <Kpi label={t("bk_report_received")} value={formatCurrency(bookings.received)} hint={bookings.refunded ? t("bk_report_refunded").replace("{n}", formatCurrency(bookings.refunded)) : undefined} />
+              <Kpi label={t("bk_report_collected")} value={formatCurrency(bookings.collected)} />
+              <Kpi label={t("bk_kpi_held")} value={formatCurrency(bookings.held)} />
+              <Kpi label={t("bk_kpi_owed")} value={formatCurrency(bookings.receivable)} />
+            </div>
+          </div>
+        )}
         {insights.tickets === 0 ? (
           <p className="text-sm text-muted-foreground">{t("ventas_tables_empty_range")}</p>
         ) : (

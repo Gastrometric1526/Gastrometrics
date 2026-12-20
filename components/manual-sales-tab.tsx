@@ -154,6 +154,16 @@ export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true
   // Desglose por cuenta y mesa de un registro: ahora vive en su panel (docs/219).
   const renderBreakdown = (imp: SalesImport) => (
     <div className="rounded-lg border border-border divide-y divide-hairline bg-card mb-4">
+        {/* Dinero de encargos de ese día (docs/445): pasó por la caja, no es venta. */}
+        {imp.money?.map((m) => (
+          <div key={m.id} className="flex items-baseline justify-between gap-2 px-3 py-2 text-xs">
+            <span className="min-w-0 break-words">
+              <span className="font-semibold text-foreground">{m.label}</span>
+              <span className="text-muted-foreground"> · {t(`bk_pay_${m.kind}` as never)} · {t(`ventas_payment_${m.method}` as never)}</span>
+            </span>
+            <span className="shrink-0 tabular-nums text-foreground">{formatCurrency(m.amount)}</span>
+          </div>
+        ))}
         {/* Por cuenta y mesa desde docs/215; los registros anteriores, como antes. */}
         {(imp.tickets?.length ? imp.tickets : [null]).map((tk) => {
           const lines = tk ? imp.lines.filter((l) => l.ticketId === tk.id) : imp.lines
@@ -163,7 +173,9 @@ export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true
                 tk.guests ? `${tk.guests} ${t("ventas_guests_short")}` : null,
                 tk.time,
                 tk.waiter,
-                tk.payment ? t(`ventas_payment_${tk.payment}` as never) : null,
+                tk.payments?.length
+                  ? tk.payments.map((p) => `${t(p.deposit ? "bk_pay_deposit" : (`ventas_payment_${p.method}` as never))} ${formatCurrency(p.amount)}`).join(" + ")
+                  : tk.payment ? t(`ventas_payment_${tk.payment}` as never) : null,
               ].filter(Boolean)
             : []
           return (

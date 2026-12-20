@@ -15,6 +15,7 @@
 import { periodBoundDay, toIsoDate } from "@/lib/date-format"
 import { channelLabel } from "@/lib/sales-channels"
 import { applyTax, invoiceTotals, spreadDiscount, taxSpecOf, type TaxSpec } from "@/lib/tax"
+import { methodSplit, rebalancePayments } from "@/lib/ticket-payments"
 import type { PaymentMethod, SalesImport, SalesImportLine, SalesTicket } from "@/types/sales-import"
 
 export const PAYMENT_METHODS: PaymentMethod[] = ["cash", "card", "transfer", "other"]
@@ -86,7 +87,7 @@ export function buildImportLines(tickets: DraftTicket[], isoDate: string): Sales
       out.push({
         id: item.id,
         rawDishName: item.name,
-        recipeId: item.sourceType === "recipe" ? item.refId : null,
+        recipeId: item.sourceType === "recipe" ? item.refId || null : null,
         menuId: item.sourceType === "menu" ? item.refId : null,
         quantity: item.quantity,
         unitPrice: item.unitPrice,
@@ -111,7 +112,15 @@ export function channelCommissionOf(line: SalesImportLine): number {
 export function ticketsToSave(tickets: DraftTicket[]): SalesTicket[] {
   return tickets
     .filter((t) => t.items.length > 0)
-    .map(({ items: _items, ...t }) => ({ ...t, discount: ticketDiscount({ ...t, items: _items }), tip: Math.max(t.tip || 0, 0) }))
+    .map(({ items: _items, ...t }) => {
+      const tip = Math.max(t.tip || 0, 0)
+      return {
+        ...t,
+        discount: ticketDiscount({ ...t, items: _items }),
+        tip,
+        ...(t.payments?.length ? { payments: rebalancePayments(t.payments, round2(ticketTotal({ ...t, items: _items }) + tip)) } : {}),
+      }
+    })
 }
 
 /** Un registro guardado, como cuentas para editarlo. Sin cuentas (anterior a docs/215) = una sola cuenta. */
@@ -286,7 +295,8 @@ export function summarizeTickets(imports: SalesImport[], opts: { from?: string; 
       info.commission += lines.reduce((s, l) => s + channelCommissionOf(l), 0)
       channelInfo.set(tk.channel, info)
       add(groups.waiter, tk.waiter, rev, g)
-      add(groups.payment, tk.payment, rev, g)
+      // Cada parte en su forma de pago; los comensales, una sola vez (docs/445).
+      methodSplit(tk, rev).forEach((p, i) => p.method !== "none" && add(groups.payment, p.method, p.sales, i === 0 ? g : 0))
       add(groups.hour, tk.time && /^\d{1,2}:/.test(tk.time) ? String(Number(tk.time.split(":")[0])) : null, rev, g)
     }
   }

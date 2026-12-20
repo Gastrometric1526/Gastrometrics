@@ -100,7 +100,7 @@ export function generateCashUpPDF(imp: SalesImport, cashUp: CashUp, options: Cas
     startY: y,
     head: [[labels.formaPago, labels.ventasCuentas, labels.propinas, labels.esperado, labels.real, labels.diferencia]],
     body: result.rows.map((r) => [
-      methodLabel(labels, r.method),
+      r.other ? `${methodLabel(labels, r.method)}\n${labels.encargos}: ${formatCurrency(r.other)}` : methodLabel(labels, r.method),
       formatCurrency(r.sales),
       formatCurrency(r.tips),
       formatCurrency(r.expected),
@@ -124,6 +124,8 @@ export function generateCashUpPDF(imp: SalesImport, cashUp: CashUp, options: Cas
   const kv: [string, string][] = [[labels.fondoInicial, formatCurrency(cashUp.openingFloat)]]
   if (result.unassigned.tickets) kv.push([`${labels.sinFormaPago} (${result.unassigned.tickets})`, formatCurrency(result.unassigned.amount)])
   if (result.other.tickets) kv.push([`${labels.otraFormaPago} (${result.other.tickets})`, formatCurrency(result.other.amount)])
+  if (result.deposits) kv.push([labels.anticipo, formatCurrency(result.deposits)])
+  if (result.credit.tickets) kv.push([`${labels.porCobrar} (${result.credit.tickets})`, formatCurrency(result.credit.amount)])
   if (cashUp.closedBy) kv.push([labels.cerradoPor, clean(cashUp.closedBy)])
   autoTable(doc, {
     startY: y,

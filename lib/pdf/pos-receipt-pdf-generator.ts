@@ -83,7 +83,7 @@ function draw(doc: jsPDF, r: PosReceipt, o: PosReceiptPdfOptions, labels: PdfLab
   center(pdfHeaderName(o.businessId, o.businessName), 12, true, false, ink)
   for (const line of fiscalLines(getPdfBranding(o.businessId).fiscal, labels.idFiscal)) center(line, 7.5, false, true)
   y += 1
-  center(r.paid ? labels.recibo : labels.preCuenta, 10, true)
+  center(r.paid ? labels.recibo : r.booking ? labels.encargo : labels.preCuenta, 10, true)
   center(formatDateTime(r.at), 7.5, false, true)
   rule()
 
@@ -91,6 +91,11 @@ function draw(doc: jsPDF, r: PosReceipt, o: PosReceiptPdfOptions, labels: PdfLab
   if (r.waiter) head.push(`${labels.mesero}: ${r.waiter}`)
   if (r.guests) head.push(`${labels.comensales}: ${r.guests}`)
   if (r.seats && o.seatName) head.push(`${labels.sillasCobradas}: ${r.seats.map(o.seatName).join(", ")}`)
+  if (r.booking) {
+    head.push(`${labels.entrega}: ${r.booking.due}`)
+    if (r.booking.phone) head.push(r.booking.phone)
+    if (r.booking.address) head.push(r.booking.address)
+  }
   for (const h of head) small(h, 0)
   rule()
 
@@ -116,14 +121,22 @@ function draw(doc: jsPDF, r: PosReceipt, o: PosReceiptPdfOptions, labels: PdfLab
     row(labels.sinImpuesto, formatCurrency(r.taxes.reduce((s, b) => s + b.net, 0)))
     taxRows()
   }
-  const pay = paymentLabel(labels, r.payment)
+  for (const p of r.payments ?? []) {
+    const name = p.method === "credit" ? labels.porCobrar : paymentLabel(labels, p.method) ?? ""
+    row(p.deposit ? `${labels.anticipo} (${name})` : name, formatCurrency(p.amount), 8)
+  }
+  if (r.booking) {
+    row(labels.pagado, formatCurrency(r.booking.paid), 8.5)
+    row(labels.saldo, formatCurrency(Math.max(r.booking.balance, 0)), 8.5, true)
+  }
+  const pay = r.payments?.length ? null : paymentLabel(labels, r.payment)
   if (pay) row(labels.formaPago, pay, 8)
   if (r.received != null) row(labels.recibido, formatCurrency(r.received), 8)
   if (r.change != null) row(labels.vuelto, formatCurrency(r.change), 8, true)
   rule()
 
   if (r.paid) center(labels.graciasVisita, 8.5, true)
-  center(r.paid ? labels.facturaAvisoNoFiscal : labels.avisoPreCuenta, 6.5, false, true)
+  center(r.paid || r.booking ? labels.facturaAvisoNoFiscal : labels.avisoPreCuenta, 6.5, false, true)
   const footer = pdfFooterPrefix(o.businessId).replace(/[·|\s]+$/, "")
   if (footer) center(footer, 6.5, false, true)
   return y + M
@@ -141,7 +154,7 @@ export function generatePosReceiptPDF(receipt: PosReceipt, options: PosReceiptPd
 
 export function posReceiptFilename(receipt: PosReceipt): string {
   const labels = getPdfLabels()
-  const kind = receipt.paid ? labels.recibo : labels.preCuenta
+  const kind = receipt.paid ? labels.recibo : receipt.booking ? labels.encargo : labels.preCuenta
   return `${safeFilePart(kind, "Recibo")}_${safeFilePart(receipt.tableLabel, "mesa")}_${fileDate(receipt.at)}.pdf`
 }
 
@@ -149,5 +162,5 @@ export function posReceiptFilename(receipt: PosReceipt): string {
 export function downloadPosReceiptPDF(receipt: PosReceipt, options: PosReceiptPdfOptions = {}): void {
   const doc = generatePosReceiptPDF(receipt, options)
   doc.save(posReceiptFilename(receipt))
-  recordPdfExport("invoice", options.businessId, { name: receipt.tableLabel, variant: receipt.paid ? "pos_receipt" : "pos_precheck" })
+  recordPdfExport("invoice", options.businessId, { name: receipt.tableLabel, variant: receipt.paid ? "pos_receipt" : receipt.booking ? "booking" : "pos_precheck" })
 }

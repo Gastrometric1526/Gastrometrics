@@ -217,6 +217,13 @@ export interface PdfLabels {
   preCuenta: string
   recibo: string
   pagado: string
+  /** Encargos (docs/445). */
+  encargo: string
+  entrega: string
+  anticipo: string
+  saldo: string
+  porCobrar: string
+  encargos: string
   recibido: string
   vuelto: string
   sillasCobradas: string
@@ -429,6 +436,12 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     preCuenta: "Pre-cuenta",
     recibo: "Recibo",
     pagado: "Pagado",
+    encargo: "Encargo",
+    entrega: "Entrega",
+    anticipo: "Anticipo",
+    saldo: "Saldo",
+    porCobrar: "Por cobrar",
+    encargos: "Encargos",
     recibido: "Recibido",
     vuelto: "Vuelto",
     sillasCobradas: "Sillas",
@@ -639,6 +652,12 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     preCuenta: "Check",
     recibo: "Receipt",
     pagado: "Paid",
+    encargo: "Booking",
+    entrega: "Due",
+    anticipo: "Deposit",
+    saldo: "Balance",
+    porCobrar: "To collect",
+    encargos: "Bookings",
     recibido: "Received",
     vuelto: "Change",
     sillasCobradas: "Seats",
@@ -849,6 +868,12 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     preCuenta: "Foreløbig regning",
     recibo: "Kvittering",
     pagado: "Betalt",
+    encargo: "Forudbestilling",
+    entrega: "Levering",
+    anticipo: "Depositum",
+    saldo: "Restbeløb",
+    porCobrar: "Til gode",
+    encargos: "Forudbestillinger",
     recibido: "Modtaget",
     vuelto: "Byttepenge",
     sillasCobradas: "Pladser",
@@ -1059,6 +1084,12 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     preCuenta: "Addition",
     recibo: "Reçu",
     pagado: "Payé",
+    encargo: "Commande",
+    entrega: "Livraison",
+    anticipo: "Acompte",
+    saldo: "Solde",
+    porCobrar: "À encaisser",
+    encargos: "Commandes à l’avance",
     recibido: "Reçu du client",
     vuelto: "Monnaie rendue",
     sillasCobradas: "Places",
@@ -1269,6 +1300,12 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     preCuenta: "Pré-conta",
     recibo: "Recibo",
     pagado: "Pago",
+    encargo: "Encomenda",
+    entrega: "Entrega",
+    anticipo: "Sinal",
+    saldo: "Saldo",
+    porCobrar: "A receber",
+    encargos: "Encomendas",
     recibido: "Recebido",
     vuelto: "Troco",
     sillasCobradas: "Lugares",
@@ -1479,6 +1516,12 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     preCuenta: "预结单",
     recibo: "收据",
     pagado: "已付款",
+    encargo: "预订单",
+    entrega: "交付",
+    anticipo: "定金",
+    saldo: "余额",
+    porCobrar: "待收款",
+    encargos: "预订单",
     recibido: "实收",
     vuelto: "找零",
     sillasCobradas: "座位",

@@ -75,11 +75,15 @@ export interface SalesTicket {
   time: string | null
   waiter: string | null
   payment: PaymentMethod | null
+  /** Pago en varias formas, con anticipos o por cobrar (docs/445). Sin valor = todo con `payment`. */
+  payments?: TicketPayment[]
   discount: number
   tip: number
   note?: string | null
   /** Cuenta cobrada en el POS propio (docs/268). */
   pos?: boolean
+  /** Venta de un encargo (docs/445). */
+  bookingId?: string
   /** POS propio: minutos promedio entre «Mandar a cocina» y «Listo» de sus platos. */
   kitchenMinutes?: number | null
   /**
@@ -88,6 +92,31 @@ export interface SalesTicket {
    * ingredientes (inventario teórico) y su costo sale en Reportes.
    */
   voids?: SalesTicketVoid[]
+}
+
+/** Una parte del pago de una cuenta (docs/445, lib/ticket-payments.ts). */
+export interface TicketPayment {
+  /** «credit» = entregado y por cobrar. */
+  method: PaymentMethod | "credit"
+  /** Con la propina incluida. */
+  amount: number
+  /** Parte de `amount` que es propina. */
+  tip?: number
+  /** Anticipo: entró otro día y la caja lo cuenta ese día (`SalesImport.money`). */
+  deposit?: true
+}
+
+/**
+ * Dinero de un encargo que entró o salió de la caja ese día sin ser venta del día (docs/445):
+ * anticipo, devolución (negativa) o cobro de algo ya entregado. La venta se anota al entregar.
+ */
+export interface DayMoney {
+  id: string
+  bookingId: string
+  label: string
+  kind: "deposit" | "refund" | "collection"
+  method: PaymentMethod
+  amount: number
 }
 
 export interface SalesTicketVoid {
@@ -163,6 +192,8 @@ export interface SalesImport {
   invoiceId?: string
   /** Cuentas por mesa de un registro manual (docs/215). Ausente en registros anteriores. */
   tickets?: SalesTicket[]
+  /** Dinero de encargos que pasó por la caja ese día (docs/445). No es venta. */
+  money?: DayMoney[]
   /** Cuadre de caja del día (docs/217). Solo en registros manuales. */
   cashUp?: CashUp
 }

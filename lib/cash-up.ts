@@ -9,6 +9,8 @@
  *                            se quedan en la caja) − Salidas de caja
  *   Datáfono esperado      = Ventas con tarjeta (+ propinas con tarjeta, si se cobraron ahí)
  *   Transferencias esperadas = Ventas por transferencia + sus propinas
+ *   En los tres se suman los anticipos y cobros de encargos del día y se restan sus
+ *   devoluciones (`money`, docs/445). El anticipo de otro día no se vuelve a esperar.
  *   Diferencia             = Real − Esperado   (positiva: sobra; negativa: falta)
  *
  * Puro, probado en cash-up.test.ts.
@@ -16,6 +18,7 @@
 
 import type { CashUp, PaymentMethod, SalesImport } from "@/types/sales-import"
 import { localDayOf } from "@/lib/date-format"
+import { methodSplit, type SplitMethod } from "@/lib/ticket-payments"
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 /** Menos de un centavo se considera cuadrado. */
@@ -28,6 +31,8 @@ export interface CashUpRow {
   /** Ventas de las cuentas con esa forma de pago (ya con descuento). */
   sales: number
   tips: number
+  /** Anticipos y cobros de encargos de ese día, menos devoluciones (docs/445). */
+  other: number
   /** Lo que debería haber. */
   expected: number
   /** Lo que se contó o anotó; null si no se anotó. */
@@ -44,6 +49,10 @@ export interface CashUpResult {
   unassigned: { tickets: number; amount: number }
   /** Cuentas con «Otro» como forma de pago (no se cuadran contra nada). */
   other: { tickets: number; amount: number }
+  /** Entregado hoy y por cobrar (docs/445): no se espera en la caja. */
+  credit: { tickets: number; amount: number }
+  /** Parte de la venta de hoy que se pagó antes con anticipos (docs/445). */
+  deposits: number
   /** Suma de las diferencias anotadas. */
   totalDifference: number
   status: "balanced" | "over" | "short" | "mixed" | "incomplete"
@@ -65,8 +74,10 @@ export function emptyCashUp(now: string, closedBy: string | null = null): CashUp
 }
 
 /** Ventas y propinas por forma de pago de un registro con cuentas. */
-export function salesByPayment(imp: SalesImport): Record<PaymentMethod | "none", { tickets: number; sales: number; tips: number }> {
+export function salesByPayment(imp: SalesImport): Record<SplitMethod | "deposit", { tickets: number; sales: number; tips: number }> {
   const out = {
+    credit: { tickets: 0, sales: 0, tips: 0 },
+    deposit: { tickets: 0, sales: 0, tips: 0 },
     cash: { tickets: 0, sales: 0, tips: 0 },
     card: { tickets: 0, sales: 0, tips: 0 },
     transfer: { tickets: 0, sales: 0, tips: 0 },
@@ -82,25 +93,29 @@ export function salesByPayment(imp: SalesImport): Record<PaymentMethod | "none",
   }
   for (const tk of tickets) {
     const sales = imp.lines.filter((l) => l.ticketId === tk.id).reduce((s, l) => s + l.revenue, 0)
-    const key = tk.payment ?? "none"
-    out[key].tickets += 1
-    out[key].sales = round2(out[key].sales + sales)
-    out[key].tips = round2(out[key].tips + (tk.tip || 0))
+    for (const part of methodSplit(tk, sales)) {
+      const acc = out[part.deposit ? "deposit" : part.method]
+      acc.tickets += 1
+      acc.sales = round2(acc.sales + part.sales)
+      acc.tips = round2(acc.tips + part.tip)
+    }
   }
   return out
+}
+
+/** ¿Ese día pasó dinero por la caja? Ventas o dinero de encargos (docs/445). */
+export function hasCashMovement(imp: SalesImport): boolean {
+  return imp.source === "manual" && (imp.lines.length > 0 || !!imp.money?.length)
 }
 
 export function computeCashUp(imp: SalesImport, cashUp: CashUp): CashUpResult {
   const by = salesByPayment(imp)
   const payouts = round2(cashUp.payouts.reduce((s, p) => s + (p.amount || 0), 0))
-  const row = (method: CashUpMethod, expected: number, actual: number | null, sales: number, tips: number): CashUpRow => ({
-    method,
-    sales,
-    tips,
-    expected: round2(expected),
-    actual,
-    difference: actual === null ? null : round2(actual - expected),
-  })
+  const row = (method: CashUpMethod, sold: number, actual: number | null, sales: number, tips: number): CashUpRow => {
+    const other = round2((imp.money ?? []).filter((m) => m.method === method).reduce((s, m) => s + m.amount, 0))
+    const expected = round2(sold + other)
+    return { method, sales, tips, other, expected, actual, difference: actual === null ? null : round2(actual - expected) }
+  }
   const cashExpected = cashUp.openingFloat + by.cash.sales + (cashUp.cashTipsInDrawer ? by.cash.tips : 0) - payouts
   const cardExpected = by.card.sales + (cashUp.cardTipsInTerminal ? by.card.tips : 0)
   const transferExpected = by.transfer.sales + by.transfer.tips
@@ -135,6 +150,8 @@ export function computeCashUp(imp: SalesImport, cashUp: CashUp): CashUpResult {
     openingFloat: cashUp.openingFloat,
     unassigned: { tickets: by.none.tickets, amount: by.none.sales },
     other: { tickets: by.other.tickets, amount: by.other.sales },
+    credit: { tickets: by.credit.tickets, amount: by.credit.sales },
+    deposits: by.deposit.sales,
     totalDifference,
     status,
   }
@@ -212,7 +229,7 @@ export interface CashUpSummary {
 }
 
 export function summarizeCashUps(imports: SalesImport[], opts: { from?: string } = {}): CashUpSummary {
-  const manual = imports.filter((imp) => imp.source === "manual" && imp.lines.length > 0)
+  const manual = imports.filter(hasCashMovement)
   let daysWithSales = 0
   let closed = 0
   let balanced = 0

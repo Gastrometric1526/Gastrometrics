@@ -26,6 +26,7 @@
  * tiene una base y cambios del día (lib/pos-floor-base.ts).
  */
 
+import dynamic from "next/dynamic"
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
@@ -44,7 +45,7 @@ import { downloadPosReceiptPDF } from "@/lib/pdf/pos-receipt-pdf-generator"
 import { useActiveMembership, usePdfAccess } from "@/lib/plan-access"
 import { StaffScheduleBoard } from "@/components/staff-schedule-board"
 import { useCanSeeCosts } from "@/components/cost-gate"
-import { GmShifts } from "@/components/icons/gm-icons"
+import { GmBookings, GmShifts } from "@/components/icons/gm-icons"
 import { effectiveMemberFeatures } from "@/lib/team-access"
 import { useAuth } from "@/contexts/auth-context"
 import { PosBusinessPicker, rememberPosBusiness } from "@/components/pos/pos-business-picker"
@@ -62,6 +63,7 @@ import { FloorMap } from "@/components/pos/floor-map"
 import { OrderScreen } from "@/components/pos/order-screen"
 import { OrderTiles } from "@/components/pos/order-tiles"
 import { buildCartas, type PosSellable } from "@/lib/pos-carta"
+import { posDayId } from "@/lib/pos-rows"
 import { createOrderSaver, OrderSaveError, type OrderSaver, type SaveResult } from "@/lib/pos-saver"
 import { nextOrderNumber, ordersAsTiles, paidPrepOrder, stalePaidOrders, updateOrderItem } from "@/lib/pos-sale"
 import { getClassificationLabel } from "@/lib/classification-labels"
@@ -109,9 +111,13 @@ import {
 } from "@/lib/pos"
 import { attendsTables, channelLabel, channelOptions, channelPrice, channelTaxSpec, isTableChannel, ruleFor, type ChannelRule } from "@/lib/sales-channels"
 import { useChannelProfile } from "@/lib/storage/sales-channels"
+import type { Booking } from "@/types/booking"
 import type { FloorPlan, PosConfig, PosOrder, PosOrderExtra, PosVoidReason } from "@/types/pos"
 import type { Recipe } from "@/types/recipe"
 import type { Menu } from "@/lib/types/menus"
+
+/** Encargos (docs/445): se descarga al abrir su pestaña. */
+const BookingsBoard = dynamic(() => import("@/components/bookings/bookings-board"), { ssr: false })
 
 const POLL_MS = 5000
 
@@ -209,7 +215,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   const [tab, setTab] = useState<string | null>(null)
   const firstTab = showSalon ? "salon" : canKitchen ? "cocina" : showAdjust ? "ajustes" : canSchedule ? "horario" : "salon"
   const activeTab =
-    tab && ((tab === "salon" && showSalon) || (tab === "cocina" && canKitchen) || (tab === "ajustes" && showAdjust) || (tab === "horario" && canSchedule)) ? tab : firstTab
+    tab && ((tab === "salon" && showSalon) || (tab === "encargos" && showSalon) || (tab === "cocina" && canKitchen) || (tab === "ajustes" && showAdjust) || (tab === "horario" && canSchedule)) ? tab : firstTab
   const [posOnly, setPosOnly] = useState(false)
   useEffect(() => setPosOnly(realPosOnlyMember()), [member])
   // Tarjetas en el celular, plano en pantallas grandes; la elección se recuerda (docs/302).
@@ -233,7 +239,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     const id = setInterval(() => setNow(new Date()), 30000)
     return () => clearInterval(id)
   }, [])
-  const [receipt, setReceipt] = useState<{ receipt: PosReceipt; ticketId: string } | null>(null)
+  const [receipt, setReceipt] = useState<{ receipt: PosReceipt; ticketId: string; customer?: Booking["customer"] } | null>(null)
 
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const taxProfile = useTaxProfile(businessId)
@@ -618,7 +624,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
       // Costo de hoy de cada plato (docs/381): el pedido guardado ya no lo lleva.
       const sale = buildPosSale({ ...orderWithCurrentCosts(order, recipes, menus), tableLabel: floor?.tables.find((tb) => tb.id === order.tableId)?.label ?? order.tableLabel }, pay, recipes, isoDate, ticketId, new Date(), saleTaxOf, openRule)
       const paidReceipt = buildPosReceipt(order, pay, new Date(), receiptTaxOf)
-      const newDayId = `pos-day-${businessId || "main"}-${today}`
+      const newDayId = posDayId(businessId, user?.id ?? "", today)
       const { already } = await savePosSaleToDay(
         businessId,
         (list) => list.find((imp) => imp.source === "manual" && !!imp.periodStart && toIsoDate(new Date(imp.periodStart)) === today) ?? null,
@@ -774,6 +780,12 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                       {readyTables > 0 && <TabBadge tone="success" n={readyTables} label={t("pos_badge_ready").replace("{n}", String(readyTables))} />}
                     </TabsTrigger>
                     )}
+                    {showSalon && (
+                      <TabsTrigger id="salon-tab-encargos" value="encargos" className="gap-2">
+                        <GmBookings className="h-4 w-4" />
+                        {t("bk_tab")}
+                      </TabsTrigger>
+                    )}
                     {canKitchen && (
                     <TabsTrigger id="salon-tab-cocina" value="cocina" className="gap-2">
                       <ChefHat className="h-4 w-4" />
@@ -878,6 +890,26 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                     </div>
                   </TabsContent>
 
+                  {showSalon && (
+                    <TabsContent value="encargos" className="mt-4">
+                      <BookingsBoard
+                        key={businessId || "main"}
+                        businessId={businessId || "main"}
+                        businessName={businessName}
+                        recipes={recipes}
+                        menus={menus}
+                        cartas={baseCartas}
+                        channels={channels}
+                        taxProfile={taxProfile}
+                        canOrder={canOrder}
+                        canCharge={canCharge}
+                        canDiscount={canDiscount}
+                        canVoid={canVoid}
+                        canReceipts={canReceipts}
+                        onReceipt={(r, ticketId, customer) => setReceipt({ receipt: r, ticketId, customer })}
+                      />
+                    </TabsContent>
+                  )}
                   <TabsContent value="cocina" className="mt-4" data-tour="salon-kitchen-tab">
                     <KitchenBoard orders={orders} onStatus={onKitchenStatus} onAllReady={onKitchenAllReady} now={now} />
                   </TabsContent>
@@ -987,6 +1019,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
         businessName={businessName}
         canInvoice={canInvoice}
         canReceipts={canReceipts}
+        customer={receipt?.customer}
       />
     </AuthGuard>
   )

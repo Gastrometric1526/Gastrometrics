@@ -17,7 +17,7 @@ import type { FeatureKey } from "@/lib/plans"
 import { withoutParts } from "@/lib/team-parts"
 import type { Invoice, InvoiceLineItem } from "@/types/invoice"
 import type { PosOrder, PosOrderItem, PosPayment } from "@/types/pos"
-import type { PaymentMethod } from "@/types/sales-import"
+import type { PaymentMethod, TicketPayment } from "@/types/sales-import"
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
@@ -151,6 +151,10 @@ export interface PosReceipt {
   payment: PaymentMethod | null
   received: number | null
   change: number | null
+  /** Pago mixto, anticipos y lo que quedó por cobrar (docs/445). */
+  payments?: TicketPayment[]
+  /** Comprobante de un encargo (docs/445). */
+  booking?: { due: string; phone: string | null; address: string | null; paid: number; balance: number }
 }
 
 /**
@@ -194,6 +198,7 @@ export function buildPosReceipt(
     taxAdded: taxed.taxAdded,
     total,
     payment: pay?.payment ?? null,
+    ...(pay?.payments?.length ? { payments: pay.payments } : {}),
     received,
     change: received != null ? cashChange(total, received) : null,
   }
@@ -236,7 +241,7 @@ export function posInvoice(
     id: input.id,
     businessId: input.businessId,
     number: input.number,
-    status: "paid",
+    status: receipt.payments?.some((p) => p.method === "credit") ? "issued" : "paid",
     issueDate: input.issueDate,
     clientName: input.clientName.trim(),
     clientTaxId: input.clientTaxId?.trim() || undefined,

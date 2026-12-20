@@ -25,12 +25,12 @@ import { NumericInput } from "@/components/ui/numeric-input"
 import { Switch } from "@/components/ui/switch"
 import { formatCurrency } from "@/lib/currency"
 import { useLanguage } from "@/contexts/language-context"
-import { PAYMENT_METHODS } from "@/lib/manual-sales"
+import { PaymentFields } from "@/components/pos/payment-fields"
+import { ONE_PAYMENT, paymentsFrom, type PaymentChoice } from "@/lib/ticket-payments"
 import { orderTotal, pendingCount, seatsInOrder, type PosTaxOf } from "@/lib/pos"
 import { buildPosReceipt, cashChange, quickCashAmounts, tipFromPercent } from "@/lib/pos-waiter"
 import { cn } from "@/lib/utils"
 import type { PosOrder, PosPayment } from "@/types/pos"
-import type { PaymentMethod } from "@/types/sales-import"
 
 export type CheckoutPayment = PosPayment & {
   received: number | null
@@ -59,7 +59,9 @@ export function CheckoutDialog({
 }) {
   const { t } = useLanguage()
   const [split, setSplit] = useState<number[] | null>(null)
-  const [payment, setPayment] = useState<PaymentMethod>("cash")
+  // Una forma de pago o el total repartido en varias (docs/445).
+  const [choice, setChoice] = useState<PaymentChoice>(ONE_PAYMENT)
+  const payment = choice.split ? null : choice.method
   const [discount, setDiscount] = useState(0)
   const [tip, setTip] = useState(0)
   const [received, setReceived] = useState(0)
@@ -68,7 +70,7 @@ export function CheckoutDialog({
   useEffect(() => {
     if (open) {
       setSplit(null)
-      setPayment("cash")
+      setChoice(ONE_PAYMENT)
       setDiscount(0)
       setTip(0)
       setReceived(0)
@@ -84,6 +86,7 @@ export function CheckoutDialog({
   const disc = canDiscount ? Math.min(Math.max(discount, 0), subtotal) : 0
   // Los mismos montos del recibo y de la venta guardada.
   const { total, taxes, taxAdded } = buildPosReceipt(order, { seats: split, payment, discount: disc, tip }, new Date(), taxOf)
+  const { payments, missing } = paymentsFrom(choice, total)
   const taxTotal = taxes.reduce((s, x) => s + x.amount, 0)
   const change = payment === "cash" ? cashChange(total, received) : null
   const short = payment === "cash" && received > 0 && change === null
@@ -133,16 +136,7 @@ export function CheckoutDialog({
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <p className="text-sm font-medium">{t("ventas_payment_label")}</p>
-              <div className="grid grid-cols-2 gap-2">
-                {PAYMENT_METHODS.map((m) => (
-                  <Button key={m} variant={payment === m ? "selected" : "outline"} aria-pressed={payment === m} className="h-12" onClick={() => setPayment(m)}>
-                    {t(`ventas_payment_${m}` as "ventas_payment_cash")}
-                  </Button>
-                ))}
-              </div>
-            </div>
+            <PaymentFields value={choice} onChange={setChoice} total={total} />
 
             {payment === "cash" && (
               <div className="space-y-1.5">
@@ -218,11 +212,12 @@ export function CheckoutDialog({
             <div className="space-y-2 md:mt-auto">
               <Button
                 size="lg"
-                disabled={saving || subtotal <= 0 || short}
+                disabled={saving || subtotal <= 0 || short || missing !== 0}
                 onClick={() =>
                   onConfirm({
                     seats: split,
                     payment,
+                    ...(choice.split ? { payments } : {}),
                     discount: disc,
                     tip: Math.max(tip, 0),
                     received: payment === "cash" && received > 0 ? received : null,

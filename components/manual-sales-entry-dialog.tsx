@@ -301,6 +301,9 @@ export function ManualSalesEntryDialog({
       // El cuadre de caja del día se conserva al editar las cuentas (docs/217): lo esperado
       // se recalcula solo con las cuentas nuevas.
       ...(baseImport?.cashUp ? { cashUp: baseImport.cashUp } : {}),
+      // Dinero de encargos y versión del día (docs/445): editar las cuentas no los borra.
+      ...(baseImport?.money ? { money: baseImport.money } : {}),
+      ...(baseImport?.posRev ? { posRev: baseImport.posRev } : {}),
     }
     try {
       if (baseImport) await updateSalesImport(salesImport, businessId)
@@ -483,7 +486,13 @@ export function ManualSalesEntryDialog({
                   </div>
                   <div className="space-y-1.5">
                     <Label>{t("ventas_payment_label")}</Label>
-                    <Select value={active.payment ?? NONE} onValueChange={(v) => updateActive({ payment: v === NONE ? null : (v as PaymentMethod) })}>
+                    {/* Pago mixto o con anticipo (docs/445): se ve, no se cambia aquí. */}
+                    {!!active.payments?.length && (
+                      <p className="text-xs text-muted-foreground">
+                        {active.payments.map((p) => `${t(p.deposit ? "bk_pay_deposit" : (`ventas_payment_${p.method}` as never))} ${formatCurrency(p.amount)}`).join(" + ")}
+                      </p>
+                    )}
+                    <Select disabled={!!active.payments?.length} value={active.payment ?? NONE} onValueChange={(v) => updateActive({ payment: v === NONE ? null : (v as PaymentMethod) })}>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>

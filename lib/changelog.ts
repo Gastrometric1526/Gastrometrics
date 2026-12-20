@@ -33,6 +33,61 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Encargos, clientes y anticipos (docs/445).
+    version: "2026-12-22",
+    tutorialHref: tourHref("salon"),
+    content: {
+      es: {
+        title: "POS: encargos con anticipo",
+        items: [
+          "Nueva pestaña «Encargos»: anota pedidos para otro día con el cliente, la fecha, la hora y lo que lleva.",
+          "Registra anticipos y al entregar cobra el saldo, de una o varias formas, o déjalo por cobrar.",
+          "Tus clientes quedan guardados con lo que compraron y lo que deben. Desde Sous Chef.",
+        ],
+      },
+      en: {
+        title: "POS: bookings with a deposit",
+        items: [
+          "New “Bookings” tab: take orders for another day with the customer, date, time and what they include.",
+          "Record deposits and, on delivery, charge the balance in one or several ways, or leave it to collect.",
+          "Your customers are saved with what they bought and what they owe. From Sous Chef.",
+        ],
+      },
+      da: {
+        title: "POS: forudbestillinger med depositum",
+        items: [
+          "Ny fane »Forudbestillinger«: tag ordrer til en anden dag med kunde, dato, tidspunkt og indhold.",
+          "Registrér depositum, og opkræv resten ved levering på én eller flere måder, eller lad den stå til gode.",
+          "Dine kunder gemmes med det, de har købt, og det, de skylder. Fra Sous Chef.",
+        ],
+      },
+      fr: {
+        title: "POS : commandes avec acompte",
+        items: [
+          "Nouvel onglet « Commandes à l’avance » : notez les commandes pour un autre jour avec le client, la date, l’heure et le contenu.",
+          "Enregistrez les acomptes et, à la remise, encaissez le solde d’une ou plusieurs façons, ou laissez-le à encaisser.",
+          "Vos clients sont enregistrés avec leurs achats et ce qu’ils doivent. Dès Sous Chef.",
+        ],
+      },
+      pt: {
+        title: "POS: encomendas com sinal",
+        items: [
+          "Nova aba «Encomendas»: anote pedidos para outro dia com cliente, data, hora e o que leva.",
+          "Registre sinais e, na entrega, cobre o saldo de uma ou várias formas, ou deixe a receber.",
+          "Seus clientes ficam salvos com o que compraram e o que devem. A partir do Sous Chef.",
+        ],
+      },
+      zh: {
+        title: "POS：带定金的预订单",
+        items: [
+          "新增“预订单”标签：登记改日订单，包括客户、日期、时间和内容。",
+          "登记定金；交付时可用一种或多种方式收取余额，也可稍后收款。",
+          "客户资料会保存购买额和欠款。Sous Chef 及以上套餐可用。",
+        ],
+      },
+    },
+  },
+  {
     // Rediseño del POS (docs/443).
     version: "2026-12-21",
     tutorialHref: tourHref("salon"),

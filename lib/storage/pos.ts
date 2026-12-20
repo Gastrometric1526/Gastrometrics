@@ -5,13 +5,20 @@
  * Pedidos: el último en guardar gana (cada cambio guarda el pedido completo).
  */
 
-import { pickPosConfigRow } from "@/lib/pos-rows"
+import { pickPosConfigRow, pickSpaceRow, spaceKey } from "@/lib/pos-rows"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import type { FloorPlan, PosConfig, PosOrder } from "@/types/pos"
 import { orderWithoutCosts } from "@/lib/pos"
 import type { StaffSchedule } from "@/lib/staff-schedule"
 
-const dbId = (businessId?: string | null) => businessId || "main"
+/** Comienzo del id de las filas de este espacio, único en toda la base (docs/445). */
+export async function currentSpace(businessId?: string | null): Promise<string> {
+  if (businessId && businessId !== "main") return businessId
+  // De la sesión guardada en el aparato: esto corre en cada lectura.
+  const { data } = await getSupabaseBrowserClient().auth.getSession()
+  if (!data.session) throw new Error("no-session")
+  return spaceKey(businessId, data.session.user.id)
+}
 const toDbBusinessId = (businessId?: string | null) => (!businessId || businessId === "main" ? null : businessId)
 
 export interface PosData {
@@ -23,7 +30,7 @@ export interface PosData {
 }
 
 /** Error de «la tabla no existe» (Postgres 42P01 o PostgREST PGRST205). */
-function isMissingTable(error: { code?: string; message?: string } | null): boolean {
+export function isMissingTable(error: { code?: string; message?: string } | null): boolean {
   if (!error) return false
   return error.code === "42P01" || error.code === "PGRST205" || /pos_data/.test(error.message || "") && /exist|find/i.test(error.message || "")
 }
@@ -31,7 +38,8 @@ function isMissingTable(error: { code?: string; message?: string } | null): bool
 export async function fetchPosData(businessId?: string | null): Promise<PosData> {
   const supabase = getSupabaseBrowserClient()
   const dbBusinessId = toDbBusinessId(businessId)
-  let query = supabase.from("pos_data").select("*")
+  // Los encargos se leen aparte (lib/storage/bookings.ts): esto se repite cada pocos segundos.
+  let query = supabase.from("pos_data").select("*").not("id", "like", "%::booking::%").not("id", "like", "%::customer::%")
   query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
   const { data, error } = await query
   if (error) {
@@ -39,10 +47,11 @@ export async function fetchPosData(businessId?: string | null): Promise<PosData>
     throw error
   }
   const rows = data ?? []
-  const floorRow = rows.find((r) => r.kind === "floor")
+  const space = await currentSpace(businessId)
+  const floorRow = pickSpaceRow(rows, space, "floor") ?? rows.find((r) => r.kind === "floor")
   // Por id exacto: en «config» también viven el horario, las estaciones y el plan de la MEP
   // (lib/pos-rows.ts, docs/441).
-  const configRow = pickPosConfigRow(rows, `${dbId(businessId)}::config`)
+  const configRow = pickPosConfigRow(rows, space)
   return {
     floor: floorRow ? (floorRow.data as unknown as FloorPlan) : null,
     config: configRow ? (configRow.data as unknown as PosConfig) : null,
@@ -71,12 +80,12 @@ async function upsertRow(id: string, kind: "floor" | "config" | "order", data: o
   if (error) throw error
 }
 
-export function saveFloorPlan(plan: FloorPlan, businessId?: string | null): Promise<void> {
-  return upsertRow(`${dbId(businessId)}::floor`, "floor", plan, businessId)
+export async function saveFloorPlan(plan: FloorPlan, businessId?: string | null): Promise<void> {
+  return upsertRow(`${await currentSpace(businessId)}::floor`, "floor", plan, businessId)
 }
 
-export function savePosConfig(config: PosConfig, businessId?: string | null): Promise<void> {
-  return upsertRow(`${dbId(businessId)}::config`, "config", config, businessId)
+export async function savePosConfig(config: PosConfig, businessId?: string | null): Promise<void> {
+  return upsertRow(`${await currentSpace(businessId)}::config`, "config", config, businessId)
 }
 
 export function savePosOrder(order: PosOrder, businessId?: string | null): Promise<void> {
@@ -156,15 +165,16 @@ export async function savePosOrderVersioned(order: PosOrder, businessId: string 
 
 export async function fetchStaffSchedule(businessId?: string | null): Promise<StaffSchedule | null> {
   const supabase = getSupabaseBrowserClient()
-  const { data, error } = await supabase.from("pos_data").select("data").eq("id", `${dbId(businessId)}::staff`).maybeSingle()
+  const space = await currentSpace(businessId)
+  const { data: rows, error } = await supabase.from("pos_data").select("id, data").in("id", [`${space}::staff`, "main::staff"])
   if (error) {
     if (isMissingTable(error)) return null
     throw error
   }
-  const d = data?.data as unknown as StaffSchedule | undefined
+  const d = pickSpaceRow(rows ?? [], space, "staff")?.data as unknown as StaffSchedule | undefined
   return d && Array.isArray(d.staff) && Array.isArray(d.shifts) ? { staff: d.staff, shifts: d.shifts } : null
 }
 
-export function saveStaffSchedule(schedule: StaffSchedule, businessId?: string | null): Promise<void> {
-  return upsertRow(`${dbId(businessId)}::staff`, "config", schedule, businessId)
+export async function saveStaffSchedule(schedule: StaffSchedule, businessId?: string | null): Promise<void> {
+  return upsertRow(`${await currentSpace(businessId)}::staff`, "config", schedule, businessId)
 }

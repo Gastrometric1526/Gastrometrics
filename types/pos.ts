@@ -161,7 +161,10 @@ export interface PosVoid {
 export interface PosPayment {
   /** null = toda la cuenta; lista = solo esas sillas (0 = lo de la mesa). */
   seats: number[] | null
-  payment: PaymentMethod
+  /** null = lo dice `payments`. */
+  payment: PaymentMethod | null
+  /** Pago en varias formas (docs/445); suma el total con la propina. */
+  payments?: import("@/types/sales-import").TicketPayment[]
   discount: number
   tip: number
 }
