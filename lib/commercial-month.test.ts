@@ -23,13 +23,13 @@ const ISO = new Date("2026-12-20T00:00:00").toISOString()
 const pollo = { id: "pollo", name: "Pollo", costPerServing: 40, unitPrice: 230, ingredients: [], yieldUnit: "porciones" } as unknown as Recipe
 const iva: TaxSpec = { parts: [{ id: "food", percent: 15, weight: 1 }] } // 15 % incluido: 230 = 200 + 30
 const taxOf = () => iva
-const app: ChannelRule = { id: "own_app", name: "App", on: true, commissionPercent: 20, commissionFixed: 5 } as ChannelRule
+const app: ChannelRule = { id: "own_app", name: "App", enabled: true, pricePercent: 0, commissionPercent: 20, commissionFixed: 5 }
 const ctx = { id: "dia", businessId: "biz", isoDate: ISO, fileName: "Día", now: NOW }
 
 const order = (id: string, quantity: number, unitPrice: number, channel: PosOrder["channel"]): PosOrder => ({
   id, tableId: null, tableLabel: null, areaName: null, channel, guests: 1, waiter: null, openedAt: ISO, updatedAt: ISO, status: "open",
   items: [{ id: `${id}-1`, sourceType: "recipe", refId: "pollo", name: "Pollo", seat: null, quantity, unitPrice, unitCost: 40, extras: [], note: null, status: "new", sentAt: null, readyAt: null }],
-}) as PosOrder
+}) as unknown as PosOrder
 const pos = (o: PosOrder, method: "cash" | "card" | "transfer", channel?: ChannelRule) =>
   buildPosSale(o, { seats: null, payment: method, discount: 0, tip: 0 }, [pollo], ISO, o.id, NOW, taxOf, channel)
 
