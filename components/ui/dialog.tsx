@@ -42,7 +42,7 @@ const DialogContent = React.forwardRef<
       ref={ref}
       className={cn(
         // Base positioning and centering
-        "fixed left-[50%] top-[50%] z-50 translate-x-[-50%] translate-y-[-50%]",
+        "fixed left-[50%] top-[calc(50%+max(var(--gm-top-legal,0px),var(--gm-top-preview,0px))/2)] z-50 translate-x-[-50%] translate-y-[-50%]",
         // Responsive width with safe margins
         "w-[calc(100%-2rem)] sm:w-[calc(100%-4rem)] md:w-full",
         // Default max-width (can be overridden)

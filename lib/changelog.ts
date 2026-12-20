@@ -33,6 +33,61 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Rediseño del POS (docs/443).
+    version: "2026-12-21",
+    tutorialHref: tourHref("salon"),
+    content: {
+      es: {
+        title: "POS: la carta y la cuenta, juntas",
+        items: [
+          "Toca una mesa y tienes todo en una pantalla: la carta a un lado y la cuenta al otro. Un toque agrega el plato; en la cuenta lo corriges.",
+          "Cobra antes de preparar un pedido sin mesa: sigue en Cocina como «Pagado» hasta que tocas «Entregado».",
+          "Cocina se lee de lejos: cuántos platos faltan en total y «Todo listo» para un pedido entero. Desde Sous Chef.",
+        ],
+      },
+      en: {
+        title: "POS: the menu and the bill, together",
+        items: [
+          "Tap a table and everything is on one screen: the menu on one side, the bill on the other. One tap adds the dish; fix it on the bill.",
+          "Charge before preparing an order without a table: it stays in Kitchen as “Paid” until you tap “Handed over”.",
+          "Kitchen reads from a distance: how many of each dish are left and “All ready” for a whole order. From Sous Chef.",
+        ],
+      },
+      da: {
+        title: "POS: menukort og regning samlet",
+        items: [
+          "Tryk på et bord, så er alt på én skærm: menukortet på den ene side og regningen på den anden. Ét tryk tilføjer retten; ret den i regningen.",
+          "Tag betaling, før en bestilling uden bord laves: den bliver i Køkken som »Betalt«, indtil du trykker »Udleveret«.",
+          "Køkken kan læses på afstand: hvor mange der mangler af hver ret, og »Alt er klar« til en hel bestilling. Fra Sous Chef.",
+        ],
+      },
+      fr: {
+        title: "POS : la carte et l'addition, ensemble",
+        items: [
+          "Touchez une table et tout est sur un seul écran : la carte d'un côté, l'addition de l'autre. Un geste ajoute le plat ; corrigez-le dans l'addition.",
+          "Encaissez une commande sans table avant de la préparer : elle reste dans Cuisine comme « Payé » jusqu'à ce que vous touchiez « Remis ».",
+          "Cuisine se lit de loin : ce qu'il reste de chaque plat et « Tout est prêt » pour une commande entière. Dès Sous Chef.",
+        ],
+      },
+      pt: {
+        title: "POS: o cardápio e a conta, juntos",
+        items: [
+          "Toque em uma mesa e tudo fica em uma tela: o cardápio de um lado e a conta do outro. Um toque adiciona o prato; corrija na conta.",
+          "Cobre um pedido sem mesa antes de preparar: ele continua em Cozinha como “Pago” até você tocar em “Entregue”.",
+          "Cozinha se lê de longe: quantos de cada prato faltam e “Tudo pronto” para um pedido inteiro. A partir do Sous Chef.",
+        ],
+      },
+      zh: {
+        title: "POS：菜单和账单在同一页面",
+        items: [
+          "点一张桌子，所有内容都在一个页面：一边是菜单，另一边是账单。点一下即可加菜，在账单里修改。",
+          "没有桌位的订单可以先收款再制作：订单会以“已付款”留在厨房，直到你点“已交付”。",
+          "厨房页面远处也能看清：每道菜还差多少份，并可用“全部完成”标记整张订单。从 Sous Chef 起可用。",
+        ],
+      },
+    },
+  },
+  {
     // Canales de venta (docs/442).
     version: "2026-12-20",
     tutorialHref: tourHref("salon"),

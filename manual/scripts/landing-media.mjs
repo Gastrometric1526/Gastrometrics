@@ -448,6 +448,19 @@ for (const lang of LANGS) {
       await sleep(500)
     })
   await help("/salon?business=main", "14-pos.jpg")
+  // La pantalla de venta (docs/443): la primera mesa con cuenta abierta.
+  await help("/salon?business=main", "14b-pos-pedido.jpg", async () => {
+    // El plano usa el puntero: hace falta un clic de verdad.
+    const at = await page.evaluate(() => {
+      const tables = [...document.querySelectorAll('[data-tour="salon-map"] [aria-label]')]
+      const open = tables.filter((e) => /\d\.\d\d/.test(e.textContent || ""))[1] || tables[0]
+      const r = open.getBoundingClientRect()
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+    })
+    await page.mouse.click(at.x, at.y)
+    await page.mouse.move(5, 5)
+    await sleep(1500)
+  })
   await tabShot("/salon?business=main", "#salon-tab-cocina", "15-pos-cocina.jpg")
   await tabShot("/salon?business=main", "#salon-tab-horario", "16-horario.jpg")
   await tabShot("/estadisticas", "#stats-tab-finanzas", "17-finanzas.jpg", "[data-tour=finanzas-key-cards]")

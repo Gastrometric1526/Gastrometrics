@@ -17,6 +17,10 @@
  * factura desde el cobro. El invitado que solo tiene el POS entra directo aquí y no ve
  * Ajustes (parte «pos.settings», docs/303).
  *
+ * Desde docs/443, pedir es una sola pantalla (components/pos/order-screen.tsx): la carta y la
+ * cuenta juntas. Los guardados de un pedido salen en orden (lib/pos-saver.ts) y un pedido sin
+ * mesa puede cobrarse antes de prepararse: sigue en Cocina como «Pagado».
+ *
  * Desde docs/303: cada parte del POS se da por persona en Equipo (`usePart`, lib/team-parts.ts:
  * pedidos, cocina, cobrar, descuentos, anular, recibos, plano del día y Ajustes), y el plano
  * tiene una base y cambios del día (lib/pos-floor-base.ts).
@@ -55,11 +59,13 @@ import { FeatureLockedPage } from "@/components/feature-locked"
 import { AdminRestrictedPage } from "@/components/admin-restricted"
 import { SalonTour } from "@/components/page-tours"
 import { FloorMap } from "@/components/pos/floor-map"
-import { OrderPanel } from "@/components/pos/order-panel"
-import { DishPicker, type PosSellable } from "@/components/pos/dish-picker"
-import { buildCartas } from "@/lib/pos-carta"
+import { OrderScreen } from "@/components/pos/order-screen"
+import { OrderTiles } from "@/components/pos/order-tiles"
+import { buildCartas, type PosSellable } from "@/lib/pos-carta"
+import { createOrderSaver, OrderSaveError, type OrderSaver, type SaveResult } from "@/lib/pos-saver"
+import { nextOrderNumber, ordersAsTiles, paidPrepOrder, stalePaidOrders, updateOrderItem } from "@/lib/pos-sale"
 import { getClassificationLabel } from "@/lib/classification-labels"
-import { CheckoutDialog } from "@/components/pos/checkout-dialog"
+import { CheckoutDialog, type CheckoutPayment } from "@/components/pos/checkout-dialog"
 import { KitchenBoard } from "@/components/pos/kitchen-board"
 import { PosSettings } from "@/components/pos/pos-settings"
 import { useToast } from "@/hooks/use-toast"
@@ -93,7 +99,6 @@ import {
   mergeSaleIntoDay,
   kitchenQueue,
   mergeOrderEdit,
-  orderTotal,
   orderWithCurrentCosts,
   posTicketId,
   voidItem,
@@ -104,7 +109,7 @@ import {
 } from "@/lib/pos"
 import { attendsTables, channelLabel, channelOptions, channelPrice, channelTaxSpec, isTableChannel, ruleFor, type ChannelRule } from "@/lib/sales-channels"
 import { useChannelProfile } from "@/lib/storage/sales-channels"
-import type { FloorPlan, PosConfig, PosOrder, PosOrderExtra, PosPayment, PosVoidReason } from "@/types/pos"
+import type { FloorPlan, PosConfig, PosOrder, PosOrderExtra, PosVoidReason } from "@/types/pos"
 import type { Recipe } from "@/types/recipe"
 import type { Menu } from "@/lib/types/menus"
 
@@ -163,7 +168,8 @@ function SalonRouter() {
       </AuthGuard>
     )
   }
-  return <SalonPageInner businessId={business} />
+  // Con clave: cambiar de negocio empieza de cero (cuentas, cola y guardados).
+  return <SalonPageInner key={business} businessId={business} />
 }
 
 function SalonPageInner({ businessId }: { businessId: string }) {
@@ -242,7 +248,6 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   const [openKey, setOpenKey] = useState<string | null>(null) // tableId o id de pedido para llevar
   const [draft, setDraft] = useState<PosOrder | null>(null)
   const [seat, setSeat] = useState(1)
-  const [pickerOpen, setPickerOpen] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const busy = useRef(0)
@@ -306,13 +311,24 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     saveFloorPlan(next, businessId).catch((e) => console.error("[salon] vuelta al plano base:", e))
   }, [data, businessId])
 
+  // Pedidos pagados de otro día que nadie marcó como entregados (docs/443).
+  const staleChecked = useRef(false)
+  useEffect(() => {
+    if (!data || data.missingTable || staleChecked.current) return
+    staleChecked.current = true
+    const old = stalePaidOrders(data.orders, toIsoDate(new Date())).map((o) => o.id)
+    if (!old.length) return
+    setData((d) => (d ? { ...d, orders: d.orders.filter((o) => !old.includes(o.id)) } : d))
+    old.forEach((id) => deletePosOrder(id).catch((e) => console.error("[salon] limpiar pagados:", e)))
+  }, [data])
+
   const floor = data?.floor ?? null
   const config = data?.config ?? emptyConfig()
   const orders = data?.orders ?? []
   const area = floor?.areas.find((a) => a.id === areaId) ?? floor?.areas[0] ?? null
   const areaTables = useMemo(() => (floor && area ? floor.tables.filter((tb) => tb.areaId === area.id) : []), [floor, area])
   const byTable = useMemo(() => new Map(orders.filter((o) => o.tableId).map((o) => [o.tableId as string, o])), [orders])
-  const takeaways = orders.filter((o) => !o.tableId)
+  const takeaways = ordersAsTiles(orders, withTables, floor?.tables.map((tb) => tb.id) ?? [])
   // Resumen del servicio y avisos de las pestañas (docs/273).
   const summary = useMemo(() => serviceSummary(areaTables, byTable, takeaways), [areaTables, byTable, takeaways])
   const kitchenWaiting = useMemo(() => kitchenQueue(orders).filter((g) => g.items.some((i) => i.status === "sent")).length, [orders])
@@ -374,12 +390,16 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     return { id: uuidv4(), tableId, tableLabel: label, areaName, channel, guests: null, waiter, openedAt: now, status: "open", items: [], updatedAt: now }
   }
 
+  // Las funciones de guardado usan siempre lo último de la pantalla; el orden lo lleva `saver`.
+  const saverRef = useRef<OrderSaver | null>(null)
+  const lastTouched = useRef<Record<string, PosOrder>>({})
+
   /**
    * Guarda con versión (docs/275): si otro aparato cambió la mesa en el medio, se juntan los dos
    * cambios (`mergeOrderEdit`) y se vuelve a intentar. Devuelve null si el pedido ya no existe
    * (se cobró o se liberó en otro aparato).
    */
-  const saveWithMerge = async (base: PosOrder | null, mine: PosOrder): Promise<{ saved: PosOrder | null; merged: boolean }> => {
+  const saveWithMerge = async (base: PosOrder | null, mine: PosOrder): Promise<SaveResult> => {
     let candidate = mine
     let fromRev: number | null = base ? base.rev ?? null : null
     let merged = false
@@ -397,6 +417,8 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     }
     throw new PosConflictError()
   }
+  // Solo usa el negocio de esta pantalla, que no cambia sin volver a montarla.
+  const saver = (saverRef.current ??= createOrderSaver(saveWithMerge))
 
   const putOrderInState = (order: PosOrder, onlyIf?: PosOrder) =>
     setData((d) => {
@@ -410,6 +432,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   const persistOrder = async (next: PosOrder) => {
     const base = data?.orders.find((o) => o.id === next.id) ?? null
     putOrderInState(next)
+    lastTouched.current[next.id] = next
     setDraft(null)
     if (readQueue(businessId)[next.id]) {
       // Ya hay cambios sin guardar de esta mesa: este se suma a la cola y se guarda todo junto.
@@ -419,7 +442,9 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     }
     busy.current++
     try {
-      const { saved, merged } = await saveWithMerge(base, next)
+      const { saved, merged } = await saver.save(base, next)
+      // Varios toques seguidos salen en un solo guardado: solo el último pone el resultado.
+      if (lastTouched.current[next.id] !== next) return
       if (!saved) {
         setData((d) => (d ? { ...d, orders: d.orders.filter((o) => o.id !== next.id) } : d))
         toast({ title: t("pos_order_gone_title"), description: t("pos_order_gone_desc") })
@@ -431,8 +456,9 @@ function SalonPageInner({ businessId }: { businessId: string }) {
         toast({ title: t("pos_merged_title"), description: t("pos_merged_desc") })
       }
     } catch (error) {
-      if (isConnectionError(error)) {
-        enqueueOrder(businessId, base, next)
+      const failed = error instanceof OrderSaveError ? error : null
+      if (isConnectionError(failed ? failed.cause : error)) {
+        enqueueOrder(businessId, failed ? failed.base : base, failed ? failed.mine : next)
         setQueued(Object.keys(readQueue(businessId)).length)
       } else {
         console.error("[salon] No se pudo guardar el pedido:", error)
@@ -486,6 +512,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     busy.current++
     setData((d) => (d ? { ...d, orders: d.orders.filter((o) => o.id !== id) } : d))
     try {
+      await saver.settle(id)
       await deletePosOrder(id)
     } catch (error) {
       console.error("[salon] No se pudo liberar:", error)
@@ -520,7 +547,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   }
 
   const addChannelOrder = (rule: ChannelRule) => {
-    const n = takeaways.filter((o) => o.channel === rule.id).length + 1
+    const n = nextOrderNumber(takeaways, rule.id)
     const order = newOrder(null, `${channelLabel(rule.id, t as (k: string) => string, channels)} ${n}`, null, rule.id)
     setDraft(order)
     setOpenKey(order.id)
@@ -546,7 +573,6 @@ function SalonPageInner({ businessId }: { businessId: string }) {
       readyAt: null,
     })
     persistOrder(next)
-    // La carta queda abierta para seguir pidiendo; ella misma avisa lo agregado (docs/273).
   }
 
   // Impuesto del momento (docs/435): la venta lo guarda siempre; el recibo y el cobro lo dicen
@@ -563,8 +589,17 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   }
   const receiptTaxOf = taxProfile?.chargesTax ? saleTaxOf : undefined
 
-  const onCheckout = async (pay: PosPayment & { received: number | null }) => {
+  const onCheckout = async (pay: CheckoutPayment) => {
     if (!openOrder) return
+    // Primero termina de guardarse lo último que se tocó (docs/443).
+    setSaving(true)
+    const settled = await saver.settle(openOrder.id)
+    setSaving(false)
+    if (settled && (!settled.saved || settled.merged)) {
+      // Otro aparato la cerró o le cambió algo: se ve la cuenta nueva antes de cobrar (ya avisó).
+      setCheckoutOpen(false)
+      return
+    }
     if (readQueue(businessId)[openOrder.id]) {
       // Con cambios sin guardar, primero se guardan: se cobra lo que de verdad está en la mesa.
       toast({ title: t("pos_checkout_wait_sync_title"), description: t("pos_checkout_wait_sync_desc"), variant: "destructive" })
@@ -574,7 +609,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     setSaving(true)
     busy.current++
     try {
-      const order = openOrder
+      const order = settled?.saved ?? openOrder
       const today = toIsoDate(new Date())
       const dayStart = new Date(`${today}T00:00:00`)
       const isoDate = dayStart.toISOString()
@@ -596,6 +631,9 @@ function SalonPageInner({ businessId }: { businessId: string }) {
       if (!already) notifyAdminActivity({ module: "salon", action: "charged", businessId: businessId && businessId !== "main" ? businessId : null, label: formatCurrency(charged) })
       if (sale.remaining.length) await persistOrder({ ...order, items: sale.remaining, voids: [], status: "open", updatedAt: new Date().toISOString() })
       else {
+        // Pagó antes de que saliera: cocina lo sigue viendo, sin precios (docs/443).
+        const prep = paidPrepOrder(order, order.items, `${ticketId}-prep`, pay.sendNew)
+        if (prep) await persistOrder(prep)
         await removeOrder(order.id)
         setOpenKey(null)
       }
@@ -621,6 +659,13 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     // Lo que se marca listo en este aparato (la cocina) no avisa aquí mismo (docs/302).
     if (status === "ready") seenReady.current?.add(itemId)
     if (order) persistOrder(setItemStatus(order, itemId, status))
+  }
+  const onKitchenAllReady = (orderId: string) => {
+    const order = orders.find((o) => o.id === orderId)
+    if (!order) return
+    const waiting = order.items.filter((i) => i.status === "sent")
+    waiting.forEach((i) => seenReady.current?.add(i.id))
+    persistOrder(waiting.reduce((o, i) => setItemStatus(o, i.id, "ready"), order))
   }
 
   // ---------- ajustes (se guardan medio segundo después del último cambio) ----------
@@ -660,8 +705,6 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     debounced("config", () => savePosConfig(next, businessId))
   }
 
-  const seatLabel = openOrder && !openOrder.tableId ? openOrder.tableLabel : seat === 0 ? t("pos_seat_table") : t("pos_seat_n").replace("{n}", String(seat))
-
   return (
     <AuthGuard>
       <div className="flex min-h-screen bg-background">
@@ -678,27 +721,24 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                     </Button>
                   </Link>
                 )}
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                   <GmPos className="h-8 w-8 shrink-0 text-primary" aria-hidden />
-                  <div>
+                  <div className="min-w-0">
                     <h1 className="text-2xl md:text-3xl font-bold text-foreground">{t("nav_salon")}</h1>
                     <p className="text-sm md:text-base text-muted-foreground">
                       {businessName ? t("pos_working_in").replace("{name}", businessName) : t("nav_salon_desc")}
                     </p>
                   </div>
                 </div>
-              </div>
-
-              {businesses.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link href="/salon">
-                    <Button size="sm" variant="outline" className="gap-2">
-                      <Building2 className="h-3.5 w-3.5" />
-                      {t("pos_change_business")}
+                {businesses.length > 0 && (
+                  <Link href="/salon" aria-label={t("pos_change_business")} title={t("pos_change_business")}>
+                    <Button size="sm" variant="outline" tabIndex={-1}>
+                      <Building2 className="h-4 w-4" />
+                      <span className="hidden md:inline">{t("pos_change_business")}</span>
                     </Button>
                   </Link>
-                </div>
-              )}
+                )}
+              </div>
 
               {queued > 0 && (
                 <div role="status" className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-warning sm:flex-row sm:items-center sm:justify-between">
@@ -800,14 +840,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                       </div>
                     )}
                     {takeaways.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {takeaways.map((o) => (
-                          <Button key={o.id} size="sm" variant="secondary" onClick={() => { setOpenKey(o.id); setSeat(0) }} className="gap-2">
-                            {o.tableLabel}
-                            <span className="tabular-nums text-muted-foreground">{formatCurrency(orderTotal(o))}</span>
-                          </Button>
-                        ))}
-                      </div>
+                      <OrderTiles orders={takeaways} now={now} onOpen={(id) => { setOpenKey(id); setSeat(0) }} onDeliver={(o) => void removeOrder(o.id)} canDeliver={canOrder || canCharge} />
                     )}
                     {withTables && areaTables.length > 0 && (
                       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5" data-tour="salon-summary">
@@ -846,7 +879,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                   </TabsContent>
 
                   <TabsContent value="cocina" className="mt-4" data-tour="salon-kitchen-tab">
-                    <KitchenBoard orders={orders} onStatus={onKitchenStatus} />
+                    <KitchenBoard orders={orders} onStatus={onKitchenStatus} onAllReady={onKitchenAllReady} now={now} />
                   </TabsContent>
 
                   {showAdjust && (
@@ -886,22 +919,25 @@ function SalonPageInner({ businessId }: { businessId: string }) {
         </div>
       </div>
 
-      <OrderPanel
+      <OrderScreen
         total={openOrder ? buildPosReceipt(openOrder, null, new Date(), receiptTaxOf).total : 0}
-        open={!!openKey && (!!openTable || !!openOrder)}
-        onOpenChange={(o) => {
-          if (!o) {
-            setOpenKey(null)
-            setDraft(null)
-          }
+        openKey={openTable || openOrder ? openKey : null}
+        onClose={() => {
+          setOpenKey(null)
+          setDraft(null)
         }}
+        cartas={cartas}
+        config={channelConfig}
+        now={now}
+        onAdd={onAddDish}
+        onEditItem={(itemId, edit) => openOrder && persistOrder(updateOrderItem(openOrder, itemId, edit))}
+        classificationOf={(i) => (i.sourceType === "recipe" ? recipes.find((r) => r.id === i.refId)?.classification ?? null : null)}
         title={openTable ? t("ventas_ticket_table_label").replace("{table}", openTable.label) : (openOrder?.tableLabel ?? "")}
         subtitle={openTable ? (area?.name ?? null) : null}
         seats={openSeats}
         order={openOrder}
         seat={seat}
         onSeat={setSeat}
-        onAddDish={() => setPickerOpen(true)}
         onQuantity={(itemId, q) => openOrder && persistOrder(setItemQuantity(openOrder, itemId, q))}
         onServed={(itemId) => openOrder && persistOrder(setItemStatus(openOrder, itemId, "served"))}
         onVoid={(itemId: string, reason: PosVoidReason) => openOrder && persistOrder(voidItem(openOrder, itemId, reason, recipes, uuidv4))}
@@ -941,7 +977,6 @@ function SalonPageInner({ businessId }: { businessId: string }) {
         }}
       />
 
-      <DishPicker open={pickerOpen} onOpenChange={setPickerOpen} cartas={cartas} config={channelConfig} seatLabel={seatLabel} onAdd={onAddDish} />
       <CheckoutDialog open={checkoutOpen} onOpenChange={setCheckoutOpen} order={openOrder} saving={saving} onConfirm={onCheckout} canDiscount={canDiscount} taxOf={receiptTaxOf} />
       <ReceiptDialog
         open={!!receipt}

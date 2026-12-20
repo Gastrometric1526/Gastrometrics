@@ -123,6 +123,11 @@ export interface PosOrder {
    * (`mergeOrderEdit`, lib/pos.ts). Ausente en pedidos de antes de docs/275.
    */
   rev?: number
+  /**
+   * Ya se cobró (docs/443): pedido sin mesa que cocina todavía prepara o falta entregar. Es un
+   * registro aparte, sin precios; no se cobra ni suma venta.
+   */
+  paidAt?: string
   /** Platos ya mandados a cocina que se anularon, con su motivo (docs/275). */
   voids?: PosVoid[]
 }
