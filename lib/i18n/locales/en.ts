@@ -8522,6 +8522,16 @@ const en: Record<string, string> = {
   admin_cron_step_founderPricing: "Founder pricing",
   planes_founder_price: "Founder price, for good",
   planes_founder_price_note: "As a founding kitchen that stayed, you pay 33.4 % less on any plan, for good.",
+  complete_profile_selling: "How do you sell your products or services?",
+  complete_profile_selling_hint: "Pick all that apply. You can change it anytime in Settings.",
+  selling_tables: "At tables",
+  selling_counter: "At the counter",
+  selling_takeaway: "Takeaway",
+  selling_delivery: "Delivery",
+  selling_preorders: "Pre-orders",
+  selling_events: "At events",
+  selling_private: "As a private service",
+  selling_record: "I only record my sales",
 }
 
 export default en

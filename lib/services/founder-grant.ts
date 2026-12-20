@@ -427,8 +427,9 @@ export async function passFounderSeatOn(appMetadata: Record<string, unknown> | u
 export async function hasFounderPrice(accountId: string, appMetadata: Record<string, unknown> | undefined | null): Promise<boolean> {
   const grant = ((appMetadata || {}) as { founder_grant?: FounderGrantMeta }).founder_grant
   if (!grant?.at || grant.seat) return founderDiscountEligible(grant ?? {}, 0)
-  const counts = await founderRecipeCounts([[accountId, grant.at]])
-  return founderDiscountEligible(grant, counts.get(accountId) ?? 0)
+  // Si no se pueden contar sus recetas, el pago sigue con el precio de lista (nunca se cae).
+  const counts = await founderRecipeCounts([[accountId, grant.at]]).catch(() => null)
+  return counts ? founderDiscountEligible(grant, counts.get(accountId) ?? 0) : false
 }
 
 /** Lo que paga al mes por un plan: el precio de lista o el de fundadora. */

@@ -20,7 +20,7 @@
  * Cliente), por el stripe_customer_id ya guardado en account_plans.
  */
 
-import { LIVE_SUBSCRIPTION_STATUSES, subscriptionEventApplies } from "@/lib/stripe/subscription-rules"
+import { LIVE_SUBSCRIPTION_STATUSES, checkoutPaid, subscriptionEventApplies } from "@/lib/stripe/subscription-rules"
 import { NextResponse } from "next/server"
 import { getStripeClient } from "@/lib/stripe/client"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
@@ -165,15 +165,14 @@ export async function POST(request: Request) {
         break
       }
       // docs/165: solo con el pago confirmado por Stripe.
-      if (session.payment_status !== "paid") {
+      // Saldo a favor que cubre todo el primer cobro: Stripe dice «no_payment_required» (docs/455).
+      const current = subscriptionId ? await stripe.subscriptions.retrieve(subscriptionId) : null
+      if (!checkoutPaid(session.payment_status, current ? current.status : session.payment_status === "paid" ? "active" : null)) {
         console.error("[api/webhooks/stripe] checkout.session.completed sin pago confirmado:", session.payment_status)
         break
       }
       // Un aviso que llega tarde no revive una suscripción que ya terminó (docs/242).
-      if (subscriptionId) {
-        const current = await stripe.subscriptions.retrieve(subscriptionId)
-        if (!LIVE_SUBSCRIPTION_STATUSES.includes(current.status)) break
-      }
+      if (current && !LIVE_SUBSCRIPTION_STATUSES.includes(current.status)) break
       if (accountId) await cancelScheduledRenewal(accountId)
 
       if (accountId && planSlug && getPlanBySlug(planSlug).slug === planSlug) {

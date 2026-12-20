@@ -20,7 +20,7 @@ import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { getPlanBySlug } from "@/lib/plans"
 import { saveScheduledRenewal, cancelScheduledRenewal } from "@/lib/services/scheduled-renewal"
-import { checkoutReturnApplies } from "@/lib/stripe/subscription-rules"
+import { checkoutPaid, checkoutReturnApplies } from "@/lib/stripe/subscription-rules"
 
 export async function GET(request: Request) {
   if (!isStripeConfigured()) {
@@ -81,7 +81,9 @@ export async function GET(request: Request) {
 
     // docs/165: el plan solo se aplica si Stripe confirma que el pago se procesó. Antes se
     // aplicaba con solo tener la sesión, aunque el pago no se hubiera completado.
-    if (session.status !== "complete" || session.payment_status !== "paid") {
+    // Saldo a favor que pagó todo: «no_payment_required» con la suscripción activa (docs/455).
+    const liveForPaid = stripeSubscriptionId && session.status === "complete" && session.payment_status !== "paid" ? await stripe.subscriptions.retrieve(stripeSubscriptionId) : null
+    if (session.status !== "complete" || !checkoutPaid(session.payment_status, session.payment_status === "paid" ? "active" : (liveForPaid?.status ?? null))) {
       return NextResponse.json({ customerId, planSlug: null, pending: true })
     }
 

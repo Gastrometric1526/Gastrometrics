@@ -23,6 +23,8 @@ import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
 import { BUSINESS_SIZES, BUSINESS_TYPES, COUNTRIES, EXPERIENCE_LEVELS } from "@/lib/types/user"
 import { FIRST_GOALS, type FirstGoal } from "@/lib/first-goal"
+import { SELLING_MODES, profileFromSellingModes, type SellingMode } from "@/lib/sales-channels"
+import { saveChannelProfile } from "@/lib/storage/sales-channels"
 import { safeNextPath } from "@/lib/google-signin"
 
 export default function CompleteProfilePage() {
@@ -35,6 +37,9 @@ export default function CompleteProfilePage() {
   const [businessSize, setBusinessSize] = useState("")
   const [experience, setExperience] = useState("")
   const [goal, setGoal] = useState<FirstGoal | null>(null)
+  // «¿Cómo vendes?» (docs/455): deja configurados los canales del negocio principal.
+  const [modes, setModes] = useState<SellingMode[]>([])
+  const toggleMode = (m: SellingMode) => setModes((list) => (list.includes(m) ? list.filter((x) => x !== m) : [...list, m]))
   const alreadyAccepted = Boolean(userProfile?.termsVersion)
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [productUpdatesOptIn, setProductUpdatesOptIn] = useState(false)
@@ -89,6 +94,8 @@ export default function CompleteProfilePage() {
       if (!res.ok) throw new Error(String(res.status))
       // El navegador vuelve a leer la cuenta para que la bienvenida sepa qué quiere resolver primero.
       await getSupabaseBrowserClient().auth.refreshSession().catch(() => null)
+      // Solo sugiere: si no se guarda, la app sigue con todos los canales.
+      if (modes.length > 0) await saveChannelProfile(null, profileFromSellingModes(modes)).catch(() => false)
       // Recarga completa: el perfil de la sesión se vuelve a leer con los Términos aceptados.
       window.location.assign(safeNextPath(new URLSearchParams(window.location.search).get("next")))
     } catch {
@@ -179,6 +186,26 @@ export default function CompleteProfilePage() {
                     onClick={() => setGoal(goal === g ? null : g)}
                   >
                     {t(`goal_${g}`)}
+                  </Button>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="space-y-2" data-testid="selling-modes">
+              <legend className="text-sm font-medium text-foreground">
+                {t("complete_profile_selling")} <span className="font-normal text-muted-foreground">({t("complete_profile_optional")})</span>
+              </legend>
+              <p className="text-xs text-muted-foreground">{t("complete_profile_selling_hint")}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {SELLING_MODES.map((m) => (
+                  <Button
+                    key={m}
+                    type="button"
+                    variant={modes.includes(m) ? "selected" : "outline"}
+                    aria-pressed={modes.includes(m)}
+                    className="h-auto min-h-11 justify-start whitespace-normal px-3 py-2 text-left font-medium"
+                    onClick={() => toggleMode(m)}
+                  >
+                    {t(`selling_${m}`)}
                   </Button>
                 ))}
               </div>

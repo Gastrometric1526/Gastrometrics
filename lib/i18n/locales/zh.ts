@@ -8471,6 +8471,16 @@ const zh: Record<string, string> = {
   admin_cron_step_founderPricing: "创始厨房价格",
   planes_founder_price: "创始厨房价格，永久有效",
   planes_founder_price_note: "作为留下来的创始厨房，你在任何套餐上都少付 33.4 %，永久有效。",
+  complete_profile_selling: "你如何销售你的产品或服务？",
+  complete_profile_selling_hint: "可多选。随时可以在设置中更改。",
+  selling_tables: "堂食桌位",
+  selling_counter: "柜台",
+  selling_takeaway: "外带",
+  selling_delivery: "外卖配送",
+  selling_preorders: "预订单",
+  selling_events: "活动",
+  selling_private: "私人服务",
+  selling_record: "我只记录销售",
 }
 
 export default zh

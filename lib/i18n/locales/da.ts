@@ -8506,6 +8506,16 @@ const da: Record<string, string> = {
   admin_cron_step_founderPricing: "Grundlæggerpris",
   planes_founder_price: "Grundlæggerpris, for altid",
   planes_founder_price_note: "Som grundlæggerkøkken, der blev, betaler du 33.4 % mindre på alle abonnementer, for altid.",
+  complete_profile_selling: "Hvordan sælger du dine produkter eller tjenester?",
+  complete_profile_selling_hint: "Vælg alle, der passer. Du kan altid ændre det under Indstillinger.",
+  selling_tables: "Ved borde",
+  selling_counter: "Ved disken",
+  selling_takeaway: "Takeaway",
+  selling_delivery: "Levering",
+  selling_preorders: "Forudbestillinger",
+  selling_events: "Til arrangementer",
+  selling_private: "Som privat service",
+  selling_record: "Jeg registrerer kun mit salg",
 }
 
 export default da

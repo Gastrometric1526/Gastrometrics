@@ -96,3 +96,12 @@ describe("precio de fundadora (docs/454)", () => {
     expect(state.updates[0].items[0].price_data.unit_amount).toBe(12000)
   })
 })
+
+describe("precio de fundadora sin poder contar recetas (docs/454)", () => {
+  it("una fundadora en su mes, con la base caída, paga el precio de lista y el pago no se cae", async () => {
+    state.appMetadata = { founder_grant: { at: "2026-12-10T00:00:00Z" } }
+    const res = await call()
+    expect(res.status).toBe(200)
+    expect(state.updates[0].items[0].price_data.unit_amount).toBe(12000)
+  })
+})

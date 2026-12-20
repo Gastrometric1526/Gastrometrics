@@ -191,3 +191,27 @@ export function repriceTicket(
     }),
   }
 }
+
+/**
+ * «¿Cómo vendes tus productos o servicios?» (plan del sistema de ventas, sección 3; docs/455):
+ * varias respuestas, al completar el perfil. Solo sugiere: todo se cambia en Configuración y
+ * apagar algo nunca borra datos.
+ */
+export const SELLING_MODES = ["tables", "counter", "takeaway", "delivery", "preorders", "events", "private", "record"] as const
+export type SellingMode = (typeof SELLING_MODES)[number]
+
+export function profileFromSellingModes(modes: readonly SellingMode[]): ChannelProfile {
+  if (modes.length === 0) return defaultChannelProfile()
+  const has = (m: SellingMode) => modes.includes(m)
+  const enabled: Record<(typeof BASE_CHANNELS)[number], boolean> = {
+    dine_in: has("tables"),
+    bar: has("tables"),
+    takeaway: has("counter") || has("takeaway") || has("record"),
+    delivery: has("delivery"),
+  }
+  const profile = normalizeChannelProfile({
+    channels: BASE_CHANNELS.map((id) => ({ id, enabled: enabled[id], pricePercent: 0 })),
+    ...(has("preorders") || has("events") || has("private") ? {} : { bookings: false }),
+  })
+  return profile ?? defaultChannelProfile()
+}

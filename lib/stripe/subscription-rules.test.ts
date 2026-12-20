@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { planExcess, renewalInvoicePaid, subscriptionEventApplies } from "./subscription-rules"
+import { checkoutPaid, planExcess, renewalInvoicePaid, subscriptionEventApplies } from "./subscription-rules"
 
 describe("renewalInvoicePaid (valores reales de Stripe de prueba, docs/242)", () => {
   it("el saldo a favor cubre toda la factura: cuenta como pagada", () => {
@@ -34,5 +34,19 @@ describe("planExcess", () => {
       businesses: { count: 3, max: 2 },
       team: null,
     })
+  })
+})
+
+describe("pago confirmado al volver de Checkout (docs/455)", () => {
+  it("pagado con tarjeta, sí", () => {
+    expect(checkoutPaid("paid", "active")).toBe(true)
+  })
+  it("cubierto entero con saldo a favor: Stripe dice «sin pago requerido» y la suscripción queda activa, sí", () => {
+    expect(checkoutPaid("no_payment_required", "active")).toBe(true)
+  })
+  it("una prueba gratis o algo sin cobrar todavía, no", () => {
+    expect(checkoutPaid("no_payment_required", "trialing")).toBe(false)
+    expect(checkoutPaid("no_payment_required", null)).toBe(false)
+    expect(checkoutPaid("unpaid", "active")).toBe(false)
   })
 })

@@ -8546,6 +8546,16 @@ const es = {
   admin_cron_step_founderPricing: "Precio de fundadoras",
   planes_founder_price: "Precio de fundadora, para siempre",
   planes_founder_price_note: "Como cocina fundadora que se quedó, pagas 33.4 % menos en cualquier plan, siempre.",
+  complete_profile_selling: "¿Cómo vendes tus productos o servicios?",
+  complete_profile_selling_hint: "Elige todas las que apliquen. Lo cambias cuando quieras en Configuración.",
+  selling_tables: "En mesas",
+  selling_counter: "En mostrador",
+  selling_takeaway: "Para llevar",
+  selling_delivery: "A domicilio",
+  selling_preorders: "Por pedidos anticipados",
+  selling_events: "En eventos",
+  selling_private: "Como servicio privado",
+  selling_record: "Solo registro mis ventas",
 }
 
 export default es

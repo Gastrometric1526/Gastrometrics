@@ -6,6 +6,15 @@
 export const LIVE_SUBSCRIPTION_STATUSES = ["active", "trialing", "past_due"]
 
 /**
+ * ¿Checkout cobró de verdad? (docs/455). «paid», o «no_payment_required» cuando el saldo a favor
+ * cubrió todo el primer cobro y la suscripción quedó activa. Una prueba gratis («trialing») no.
+ */
+export function checkoutPaid(paymentStatus: string | null | undefined, subscriptionStatus: string | null | undefined): boolean {
+  if (paymentStatus === "paid") return true
+  return paymentStatus === "no_payment_required" && subscriptionStatus === "active"
+}
+
+/**
  * ¿La factura de un pago programado quedó pagada? Se mira `total`, no `amount_paid`: si el
  * saldo a favor (meses ganados) cubre toda la factura, Stripe la marca pagada con
  * amount_paid 0 y total 2500. La factura de la prueba tiene total 0 y no cuenta.

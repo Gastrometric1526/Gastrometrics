@@ -15,6 +15,7 @@ import {
   ruleFor,
   withTables,
   type ChannelProfile,
+  profileFromSellingModes,
 } from "./sales-channels"
 import { buildImportLines, draftTicketsFromImport, emptyTicket, summarizeTickets, tableName, ticketsToSave } from "./manual-sales"
 import { lineTaxAndCommission } from "./sales-analytics"
@@ -220,5 +221,25 @@ describe("precio propio por canal, comisión fija o sobre el neto y empaque (doc
   })
   it("solo un monto fijo reemplaza la comisión de la ficha", () => {
     expect(channelTicketFields({ id: "delivery", enabled: true, pricePercent: 0, commissionFixed: 8 })).toMatchObject({ commissionPercent: 0, commissionFixed: 8 })
+  })
+})
+
+describe("¿Cómo vendes? al empezar (plan del sistema de ventas, sección 3; docs/455)", () => {
+  const on = (p: ReturnType<typeof profileFromSellingModes>) => p.channels.filter((c) => c.enabled).map((c) => c.id)
+  it("mesas prenden salón y barra; mostrador y para llevar, para llevar; delivery, domicilio", () => {
+    expect(on(profileFromSellingModes(["tables"]))).toEqual(["dine_in", "bar"])
+    expect(on(profileFromSellingModes(["counter", "delivery"]))).toEqual(["takeaway", "delivery"])
+  })
+  it("encargos, eventos o servicios privados dejan la pestaña de encargos; si no, se quita", () => {
+    expect(profileFromSellingModes(["preorders"]).bookings).toBeUndefined()
+    expect(profileFromSellingModes(["private"]).bookings).toBeUndefined()
+    expect(profileFromSellingModes(["counter"]).bookings).toBe(false)
+  })
+  it("solo registrar ventas o solo encargos: queda para llevar, siempre hay un canal", () => {
+    expect(on(profileFromSellingModes(["record"]))).toEqual(["takeaway"])
+    expect(on(profileFromSellingModes(["events"]))).toEqual(["takeaway"])
+  })
+  it("sin respuesta no se configura nada", () => {
+    expect(profileFromSellingModes([]).channels.every((c) => c.enabled)).toBe(true)
   })
 })

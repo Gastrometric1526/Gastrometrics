@@ -8510,6 +8510,16 @@ const fr: Record<string, string> = {
   admin_cron_step_founderPricing: "Tarif fondateur",
   planes_founder_price: "Tarif fondateur, pour toujours",
   planes_founder_price_note: "En tant que cuisine fondatrice restée avec nous, vous payez 33.4 % de moins sur tous les forfaits, pour toujours.",
+  complete_profile_selling: "Comment vendez-vous vos produits ou services ?",
+  complete_profile_selling_hint: "Choisissez tout ce qui s'applique. Vous pouvez le modifier à tout moment dans Paramètres.",
+  selling_tables: "À table",
+  selling_counter: "Au comptoir",
+  selling_takeaway: "À emporter",
+  selling_delivery: "En livraison",
+  selling_preorders: "Sur commande",
+  selling_events: "Pour des événements",
+  selling_private: "En service privé",
+  selling_record: "J'enregistre seulement mes ventes",
 }
 
 export default fr
