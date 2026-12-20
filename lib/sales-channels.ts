@@ -12,9 +12,9 @@
 
 import { coverCommission } from "@/lib/food-cost-pricing"
 import { roundSalePrice } from "@/lib/price-rounding"
-import { percentAt, type TaxProfile, type TaxSpec } from "@/lib/tax"
+import { applyTax, percentAt, type TaxProfile, type TaxSpec } from "@/lib/tax"
 import type { DraftTicket } from "@/lib/manual-sales"
-import type { SalesChannel } from "@/types/sales-import"
+import type { SalesChannel, SalesTicket } from "@/types/sales-import"
 
 export const BASE_CHANNELS = ["dine_in", "takeaway", "delivery", "bar"] as const
 export const MAX_OWN_CHANNELS = 8
@@ -28,6 +28,12 @@ export interface ChannelRule {
   pricePercent: number
   /** Comisión sobre lo que paga el cliente. Sin valor = la de la ficha de cada receta. */
   commissionPercent?: number
+  /** La comisión se calcula sobre la venta sin impuesto (docs/446). Sin valor = sobre lo que paga el cliente. */
+  commissionBase?: "net"
+  /** Monto fijo que cobra el canal por cuenta (docs/446). */
+  commissionFixed?: number
+  /** Empaque y otros gastos por plato (docs/446): para ver lo que queda; en Finanzas ya entra al comprarlo. */
+  packagingCost?: number
   /** Categoría de impuesto que reemplaza a la predeterminada en este canal. */
   taxCategoryId?: string
 }
@@ -55,6 +61,9 @@ export function normalizeChannelProfile(value: unknown): ChannelProfile | null {
     enabled: c.enabled === true,
     pricePercent: clamp(c.pricePercent, -90, 200),
     ...(typeof c.commissionPercent === "number" && Number.isFinite(c.commissionPercent) ? { commissionPercent: clamp(c.commissionPercent, 0, 90) } : {}),
+    ...(c.commissionBase === "net" ? { commissionBase: "net" as const } : {}),
+    ...(Number(c.commissionFixed) > 0 ? { commissionFixed: clamp(c.commissionFixed, 0, 1e9) } : {}),
+    ...(Number(c.packagingCost) > 0 ? { packagingCost: clamp(c.packagingCost, 0, 1e9) } : {}),
     ...(typeof c.taxCategoryId === "string" && c.taxCategoryId ? { taxCategoryId: c.taxCategoryId } : {}),
   })
   const valid = list.filter((c) => c && typeof c.id === "string")
@@ -106,6 +115,36 @@ export function channelPrice(price: number, rule: ChannelRule | undefined, curre
   return roundSalePrice(round2(price * (1 + rule.pricePercent / 100)), currencyCode)
 }
 
+/** Precios propios de un plato, menú o producto por canal (docs/446). Sin valor = el de carta con el ajuste del canal. */
+export type ChannelPrices = Record<string, number>
+
+/** Precio de algo que se vende en un canal: el suyo escrito a mano o el de carta con el ajuste. */
+export function sellingPrice(what: { price: number; channelPrices?: ChannelPrices }, id: SalesChannel, profile: ChannelProfile | null, currencyCode: string): number {
+  const own = what.channelPrices?.[id]
+  return typeof own === "number" && own > 0 ? own : channelPrice(what.price, ruleFor(profile, id), currencyCode)
+}
+
+/** Solo los precios con valor; undefined si no queda ninguno. */
+export function cleanChannelPrices(prices: ChannelPrices): ChannelPrices | undefined {
+  const entries = Object.entries(prices).filter(([, v]) => Number.isFinite(v) && v > 0).map(([k, v]) => [k, round2(v)] as const)
+  return entries.length ? Object.fromEntries(entries) : undefined
+}
+
+type Fee = Pick<ChannelRule, "commissionPercent" | "commissionBase" | "commissionFixed">
+
+/** Comisión de una cuenta: % sobre lo pagado o sobre el neto, más el monto fijo. */
+export function channelFee(paid: number, net: number, fee: Fee): number {
+  return round2((Math.max(fee.commissionBase === "net" ? net : paid, 0) * (fee.commissionPercent ?? 0)) / 100 + (fee.commissionFixed ?? 0))
+}
+
+/** Lo que queda de un plato en un canal. `cost` null = sin costo conocido (nunca 0). */
+export function channelResult(o: { price: number; tax: TaxSpec; rule?: Fee & Pick<ChannelRule, "packagingCost">; cost: number | null }) {
+  const { net, gross } = applyTax(o.price, o.tax)
+  const fee = channelFee(gross, net, o.rule ?? {})
+  const packaging = o.rule?.packagingCost ?? 0
+  return { net, paid: gross, fee, packaging, left: o.cost === null ? null : round2(net - fee - packaging - o.cost), costPercent: o.cost === null || !(net > 0) ? null : (o.cost / net) * 100 }
+}
+
 /** Cuánto subir el precio (%) para ganar lo mismo después de la comisión, hacia arriba a 0.1. */
 export function coverCommissionPercent(commissionPercent: number, taxPercent = 0): number {
   const percent = coverCommission(100, commissionPercent, taxPercent) - 100
@@ -123,10 +162,14 @@ export function channelTaxSpec(spec: TaxSpec, rule: ChannelRule | undefined, tax
 }
 
 /** Lo que la cuenta guarda de su canal. */
-export function channelTicketFields(rule: ChannelRule | undefined): { channelName?: string; commissionPercent?: number } {
+export function channelTicketFields(rule: ChannelRule | undefined): Pick<SalesTicket, "channelName" | "commissionPercent" | "commissionBase" | "commissionFixed" | "packagingCost"> {
   return {
     channelName: rule && isOwnChannel(rule.id) ? rule.name || undefined : undefined,
-    commissionPercent: rule?.commissionPercent,
+    // Con un monto fijo y sin %, la comisión del canal es solo ese monto.
+    commissionPercent: rule?.commissionPercent ?? (rule?.commissionFixed ? 0 : undefined),
+    commissionBase: rule?.commissionBase,
+    commissionFixed: rule?.commissionFixed,
+    packagingCost: rule?.packagingCost,
   }
 }
 
@@ -134,18 +177,15 @@ export function channelTicketFields(rule: ChannelRule | undefined): { channelNam
 export function repriceTicket(
   ticket: DraftTicket,
   to: ChannelRule | undefined,
-  profile: ChannelProfile | null,
-  basePrice: (item: DraftTicket["items"][number]) => number | undefined,
-  currencyCode: string,
+  priceIn: (item: DraftTicket["items"][number], channel: SalesChannel) => number | undefined,
 ): DraftTicket {
-  const from = ruleFor(profile, ticket.channel)
   return {
     ...ticket,
     ...(to ? { channel: to.id } : {}),
     ...channelTicketFields(to),
     items: ticket.items.map((i) => {
-      const base = basePrice(i)
-      return base !== undefined && i.unitPrice === channelPrice(base, from, currencyCode) ? { ...i, unitPrice: channelPrice(base, to, currencyCode) } : i
+      const next = to && i.unitPrice === priceIn(i, ticket.channel) ? priceIn(i, to.id) : undefined
+      return next === undefined ? i : { ...i, unitPrice: next }
     }),
   }
 }

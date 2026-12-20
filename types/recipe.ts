@@ -233,6 +233,9 @@ export interface Recipe {
    */
   dietClaims?: import("@/lib/diet").DietClaims
 
+  /** Precio propio en cada canal de venta (docs/446, lib/sales-channels.ts). */
+  channelPrices?: import("@/lib/sales-channels").ChannelPrices
+
   pricingConfig?: PricingConfig
   publicServices?: number
   marketing?: number

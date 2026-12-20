@@ -25,6 +25,7 @@ import { toIsoDate } from "@/lib/date-format"
 import { useActiveMembership, useFeatureAccess } from "@/lib/plan-access"
 import {
   attendsTables,
+  channelFee,
   channelLabel,
   channelPrice,
   coverCommissionPercent,
@@ -179,10 +180,17 @@ function ChannelRow({
   const name = channelLabel(rule.id, t as (k: string) => string, { channels: [rule] })
   const commission = rule.commissionPercent ?? 0
   const price = channelPrice(200, rule, getCurrentCurrencyCode())
-  const fee = (price * commission) / 100
   // El impuesto del canal, si tiene el suyo; si no, el predeterminado del negocio.
   const ownTax = categories.find((c) => c.id === rule.taxCategoryId)
-  const cover = coverCommissionPercent(commission, ownTax ? percentAt(ownTax, today) : taxPercent)
+  const rate = ownTax ? percentAt(ownTax, today) : taxPercent
+  const base = rule.commissionBase === "net" ? price / (1 + rate / 100) : price
+  const fixed = rule.commissionFixed ?? 0
+  const packaging = rule.packagingCost ?? 0
+  const fee = channelFee(price, base, rule)
+  const left = price - fee - packaging
+  // Cubrir la comisión con el precio solo se propone cuando todo es porcentaje.
+  const cover = fixed ? 0 : coverCommissionPercent(commission, rule.commissionBase === "net" ? 0 : rate)
+  const [more, setMore] = useState(fixed > 0 || packaging > 0 || rule.commissionBase === "net")
 
   return (
     <div className="space-y-3 rounded-lg border border-border p-3" data-channel={rule.id}>
@@ -251,17 +259,52 @@ function ChannelRow({
               </Select>
             </div>
           )}
-          {(rule.pricePercent > 0 || commission > 0) && (
+          {more ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor={`channel-fixed-${rule.id}`} className="text-xs text-muted-foreground">{t("channels_fixed_label")}</Label>
+                <NumericInput id={`channel-fixed-${rule.id}`} value={rule.commissionFixed ?? ""} placeholder="0" onValueChange={(v) => onChange({ commissionFixed: Number(v) || undefined })} />
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center gap-1">
+                  <Label htmlFor={`channel-pack-${rule.id}`} className="text-xs text-muted-foreground">{t("channels_packaging_label")}</Label>
+                  <InfoHint about={t("channels_packaging_label")}>{t("channels_more_help")}</InfoHint>
+                </div>
+                <NumericInput id={`channel-pack-${rule.id}`} value={rule.packagingCost ?? ""} placeholder="0" onValueChange={(v) => onChange({ packagingCost: Number(v) || undefined })} />
+              </div>
+              {commission > 0 && (
+                <div className="space-y-1 sm:col-span-2">
+                  <Label htmlFor={`channel-base-${rule.id}`} className="text-xs text-muted-foreground">{t("channels_base_label")}</Label>
+                  <Select value={rule.commissionBase ?? "total"} onValueChange={(v) => onChange({ commissionBase: v === "net" ? "net" : undefined })}>
+                    <SelectTrigger id={`channel-base-${rule.id}`}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="total">{t("channels_base_total")}</SelectItem>
+                      <SelectItem value="net">{t("channels_base_net")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Button type="button" variant="ghost" size="sm" className="gap-1.5 px-0 text-muted-foreground" onClick={() => setMore(true)}>
+              <Plus className="h-4 w-4" />
+              {t("channels_more")}
+            </Button>
+          )}
+          {(rule.pricePercent > 0 || commission > 0 || fixed > 0 || packaging > 0) && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
               <span className="tabular-nums">
-                {t("channels_example").replace("{base}", formatCurrency(200)).replace("{price}", formatCurrency(price)).replace("{left}", formatCurrency(price - fee))}
+                {t("channels_example").replace("{base}", formatCurrency(200)).replace("{price}", formatCurrency(price)).replace("{left}", formatCurrency(left))}
               </span>
               <CalcHelp
                 title={t("channels_calc_title")}
                 steps={[
                   { label: t("channels_calc_price"), formula: `${formatCurrency(200)} × (1 + ${rule.pricePercent} %) = ${formatCurrency(price)}`, note: t("channels_calc_round") },
-                  { label: t("channels_calc_fee"), formula: `${formatCurrency(price)} × ${commission} % = ${formatCurrency(fee)}` },
-                  { label: t("channels_calc_left"), formula: `${formatCurrency(price)} − ${formatCurrency(fee)} = ${formatCurrency(price - fee)}`, note: t("channels_calc_left_note") },
+                  { label: t("channels_calc_fee"), formula: `${formatCurrency(base)} × ${commission} %${fixed ? ` + ${formatCurrency(fixed)}` : ""} = ${formatCurrency(fee)}` },
+                  ...(packaging ? [{ label: t("chprice_calc_packaging"), formula: formatCurrency(packaging) }] : []),
+                  { label: t("channels_calc_left"), formula: `${formatCurrency(price)} − ${formatCurrency(fee)}${packaging ? ` − ${formatCurrency(packaging)}` : ""} = ${formatCurrency(left)}`, note: t("channels_calc_left_note") },
                 ]}
               />
               {cover > 0 && cover <= 200 && rule.pricePercent < cover && (

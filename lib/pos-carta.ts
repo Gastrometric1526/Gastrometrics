@@ -19,6 +19,8 @@ export interface PosSellable {
   /** Grupo dentro de la carta: el paso del menú o la clasificación de la receta. */
   category: string
   price: number
+  /** Precio propio por canal (docs/446). */
+  channelPrices?: Record<string, number>
   cost: number
   image?: string
   classification: string | null
@@ -50,6 +52,7 @@ function fromRecipe(r: CartaRecipe, key: string, category: string, price: number
     name: r.name,
     category,
     price,
+    channelPrices: r.channelPrices,
     cost: recipeCost(r),
     image: r.image || undefined,
     classification: r.classification || null,
@@ -93,6 +96,7 @@ export function buildCartas(
       name: m.name,
       category: labels.wholeMenu,
       price: whole.price,
+      channelPrices: m.channelPrices,
       cost: whole.cost,
       classification: null,
     })

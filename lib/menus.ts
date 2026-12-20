@@ -154,6 +154,7 @@ export function normalizeMenu(raw: any): Menu {
     menuType: raw.menuType,
     serviceDate: raw.serviceDate ?? null,
     plannedServings: raw.plannedServings ?? null,
+    ...(raw.channelPrices ? { channelPrices: raw.channelPrices } : {}),
     steps,
     items,
     createdAt,

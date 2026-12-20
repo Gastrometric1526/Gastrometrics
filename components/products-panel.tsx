@@ -7,7 +7,7 @@
  */
 
 import { useMemo, useState } from "react"
-import { Check, ChevronsUpDown, Pencil, Plus, Trash2, X } from "lucide-react"
+import { Check, ChevronsUpDown, Pencil, Plus, Store, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
@@ -19,6 +19,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { CalcHelp } from "@/components/calc-help"
 import { useConfirmDialog } from "@/components/confirm-dialog"
+import { ChannelPricesDialog } from "@/components/channel-prices-dialog"
 import { DetailPanel, openOnActivate } from "@/components/detail-panel"
 import { InfoHint } from "@/components/info-hint"
 import { useCanSeeCosts } from "@/components/cost-gate"
@@ -92,6 +93,7 @@ export function ProductsPanel({ businessId }: { businessId: string }) {
 
   const [detail, setDetail] = useState<Product | null>(null)
   const [draft, setDraft] = useState<Product | null>(null)
+  const [channelProduct, setChannelProduct] = useState<Product | null>(null)
   const [tried, setTried] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -244,11 +246,35 @@ export function ProductsPanel({ businessId }: { businessId: string }) {
                 ]
               : []),
           ]}
-          actions={seeCosts ? [{ key: "edit", label: t("products_edit"), icon: Pencil, primary: true, onClick: () => open(detail) }] : []}
+          actions={
+            seeCosts
+              ? [
+                  { key: "edit", label: t("products_edit"), icon: Pencil, primary: true, onClick: () => open(detail) },
+                  { key: "channels", label: t("chprice_action"), icon: Store, onClick: () => setChannelProduct(detail) },
+                ]
+              : []
+          }
           danger={seeCosts ? { key: "delete", label: t("products_delete"), icon: Trash2, onClick: () => void remove(detail) } : undefined}
         >
           {detail.kind === "service" && detailCost === null && seeCosts && <p className="pb-4 text-sm text-muted-foreground">{t("products_no_cost_hint")}</p>}
         </DetailPanel>
+      )}
+
+      {channelProduct && (
+        <ChannelPricesDialog
+          target={{
+            name: channelProduct.name,
+            price: channelProduct.price,
+            cost: costOf(channelProduct),
+            channelPrices: channelProduct.channelPrices,
+            recipe: withProducts([], [channelProduct], ingredients).find((r) => r.id === productRef(channelProduct.id)),
+          }}
+          businessId={businessId}
+          recipes={recipes}
+          seeCosts={seeCosts}
+          onClose={() => setChannelProduct(null)}
+          onSave={(channelPrices) => saveProduct({ ...channelProduct, channelPrices, updatedAt: new Date().toISOString() }, businessId)}
+        />
       )}
 
       <Dialog open={!!draft} onOpenChange={(o) => !o && setDraft(null)}>

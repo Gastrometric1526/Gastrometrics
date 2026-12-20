@@ -55,6 +55,8 @@ export type Menu = {
   // Para cuántas personas es esta corrida del menú — default sugerido para
   // MenuItem.plannedQuantity cuando el usuario no ajusta un plato en particular.
   plannedServings?: number | null
+  /** Precio propio del menú completo en cada canal de venta (docs/446). */
+  channelPrices?: Record<string, number>
   steps: MenuStep[]
   items: MenuItem[]
   createdAt: string // ISO

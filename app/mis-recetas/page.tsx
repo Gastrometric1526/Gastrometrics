@@ -25,6 +25,7 @@ import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { DetailPanel } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
+import { ChannelPricesDialog } from "@/components/channel-prices-dialog"
 import { RecipePDFExportDialog } from "@/components/recipe-pdf-export-dialog"
 import {
   ArrowLeft,
@@ -40,6 +41,7 @@ import {
   ChevronDown,
   ChevronUp,
   ArrowRightLeft,
+  Store,
   CheckCircle,
   AlertTriangle,
   Eye,
@@ -70,6 +72,7 @@ import { useNotification } from "@/hooks/use-notification"
 import { formatCurrency } from "@/lib/utils/consolidated-utils"
 import {
   getRecipes,
+  updateRecipe,
   saveRecipes,
   deleteRecipe as deleteRecipeFromStorage,
   getTrashedRecipes,
@@ -81,7 +84,8 @@ import {
   type TrashedRecipe,
 } from "@/lib/storage/recipes"
 import { SUBRECIPE_CLASSIFICATION, classifications as recipeClassifications } from "@/types/recipe"
-import { unitMarginPercent } from "@/lib/recipe-pricing"
+import { currentUnitPrice, unitMarginPercent } from "@/lib/recipe-pricing"
+import { recipeServingCost } from "@/lib/menu-cost"
 import { useCanSeeCosts } from "@/components/cost-gate"
 import { isBeverageRecipe } from "@/lib/beverage"
 import { getClassificationLabel } from "@/lib/classification-labels"
@@ -138,6 +142,8 @@ export default function MisRecetasPage() {
   const seeCosts = useCanSeeCosts()
   const { showSuccess, showError, showInfo } = useNotification()
   const canAccessRecipes = useFeatureAccess("recipes")
+  const sellsByChannel = useFeatureAccess("manual_sales")
+  const [channelRecipe, setChannelRecipe] = useState<Recipe | null>(null)
   // Un invitado de equipo (sesión real, o la "Vista previa" que corre el propio dueño)
   // puede migrar HACIA el negocio/dashboard al que fue invitado, nunca hacia su propia
   // cuenta — "Dashboard Principal" (business_id null) es, por diseño de RLS
@@ -1393,6 +1399,20 @@ export default function MisRecetasPage() {
         </DialogContent>
       </Dialog>
 
+      {channelRecipe && (
+        <ChannelPricesDialog
+          target={{ name: channelRecipe.name, price: currentUnitPrice(channelRecipe), cost: recipeServingCost(channelRecipe) || null, channelPrices: channelRecipe.channelPrices, recipe: channelRecipe }}
+          businessId={businessId}
+          recipes={recipes}
+          seeCosts={seeCosts}
+          onClose={() => setChannelRecipe(null)}
+          onSave={async (channelPrices) => {
+            const saved = await updateRecipe(channelRecipe.id, { channelPrices }, businessId)
+            if (saved) setRecipes((prev) => prev.map((r) => (r.id === saved.id ? saved : r)))
+          }}
+        />
+      )}
+
       {/* Papelera de recetas, ver documento de continuidad. Retención de 30 días. */}
       <Dialog open={showTrashDialog} onOpenChange={setShowTrashDialog}>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
@@ -1479,6 +1499,9 @@ export default function MisRecetasPage() {
                 { key: "view", label: t("misrecetas_menu_view_full"), icon: Eye, primary: true, onClick: () => handleView(detailsRecipe) },
                 { key: "edit", label: t("misrecetas_menu_edit"), icon: Edit, onClick: () => handleEdit(detailsRecipe) },
                 { key: "pdf", label: t("panel_export_pdf"), icon: FileDown, onClick: () => setPdfRecipe(detailsRecipe) },
+                ...(seeCosts && sellsByChannel && !detailsRecipe.isSubRecipe && detailsRecipe.classification !== SUBRECIPE_CLASSIFICATION
+                  ? [{ key: "channels", label: t("chprice_action"), icon: Store, onClick: () => setChannelRecipe(detailsRecipe) }]
+                  : []),
                 ...(seeCosts ? [{ key: "duplicate", label: t("misrecetas_menu_duplicate"), icon: Copy, onClick: () => handleDuplicate(detailsRecipe) }] : []),
                 ...(canMigrateAnywhere && seeCosts
                   ? [{ key: "migrate", label: t("misrecetas_menu_migrate"), icon: ArrowRightLeft, onClick: () => handleMigrateFromCard(detailsRecipe) }]

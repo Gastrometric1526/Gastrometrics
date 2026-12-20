@@ -41,6 +41,8 @@ export interface SalesImportLine {
   tax?: import("@/lib/tax").SaleTax
   /** Comisión del canal al vender (docs/442): reemplaza la de la receta. Sin valor = la de la receta. */
   commissionPercent?: number
+  /** Monto de la comisión cuando no es solo un % de lo pagado (docs/446): sobre el neto o con parte fija. */
+  commissionAmount?: number
   /** Cuenta (mesa) a la que pertenece la línea, en un registro manual por mesas (docs/215). */
   ticketId?: string | null
   /**
@@ -68,6 +70,10 @@ export interface SalesTicket {
   channelName?: string
   /** Comisión del canal al vender (docs/442). Sin valor = la de la ficha de cada receta. */
   commissionPercent?: number
+  /** Sobre qué se calcula, monto fijo por cuenta y empaque por plato del canal al vender (docs/446). */
+  commissionBase?: "net"
+  commissionFixed?: number
+  packagingCost?: number
   /** «5», «Terraza 2»… null si no aplica (para llevar, domicilio o sin anotar). */
   table: string | null
   guests: number | null

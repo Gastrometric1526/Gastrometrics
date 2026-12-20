@@ -41,7 +41,7 @@ import {
 import type { Recipe } from "@/types/recipe"
 import type { Menu } from "@/lib/types/menus"
 import { currentUnitPrice } from "@/lib/recipe-pricing"
-import { channelLabel, channelOptions, channelPrice, channelTaxSpec, channelTicketFields, isTableChannel, repriceTicket, ruleFor } from "@/lib/sales-channels"
+import { channelLabel, channelOptions, channelTaxSpec, channelTicketFields, isTableChannel, repriceTicket, ruleFor, sellingPrice } from "@/lib/sales-channels"
 import { useChannelProfile } from "@/lib/storage/sales-channels"
 import type { PaymentMethod, SalesChannel, SalesImport } from "@/types/sales-import"
 import { formatDate, toIsoDate } from "@/lib/date-format"
@@ -198,7 +198,7 @@ export function ManualSalesEntryDialog({
   }
 
   const addSellable = (s: Sellable) => {
-    updateActive((tk) => addItem(tk, { id: uuidv4(), sourceType: s.sourceType, refId: s.refId, name: s.name, quantity: 1, unitPrice: channelPrice(s.price, ruleFor(channels, tk.channel), currency), unitCost: s.cost, tax: taxOf(s, tk.channel) }))
+    updateActive((tk) => addItem(tk, { id: uuidv4(), sourceType: s.sourceType, refId: s.refId, name: s.name, quantity: 1, unitPrice: sellingPrice(s, tk.channel, channels, currency), unitCost: s.cost, tax: taxOf(s, tk.channel) }))
     setQuery("")
     searchRef.current?.focus()
   }
@@ -208,7 +208,10 @@ export function ManualSalesEntryDialog({
     updateActive((tk) => {
       if (tk.channel === id) return tk
       const rule = channelOptions(channels, id).find((c) => c.id === id)
-      const next = repriceTicket(tk, rule, channels, (i) => sellables.find((s) => s.sourceType === i.sourceType && s.refId === i.refId)?.price, currency)
+      const next = repriceTicket(tk, rule, (i, channel) => {
+        const s = sellables.find((x) => x.sourceType === i.sourceType && x.refId === i.refId)
+        return s && sellingPrice(s, channel, channels, currency)
+      })
       return { ...next, table: isTableChannel(id) ? tk.table : null, items: next.items.map((i) => ({ ...i, tax: taxOf(i, id) })) }
     })
 

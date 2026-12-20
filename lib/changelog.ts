@@ -33,6 +33,61 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Precio por canal (docs/446).
+    version: "2026-12-23",
+    tutorialHref: tourHref("mis-recetas"),
+    content: {
+      es: {
+        title: "Precio propio en cada canal",
+        items: [
+          "Toca una receta, un menú o un producto y abre «Precio por canal»: escribe cuánto vale en salón, para llevar, a domicilio o en tu app de pedidos. La receta sigue siendo una sola.",
+          "Ves el costo y lo que te queda en cada canal, después del impuesto, la comisión y el empaque.",
+          "En Configuración → Regional, cada canal acepta también una comisión fija por cuenta y comisión sobre la venta sin impuesto. Desde Chef de Partie.",
+        ],
+      },
+      en: {
+        title: "A price of its own in each channel",
+        items: [
+          "Tap a recipe, menu or product and open “Price by channel”: set what it costs in the dining room, takeaway, delivery or your ordering app. It is still one recipe.",
+          "See the cost and what you keep in each channel, after tax, commission and packaging.",
+          "In Settings → Regional, each channel also takes a fixed fee per bill and commission on the sale without tax. From Chef de Partie.",
+        ],
+      },
+      da: {
+        title: "Egen pris i hver kanal",
+        items: [
+          "Tryk på en opskrift, en menu eller et produkt, og åbn »Pris pr. kanal«: skriv prisen i restauranten, til takeaway, levering eller i din bestillingsapp. Det er stadig én opskrift.",
+          "Se omkostningen og det, du beholder i hver kanal, efter moms, provision og emballage.",
+          "I Indstillinger → Regionalt kan hver kanal også have et fast gebyr pr. regning og provision af salget uden moms. Fra Chef de Partie.",
+        ],
+      },
+      fr: {
+        title: "Un prix propre à chaque canal",
+        items: [
+          "Touchez une recette, un menu ou un produit et ouvrez « Prix par canal » : indiquez son prix en salle, à emporter, en livraison ou dans votre application de commande. La recette reste unique.",
+          "Voyez le coût et ce qu’il vous reste dans chaque canal, après taxe, commission et emballage.",
+          "Dans Paramètres → Régional, chaque canal accepte aussi une commission fixe par addition et une commission sur la vente hors taxe. Dès Chef de Partie.",
+        ],
+      },
+      pt: {
+        title: "Preço próprio em cada canal",
+        items: [
+          "Toque em uma receita, um menu ou um produto e abra «Preço por canal»: escreva quanto vale no salão, para viagem, na entrega ou no seu app de pedidos. A receita continua sendo uma só.",
+          "Veja o custo e o que fica em cada canal, depois do imposto, da comissão e da embalagem.",
+          "Em Configurações → Regional, cada canal também aceita comissão fixa por conta e comissão sobre a venda sem imposto. A partir do Chef de Partie.",
+        ],
+      },
+      zh: {
+        title: "每个渠道单独定价",
+        items: [
+          "点按配方、菜单或产品，打开“按渠道定价”：分别填写堂食、外带、外送或点餐应用中的价格，配方仍只有一份。",
+          "查看各渠道扣除税费、佣金和包装后的成本与剩余金额。",
+          "在“设置 → 区域”中，每个渠道还可设置每单固定佣金，以及按不含税销售额计算的佣金。Chef de Partie 及以上套餐可用。",
+        ],
+      },
+    },
+  },
+  {
     // Encargos, clientes y anticipos (docs/445).
     version: "2026-12-22",
     tutorialHref: tourHref("salon"),

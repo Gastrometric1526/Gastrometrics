@@ -18,6 +18,7 @@ import {
   UtensilsCrossed,
   Clock,
   Eye,
+  Store,
   Calendar,
   ListChecks,
   ShoppingCart,
@@ -26,6 +27,8 @@ import {
 import { GmMenus } from "@/components/icons/gm-icons" // ícono propio del módulo (docs/307)
 import { DetailPanel, openOnActivate } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
+import { ChannelPricesDialog } from "@/components/channel-prices-dialog"
+import { useCanSeeCosts } from "@/components/cost-gate"
 import { Input } from "@/components/ui/input"
 import { DateField } from "@/components/ui/date-field"
 import { Label } from "@/components/ui/label"
@@ -62,6 +65,7 @@ import type { Menu } from "@/lib/types/menus"
 import type { Recipe } from "@/types/recipe"
 import { AuthGuard } from "@/components/auth-guard"
 import { formatCurrency } from "@/lib/currency"
+import { getMenuUnitPriceAndCost } from "@/lib/menu-cost"
 import { hasFeatureAccess, useFeatureAccess } from "@/lib/plan-access"
 import { hasPdfAccess, usePdfAccess } from "@/lib/plan-access" // PDF por tipo (docs/303)
 import { FeatureLockedPage } from "@/components/feature-locked"
@@ -77,6 +81,13 @@ export default function MenusPage() {
   const { isLoggedIn } = useAuth()
   const { t, language } = useLanguage()
   const canAccessMenus = useFeatureAccess("menus")
+  const sellsByChannel = useFeatureAccess("manual_sales")
+  const seeCosts = useCanSeeCosts()
+  const [channelMenu, setChannelMenu] = useState<Menu | null>(null)
+  const menuPriceAndCost = (menu: Menu) => {
+    const { price, cost } = getMenuUnitPriceAndCost(menu, getRecipes(businessId || "main"))
+    return { price, cost: cost > 0 ? cost : null }
+  }
   const canExportAdminMenuPDF = usePdfAccess("menu", "admin")
   // Cualquier PDF requiere el nivel «Para compartir» o más en Equipo (docs/216).
   const canExportMenuPDF = usePdfAccess("menu", "export")
@@ -602,6 +613,7 @@ export default function MenusPage() {
                   actions={[
                     { key: "preview", label: t("menus_action_preview"), icon: Eye, primary: true, onClick: () => handlePreviewMenu(detailMenu) },
                     { key: "edit", label: t("menus_action_edit"), icon: Edit, onClick: () => handleEditMenu(detailMenu) },
+                    ...(seeCosts && sellsByChannel ? [{ key: "channels", label: t("chprice_action"), icon: Store, onClick: () => setChannelMenu(detailMenu) }] : []),
                     { key: "duplicate", label: t("menus_action_duplicate"), icon: Copy, onClick: () => handleDuplicateMenu(detailMenu.id) },
                     ...(canExportMenuPDF !== false
                       ? [
@@ -620,6 +632,19 @@ export default function MenusPage() {
                       setMenuToDelete(detailMenu.id)
                       setShowDeleteConfirmation(true)
                     },
+                  }}
+                />
+              )}
+              {channelMenu && (
+                <ChannelPricesDialog
+                  target={{ name: channelMenu.name, ...menuPriceAndCost(channelMenu), channelPrices: channelMenu.channelPrices, menu: channelMenu }}
+                  businessId={businessId || "main"}
+                  recipes={getRecipes(businessId || "main")}
+                  seeCosts={seeCosts}
+                  onClose={() => setChannelMenu(null)}
+                  onSave={async (channelPrices) => {
+                    const saved = await updateMenu(businessId || "main", channelMenu.id, { channelPrices })
+                    if (saved) setMenus((prev) => prev.map((m) => (m.id === saved.id ? saved : m)))
                   }}
                 />
               )}

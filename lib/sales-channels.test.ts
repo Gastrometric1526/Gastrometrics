@@ -4,6 +4,10 @@ import {
   channelLabel,
   channelOptions,
   channelPrice,
+  channelResult,
+  channelTicketFields,
+  cleanChannelPrices,
+  sellingPrice,
   channelTaxSpec,
   coverCommissionPercent,
   normalizeChannelProfile,
@@ -17,7 +21,7 @@ import { lineTaxAndCommission } from "./sales-analytics"
 import { buildPosSale } from "./pos"
 import type { TaxProfile } from "./tax"
 import type { Recipe } from "@/types/recipe"
-import type { SalesImport } from "@/types/sales-import"
+import type { SalesChannel, SalesImport } from "@/types/sales-import"
 
 // App de pedidos: precio +20 %, comisión 30 %.
 const PROFILE = normalizeChannelProfile({
@@ -147,12 +151,15 @@ describe("cambiar el canal de una cuenta", () => {
     { id: "a", sourceType: "recipe" as const, refId: "r1", name: "Pollo", quantity: 1, unitPrice: 200, unitCost: 65 },
     { id: "b", sourceType: "recipe" as const, refId: "r1", name: "Pollo", quantity: 1, unitPrice: 150, unitCost: 65 },
   ] }
-  const price = () => 200
   it("actualiza los precios de carta y respeta los escritos a mano", () => {
-    const app = repriceTicket(base, APP, PROFILE, price, "HNL")
+    const priceIn = (i: { refId: string }, channel: SalesChannel) => {
+      const p = i.refId === "r1" ? 200 : undefined
+      return p === undefined ? undefined : sellingPrice({ price: p }, channel, PROFILE, "HNL")
+    }
+    const app = repriceTicket(base, APP, priceIn)
     expect(app.items.map((i) => i.unitPrice)).toEqual([240, 150])
     expect(app).toMatchObject({ channel: "own_app", channelName: "App de pedidos", commissionPercent: 30 })
-    const back = repriceTicket(app, ruleFor(PROFILE, "takeaway"), PROFILE, price, "HNL")
+    const back = repriceTicket(app, ruleFor(PROFILE, "takeaway"), priceIn)
     expect(back.items.map((i) => i.unitPrice)).toEqual([200, 150])
     expect(back.commissionPercent).toBeUndefined()
     expect(back.channelName).toBeUndefined()
@@ -173,5 +180,45 @@ describe("cobro en el POS", () => {
     expect(tableName("5", t)).toBe("Mesa 5")
     expect(tableName("Mesa 5", t)).toBe("Mesa 5")
     expect(tableName("5", () => "{table} 号桌")).toBe("5 号桌")
+  })
+})
+
+describe("precio propio por canal, comisión fija o sobre el neto y empaque (docs/446)", () => {
+  const dish = { price: 200, channelPrices: { own_app: 310, delivery: 0 } }
+  it("el precio escrito para el canal gana; sin él, el de carta con el ajuste", () => {
+    expect(sellingPrice(dish, "own_app", PROFILE, "HNL")).toBe(310)
+    expect(sellingPrice(dish, "delivery", PROFILE, "HNL")).toBe(220)
+    expect(sellingPrice(dish, "dine_in", null, "HNL")).toBe(200)
+    expect(cleanChannelPrices({ own_app: 310, delivery: 0, bar: Number.NaN })).toEqual({ own_app: 310 })
+    expect(cleanChannelPrices({ delivery: 0 })).toBeUndefined()
+  })
+  it("ejemplo del plan: neto 100, impuesto 15, comisión 20 % de lo cobrado, costo 30 → quedan 47", () => {
+    const r = channelResult({ price: 115, tax: { parts: [{ percent: 15, weight: 1 }] }, rule: { commissionPercent: 20 }, cost: 30 })
+    expect(r).toMatchObject({ net: 100, paid: 115, fee: 23, left: 47 })
+    expect(r.costPercent).toBeCloseTo(30)
+  })
+  it("sobre el neto, con parte fija y empaque: 100 × 20 % + 5 = 25; 100 − 25 − 4 − 30 = 41", () => {
+    const r = channelResult({ price: 100, tax: { added: true, parts: [{ percent: 15, weight: 1 }] }, rule: { commissionPercent: 20, commissionBase: "net", commissionFixed: 5, packagingCost: 4 }, cost: 30 })
+    expect(r).toMatchObject({ net: 100, paid: 115, fee: 25, packaging: 4, left: 41 })
+  })
+  it("sin costo conocido no se inventa una ganancia", () => {
+    expect(channelResult({ price: 100, tax: { parts: [] }, cost: null })).toMatchObject({ left: null, costPercent: null })
+  })
+  it("la venta guarda el monto de la comisión: el fijo se reparte y no se duplica al editar", () => {
+    const rule = { id: "own_app" as const, name: "App", enabled: true, pricePercent: 0, commissionPercent: 10, commissionBase: "net" as const, commissionFixed: 10, packagingCost: 3 }
+    const tax = { parts: [{ percent: 15, weight: 1 }] }
+    const item = (id: string, unitPrice: number, quantity: number) => ({ id, sourceType: "recipe" as const, refId: "r1", name: id, quantity, unitPrice, unitCost: 10, tax })
+    const draft = { ...emptyTicket("t", { channel: "own_app", ...channelTicketFields(rule) }), items: [item("a", 230, 1), item("b", 115, 2)] }
+    const lines = buildImportLines([draft], "2026-12-20T06:00:00.000Z")
+    // Cada línea: 230 pagado, 200 neto → 20 + la mitad del fijo.
+    expect(lines.map((l) => l.commissionAmount)).toEqual([25, 25])
+    expect(lineTaxAndCommission(lines[0], [recipe])).toMatchObject({ commission: 25, tax: 30 })
+    const imp = { id: "d", lines, tickets: ticketsToSave([draft]), periodStart: "2026-12-20T06:00:00.000Z", source: "manual" } as unknown as SalesImport
+    expect(summarizeTickets([imp]).byChannel[0]).toMatchObject({ revenue: 460, commission: 50, packaging: 9 })
+    const again = buildImportLines(draftTicketsFromImport(imp, () => "x"), "2026-12-20T06:00:00.000Z")
+    expect(again.map((l) => l.commissionAmount)).toEqual([25, 25])
+  })
+  it("solo un monto fijo reemplaza la comisión de la ficha", () => {
+    expect(channelTicketFields({ id: "delivery", enabled: true, pricePercent: 0, commissionFixed: 8 })).toMatchObject({ commissionPercent: 0, commissionFixed: 8 })
   })
 })

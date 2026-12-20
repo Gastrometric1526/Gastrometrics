@@ -17,6 +17,8 @@ export interface Product {
   name: string
   kind: ProductKind
   price: number
+  /** Precio propio en cada canal de venta (docs/446). */
+  channelPrices?: Record<string, number>
   /** Comprado: el ingrediente del que sale su costo y su inventario, y cuánto gasta cada venta (en la unidad del ingrediente). */
   ingredientId?: string | null
   quantity?: number

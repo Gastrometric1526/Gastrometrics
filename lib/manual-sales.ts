@@ -13,7 +13,7 @@
  */
 
 import { periodBoundDay, toIsoDate } from "@/lib/date-format"
-import { channelLabel } from "@/lib/sales-channels"
+import { channelFee, channelLabel } from "@/lib/sales-channels"
 import { applyTax, invoiceTotals, spreadDiscount, taxSpecOf, type TaxSpec } from "@/lib/tax"
 import { methodSplit, rebalancePayments } from "@/lib/ticket-payments"
 import type { PaymentMethod, SalesImport, SalesImportLine, SalesTicket } from "@/types/sales-import"
@@ -81,9 +81,14 @@ export function buildImportLines(tickets: DraftTicket[], isoDate: string): Sales
   for (const ticket of tickets) {
     const amounts = ticket.items.map((item) => round2(item.quantity * item.unitPrice))
     const shares = spreadDiscount(amounts, ticketDiscount(ticket))
-    ticket.items.forEach((item, index) => {
+    const rows = ticket.items.map((item, index) => {
       const paid = round2(amounts[index] - shares[index])
-      const tax = item.tax ? applyTax(paid, item.tax) : null
+      return { paid, tax: item.tax ? applyTax(paid, item.tax) : null }
+    })
+    // Comisión sobre el neto o con parte fija (docs/446): se guarda el monto de cada línea.
+    const fees = ticket.commissionBase || ticket.commissionFixed ? lineFees(rows.map(({ paid, tax }) => ({ paid: tax?.gross ?? paid, net: tax?.net ?? paid })), ticket) : null
+    ticket.items.forEach((item, index) => {
+      const { paid, tax } = rows[index]
       out.push({
         id: item.id,
         rawDishName: item.name,
@@ -97,6 +102,7 @@ export function buildImportLines(tickets: DraftTicket[], isoDate: string): Sales
         ticketId: ticket.id,
         ...(tax ? { tax: tax.stored } : {}),
         ...(typeof ticket.commissionPercent === "number" ? { commissionPercent: ticket.commissionPercent } : {}),
+        ...(fees ? { commissionAmount: fees[index] } : {}),
       })
     })
   }
@@ -105,7 +111,20 @@ export function buildImportLines(tickets: DraftTicket[], isoDate: string): Sales
 
 /** Comisión del canal guardada en una línea (docs/442); 0 si la venta no la lleva. */
 export function channelCommissionOf(line: SalesImportLine): number {
+  if (typeof line.commissionAmount === "number") return line.commissionAmount
   return (Math.max(line.revenue, 0) * (line.commissionPercent ?? 0)) / 100
+}
+
+/** Comisión de cada línea: su % y su parte del monto fijo, en proporción a lo que pagó. La suma es exacta. */
+function lineFees(lines: { paid: number; net: number }[], ticket: DraftTicket): number[] {
+  const total = lines.reduce((s, l) => s + l.paid, 0)
+  const fixed = total > 0 ? ticket.commissionFixed ?? 0 : 0
+  let given = 0
+  return lines.map((l, i) => {
+    const part = i === lines.length - 1 ? round2(fixed - given) : round2((fixed * l.paid) / (total || 1))
+    given = round2(given + part)
+    return round2(channelFee(l.paid, l.net, { commissionPercent: ticket.commissionPercent, commissionBase: ticket.commissionBase }) + part)
+  })
 }
 
 /** Las cuentas sin platos no se guardan. */
@@ -177,6 +196,8 @@ export interface GroupRow {
   /** Solo por canal (docs/442): nombre del canal propio y comisión que se cobró en él. */
   name?: string
   commission?: number
+  /** Empaque y otros gastos por plato del canal (docs/446): no se resta en Finanzas. */
+  packaging?: number
 }
 
 export interface TicketInsights {
@@ -226,7 +247,7 @@ export function guestTicketDishes(imports: SalesImport[], opts: { from?: string;
 
 export function summarizeTickets(imports: SalesImport[], opts: { from?: string; to?: string } = {}): TicketInsights {
   type Acc = { tickets: number; guests: number; revenue: number }
-  const channelInfo = new Map<string, { name?: string; commission: number }>()
+  const channelInfo = new Map<string, { name?: string; commission: number; packaging: number }>()
   const groups = { table: new Map<string, Acc>(), channel: new Map<string, Acc>(), waiter: new Map<string, Acc>(), payment: new Map<string, Acc>(), hour: new Map<string, Acc>() }
   let tickets = 0
   let revenue = 0
@@ -290,9 +311,10 @@ export function summarizeTickets(imports: SalesImport[], opts: { from?: string; 
       }
       add(groups.table, tk.table, rev, g)
       add(groups.channel, tk.channel, rev, g)
-      const info = channelInfo.get(tk.channel) ?? { commission: 0 }
+      const info = channelInfo.get(tk.channel) ?? { commission: 0, packaging: 0 }
       info.name = tk.channelName ?? info.name
       info.commission += lines.reduce((s, l) => s + channelCommissionOf(l), 0)
+      info.packaging += (tk.packagingCost ?? 0) * lines.reduce((s, l) => s + l.quantity, 0)
       channelInfo.set(tk.channel, info)
       add(groups.waiter, tk.waiter, rev, g)
       // Cada parte en su forma de pago; los comensales, una sola vez (docs/445).
@@ -321,7 +343,7 @@ export function summarizeTickets(imports: SalesImport[], opts: { from?: string; 
     byTable: rows(groups.table, "table"),
     byChannel: rows(groups.channel).map((r) => {
       const info = channelInfo.get(r.key)
-      return { ...r, ...(info?.name ? { name: info.name } : {}), ...(info?.commission ? { commission: round2(info.commission) } : {}) }
+      return { ...r, ...(info?.name ? { name: info.name } : {}), ...(info?.commission ? { commission: round2(info.commission) } : {}), ...(info?.packaging ? { packaging: round2(info.packaging) } : {}) }
     }),
     byWaiter: rows(groups.waiter),
     byPayment: rows(groups.payment),

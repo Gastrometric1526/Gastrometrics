@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils"
 import { formatCurrency, getCurrentCurrencyCode } from "@/lib/currency"
 import { formatDate, formatWeekdayDate, toIsoDate } from "@/lib/date-format"
 import { normalizeSearch } from "@/lib/manual-sales"
-import { channelLabel, channelOptions, channelPrice, channelTaxSpec, isTableChannel, ruleFor, type ChannelProfile } from "@/lib/sales-channels"
+import { channelLabel, channelOptions, channelTaxSpec, isTableChannel, ruleFor, sellingPrice, type ChannelProfile } from "@/lib/sales-channels"
 import { taxSpecFor, type TaxProfile } from "@/lib/tax"
 import { mergeSaleIntoDay, type PosTaxOf } from "@/lib/pos"
 import { bookingMoney } from "@/lib/booking-money"
@@ -151,7 +151,7 @@ export default function BookingsBoard(props: BookingsBoardProps) {
   const currency = getCurrentCurrencyCode()
   // Cada cosa una sola vez: los platos, los menús completos y los productos.
   const sellables = useMemo(() => [...new Map(cartas.flatMap((c) => c.items).map((i) => [`${i.sourceType}:${i.refId}`, i])).values()], [cartas])
-  const priceOf = (s: PosSellable, channel: SalesChannel) => channelPrice(s.price, ruleFor(channels, channel), currency)
+  const priceOf = (s: PosSellable, channel: SalesChannel) => sellingPrice(s, channel, channels, currency)
 
   const list = useMemo(() => bookings ?? [], [bookings])
   const put = (b: Booking) => setBookings((prev) => (prev?.some((x) => x.id === b.id) ? prev.map((x) => (x.id === b.id ? b : x)) : [...(prev ?? []), b]))

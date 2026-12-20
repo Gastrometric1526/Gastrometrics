@@ -223,10 +223,15 @@ function Breakdown({ title, rows, label, empty, showCommission }: { title: strin
                   {formatCurrency(r.revenue)} · {ticketsCount(r.tickets, t as (k: string) => string)}
                 </span>
               </div>
-              {showCommission && r.commission ? (
+              {showCommission && (r.commission || r.packaging) ? (
                 <p className="flex justify-between gap-2 text-xs tabular-nums text-muted-foreground">
-                  <span>{t("channels_report_commission").replace("{amount}", formatCurrency(r.commission))}</span>
-                  <span className="shrink-0">{t("channels_report_after").replace("{amount}", formatCurrency(r.revenue - r.commission))}</span>
+                  <span>
+                    {[
+                      r.commission ? t("channels_report_commission").replace("{amount}", formatCurrency(r.commission)) : "",
+                      r.packaging ? t("channels_report_packaging").replace("{amount}", formatCurrency(r.packaging)) : "",
+                    ].filter(Boolean).join(" · ")}
+                  </span>
+                  <span className="shrink-0">{t("channels_report_after").replace("{amount}", formatCurrency(r.revenue - (r.commission ?? 0) - (r.packaging ?? 0)))}</span>
                 </p>
               ) : null}
               <span className="block h-1.5 rounded-full bg-muted">

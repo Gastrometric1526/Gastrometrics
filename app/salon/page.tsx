@@ -109,7 +109,7 @@ import {
   setItemQuantity,
   setItemStatus,
 } from "@/lib/pos"
-import { attendsTables, channelLabel, channelOptions, channelPrice, channelTaxSpec, isTableChannel, ruleFor, type ChannelRule } from "@/lib/sales-channels"
+import { attendsTables, channelLabel, channelOptions, channelPrice, channelTaxSpec, isTableChannel, ruleFor, sellingPrice, type ChannelRule } from "@/lib/sales-channels"
 import { useChannelProfile } from "@/lib/storage/sales-channels"
 import type { Booking } from "@/types/booking"
 import type { FloorPlan, PosConfig, PosOrder, PosOrderExtra, PosVoidReason } from "@/types/pos"
@@ -529,11 +529,12 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   }
 
   // Carta y extras con el precio del canal de la cuenta abierta (docs/442).
-  const openRule = ruleFor(channels, openOrder?.channel ?? "dine_in")
+  const openChannel = openOrder?.channel ?? "dine_in"
+  const openRule = ruleFor(channels, openChannel)
   const currency = getCurrentCurrencyCode()
   const cartas = useMemo(
-    () => (openRule?.pricePercent ? baseCartas.map((c) => ({ ...c, items: c.items.map((i) => ({ ...i, price: channelPrice(i.price, openRule, currency) })) })) : baseCartas),
-    [baseCartas, openRule, currency],
+    () => baseCartas.map((c) => ({ ...c, items: c.items.map((i) => ({ ...i, price: sellingPrice(i, openChannel, channels, currency) })) })),
+    [baseCartas, openChannel, channels, currency],
   )
   const channelConfig = useMemo(
     () => (openRule?.pricePercent ? { ...config, extras: config.extras.map((e) => ({ ...e, price: channelPrice(e.price, openRule, currency) })) } : config),

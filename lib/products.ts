@@ -104,6 +104,7 @@ function asRecipe(product: Product, from: Sources): Recipe {
     costPerServing: cost ?? 0,
     unitPrice: product.price,
     customUnitPrice: product.price,
+    channelPrices: product.channelPrices,
     pricingMethod: "food_cost",
     isv: product.isv ?? 0,
     taxMode: product.taxMode,
