@@ -3,6 +3,7 @@
  * - Sin parámetros: lo del tablero (todas las abiertas y las resueltas de los últimos 7 días).
  * - `?history=<página>` (desde 0), con `&status=waiting|answered|closed` opcional: el historial
  *   completo de a 50, de la más reciente a la más antigua.
+ * - `?history=all`: todas, para el informe (docs/451).
  * - `?id=<conversación>`: una sola, para abrirla desde la ficha de una cuenta (docs/370).
  */
 import { NextResponse } from "next/server"
@@ -22,6 +23,16 @@ export async function GET(request: Request) {
     if (id) {
       const conversation = await adminConversationById(id)
       return conversation ? NextResponse.json({ available: true, conversation }) : NextResponse.json({ error: "No existe." }, { status: 404 })
+    }
+    // Todo el historial, para el informe de /admin (docs/451): antes solo traía el tablero.
+    if (params.get("history") === "all") {
+      const conversations: Awaited<ReturnType<typeof adminConversationHistory>>["conversations"] = []
+      for (let page = 0; ; page++) {
+        const part = await adminConversationHistory(page)
+        conversations.push(...part.conversations)
+        if (!part.hasMore) break
+      }
+      return NextResponse.json({ available: true, conversations })
     }
     if (params.has("history")) {
       const page = Number.parseInt(params.get("history") || "0", 10)
