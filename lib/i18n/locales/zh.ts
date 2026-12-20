@@ -8469,8 +8469,8 @@ const zh: Record<string, string> = {
   ind_student_p3_t: "快捷工具",
   ind_student_p3_d: "无需注册即可调整份量、换算单位和计算损耗。",
   admin_cron_step_founderPricing: "创始厨房价格",
-  planes_founder_price: "创始厨房价格，永久有效",
-  planes_founder_price_note: "作为留下来的创始厨房，你在任何套餐上都少付 33.4 %，永久有效。",
+  planes_founder_price: "持续订阅即享创始价",
+  planes_founder_price_note: "作为留下来的创始厨房，只要订阅持续有效、不中断，任何套餐都可少付 33.4%。",
   complete_profile_selling: "你如何销售你的产品或服务？",
   complete_profile_selling_hint: "可多选。随时可以在设置中更改。",
   selling_tables: "堂食桌位",
@@ -8499,6 +8499,17 @@ const zh: Record<string, string> = {
   pos_mode_see_plans: "查看套餐",
   pc_row_quotes: "预订单和报价单",
   pc_row_pos_pro: "专业 POS：桌位、厨房和分单结账",
+  billing_interval_label: "付款周期",
+  billing_monthly: "按月",
+  billing_yearly: "按年",
+  billing_two_free: "免 2 个月",
+  billing_per_year: "/年",
+  billing_equals_month: "相当于每月 {amount}",
+  billing_you_save: "每年节省 {amount}",
+  planes_guarantee_title: "放心订阅",
+  planes_guarantee_body: "任何付费套餐都可以试用 14 天。如果不适合你，可以在“我的套餐”中申请退还首次付款（按月或按年均可）。没有任何束缚，数据也不会丢失：你会回到免费套餐，保留你创建的一切。",
+  planes_guarantee_after: "14 天后取消的话，你可以使用到已付费周期结束，之后不会再扣费。重复或错误的扣款一律退还。",
+  planes_founder_terms: "创始价：只要你的订阅持续有效、不中断，你所订阅的套餐就一直保持这个价格，即使公开价格上涨。如果某次扣款失败，在重试期间仍保留；如果订阅终止，则恢复标价。税费和可选附加服务另行收取。",
 }
 
 export default zh

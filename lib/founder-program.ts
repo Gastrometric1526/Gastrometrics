@@ -99,6 +99,12 @@ export type FounderGrantMeta = {
   reviewed_at?: string
   revoked_at?: string
   revoked_by?: string
+  /**
+   * docs/457 (decisión del dueño): el precio de fundadora se conserva mientras la suscripción siga
+   * activa sin interrupción. Cuando termina (cancelada o tras los reintentos de un cobro fallido),
+   * se anota la fecha y vuelve el precio de lista.
+   */
+  price_lost_at?: string
 }
 
 export type FounderStatus = "active" | "to_review" | "kept" | "released" | "revoked" | "deleted"
@@ -139,6 +145,7 @@ export function founderHoldsSeat(grant: FounderGrantMeta, recipesInPeriod: numbe
 export function founderDiscountEligible(grant: FounderGrantMeta, recipesInPeriod: number, account: FounderAccountState = {}): boolean {
   if (!grant.at || account.deleted) return false
   if (grant.seat === "revoked" || grant.seat === "released") return false
+  if (grant.price_lost_at) return false
   return grant.seat === "kept" || recipesInPeriod >= FOUNDER_PROGRAM.minRecipesToKeepSeat
 }
 

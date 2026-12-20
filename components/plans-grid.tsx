@@ -15,7 +15,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { getPlanBySlug, getLocalizedPlans } from "@/lib/plans"
-import { founderPriceCents } from "@/lib/founder-program"
+import { BillingIntervalToggle, PlanPrice } from "@/components/plan-price"
+import type { BillingInterval } from "@/lib/billing-interval"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
 import { useCurrentPlanSlug, setCurrentPlanSlug } from "@/lib/plan-access"
@@ -57,6 +58,8 @@ export function PlansGrid({ freeRedirectTo = "/dashboard" }: PlansGridProps) {
       .catch(() => undefined)
   }, [isLoggedIn])
   const [showTesterDialog, setShowTesterDialog] = useState(false)
+  // docs/457: mensual o anual (dos meses gratis).
+  const [interval, setBilling] = useState<BillingInterval>("month")
 
   // Testers (dueño del proyecto + hasta 10 invitados, ver TESTER_ALLOWLIST_EMAILS) ya
   // tienen el plan más alto aplicado real (ver app/api/plan/dev-account/route.ts) —
@@ -119,12 +122,15 @@ export function PlansGrid({ freeRedirectTo = "/dashboard" }: PlansGridProps) {
       // isLoggedIn=true en ese punto, porque app/signup/page.tsx ya llamó login() antes
       // de redirigir acá. Sin esta marca, /signup/payment no puede distinguir los dos
       // casos para decidir a dónde vuelve "Volver"/"Cambiar de plan".
-      router.push(`/signup/payment?plan=${planSlug}&from=account`)
+      router.push(`/signup/payment?plan=${planSlug}&from=account${interval === "year" ? "&interval=year" : ""}`)
     }
   }
 
   return (
     <div data-plans-grid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5 max-w-7xl mx-auto items-stretch">
+      <div className="col-span-full flex justify-center">
+        <BillingIntervalToggle value={interval} onChange={setBilling} />
+      </div>
       {founderPrice && <p className="col-span-full rounded-lg bg-primary-soft p-3 text-sm text-foreground">{t("planes_founder_price_note")}</p>}
       {plans.map((plan) => (
         <Card
@@ -141,16 +147,7 @@ export function PlansGrid({ freeRedirectTo = "/dashboard" }: PlansGridProps) {
           )}
           <CardHeader className="space-y-2">
             <CardTitle className="text-xl">{plan.name}</CardTitle>
-            <p className={founderPrice && plan.priceUsdCents > 0 ? "text-base text-muted-foreground line-through" : "text-2xl font-bold text-foreground"}>{plan.price}</p>
-            {founderPrice && plan.priceUsdCents > 0 && (
-              <div data-testid="founder-price">
-                <p className="text-2xl font-bold text-primary">
-                  ${(founderPriceCents(plan.priceUsdCents) / 100).toFixed(2)}
-                  {t("hp_plans_month")}
-                </p>
-                <p className="text-xs font-medium text-primary">{t("planes_founder_price")}</p>
-              </div>
-            )}
+            <PlanPrice listLabel={plan.price} monthlyCents={plan.priceUsdCents} interval={interval} founder={founderPrice} />
             <CardDescription>{plan.tagline}</CardDescription>
           </CardHeader>
           <CardContent className="flex-grow flex flex-col">
@@ -206,6 +203,16 @@ export function PlansGrid({ freeRedirectTo = "/dashboard" }: PlansGridProps) {
           </CardContent>
         </Card>
       ))}
+
+      {/* docs/457: garantía de 14 días y condiciones del precio de fundadora, visibles antes de contratar. */}
+      <div className="col-span-full grid gap-3 md:grid-cols-2" data-testid="plans-guarantee">
+        <div className="rounded-lg border border-border bg-card p-4 text-sm">
+          <p className="font-semibold text-foreground">{t("planes_guarantee_title")}</p>
+          <p className="mt-1 text-muted-foreground">{t("planes_guarantee_body")}</p>
+          <p className="mt-2 text-muted-foreground">{t("planes_guarantee_after")}</p>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">{t("planes_founder_terms")}</div>
+      </div>
 
       <AlertDialog open={showTesterDialog} onOpenChange={setShowTesterDialog}>
         <AlertDialogContent>

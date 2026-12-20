@@ -8507,8 +8507,8 @@ const pt: Record<string, string> = {
   ind_student_p3_t: "Ferramentas rápidas",
   ind_student_p3_d: "Ajuste receitas, converta unidades e calcule o desperdício sem criar conta.",
   admin_cron_step_founderPricing: "Preço de fundadora",
-  planes_founder_price: "Preço de fundadora, para sempre",
-  planes_founder_price_note: "Como cozinha fundadora que ficou, você paga 33.4 % a menos em qualquer plano, para sempre.",
+  planes_founder_price: "Preço de fundadora enquanto continuar assinando",
+  planes_founder_price_note: "Como cozinha fundadora que ficou, você paga 33.4 % menos em qualquer plano enquanto sua assinatura continuar ativa sem interrupção.",
   complete_profile_selling: "Como você vende seus produtos ou serviços?",
   complete_profile_selling_hint: "Escolha todas as opções que se aplicam. Você pode mudar quando quiser em Configurações.",
   selling_tables: "Em mesas",
@@ -8537,6 +8537,17 @@ const pt: Record<string, string> = {
   pos_mode_see_plans: "Ver planos",
   pc_row_quotes: "Encomendas e orçamentos",
   pc_row_pos_pro: "POS profissional: mesas, cozinha e contas divididas",
+  billing_interval_label: "Período de cobrança",
+  billing_monthly: "Mensal",
+  billing_yearly: "Anual",
+  billing_two_free: "2 meses grátis",
+  billing_per_year: "/ano",
+  billing_equals_month: "Equivale a {amount} por mês",
+  billing_you_save: "você economiza {amount} por ano",
+  planes_guarantee_title: "Assine com tranquilidade",
+  planes_guarantee_body: "Experimente qualquer plano pago por 14 dias. Se não servir para você, peça em Meu Plano o reembolso do seu primeiro pagamento, mensal ou anual. Sem compromisso e sem perder seus dados: você volta ao plano grátis com tudo o que criou.",
+  planes_guarantee_after: "Depois de 14 dias, se cancelar, você mantém o plano até o fim do período já pago e não é cobrado de novo. Cobranças duplicadas ou incorretas são sempre devolvidas.",
+  planes_founder_terms: "Preço de fundadora: você o mantém no plano que contratar enquanto sua assinatura continuar ativa sem interrupção, mesmo que o preço público suba. Se uma cobrança falhar, você o mantém enquanto ela é tentada de novo; se a assinatura terminar, volta o preço de lista. Impostos e complementos opcionais são cobrados à parte.",
 }
 
 export default pt

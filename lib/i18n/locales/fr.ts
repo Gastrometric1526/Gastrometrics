@@ -8508,8 +8508,8 @@ const fr: Record<string, string> = {
   ind_student_p3_t: "Outils rapides",
   ind_student_p3_d: "Adaptez les recettes, convertissez les unités et calculez les pertes sans compte.",
   admin_cron_step_founderPricing: "Tarif fondateur",
-  planes_founder_price: "Tarif fondateur, pour toujours",
-  planes_founder_price_note: "En tant que cuisine fondatrice restée avec nous, vous payez 33.4 % de moins sur tous les forfaits, pour toujours.",
+  planes_founder_price: "Prix fondateur tant que vous restez abonné",
+  planes_founder_price_note: "En tant que cuisine fondatrice restée avec nous, vous payez 33.4 % de moins sur tout forfait tant que votre abonnement reste actif sans interruption.",
   complete_profile_selling: "Comment vendez-vous vos produits ou services ?",
   complete_profile_selling_hint: "Choisissez tout ce qui s'applique. Vous pouvez le modifier à tout moment dans Paramètres.",
   selling_tables: "À table",
@@ -8538,6 +8538,17 @@ const fr: Record<string, string> = {
   pos_mode_see_plans: "Voir les forfaits",
   pc_row_quotes: "Commandes et devis",
   pc_row_pos_pro: "POS professionnel : tables, cuisine et additions partagées",
+  billing_interval_label: "Période de facturation",
+  billing_monthly: "Mensuel",
+  billing_yearly: "Annuel",
+  billing_two_free: "2 mois offerts",
+  billing_per_year: "/an",
+  billing_equals_month: "Soit {amount} par mois",
+  billing_you_save: "vous économisez {amount} par an",
+  planes_guarantee_title: "Abonnez-vous en toute tranquillité",
+  planes_guarantee_body: "Essayez n'importe quel forfait payant pendant 14 jours. S'il ne vous convient pas, demandez dans Mon forfait le remboursement de votre premier paiement, mensuel ou annuel. Sans engagement et sans perdre vos données : vous revenez au forfait gratuit avec tout ce que vous avez créé.",
+  planes_guarantee_after: "Après 14 jours, si vous résiliez, vous gardez le forfait jusqu'à la fin de la période déjà payée et vous n'êtes plus prélevé. Les paiements en double ou erronés sont toujours remboursés.",
+  planes_founder_terms: "Prix fondateur : vous le gardez sur le forfait choisi tant que votre abonnement reste actif sans interruption, même si le prix public augmente. Si un paiement échoue, vous le gardez pendant les nouvelles tentatives ; si l'abonnement prend fin, le prix catalogue s'applique de nouveau. Les taxes et les options sont facturées à part.",
 }
 
 export default fr

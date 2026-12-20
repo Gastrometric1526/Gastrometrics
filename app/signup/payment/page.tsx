@@ -19,6 +19,8 @@ import { useToast } from "@/hooks/use-toast"
 import { AuthShell } from "@/components/auth-shell"
 import { formatMoney } from "@/components/payment-notice-dialog"
 import { formatDate } from "@/lib/date-format"
+import { BillingIntervalToggle, PlanPrice } from "@/components/plan-price"
+import { parseInterval, type BillingInterval } from "@/lib/billing-interval"
 
 interface PlanChangePreview {
   fromPlanSlug: string
@@ -69,6 +71,15 @@ function PaymentPageInner() {
   const fromAccount = searchParams.get("from") === "account"
   const backHref = fromAccount ? "/mi-plan" : "/signup"
   const wasCancelled = searchParams.get("checkout") === "cancelled"
+  // docs/457: mensual o anual (el año cuesta 10 meses).
+  const [interval, setBilling] = useState<BillingInterval>(() => parseInterval(searchParams.get("interval")))
+  const [founderPrice, setFounderPrice] = useState(false)
+  useEffect(() => {
+    fetch("/api/plan/founder-price")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => setFounderPrice(j?.eligible === true))
+      .catch(() => undefined)
+  }, [])
 
   const [isProcessing, setIsProcessing] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -82,12 +93,12 @@ function PaymentPageInner() {
     fetch("/api/checkout/preview", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ planSlug: plan.slug }),
+      body: JSON.stringify({ planSlug: plan.slug, interval }),
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => setChange(data?.change ?? null))
       .catch(() => setChange(null))
-  }, [fromAccount, plan.slug])
+  }, [fromAccount, plan.slug, interval])
 
   useEffect(() => {
     if (wasCancelled) setErrorMessage(t("signup_payment_cancelled"))
@@ -101,7 +112,7 @@ function PaymentPageInner() {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planSlug: plan.slug }),
+        body: JSON.stringify({ planSlug: plan.slug, interval }),
       })
       const data = await res.json()
 
@@ -258,8 +269,10 @@ function PaymentPageInner() {
             <CardContent className="space-y-4">
               <div>
                 <p className="text-2xl font-bold text-foreground">{plan.name}</p>
-                <p className="text-primary font-semibold">{plan.price}</p>
               </div>
+              {plan.priceUsdCents > 0 && <BillingIntervalToggle value={interval} onChange={setBilling} />}
+              <PlanPrice listLabel={plan.price} monthlyCents={plan.priceUsdCents} interval={interval} founder={founderPrice} />
+              {plan.priceUsdCents > 0 && <p className="text-xs text-muted-foreground">{t("planes_guarantee_body")}</p>}
               <p className="text-sm text-muted-foreground">{plan.description}</p>
               <ul className="space-y-2">
                 {plan.features.map((feature) => (

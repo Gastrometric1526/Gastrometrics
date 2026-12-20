@@ -8544,8 +8544,8 @@ const es = {
   ind_student_p3_t: "Herramientas rápidas",
   ind_student_p3_d: "Escala recetas, convierte unidades y calcula la merma sin crear una cuenta.",
   admin_cron_step_founderPricing: "Precio de fundadoras",
-  planes_founder_price: "Precio de fundadora, para siempre",
-  planes_founder_price_note: "Como cocina fundadora que se quedó, pagas 33.4 % menos en cualquier plan, siempre.",
+  planes_founder_price: "Precio de fundadora mientras sigas con tu suscripción",
+  planes_founder_price_note: "Como cocina fundadora que se quedó, pagas 33.4 % menos en cualquier plan mientras tu suscripción siga activa sin interrupción.",
   complete_profile_selling: "¿Cómo vendes tus productos o servicios?",
   complete_profile_selling_hint: "Elige todas las que apliquen. Lo cambias cuando quieras en Configuración.",
   selling_tables: "En mesas",
@@ -8574,6 +8574,17 @@ const es = {
   pos_mode_see_plans: "Ver planes",
   pc_row_quotes: "Encargos y cotizaciones",
   pc_row_pos_pro: "POS profesional: mesas, cocina y cuentas divididas",
+  billing_interval_label: "Forma de pago",
+  billing_monthly: "Mensual",
+  billing_yearly: "Anual",
+  billing_two_free: "2 meses gratis",
+  billing_per_year: "/año",
+  billing_equals_month: "Equivale a {amount} al mes",
+  billing_you_save: "ahorras {amount} al año",
+  planes_guarantee_title: "Contrata con tranquilidad",
+  planes_guarantee_body: "Prueba cualquier plan de pago durante 14 días. Si no se adapta a lo que necesitas, pide en Mi Plan la devolución de tu primer pago, mensual o anual. Sin compromisos y sin perder tus datos: vuelves al plan gratis con todo lo que creaste.",
+  planes_guarantee_after: "Después de los 14 días, si cancelas, conservas el plan hasta el final del período que ya pagaste y no se te vuelve a cobrar. Los cobros duplicados o incorrectos siempre se devuelven.",
+  planes_founder_terms: "Precio de fundadora: lo conservas en el plan que contrates mientras tu suscripción siga activa sin interrupción, aunque suba el precio público. Si un cobro falla, lo conservas mientras se reintenta; si la suscripción termina, vuelve el precio de lista. Los impuestos y los complementos opcionales se cobran aparte.",
 }
 
 export default es

@@ -8520,8 +8520,8 @@ const en: Record<string, string> = {
   ind_student_p3_t: "Quick tools",
   ind_student_p3_d: "Scale recipes, convert units and work out waste without an account.",
   admin_cron_step_founderPricing: "Founder pricing",
-  planes_founder_price: "Founder price, for good",
-  planes_founder_price_note: "As a founding kitchen that stayed, you pay 33.4 % less on any plan, for good.",
+  planes_founder_price: "Founder price while you stay subscribed",
+  planes_founder_price_note: "As a founding kitchen that stayed, you pay 33.4% less on any plan as long as your subscription stays active without interruption.",
   complete_profile_selling: "How do you sell your products or services?",
   complete_profile_selling_hint: "Pick all that apply. You can change it anytime in Settings.",
   selling_tables: "At tables",
@@ -8550,6 +8550,17 @@ const en: Record<string, string> = {
   pos_mode_see_plans: "See plans",
   pc_row_quotes: "Pre-orders and quotes",
   pc_row_pos_pro: "Professional POS: tables, kitchen and split bills",
+  billing_interval_label: "Billing period",
+  billing_monthly: "Monthly",
+  billing_yearly: "Yearly",
+  billing_two_free: "2 months free",
+  billing_per_year: "/yr",
+  billing_equals_month: "Works out to {amount} a month",
+  billing_you_save: "you save {amount} a year",
+  planes_guarantee_title: "Subscribe with peace of mind",
+  planes_guarantee_body: "Try any paid plan for 14 days. If it doesn't fit your needs, ask for a refund of your first payment, monthly or yearly, in My Plan. No strings attached and you keep your data: you go back to the free plan with everything you created.",
+  planes_guarantee_after: "After 14 days, if you cancel, you keep the plan until the end of the period you already paid and you won't be charged again. Duplicate or incorrect charges are always refunded.",
+  planes_founder_terms: "Founder price: you keep it on the plan you subscribe to as long as your subscription stays active without interruption, even if the public price goes up. If a payment fails, you keep it while it's retried; if the subscription ends, the list price applies again. Taxes and optional add-ons are charged separately.",
 }
 
 export default en

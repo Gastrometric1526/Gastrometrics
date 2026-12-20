@@ -9,6 +9,7 @@
  * por Checkout, donde Stripe ya muestra el precio completo).
  */
 
+import { parseInterval, periodChargeCents } from "@/lib/billing-interval"
 import { monthlyChargeCents } from "@/lib/services/founder-grant"
 import { NextResponse } from "next/server"
 import { getStripeClient, isStripeConfigured, getOrCreateSubscriptionProductId } from "@/lib/stripe/client"
@@ -34,7 +35,8 @@ export async function POST(request: Request) {
 
   try {
     // Precio de fundadora (docs/454): la vista previa usa el mismo monto que el cobro.
-    const chargeCents = await monthlyChargeCents(user.id, user.app_metadata, plan.priceUsdCents)
+    const interval = parseInterval(body?.interval)
+    const chargeCents = periodChargeCents(await monthlyChargeCents(user.id, user.app_metadata, plan.priceUsdCents), interval)
     const { data: accountPlan } = await getSupabaseAdminClient()
       .from("account_plans")
       .select("plan_slug, stripe_subscription_id, extra_businesses, extra_team_seats")
@@ -52,7 +54,7 @@ export async function POST(request: Request) {
       customer: typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id,
       subscription: subscription.id,
       subscription_details: {
-        items: [{ id: item.id, price_data: { currency: "usd", product: productId, unit_amount: chargeCents, recurring: { interval: "month" } } }],
+        items: [{ id: item.id, price_data: { currency: "usd", product: productId, unit_amount: chargeCents, recurring: { interval } } }],
         proration_behavior: "always_invoice",
       },
     })
@@ -75,6 +77,7 @@ export async function POST(request: Request) {
         currency: preview.currency || "usd",
         nextChargeAt: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
         nextChargeCents: chargeCents,
+        interval,
         // Un cambio de plan reactiva una suscripción que estaba por terminar (docs/236).
         wasCancelling: Boolean(subscription.cancel_at_period_end),
         // Lo que supera el plan nuevo (docs/242): se conserva, solo no se puede agregar más.

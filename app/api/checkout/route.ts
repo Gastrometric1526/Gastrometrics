@@ -13,6 +13,7 @@
  * solo localStorage).
  */
 
+import { parseInterval, periodChargeCents } from "@/lib/billing-interval"
 import { NextResponse } from "next/server"
 import { getStripeClient, isStripeConfigured, getOrCreateSubscriptionProductId } from "@/lib/stripe/client"
 import { getPlanBySlug } from "@/lib/plans"
@@ -72,6 +73,8 @@ export async function POST(request: Request) {
   // Pago al vencer un plan asignado (docs/165): con tiempo suficiente, se programa el
   // primer cobro para la fecha de vencimiento; si no, es un pago normal de inmediato.
   const isRenewal = body?.renewal === true
+  // docs/457: mensual o anual (el año cuesta 10 meses).
+  const interval = parseInterval(body?.interval)
 
   if (!planSlug) {
     return NextResponse.json({ error: "Falta planSlug en el cuerpo de la petición." }, { status: 400 })
@@ -84,7 +87,7 @@ export async function POST(request: Request) {
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
   // Precio de fundadora para siempre (docs/454): 33.4 % menos a quien conservó su lugar.
-  const chargeCents = await monthlyChargeCents(user.id, user.app_metadata, plan.priceUsdCents)
+  const chargeCents = periodChargeCents(await monthlyChargeCents(user.id, user.app_metadata, plan.priceUsdCents), interval)
 
   try {
     const stripe = getStripeClient()
@@ -134,7 +137,7 @@ export async function POST(request: Request) {
                   currency: "usd",
                   product: productId,
                   unit_amount: chargeCents,
-                  recurring: { interval: "month" },
+                  recurring: { interval },
                 },
               },
             ],
@@ -173,7 +176,7 @@ export async function POST(request: Request) {
         // seguir (docs/236), así que se quita una cancelación pendiente. Un reintento.
         const markPlan = () =>
           stripe.subscriptions.update(accountPlan.stripe_subscription_id as string, {
-            metadata: { planSlug: plan.slug, accountId: user.id },
+            metadata: { planSlug: plan.slug, accountId: user.id, billingInterval: interval },
             cancel_at_period_end: false,
           })
         await markPlan().catch(() => markPlan())
@@ -189,7 +192,7 @@ export async function POST(request: Request) {
       isRenewal && !accountPlan?.stripe_subscription_id && expiresAtMs - Date.now() > MIN_SCHEDULE_MS
         ? new Date(expiresAtMs).toISOString()
         : null
-    const metadata: Record<string, string> = { planSlug: plan.slug, accountId: user.id }
+    const metadata: Record<string, string> = { planSlug: plan.slug, accountId: user.id, billingInterval: interval }
     if (scheduleAt) {
       metadata.scheduledRenewal = "1"
       metadata.startsAt = scheduleAt
@@ -205,9 +208,9 @@ export async function POST(request: Request) {
         {
           price_data: {
             currency: "usd",
-            product_data: { name: `GastroMetrics — Plan ${plan.name}` },
+            product_data: { name: `GastroMetrics — Plan ${plan.name}${interval === "year" ? " (anual)" : ""}` },
             unit_amount: chargeCents,
-            recurring: { interval: "month" },
+            recurring: { interval },
           },
           quantity: 1,
         },

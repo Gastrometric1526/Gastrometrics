@@ -27,6 +27,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { getPlanBySlug } from "@/lib/plans"
 import { sendPlanChangedEmail, sendSubscriptionCancelledEmail, sendOwnerBillingNotification } from "@/lib/services/notify-billing"
 import { confirmPayment } from "@/lib/services/payment-notice"
+import { markFounderPriceLost } from "@/lib/services/founder-grant"
 import { isNewPaymentFailure, paidRecordFromInvoice, type InvoiceLike } from "@/lib/payment-notice"
 import { logPlanHistory, recordPlanChangeNotice } from "@/lib/services/plan-change-notice"
 import { claimStripeEvent, releaseStripeEvent } from "@/lib/stripe/event-dedupe"
@@ -405,6 +406,8 @@ export async function POST(request: Request) {
         })
         // Antes no quedaba en el historial de plan (docs/301).
         await logPlanHistory({ accountId, from: previousPlanSlug, to: FREE_PLAN_SLUG, origin: "stripe_cancel" })
+        // docs/457: la suscripción se interrumpió → la fundadora pierde su precio especial.
+        await markFounderPriceLost(accountId).catch((e) => console.error("[api/webhooks/stripe] No se pudo anotar el fin del precio de fundadora:", e))
         try {
           await sendSubscriptionCancelledEmail({
             accountId,

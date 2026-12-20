@@ -8504,8 +8504,8 @@ const da: Record<string, string> = {
   ind_student_p3_t: "Hurtige værktøjer",
   ind_student_p3_d: "Skalér opskrifter, omregn enheder og beregn svind uden en konto.",
   admin_cron_step_founderPricing: "Grundlæggerpris",
-  planes_founder_price: "Grundlæggerpris, for altid",
-  planes_founder_price_note: "Som grundlæggerkøkken, der blev, betaler du 33.4 % mindre på alle abonnementer, for altid.",
+  planes_founder_price: "Grundlæggerpris, så længe du abonnerer",
+  planes_founder_price_note: "Som grundlæggende køkken, der blev, betaler du 33.4 % mindre på ethvert abonnement, så længe dit abonnement er aktivt uden afbrydelse.",
   complete_profile_selling: "Hvordan sælger du dine produkter eller tjenester?",
   complete_profile_selling_hint: "Vælg alle, der passer. Du kan altid ændre det under Indstillinger.",
   selling_tables: "Ved borde",
@@ -8534,6 +8534,17 @@ const da: Record<string, string> = {
   pos_mode_see_plans: "Se abonnementer",
   pc_row_quotes: "Forudbestillinger og tilbud",
   pc_row_pos_pro: "Professionelt POS: borde, køkken og delte regninger",
+  billing_interval_label: "Betalingsperiode",
+  billing_monthly: "Månedlig",
+  billing_yearly: "Årlig",
+  billing_two_free: "2 måneder gratis",
+  billing_per_year: "/år",
+  billing_equals_month: "Svarer til {amount} om måneden",
+  billing_you_save: "du sparer {amount} om året",
+  planes_guarantee_title: "Abonnér helt trygt",
+  planes_guarantee_body: "Prøv et hvilket som helst betalt abonnement i 14 dage. Passer det ikke til dig, kan du under Mit abonnement bede om at få din første betaling refunderet, månedlig eller årlig. Ingen binding, og du beholder dine data: du går tilbage til det gratis abonnement med alt, hvad du har lavet.",
+  planes_guarantee_after: "Efter 14 dage beholder du abonnementet til slutningen af den betalte periode, hvis du opsiger, og du bliver ikke trukket igen. Dobbelte eller forkerte træk refunderes altid.",
+  planes_founder_terms: "Grundlæggerpris: du beholder den på det abonnement, du vælger, så længe dit abonnement er aktivt uden afbrydelse, også hvis den offentlige pris stiger. Hvis en betaling fejler, beholder du den, mens den forsøges igen; slutter abonnementet, gælder listeprisen igen. Moms og valgfrie tilføjelser betales separat.",
 }
 
 export default da

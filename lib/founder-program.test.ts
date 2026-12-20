@@ -128,6 +128,8 @@ describe("precio de fundadora para siempre (decisión del dueño, docs/454)", ()
     expect(founderPriceCents(12000)).toBe(7992)
   })
   it("la tiene quien conservó su lugar", () => {
+    // docs/457: si su suscripción terminó, vuelve el precio de lista.
+    expect(founderDiscountEligible({ at, seat: "kept", price_lost_at: "2027-03-01T00:00:00Z" }, 9)).toBe(false)
     expect(founderDiscountEligible({ at, seat: "kept" }, 0)).toBe(true)
   })
   it("la tiene quien ya creó las 5 recetas, aunque su mes no termine (al programar el pago)", () => {

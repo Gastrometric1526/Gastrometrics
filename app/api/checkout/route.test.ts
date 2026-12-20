@@ -78,7 +78,7 @@ describe("cambio entre planes pagos (docs/386)", () => {
     expect(state.updates[0].payment_behavior).toBe("pending_if_incomplete")
     expect(state.updates[0].metadata).toBeUndefined()
     expect(state.updates[0].cancel_at_period_end).toBeUndefined()
-    expect(state.updates[1]).toEqual({ metadata: { planSlug: "chef-ejecutivo", accountId: "acc" }, cancel_at_period_end: false })
+    expect(state.updates[1]).toEqual({ metadata: { planSlug: "chef-ejecutivo", accountId: "acc", billingInterval: "month" }, cancel_at_period_end: false })
   })
 })
 
@@ -103,5 +103,15 @@ describe("precio de fundadora sin poder contar recetas (docs/454)", () => {
     const res = await call()
     expect(res.status).toBe(200)
     expect(state.updates[0].items[0].price_data.unit_amount).toBe(12000)
+  })
+})
+
+describe("cobro anual (docs/457)", () => {
+  it("el cambio a anual cobra 10 meses con intervalo de un año", async () => {
+    await POST(new Request("http://localhost/api/checkout", { method: "POST", body: JSON.stringify({ planSlug: "chef-ejecutivo", interval: "year" }) }))
+    const priceData = state.updates[0].items[0].price_data
+    expect(priceData.unit_amount).toBe(120000)
+    expect(priceData.recurring).toEqual({ interval: "year" })
+    expect(state.updates[1].metadata.billingInterval).toBe("year")
   })
 })
