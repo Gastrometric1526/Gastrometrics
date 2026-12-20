@@ -66,16 +66,16 @@ export function AdsConsent() {
       role="dialog"
       aria-label={t("ads_consent_title")}
       data-testid="ads-consent"
-      className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-lg rounded-xl border border-border bg-card p-4 text-card-foreground shadow-lg sm:inset-x-auto sm:left-6 sm:bottom-6"
+      className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-lg rounded-xl border border-border bg-card p-3 text-card-foreground shadow-lg sm:p-4 sm:inset-x-auto sm:left-6 sm:bottom-6"
     >
       <p className="text-sm font-semibold">{t("ads_consent_title")}</p>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
         {t("ads_consent_body")}{" "}
         <Link href="/politica-privacidad" className="underline underline-offset-2 hover:text-foreground">
           {t("ads_consent_policy")}
         </Link>
       </p>
-      <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="mt-2 flex gap-2 [&>*]:flex-1 sm:mt-3 sm:justify-end sm:[&>*]:flex-none">
         <Button variant="outline" size="sm" onClick={() => saveAdsConsent("denied")} data-testid="ads-consent-reject">
           {t("ads_consent_reject")}
         </Button>

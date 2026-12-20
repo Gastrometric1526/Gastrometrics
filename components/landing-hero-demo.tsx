@@ -151,9 +151,9 @@ export function LandingHeroDemo() {
                 <CardHeader className="pb-3">
                   <CardTitle>{t("nav_ingredientes")}</CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="max-sm:px-3">
                   <div className="border rounded-md overflow-hidden">
-                    <Table className="text-[13px]">
+                    <Table className="text-[13px] max-sm:[&_td]:px-1.5 max-sm:[&_th]:px-1.5">
                       <TableHeader className="bg-background">
                         <TableRow>
                           <TableHead className="text-center w-10 hidden sm:table-cell">#</TableHead>
@@ -165,7 +165,7 @@ export function LandingHeroDemo() {
                           <TableHead className="text-center">
                             <span className="inline-flex items-center gap-1">
                               {t("ficha_tecnica_col_extension")}
-                              <Info className="h-3 w-3 text-muted-foreground" />
+                              <Info className="hidden h-3 w-3 text-muted-foreground sm:block" />
                             </span>
                           </TableHead>
                         </TableRow>
@@ -181,8 +181,8 @@ export function LandingHeroDemo() {
                             <TableCell className="py-2">{l.name[lang]}</TableCell>
                             <TableCell className="text-center py-2 tabular-nums">{l.qty.toFixed(3)}</TableCell>
                             <TableCell className="text-center py-2 hidden sm:table-cell">{l.measure}</TableCell>
-                            <TableCell className="text-center font-mono py-2 hidden md:table-cell">{money(l.unitCost)}</TableCell>
-                            <TableCell className="text-center font-mono py-2">{money(extension(l))}</TableCell>
+                            <TableCell className="text-center font-mono whitespace-nowrap py-2 hidden md:table-cell">{money(l.unitCost)}</TableCell>
+                            <TableCell className="text-center font-mono whitespace-nowrap py-2">{money(extension(l))}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -218,15 +218,15 @@ export function LandingHeroDemo() {
                   <div className="space-y-3 text-sm">
                     <div className="flex justify-between items-center border-b pb-2">
                       <span>{t("ficha_tecnica_unit_production_cost_label")}</span>
-                      <span className="font-mono">{shown > 0 ? money(showPrice ? total : partial) : ""}</span>
+                      <span className="font-mono whitespace-nowrap">{shown > 0 ? money(showPrice ? total : partial) : ""}</span>
                     </div>
                     <div className="flex justify-between items-center border-b pb-2">
                       <span>{t("ficha_tecnica_field_target_food_cost")}</span>
-                      <span className="font-mono">30.00%</span>
+                      <span className="font-mono whitespace-nowrap">30.00%</span>
                     </div>
                     <div className={"gm-anim flex justify-between items-center gap-3 pt-1 font-bold transition-opacity duration-500 " + (showPrice ? "opacity-100" : "opacity-0")}>
                       <span>{t("ficha_tecnica_sale_price_formula_label")}</span>
-                      <span className={"gm-anim font-mono text-primary text-lg transition-transform duration-500 " + (showPrice ? "scale-100" : "scale-90")}>{fmtConv(priceConv)}</span>
+                      <span className={"gm-anim font-mono whitespace-nowrap text-primary text-lg transition-transform duration-500 " + (showPrice ? "scale-100" : "scale-90")}>{fmtConv(priceConv)}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -242,11 +242,11 @@ export function LandingHeroDemo() {
                     <TableBody>
                       <TableRow>
                         <TableCell className="font-bold py-2">{t("ficha_tecnica_field_contribution_margin")}</TableCell>
-                        <TableCell className="font-mono text-primary font-semibold text-right py-2">{margin.toFixed(2)}%</TableCell>
+                        <TableCell className="font-mono whitespace-nowrap text-primary font-semibold text-right py-2">{margin.toFixed(2)}%</TableCell>
                       </TableRow>
                       <TableRow>
                         <TableCell className="font-bold py-2">{t("ficha_tecnica_food_cost_percent_label")}</TableCell>
-                        <TableCell className="font-mono text-muted-foreground text-right py-2">{costPct.toFixed(2)}%</TableCell>
+                        <TableCell className="font-mono whitespace-nowrap text-muted-foreground text-right py-2">{costPct.toFixed(2)}%</TableCell>
                       </TableRow>
                     </TableBody>
                   </Table>

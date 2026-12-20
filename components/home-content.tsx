@@ -76,7 +76,10 @@ export function HomeContent() {
         <LandingImport />
         <LandingEcosystemFlow />
         <LandingProblem />
-        <LandingCompare />
+        {/* La tabla es larga en el celular: ahí se lee en Producto. */}
+        <div className="hidden md:block">
+          <LandingCompare />
+        </div>
 
         {/* Opiniones reales (docs/173): solo con 3 o más publicadas con permiso. */}
         <PublicReviews variant="landing" max={3} wrapperClassName="max-w-[1200px] mx-auto px-4 sm:px-6 md:px-10 py-16 md:py-20" />

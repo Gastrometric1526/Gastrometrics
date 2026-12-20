@@ -212,13 +212,13 @@ export function LandingUses() {
     <section>
       <div className={`${PAGE_WIDTH} py-16 md:py-24 space-y-10`}>
         <SectionHeading title={t("hp_uses_title")} subtitle={t("hp_uses_sub")} center />
-        <ul className="flex flex-wrap justify-center gap-4">
+        <ul className="flex flex-wrap justify-center gap-3 sm:gap-4">
           {USES.map((u) => (
-            <li key={u} className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]">
+            <li key={u} className="w-[calc(50%-0.375rem)] sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]">
               <Link href={`/para/${industrySlugByKey[u]}`} className="group flex h-full flex-col gap-2 rounded-xl border border-hairline bg-card p-4 hover:border-primary/40 transition-colors">
                 <span className="font-semibold text-foreground group-hover:text-primary">{t(`hp_use_${u}` as TranslationKey)}</span>
-                <span className="text-sm text-text-3 flex-1">{t(`hp_use_${u}_desc` as TranslationKey)}</span>
-                <ArrowRight className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span className="hidden text-sm text-text-3 flex-1 sm:block">{t(`hp_use_${u}_desc` as TranslationKey)}</span>
+                <ArrowRight className="mt-auto h-4 w-4 text-primary" aria-hidden="true" />
               </Link>
             </li>
           ))}
@@ -274,7 +274,7 @@ export function LandingTools() {
     <section id="herramientas" className="scroll-mt-24 bg-canvas-alt border-y border-hairline">
       <div className={`${PAGE_WIDTH} py-16 md:py-24 space-y-10`}>
         <SectionHeading title={t("tools_title")} subtitle={t("tools_sub")} center />
-        <ToolList />
+        <ToolList compact />
       </div>
     </section>
   )

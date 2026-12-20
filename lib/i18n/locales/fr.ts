@@ -7344,7 +7344,7 @@ const fr: Record<string, string> = {
   marketing_nav_product: "Produit",
   marketing_nav_pricing: "Tarifs",
   marketing_nav_resources: "Ressources",
-  marketing_nav_start: "Commencer gratuitement",
+  marketing_nav_start: "Commencer",
   marketing_nav_menu: "Ouvrir le menu",
   hp_hero_title: "Une bonne cuisine doit aussi être une bonne affaire",
   hp_hero_desc: "Connaissez vos coûts, maîtrisez vos dépenses et comprenez combien vous gagnez vraiment. Gérez votre activité de restauration depuis un seul endroit.",
