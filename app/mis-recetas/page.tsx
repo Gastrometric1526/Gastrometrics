@@ -1,5 +1,6 @@
 "use client"
 
+import { NextStepCard } from "@/components/next-step-card"
 import { MIGRATION_PRICE_EVENT } from "@/lib/migration-price"
 import { AuthGuard } from "@/components/auth-guard"
 import { useState, useEffect, useMemo } from "react"
@@ -847,6 +848,8 @@ export default function MisRecetasPage() {
                 {seeCosts && <StatStripItem value={<StatAmount value={formatCurrency(stats.totalValue)} />} label={t("ingredientes_stat_total_value")} />}
               </StatStrip>
             </div>
+
+            <NextStepCard place="recipes" businessId={businessId} />
 
             {/* Búsqueda y filtros sin caja (identidad «Oficio de cocina», docs/371). */}
             <div>

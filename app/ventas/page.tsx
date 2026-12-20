@@ -1,5 +1,6 @@
 "use client"
 
+import { NextStepCard } from "@/components/next-step-card"
 import { Suspense, useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
@@ -130,6 +131,8 @@ function VentasPageInner() {
                   </div>
                 </div>
               </div>
+
+              <NextStepCard place="sales" businessId={businessId} />
 
               <Tabs defaultValue={defaultTab} className="w-full">
                 <TabsList className="max-w-full overflow-x-auto no-scrollbar">

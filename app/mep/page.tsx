@@ -12,6 +12,7 @@
  * cuánto; cualquiera puede pasar a otra estación o agregarse sin estar en el menú (lib/mep-plan.ts).
  */
 
+import { NextStepCard } from "@/components/next-step-card"
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -578,6 +579,8 @@ function MepContent() {
                 </div>
               </div>
             </div>
+
+            {loaded && menu && <NextStepCard place="mep" businessId={businessId} />}
 
             {!loaded ? (
               <div className="space-y-3">

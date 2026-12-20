@@ -105,7 +105,7 @@ export default function DashboardPage() {
   // efecto propio, para que se refresque gratis en cada uno de los puntos que ya
   // recalculan `stats` sin tener que tocar todos esos call sites por separado.
   const [actionItems, setActionItems] = useState<
-    { id: string; count: number | null; label: string; href: string; icon: typeof AlertTriangle; tone: "critical" | "warn" | "info" | "ok" }[]
+    { id: string; count: number | null; label: string; names?: string[]; href: string; icon: typeof AlertTriangle; tone: "critical" | "warn" | "info" | "ok" }[]
   >([])
 
   const router = useRouter()
@@ -162,10 +162,12 @@ export default function DashboardPage() {
     // para que se refresquen gratis cada vez que algo ya llama a calculateCurrentStats,
     // sin tener que tocar cada uno de esos puntos de llamada (feedback de producto:
     // "el dashboard debe decir qué hacer hoy", no solo mostrar conteos genéricos).
-    const lowStockCount = allInventory.filter((item) => item.status === "critical" || item.status === "low").length
+    const lowStock = allInventory.filter((item) => item.status === "critical" || item.status === "low")
+    const lowStockCount = lowStock.length
 
     const sellableRecipes = allRecipes.filter((recipe) => !isSubRecipe(recipe))
-    const recipesWithoutPriceCount = sellableRecipes.filter((recipe) => !(recipe.unitPrice && recipe.unitPrice > 0)).length
+    const recipesWithoutPrice = sellableRecipes.filter((recipe) => !(recipe.unitPrice && recipe.unitPrice > 0))
+    const recipesWithoutPriceCount = recipesWithoutPrice.length
 
     const pricedRecipes = sellableRecipes.filter(
       (recipe) => recipe.unitPrice && recipe.unitPrice > 0 && recipe.yieldAmount && recipe.yieldAmount > 0,
@@ -183,10 +185,13 @@ export default function DashboardPage() {
     // docs/421: ingredientes sin precio (p. ej. creados al importar una receta). Se cuentan los
     // del espacio principal, que es lo que abre el enlace (docs/423): antes sumaba también los
     // de cada negocio y el enlace llegaba a una lista vacía.
-    const missingPriceCount = ingredientsMissingPrice(getIngredients(null)).length
+    const missingPrice = ingredientsMissingPrice(getIngredients(null))
+    const missingPriceCount = missingPrice.length
     const actions: typeof actionItems = [
       {
         id: "missing-price-ingredients",
+        // Cuáles son, para decidir sin entrar (docs/453).
+        names: missingPrice.map((i) => i.name),
         count: missingPriceCount,
         label:
           missingPriceCount === 1
@@ -198,6 +203,7 @@ export default function DashboardPage() {
       },
       {
         id: "low-stock",
+        names: lowStock.map((i) => i.name),
         count: lowStockCount,
         label:
           lowStockCount === 1
@@ -209,6 +215,7 @@ export default function DashboardPage() {
       },
       {
         id: "no-price",
+        names: recipesWithoutPrice.map((r) => r.name),
         count: recipesWithoutPriceCount,
         label:
           recipesWithoutPriceCount === 1
@@ -250,7 +257,9 @@ export default function DashboardPage() {
       },
       {
         title: t("stat_avg_cost"),
-        value: formatCurrency(averageCost > 0 ? averageCost : 0),
+        // Sin recetas costeadas no hay promedio: se dice qué falta, no un cero (docs/453).
+        value: averageCost > 0 ? formatCurrency(averageCost) : "—",
+        sub: averageCost > 0 ? undefined : t("stat_avg_cost_empty"),
       },
     ]
   }, [t])
@@ -813,7 +822,15 @@ export default function DashboardPage() {
                         className={`flex min-h-14 items-start gap-3 bg-card px-4 py-4 transition-colors hover:bg-accent/60 ${stripe}`}
                       >
                         <item.icon className={`mt-0.5 h-5 w-5 shrink-0 ${toneClasses}`} />
-                        <span className="text-sm font-medium text-foreground leading-snug">{item.label}</span>
+                        <span className="min-w-0 text-sm font-medium leading-snug text-foreground [overflow-wrap:anywhere]">
+                          {item.label}
+                          {item.names && item.names.length > 0 && (
+                            <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+                              {item.names.slice(0, 3).join(", ")}
+                              {item.names.length > 3 ? ` +${item.names.length - 3}` : ""}
+                            </span>
+                          )}
+                        </span>
                       </Link>
                     )
                   })}
@@ -841,6 +858,7 @@ export default function DashboardPage() {
                     key={index}
                     value={<StatAmount value={String(stat.value)} />}
                     label={stat.title}
+                    sub={"sub" in stat ? stat.sub : undefined}
                   />
                 ))}
               </StatStrip>

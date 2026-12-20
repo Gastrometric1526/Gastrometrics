@@ -1,5 +1,6 @@
 "use client"
 
+import { NextStepCard } from "@/components/next-step-card"
 import { useState, useEffect, useMemo } from "react"
 import { safeFilePart } from "@/lib/pdf/pdf-filename"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -386,6 +387,8 @@ export default function MenusPage() {
                   <StatStripItem wide value={menus.reduce((sum, menu) => sum + getOverridesCount(menu), 0)} label={t("menus_stat_custom_prices")} />
                 </StatStrip>
               )}
+
+              <NextStepCard place="menus" businessId={businessId} />
 
               {/* Buscador sin caja (docs/371): un solo campo no necesita título ni tarjeta. */}
               <div className="relative">

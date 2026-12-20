@@ -8,6 +8,7 @@ import { useLanguage } from "@/contexts/language-context"
 import { useIngredients } from "@/lib/storage/ingredients"
 import { useModuleReveal } from "@/lib/module-reveal"
 import { useActiveMembership } from "@/lib/plan-access"
+import { NextStepCard } from "@/components/next-step-card"
 
 /**
  * "Tu camino" en el Dashboard (docs/145): los pasos que revelan la app de a poco.
@@ -71,7 +72,9 @@ export function GettingStartedPath() {
     [ingredients.length, n, exploredNew, t],
   )
 
-  if (!reveal.ready || previewActive || dismissed || steps.every((s) => s.done)) return null
+  if (!reveal.ready || previewActive) return null
+  // Terminado o cerrado el camino, sigue una sola sugerencia (docs/453).
+  if (dismissed || steps.every((s) => s.done)) return <NextStepCard place="dashboard" />
   const current = steps.findIndex((s) => !s.done)
 
   const dismiss = () => {

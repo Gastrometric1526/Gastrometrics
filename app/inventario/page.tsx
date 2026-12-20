@@ -1,5 +1,6 @@
 "use client"
 
+import { NextStepCard } from "@/components/next-step-card"
 import { CostOnly, useCanSeeCosts } from "@/components/cost-gate" // docs/304
 import { StatStrip, StatStripItem } from "@/components/stat-strip"
 import { StatAmount } from "@/components/stat-amount"
@@ -731,6 +732,8 @@ export default function InventoryPage() {
                 </DropdownMenu>
               </div>
             </div>
+
+            <NextStepCard place="inventory" businessId={businessId} />
 
             {/* Cifras (máx. 4; cada una filtra la lista). En el celular, las dos primeras. */}
             <StatStrip>

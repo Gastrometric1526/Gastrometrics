@@ -8492,6 +8492,23 @@ const en: Record<string, string> = {
   quick_recipe_missing: "Enter the dish, the servings and at least one complete ingredient to see its cost and price.",
   quick_recipe_save: "Save my recipe",
   quick_recipe_error: "We couldn’t save it. Check your connection and try again: what you wrote is still here.",
+  next_step_title: "Next step",
+  next_step_close: "Hide suggestion",
+  next_step_recipe: "You already have ingredients with prices. Use them to cost your first recipe.",
+  next_step_recipe_cta: "Create recipe",
+  next_step_price: "“{name}” has a cost but no selling price yet.",
+  next_step_price_cta: "Set the price",
+  next_step_menu: "You have {n} recipes. Combine them into a menu and see its full cost.",
+  next_step_menu_cta: "Create menu",
+  next_step_mep: "With your menu ready, the mise en place builds itself: what to prep and how much.",
+  next_step_mep_cta: "See the mise en place",
+  next_step_count: "Count what you have in the kitchen and you’ll know what to buy.",
+  next_step_count_cta: "Count stock",
+  next_step_order: "Products running low: {n}. Build the list for your supplier.",
+  next_step_order_cta: "Build the order",
+  next_step_reports: "You’ve recorded sales. See how much each dish earned you.",
+  next_step_reports_cta: "See reports",
+  stat_avg_cost_empty: "Appears once you cost a recipe",
 }
 
 export default en

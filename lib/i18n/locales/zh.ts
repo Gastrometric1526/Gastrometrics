@@ -8441,6 +8441,23 @@ const zh: Record<string, string> = {
   quick_recipe_missing: "填写菜名、份数和至少一种完整的食材，即可查看成本和售价。",
   quick_recipe_save: "保存我的配方",
   quick_recipe_error: "保存失败。请检查网络后重试，你填写的内容仍在。",
+  next_step_title: "下一步",
+  next_step_close: "隐藏建议",
+  next_step_recipe: "你已经有带价格的食材，可以用来核算第一份配方。",
+  next_step_recipe_cta: "创建配方",
+  next_step_price: "“{name}”已有成本，但还没有售价。",
+  next_step_price_cta: "设置售价",
+  next_step_menu: "你已有 {n} 份配方。把它们组合成套餐，查看总成本。",
+  next_step_menu_cta: "创建套餐",
+  next_step_mep: "套餐已就绪，备料清单会自动生成：准备什么、准备多少。",
+  next_step_mep_cta: "查看备料",
+  next_step_count: "清点厨房库存，就知道还需要采购什么。",
+  next_step_count_cta: "盘点库存",
+  next_step_order: "库存不足的产品：{n}。为供应商生成采购清单。",
+  next_step_order_cta: "生成订单",
+  next_step_reports: "你已录入销售，来看看每道菜带来多少收益。",
+  next_step_reports_cta: "查看报表",
+  stat_avg_cost_empty: "核算一份配方后显示",
 }
 
 export default zh

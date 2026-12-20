@@ -8476,6 +8476,23 @@ const da: Record<string, string> = {
   quick_recipe_missing: "Skriv retten, portionerne og mindst én udfyldt ingrediens for at se kostpris og salgspris.",
   quick_recipe_save: "Gem min opskrift",
   quick_recipe_error: "Den kunne ikke gemmes. Tjek forbindelsen, og prøv igen: det, du skrev, er her stadig.",
+  next_step_title: "Næste skridt",
+  next_step_close: "Skjul forslag",
+  next_step_recipe: "Du har allerede ingredienser med priser. Brug dem til at beregne din første opskrift.",
+  next_step_recipe_cta: "Opret opskrift",
+  next_step_price: "»{name}« har en kostpris, men mangler en salgspris.",
+  next_step_price_cta: "Sæt prisen",
+  next_step_menu: "Du har {n} opskrifter. Saml dem i en menu, og se den samlede kostpris.",
+  next_step_menu_cta: "Opret menu",
+  next_step_mep: "Når menuen er klar, laves mise en place af sig selv: hvad der skal forberedes, og hvor meget.",
+  next_step_mep_cta: "Se mise en place",
+  next_step_count: "Tæl, hvad du har i køkkenet, så ved du, hvad der skal købes.",
+  next_step_count_cta: "Tæl lageret",
+  next_step_order: "Varer, der er ved at slippe op: {n}. Lav listen til din leverandør.",
+  next_step_order_cta: "Lav ordren",
+  next_step_reports: "Du har registreret salg. Se, hvor meget hver ret har indbragt.",
+  next_step_reports_cta: "Se rapporter",
+  stat_avg_cost_empty: "Vises, når du har beregnet en opskrift",
 }
 
 export default da

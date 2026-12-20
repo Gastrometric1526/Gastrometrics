@@ -1,5 +1,6 @@
 "use client"
 
+import { NextStepCard } from "@/components/next-step-card"
 import { useCanSeeCosts } from "@/components/cost-gate"
 import { InfoHint } from "@/components/info-hint"
 import { ingredientsMissingPrice } from "@/lib/ingredient-completeness"
@@ -1241,6 +1242,8 @@ export default function IngredientesPage() {
                 </Button>
               </div>
             )}
+
+            <NextStepCard place="ingredients" businessId={businessId} />
 
             {/* Barra de búsqueda y filtros en una fila, sin caja (identidad «Oficio de cocina», docs/371). */}
             <div className="space-y-2" data-tour="ing-search">

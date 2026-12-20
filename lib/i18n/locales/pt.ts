@@ -8479,6 +8479,23 @@ const pt: Record<string, string> = {
   quick_recipe_missing: "Informe o prato, as porções e pelo menos um ingrediente completo para ver o custo e o preço.",
   quick_recipe_save: "Salvar minha receita",
   quick_recipe_error: "Não foi possível salvar. Verifique sua conexão e tente de novo: o que você escreveu continua aqui.",
+  next_step_title: "Continue com isto",
+  next_step_close: "Ocultar sugestão",
+  next_step_recipe: "Você já tem ingredientes com preço. Use-os para calcular sua primeira receita.",
+  next_step_recipe_cta: "Criar receita",
+  next_step_price: "“{name}” tem custo, mas falta o preço de venda.",
+  next_step_price_cta: "Definir o preço",
+  next_step_menu: "Você já tem {n} receitas. Junte-as em um cardápio e veja o custo completo.",
+  next_step_menu_cta: "Criar cardápio",
+  next_step_mep: "Com o cardápio pronto, a mise en place sai sozinha: o que preparar e quanto.",
+  next_step_mep_cta: "Ver a mise en place",
+  next_step_count: "Conte o que você tem na cozinha e saiba o que falta comprar.",
+  next_step_count_cta: "Contar o estoque",
+  next_step_order: "Produtos com pouco estoque: {n}. Monte a lista para seu fornecedor.",
+  next_step_order_cta: "Montar o pedido",
+  next_step_reports: "Você já registrou vendas. Veja quanto cada prato rendeu.",
+  next_step_reports_cta: "Ver relatórios",
+  stat_avg_cost_empty: "Aparece ao calcular uma receita",
 }
 
 export default pt

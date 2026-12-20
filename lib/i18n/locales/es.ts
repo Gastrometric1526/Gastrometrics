@@ -8516,6 +8516,23 @@ const es = {
   quick_recipe_missing: "Escribe el plato, las porciones y al menos un ingrediente completo para ver su costo y su precio.",
   quick_recipe_save: "Guardar mi receta",
   quick_recipe_error: "No se pudo guardar. Revisa tu conexión y vuelve a intentarlo: lo que escribiste sigue aquí.",
+  next_step_title: "Sigue con esto",
+  next_step_close: "Ocultar sugerencia",
+  next_step_recipe: "Ya tienes ingredientes con su precio. Con ellos puedes costear tu primera receta.",
+  next_step_recipe_cta: "Crear receta",
+  next_step_price: "«{name}» tiene costo, pero le falta el precio de venta.",
+  next_step_price_cta: "Ponerle precio",
+  next_step_menu: "Ya tienes {n} recetas. Júntalas en un menú y mira su costo completo.",
+  next_step_menu_cta: "Crear menú",
+  next_step_mep: "Con tu menú listo, la mise en place sale sola: qué preparar y cuánto.",
+  next_step_mep_cta: "Ver la mise en place",
+  next_step_count: "Cuenta lo que tienes en la cocina y sabrás qué falta comprar.",
+  next_step_count_cta: "Contar existencias",
+  next_step_order: "Productos con poca existencia: {n}. Arma la lista para tu proveedor.",
+  next_step_order_cta: "Armar la orden",
+  next_step_reports: "Ya registraste ventas. Mira cuánto te dejó cada plato.",
+  next_step_reports_cta: "Ver reportes",
+  stat_avg_cost_empty: "Sale al costear una receta",
 }
 
 export default es
