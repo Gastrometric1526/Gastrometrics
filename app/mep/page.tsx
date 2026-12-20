@@ -68,6 +68,8 @@ import { useMepPlan } from "@/lib/storage/mep-plan"
 import { applyAreas, copyDay, dayEntries, daysWithWork, extraKey, extrasFrom, menuPlanOf, moveToArea, putExtra, removeExtra, saveDay, type MepDoc } from "@/lib/mep-plan"
 import { MepAddDialog, MepDayDialog, MepMoveDialog, type AreaOption } from "@/components/mep/mep-plan-dialogs"
 import { DateField } from "@/components/ui/date-field"
+import { useBookings } from "@/components/bookings/use-bookings"
+import { bookingMenus, isBookingMenu } from "@/lib/booking-production"
 import { useToast } from "@/hooks/use-toast"
 
 function readDone(key: string): Set<string> {
@@ -335,9 +337,12 @@ function MepContent() {
   // Permiso propio desde docs/216 (antes lo daba Menús); el plan lo desbloquea con Menús.
   const canAccessMenus = useFeatureAccess("mep")
 
-  const menus = useMenus(businessId)
+  const savedMenus = useMenus(businessId)
+  // Los encargos por preparar entran como un menú por día de entrega (docs/448).
+  const { bookings } = useBookings(businessId, useFeatureAccess("pos") === true)
   const recipes = useRecipes(businessId)
   const ingredients = useIngredients(businessId)
+  const menus = useMemo(() => [...savedMenus, ...bookingMenus(bookings, savedMenus, recipes, businessId, t("bk_tab"))], [savedMenus, bookings, recipes, businessId, t])
   const [loaded, setLoaded] = useState(false)
   const [pdfAllowed, setPdfAllowed] = useState(true)
 
@@ -666,7 +671,7 @@ function MepContent() {
                             })
                           }
                         />
-                        <Link href={`/business/${businessId}/ordenes-compra?fromMenu=${menu.id}`} className="flex-1 sm:flex-none">
+                        <Link href={`/business/${businessId}/ordenes-compra?${isBookingMenu(menu.id) ? `bookings=1&day=${menu.serviceDate}` : `fromMenu=${menu.id}`}`} className="flex-1 sm:flex-none">
                           <Button variant="outline" className="w-full gap-2">
                             <ShoppingCart className="h-4 w-4" />
                             {t("mep_purchase_order")}

@@ -47,6 +47,7 @@ export function SalesChannelSettings({ businessId }: { businessId?: string | nul
   const { toast } = useToast()
   const { active: isMember } = useActiveMembership()
   const sells = useFeatureAccess("manual_sales")
+  const pos = useFeatureAccess("pos")
   const saved = useChannelProfile(businessId)
   const tax = useTaxProfile(businessId)
   const [draft, setDraft] = useState<ChannelProfile>(saved ?? defaultChannelProfile())
@@ -86,7 +87,7 @@ export function SalesChannelSettings({ businessId }: { businessId?: string | nul
     pending.current = { run, timer: setTimeout(run, 700) }
   }
   const setRule = (id: string, patch: Partial<ChannelRule>) =>
-    update({ channels: draft.channels.map((c) => (c.id === id ? { ...c, ...patch } : c)) })
+    update({ ...draft, channels: draft.channels.map((c) => (c.id === id ? { ...c, ...patch } : c)) })
 
   const tables = attendsTables(draft)
   const today = toIsoDate(new Date())
@@ -119,6 +120,22 @@ export function SalesChannelSettings({ businessId }: { businessId?: string | nul
             </div>
           </div>
 
+          {pos && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5">
+                <p className="text-sm font-medium">{t("channels_bookings_question")}</p>
+                <InfoHint about={t("channels_bookings_question")}>{t("channels_bookings_help")}</InfoHint>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:max-w-xs">
+                {[true, false].map((on) => (
+                  <Button key={String(on)} type="button" variant={(draft.bookings !== false) === on ? "selected" : "outline"} aria-pressed={(draft.bookings !== false) === on} onClick={() => update({ channels: draft.channels, ...(on ? {} : { bookings: false as const }) })}>
+                    {t(on ? "tax_yes" : "tax_no")}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="space-y-3">
             {draft.channels.map((c) => (
               <ChannelRow
@@ -130,7 +147,7 @@ export function SalesChannelSettings({ businessId }: { businessId?: string | nul
                 lockedOn={c.enabled && onlyOne}
                 taxPercent={defaultCategory ? percentAt(defaultCategory, today) : 0}
                 onChange={(patch) => setRule(c.id, patch)}
-                onRemove={isOwnChannel(c.id) && !(c.enabled && onlyOne) ? () => update({ channels: draft.channels.filter((x) => x.id !== c.id) }) : undefined}
+                onRemove={isOwnChannel(c.id) && !(c.enabled && onlyOne) ? () => update({ ...draft, channels: draft.channels.filter((x) => x.id !== c.id) }) : undefined}
               />
             ))}
             {draft.channels.filter((c) => isOwnChannel(c.id)).length < MAX_OWN_CHANNELS && (
@@ -139,7 +156,7 @@ export function SalesChannelSettings({ businessId }: { businessId?: string | nul
                 variant="outline"
                 size="sm"
                 className="gap-1.5"
-                onClick={() => update({ channels: [...draft.channels, { id: `own_${uuidv4()}`, name: "", enabled: true, pricePercent: 0 }] })}
+                onClick={() => update({ ...draft, channels: [...draft.channels, { id: `own_${uuidv4()}`, name: "", enabled: true, pricePercent: 0 }] })}
               >
                 <Plus className="h-4 w-4" />
                 {t("channels_add")}

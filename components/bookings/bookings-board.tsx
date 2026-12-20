@@ -6,8 +6,10 @@
  * dinero viven en lib/bookings.ts; aquí solo se guardan y se muestran.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { v4 as uuidv4 } from "uuid"
-import { ArrowRight, Ban, CheckCheck, FileText, Pencil, Plus, Printer, Trash2, Users, Wallet } from "lucide-react"
+import { ArrowRight, Ban, Check, ClipboardList, ShoppingCart, CheckCheck, Copy, FileText, Pencil, Plus, Printer, Trash2, Users, Wallet } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
@@ -16,6 +18,7 @@ import { StatAmount } from "@/components/stat-amount"
 import { CalcHelp } from "@/components/calc-help"
 import { DetailPanel, openOnActivate, type DetailAction } from "@/components/detail-panel"
 import { useConfirmDialog } from "@/components/confirm-dialog"
+import { BookingMarginLine } from "@/components/bookings/booking-margin"
 import { BookingEditor } from "@/components/bookings/booking-editor"
 import { BookingPaymentDialog, CancelBookingDialog, DeliverDialog } from "@/components/bookings/booking-dialogs"
 import { CustomersDialog } from "@/components/bookings/customers-dialog"
@@ -40,7 +43,10 @@ import {
   dayMoneyOf,
   daysBefore,
   deliverBooking,
+  depositAsked,
   depositsHeld,
+  duplicateBooking,
+  isExpiredQuote,
   isOpenBooking,
   keptDepositSale,
   missingDayMoney,
@@ -52,6 +58,11 @@ import {
 import { deleteBooking, deleteCustomer, fetchBookings, saveBooking, saveCustomer, saveDayMoney, saveToDay } from "@/lib/storage/bookings"
 import { ensureSalesImportsLoaded, getSalesImports } from "@/lib/storage/sales-imports"
 import { downloadPosReceiptPDF } from "@/lib/pdf/pos-receipt-pdf-generator"
+import { downloadQuotePDF } from "@/lib/pdf/quote-pdf-generator"
+import { getBusinessById } from "@/lib/storage/businesses"
+import { BOOKING_MENU_PREFIX, toProduce } from "@/lib/booking-production"
+import { useFeatureAccess } from "@/lib/plan-access"
+import { useCanSeeCosts } from "@/components/cost-gate"
 import { notifyAdminActivity } from "@/lib/services/activity-log"
 import type { PosCarta, PosSellable } from "@/lib/pos-carta"
 import type { PosReceipt } from "@/lib/pos-waiter"
@@ -60,7 +71,7 @@ import type { Recipe } from "@/types/recipe"
 import type { Menu } from "@/lib/types/menus"
 import type { PaymentMethod, SalesChannel } from "@/types/sales-import"
 
-type View = "open" | "owed" | "done"
+type View = "open" | "quotes" | "owed" | "done"
 type Sheet = { kind: "edit" | "pay" | "deliver" | "cancel"; id: string } | null
 type Charge = { amount: number; method: PaymentMethod }
 
@@ -99,6 +110,10 @@ export default function BookingsBoard(props: BookingsBoardProps) {
   const tk = t as (k: string) => string
   const { toast } = useToast()
   const [confirm, confirmDialog] = useConfirmDialog()
+  const seesCosts = useCanSeeCosts()
+  const router = useRouter()
+  const canMep = useFeatureAccess("mep") === true
+  const canBuy = useFeatureAccess("purchase_orders_auto") === true
   const [bookings, setBookings] = useState<Booking[] | null>(null)
   const [customers, setCustomers] = useState<Customer[]>([])
   const [failed, setFailed] = useState(false)
@@ -232,7 +247,8 @@ export default function BookingsBoard(props: BookingsBoardProps) {
       .then(() => setCustomers((prev) => [...prev.filter((c) => c.id !== card.id), card].sort(byName)))
       .catch((e) => console.error("[encargos] cliente:", e))
     if (p) await registerMoney(saved, p)
-    toast({ title: t(base ? "bk_saved" : "bk_created").replace("{n}", String(saved.number)) })
+    if (saved.status === "quote") setView("quotes")
+    toast({ title: t(saved.status === "quote" ? "bk_quote_saved" : base ? "bk_saved" : "bk_created").replace("{n}", String(saved.number)) })
   }
 
   const onPay = async (b: Booking, kind: "deposit" | "collection", o: Charge) => {
@@ -306,8 +322,17 @@ export default function BookingsBoard(props: BookingsBoardProps) {
   const onAdvance = async (b: Booking) => {
     const status = nextStatus(b.status)
     if (!status || status === "delivered") return
+    // Aceptar una cotización sin fecha: primero se elige el día de entrega.
+    if (b.status === "quote" && !b.dueDate) {
+      setSheet({ kind: "edit", id: b.id })
+      toast({ title: t("bk_need_date") })
+      return
+    }
     const saved = await store(b, { ...b, status, updatedAt: new Date().toISOString() })
-    if (saved) toast({ title: `${bookingLabel(saved)}: ${tk(`bk_status_${saved.status}`)}` })
+    if (saved && b.status === "quote") {
+      setView("open")
+      toast({ title: t("bk_quote_accepted").replace("{n}", String(saved.number)) })
+    } else if (saved) toast({ title: `${bookingLabel(saved)}: ${tk(`bk_status_${saved.status}`)}` })
   }
   const onDelete = async (b: Booking) => {
     if (!(await confirm(t("bk_delete_confirm").replace("{n}", bookingLabel(b)), { confirmLabel: t("common_delete") }))) return
@@ -323,7 +348,8 @@ export default function BookingsBoard(props: BookingsBoardProps) {
   const showReceipt = (b: Booking) => onReceipt(receiptOf(b), b.sale!.ticketId, b.customer)
   const print = (b: Booking) => {
     try {
-      downloadPosReceiptPDF(receiptOf(b), { businessId, businessName })
+      if (b.status === "quote") downloadQuotePDF(b, receiptOf(b), { businessId, businessName, businessLogo: getBusinessById(businessId)?.logo })
+      else downloadPosReceiptPDF(receiptOf(b), { businessId, businessName })
     } catch (error) {
       console.error("[encargos] comprobante:", error)
       toast({ title: t("pos_receipt_error"), variant: "destructive" })
@@ -346,6 +372,7 @@ export default function BookingsBoard(props: BookingsBoardProps) {
   }
 
   const open = list.filter(isOpenBooking)
+  const quotes = list.filter((b) => b.status === "quote").sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const owed = list.filter((b) => b.status === "delivered" && balanceOf(b, totalOf(b)).balance > 0)
   const done = list.filter((b) => b.status === "delivered" || b.status === "cancelled").sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const q = normalizeSearch(query)
@@ -356,10 +383,10 @@ export default function BookingsBoard(props: BookingsBoardProps) {
   const dueToday = open.filter((b) => b.dueDate <= today).length
   const fromDays = bookingMoney(getSalesImports(businessId))
 
-  const start = () => {
+  const start = (quote = false) => {
     const options = channelOptions(channels)
     const channel = (options.find((c) => !isTableChannel(c.id)) ?? options[0]).id
-    setFresh(newBooking({ id: uuidv4(), number: nextBookingNumber(list), dueDate: "", channel }))
+    setFresh({ ...newBooking({ id: uuidv4(), number: nextBookingNumber(list), dueDate: "", channel }), ...(quote ? { status: "quote" as const, validUntil: daysBefore(today, -15) } : {}) })
   }
 
   const row = (b: Booking) => {
@@ -367,7 +394,8 @@ export default function BookingsBoard(props: BookingsBoardProps) {
     const state = paymentState(b, total)
     const { balance } = balanceOf(b, total)
     const facts = [
-      view !== "open" ? formatDate(b.dueDate) : null,
+      view !== "open" && b.dueDate ? formatDate(b.dueDate) : null,
+      b.guests ? `${b.guests} ${t("bk_guests").toLowerCase()}` : null,
       channelLabel(b.channel, tk, channels),
       b.sale && b.status !== "delivered" ? t("bk_half_delivered") : null,
     ].filter(Boolean)
@@ -382,13 +410,14 @@ export default function BookingsBoard(props: BookingsBoardProps) {
             {b.dueTime && view === "open" && <span className="font-semibold tabular-nums">{b.dueTime}</span>}
             <span className="min-w-0 break-words font-medium">{bookingLabel(b)}</span>
             <span className={cn("rounded px-1.5 py-0.5 text-xs font-medium", STATUS_TONE[b.status])}>{tk(`bk_status_${b.status}`)}</span>
+            {isExpiredQuote(b, today) && <span className="text-xs font-medium text-warning">{t("bk_quote_expired")}</span>}
           </p>
           <p className="line-clamp-2 text-sm text-muted-foreground">{b.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")}</p>
           <p className="text-xs text-muted-foreground">{facts.join(" · ")}</p>
         </div>
         <div className="shrink-0 text-right">
           <p className="font-semibold tabular-nums">{formatCurrency(total)}</p>
-          {b.status !== "cancelled" && (
+          {b.status !== "cancelled" && b.status !== "quote" && (
             <p className={cn("text-xs tabular-nums", state === "paid" ? "text-success" : "text-muted-foreground")}>
               {state === "paid" ? t("bk_state_paid") : t("bk_owes_n").replace("{n}", formatCurrency(balance))}
             </p>
@@ -403,6 +432,17 @@ export default function BookingsBoard(props: BookingsBoardProps) {
     const { balance } = balanceOf(b, totalOf(b))
     const live = isOpenBooking(b)
     const out: DetailAction[] = []
+    if (b.status === "quote") {
+      if (canOrder) out.push({ key: "accept", label: t("bk_quote_accept"), icon: Check, primary: true, closeOnClick: false, disabled: saving, onClick: () => void onAdvance(b) })
+      if (canReceipts) out.push({ key: "pdf", label: t("bk_quote_pdf"), icon: FileText, onClick: () => print(b) })
+      if (canOrder) out.push({ key: "edit", label: t("common_edit"), icon: Pencil, onClick: () => setSheet({ kind: "edit", id: b.id }) })
+    }
+    const copy: DetailAction = {
+      key: "copy",
+      label: t("bk_duplicate"),
+      icon: Copy,
+      onClick: () => setFresh({ ...duplicateBooking(b, { id: uuidv4(), number: nextBookingNumber(list), itemId: uuidv4 }), validUntil: daysBefore(today, -15) }),
+    }
     const deliver: DetailAction = {
       key: "deliver",
       label: t("bk_deliver"),
@@ -422,15 +462,19 @@ export default function BookingsBoard(props: BookingsBoardProps) {
     if (live && canOrder && !b.sale) out.push({ key: "edit", label: t("common_edit"), icon: Pencil, onClick: () => setSheet({ kind: "edit", id: b.id }) })
     if (b.status === "cancelled" && canCharge && keptMissing(b)) out.push({ key: "kept", label: t("bk_kept_retry"), icon: Wallet, primary: true, onClick: () => void registerKept(b) })
     if (b.status === "delivered" && canReceipts) out.push({ key: "receipt", label: t("bk_receipt_invoice"), icon: FileText, onClick: () => showReceipt(b) })
+    if (canMep && toProduce(b)) out.push({ key: "mep", label: t("bk_open_mep"), icon: ClipboardList, onClick: () => router.push(`/mep?business=${businessId}&menu=${BOOKING_MENU_PREFIX}${b.dueDate}`) })
     if (live && canReceipts) out.push({ key: "print", label: t("bk_print"), icon: Printer, onClick: () => print(b) })
+    if (canOrder) out.push(copy)
     return out
   }
 
+  const marginOf = (b: Booking) =>
+    seesCosts && b.items.length > 0 ? <BookingMarginLine booking={b} recipes={recipes} menus={menus} taxOf={taxOf(b)} channel={ruleFor(channels, b.channel)} /> : null
   const days = bookingsByDay(open.filter(match), today)
-  const flat = (view === "owed" ? owed : done).filter(match)
+  const flat = (view === "owed" ? owed : view === "quotes" ? quotes : done).filter(match)
   const openedTotal = opened ? totalOf(opened) : 0
   const dayTitle = (day: string) => (day === today ? t("bk_today") : day === daysBefore(today, -1) ? t("bk_tomorrow") : formatWeekdayDate(day, language))
-  const views: [View, number][] = [["open", open.length], ["owed", owed.length], ["done", 0]]
+  const views: [View, number][] = [["open", open.length], ["quotes", quotes.length], ["owed", owed.length], ["done", 0]]
 
   return (
     <div className="space-y-4" data-tour="salon-bookings">
@@ -449,10 +493,16 @@ export default function BookingsBoard(props: BookingsBoardProps) {
             {t("bk_customers")}
           </Button>
           {canOrder && (
-            <Button onClick={start} className="flex-1 sm:flex-none">
+            <>
+            <Button variant="outline" onClick={() => start(true)}>
+              <FileText className="h-4 w-4" />
+              {t("bk_quote_new")}
+            </Button>
+            <Button onClick={() => start()} className="flex-1 sm:flex-none">
               <Plus className="h-4 w-4" />
               {t("bk_new")}
             </Button>
+            </>
           )}
         </div>
       </div>
@@ -483,6 +533,15 @@ export default function BookingsBoard(props: BookingsBoardProps) {
       )}
       {list.length > 5 && <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("bk_find")} aria-label={t("bk_find")} />}
 
+      {view === "open" && canBuy && list.some(toProduce) && (
+        <Button variant="outline" asChild className="w-full sm:w-auto">
+          <Link href={`/business/${businessId}/ordenes-compra?bookings=1`}>
+            <ShoppingCart className="h-4 w-4" />
+            {t("bk_buy_missing")}
+          </Link>
+        </Button>
+      )}
+
       {view === "open" && days.length > 0 &&
         days.map((g) => (
           <section key={g.day}>
@@ -504,7 +563,7 @@ export default function BookingsBoard(props: BookingsBoardProps) {
       {view !== "open" && flat.length > 0 && <ul className="divide-y divide-border border-y border-border">{flat.slice(0, 200).map(row)}</ul>}
       {view !== "open" && flat.length === 0 && (
         <Card>
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">{t(q ? "bk_no_results" : view === "owed" ? "bk_none_owed" : "bk_none_done")}</CardContent>
+          <CardContent className="py-10 text-center text-sm text-muted-foreground">{t(q ? "bk_no_results" : view === "owed" ? "bk_none_owed" : view === "quotes" ? "bk_none_quotes" : "bk_none_done")}</CardContent>
         </Card>
       )}
 
@@ -515,19 +574,26 @@ export default function BookingsBoard(props: BookingsBoardProps) {
           title={bookingLabel(opened)}
           badges={[
             { label: tk(`bk_status_${opened.status}`), tone: "accent" },
-            ...(opened.status !== "cancelled" ? [{ label: tk(`bk_state_${paymentState(opened, openedTotal)}`) }] : []),
+            ...(isExpiredQuote(opened, today) ? [{ label: t("bk_quote_expired") }] : []),
+            ...(opened.status !== "cancelled" && opened.status !== "quote" ? [{ label: tk(`bk_state_${paymentState(opened, openedTotal)}`) }] : []),
           ]}
           stats={[
-            { label: t("bk_delivery"), value: <span className="block whitespace-normal text-sm leading-tight">{[formatDate(opened.dueDate), opened.dueTime].filter(Boolean).join(" · ")}</span> },
+            { label: t(opened.kind === "event" ? "bk_kind_event" : "bk_delivery"), value: <span className="block whitespace-normal text-sm leading-tight">{[opened.dueDate && formatDate(opened.dueDate), opened.dueTime].filter(Boolean).join(" · ") || "—"}</span> },
             { label: t("ventas_ticket_total"), value: formatCurrency(openedTotal) },
-            { label: t("bk_paid"), value: formatCurrency(balanceOf(opened, openedTotal).paid) },
-            opened.status === "cancelled"
+            ...(opened.status === "quote"
+              ? [{ label: t("bk_valid_until"), value: opened.validUntil ? formatDate(opened.validUntil) : "—" }]
+              : [{ label: t("bk_paid"), value: formatCurrency(balanceOf(opened, openedTotal).paid) }]),
+            opened.status === "quote"
+              ? { label: t("bk_pay_deposit"), value: formatCurrency(depositAsked(opened, openedTotal)) }
+              : opened.status === "cancelled"
               ? { label: t("bk_kept"), value: formatCurrency(opened.cancelled?.kept ?? 0) }
               : { label: t("bk_balance"), value: formatCurrency(balanceOf(opened, openedTotal).balance) },
           ]}
           actions={actionsFor(opened)}
           danger={
-            isOpenBooking(opened) && !opened.sale && canVoid
+            opened.status === "quote" && canOrder
+              ? { key: "reject", label: t("bk_quote_reject"), icon: Ban, onClick: () => void onCancel(opened, null) }
+              : isOpenBooking(opened) && !opened.sale && canVoid
               ? { key: "cancel", label: t("bk_cancel"), icon: Ban, onClick: () => setSheet({ kind: "cancel", id: opened.id }) }
               : opened.status === "cancelled" && canVoid && !keptMissing(opened)
                 ? { key: "delete", label: t("common_delete"), icon: Trash2, onClick: () => void onDelete(opened) }
@@ -535,6 +601,7 @@ export default function BookingsBoard(props: BookingsBoardProps) {
           }
         >
           <BookingFacts booking={opened} />
+          {opened.status !== "cancelled" && opened.status !== "delivered" && marginOf(opened)}
         </DetailPanel>
       )}
 
@@ -554,6 +621,7 @@ export default function BookingsBoard(props: BookingsBoardProps) {
         saving={saving}
         canCharge={canCharge}
         canDiscount={canDiscount}
+        margin={marginOf}
       />
       {sheet?.kind === "pay" && target && (
         <BookingPaymentDialog

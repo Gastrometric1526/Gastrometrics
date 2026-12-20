@@ -12,6 +12,7 @@ import { buildPosSale, orderWithCurrentCosts, type PosTaxOf } from "@/lib/pos"
 import { buildPosReceipt, type PosReceipt } from "@/lib/pos-waiter"
 import { formatDate, toIsoDate } from "@/lib/date-format"
 import { withTip } from "@/lib/ticket-payments"
+import { lineTaxAndCommission } from "@/lib/sales-analytics"
 import type { ChannelRule } from "@/lib/sales-channels"
 import type { Menu } from "@/lib/types/menus"
 import type { Booking, BookingPayment, BookingStatus } from "@/types/booking"
@@ -59,6 +60,56 @@ export function bookingsByDay(list: Booking[], today: string): BookingDay[] {
   return [...days.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([day, bookings]) => ({ day, late: day < today, bookings: bookings.sort((a, b) => (a.dueTime ?? "99").localeCompare(b.dueTime ?? "99") || a.number - b.number) }))
+}
+
+// ─── Cotizaciones y eventos (docs/447) ───────────────────────────────────────
+
+export const isExpiredQuote = (b: Pick<Booking, "status" | "validUntil">, today: string): boolean => b.status === "quote" && !!b.validUntil && b.validUntil < today
+
+/** Cambia las personas del evento; lo marcado «uno por persona» toma la misma cantidad. */
+export function withGuests(b: Booking, guests: number | null): Booking {
+  return { ...b, guests, items: guests ? b.items.map((i) => (i.perGuest ? { ...i, quantity: guests } : i)) : b.items }
+}
+
+/** Una copia como cotización nueva: sin pagos, sin entrega y sin fecha. */
+export function duplicateBooking(b: Booking, o: { id: string; number: number; itemId: () => string; now?: Date }): Booking {
+  const at = (o.now ?? new Date()).toISOString()
+  const { rev: _rev, sale: _sale, cancelled: _cancelled, ...rest } = b
+  return { ...rest, id: o.id, number: o.number, status: "quote", dueDate: "", validUntil: null, payments: [], items: b.items.map((i) => ({ ...i, id: o.itemId() })), createdAt: at, updatedAt: at }
+}
+
+/** Anticipo acordado para confirmar. 0 = no se pidió. */
+export const depositAsked = (b: Pick<Booking, "depositPercent">, total: number): number => round2((total * Math.min(Math.max(b.depositPercent ?? 0, 0), 100)) / 100)
+
+export interface BookingMargin {
+  net: number
+  fee: number
+  packaging: number
+  cost: number
+  left: number
+  /** Lo que no tiene costo: queda fuera de las dos partes (docs/305), nunca como costo cero. */
+  missing: string[]
+}
+
+/** Lo que queda antes de entregar, con el costo de hoy y las mismas reglas de Finanzas. null = nada tiene costo. */
+export function bookingMargin(b: Booking, o: { recipes: Recipe[]; menus: Menu[]; taxOf?: PosTaxOf; channel?: ChannelRule }): BookingMargin | null {
+  const order = orderWithCurrentCosts(bookingAsOrder(b), o.recipes, o.menus)
+  const { lines } = buildPosSale(order, { seats: null, payment: null, discount: b.discount, tip: 0 }, o.recipes, b.updatedAt, "estimate", new Date(), o.taxOf, o.channel)
+  const out: BookingMargin = { net: 0, fee: 0, packaging: 0, cost: 0, left: 0, missing: [] }
+  for (const l of lines) {
+    if (!(l.theoreticalCost > 0)) {
+      out.missing.push(l.rawDishName)
+      continue
+    }
+    const { tax, commission } = lineTaxAndCommission(l, o.recipes, o.menus)
+    out.net += l.revenue - tax
+    out.fee += commission
+    out.packaging += (o.channel?.packagingCost ?? 0) * l.quantity
+    out.cost += l.theoreticalCost
+  }
+  if (!(out.cost > 0)) return null
+  const left = out.net - out.fee - out.packaging - out.cost
+  return { net: round2(out.net), fee: round2(out.fee), packaging: round2(out.packaging), cost: round2(out.cost), left: round2(left), missing: out.missing }
 }
 
 // ─── Montos ───────────────────────────────────────────────────────────────────
@@ -211,7 +262,7 @@ export function mergeBooking(base: Booking | null, mine: Booking, theirs: Bookin
 // ─── Clientes ─────────────────────────────────────────────────────────────────
 
 export function customerSummary(customerId: string, list: Booking[], totalOf: (b: Booking) => number): { bookings: number; sold: number; owes: number } {
-  const mine = list.filter((b) => b.customerId === customerId && b.status !== "cancelled")
+  const mine = list.filter((b) => b.customerId === customerId && b.status !== "cancelled" && b.status !== "quote")
   const done = mine.filter((b) => b.status === "delivered")
   return {
     bookings: mine.length,

@@ -26,6 +26,8 @@ export interface BookingItem {
   quantity: number
   unitPrice: number
   note: string | null
+  /** La cantidad sigue al número de personas del evento (docs/447). */
+  perGuest?: boolean
 }
 
 export interface BookingPayment {
@@ -57,6 +59,10 @@ export interface Booking {
   discount: number
   payments: BookingPayment[]
   notes: string
+  /** Cotización (docs/447): hasta cuándo vale, condiciones y % de anticipo para confirmar. */
+  validUntil?: string | null
+  terms?: string
+  depositPercent?: number
   createdAt: string
   updatedAt: string
   rev?: number

@@ -219,6 +219,13 @@ export interface PdfLabels {
   pagado: string
   /** Encargos (docs/445). */
   encargo: string
+  cotizacion: string
+  validaHasta: string
+  condiciones: string
+  personas: string
+  anticipoConfirmar: string
+  evento: string
+  servicioDoc: string
   entrega: string
   anticipo: string
   saldo: string
@@ -437,6 +444,13 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     recibo: "Recibo",
     pagado: "Pagado",
     encargo: "Encargo",
+    cotizacion: "Cotización",
+    validaHasta: "Válida hasta",
+    condiciones: "Condiciones",
+    personas: "Personas",
+    anticipoConfirmar: "Anticipo para confirmar",
+    evento: "Evento",
+    servicioDoc: "Servicio",
     entrega: "Entrega",
     anticipo: "Anticipo",
     saldo: "Saldo",
@@ -653,6 +667,13 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     recibo: "Receipt",
     pagado: "Paid",
     encargo: "Booking",
+    cotizacion: "Quote",
+    validaHasta: "Valid until",
+    condiciones: "Terms",
+    personas: "Guests",
+    anticipoConfirmar: "Deposit to confirm",
+    evento: "Event",
+    servicioDoc: "Service",
     entrega: "Due",
     anticipo: "Deposit",
     saldo: "Balance",
@@ -869,6 +890,13 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     recibo: "Kvittering",
     pagado: "Betalt",
     encargo: "Forudbestilling",
+    cotizacion: "Tilbud",
+    validaHasta: "Gyldig til",
+    condiciones: "Betingelser",
+    personas: "Personer",
+    anticipoConfirmar: "Depositum for at bekræfte",
+    evento: "Arrangement",
+    servicioDoc: "Service",
     entrega: "Levering",
     anticipo: "Depositum",
     saldo: "Restbeløb",
@@ -1085,6 +1113,13 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     recibo: "Reçu",
     pagado: "Payé",
     encargo: "Commande",
+    cotizacion: "Devis",
+    validaHasta: "Valable jusqu’au",
+    condiciones: "Conditions",
+    personas: "Personnes",
+    anticipoConfirmar: "Acompte pour confirmer",
+    evento: "Événement",
+    servicioDoc: "Prestation",
     entrega: "Livraison",
     anticipo: "Acompte",
     saldo: "Solde",
@@ -1301,6 +1336,13 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     recibo: "Recibo",
     pagado: "Pago",
     encargo: "Encomenda",
+    cotizacion: "Orçamento",
+    validaHasta: "Válido até",
+    condiciones: "Condições",
+    personas: "Pessoas",
+    anticipoConfirmar: "Sinal para confirmar",
+    evento: "Evento",
+    servicioDoc: "Serviço",
     entrega: "Entrega",
     anticipo: "Sinal",
     saldo: "Saldo",
@@ -1517,6 +1559,13 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     recibo: "收据",
     pagado: "已付款",
     encargo: "预订单",
+    cotizacion: "报价单",
+    validaHasta: "有效期至",
+    condiciones: "条款",
+    personas: "人数",
+    anticipoConfirmar: "确认定金",
+    evento: "活动",
+    servicioDoc: "服务",
     entrega: "交付",
     anticipo: "定金",
     saldo: "余额",

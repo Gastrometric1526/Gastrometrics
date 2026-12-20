@@ -33,6 +33,116 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Encargos en cocina, MEP y compras (docs/448).
+    version: "2026-12-25",
+    tutorialHref: tourHref("salon"),
+    content: {
+      es: {
+        title: "Encargos en cocina, MEP y compras",
+        items: [
+          "Cocina ve cada encargo en preparación, con su día, hora y notas.",
+          "La Mise en Place junta lo que hay que hacer para los encargos de cada día.",
+          "«Comprar lo que falta» arma la orden con tus encargos, menos tu inventario.",
+        ],
+      },
+      en: {
+        title: "Bookings in kitchen, mise en place and purchasing",
+        items: [
+          "The kitchen sees each booking being prepared, with its day, time and notes.",
+          "Mise en place gathers what to make for each day’s bookings.",
+          "“Buy what is missing” builds the order from your bookings, minus your inventory.",
+        ],
+      },
+      da: {
+        title: "Forudbestillinger i køkken, mise en place og indkøb",
+        items: [
+          "Køkkenet ser hver forudbestilling under forberedelse med dag, tid og noter.",
+          "Mise en place samler det, der skal laves til dagens forudbestillinger.",
+          "»Køb det, der mangler« laver ordren ud fra dine forudbestillinger minus dit lager.",
+        ],
+      },
+      fr: {
+        title: "Commandes en cuisine, mise en place et achats",
+        items: [
+          "La cuisine voit chaque commande en préparation, avec jour, heure et notes.",
+          "La mise en place réunit ce qu’il faut faire pour les commandes de chaque jour.",
+          "« Acheter ce qui manque » prépare le bon à partir de vos commandes, moins votre stock.",
+        ],
+      },
+      pt: {
+        title: "Encomendas na cozinha, mise en place e compras",
+        items: [
+          "A cozinha vê cada encomenda em preparo, com dia, hora e notas.",
+          "A mise en place reúne o que fazer para as encomendas de cada dia.",
+          "«Comprar o que falta» monta a ordem com suas encomendas, menos seu estoque.",
+        ],
+      },
+      zh: {
+        title: "预订单接入厨房、备料与采购",
+        items: [
+          "厨房可看到制作中的每个预订单及其日期、时间和备注。",
+          "备料清单汇总每天预订单需要制作的内容。",
+          "“采购缺少的食材”根据预订单生成采购单，并减去库存。",
+        ],
+      },
+    },
+  },
+  {
+    // Cotizaciones, eventos y servicios (docs/447).
+    version: "2026-12-24",
+    tutorialHref: tourHref("salon"),
+    content: {
+      es: {
+        title: "Cotizaciones para eventos y servicios",
+        items: [
+          "Haz una cotización con personas, validez, anticipo y condiciones, y mándala en PDF sin mostrar tus costos.",
+          "Cuando la acepten, pasa a tus encargos con un toque.",
+          "Ve lo que te queda antes de decir que sí.",
+        ],
+      },
+      en: {
+        title: "Quotes for events and services",
+        items: [
+          "Make a quote with guests, validity, deposit and terms, and send it as a PDF without showing your costs.",
+          "When it is accepted, it becomes a booking in one tap.",
+          "See what you keep before you say yes.",
+        ],
+      },
+      da: {
+        title: "Tilbud til arrangementer og services",
+        items: [
+          "Lav et tilbud med personer, gyldighed, depositum og betingelser, og send det som PDF uden dine omkostninger.",
+          "Når det accepteres, bliver det til en forudbestilling med ét tryk.",
+          "Se, hvad du beholder, før du siger ja.",
+        ],
+      },
+      fr: {
+        title: "Devis pour événements et prestations",
+        items: [
+          "Faites un devis avec personnes, validité, acompte et conditions, et envoyez-le en PDF sans montrer vos coûts.",
+          "Une fois accepté, il devient une commande d’un seul geste.",
+          "Voyez ce qu’il vous reste avant de dire oui.",
+        ],
+      },
+      pt: {
+        title: "Orçamentos para eventos e serviços",
+        items: [
+          "Faça um orçamento com pessoas, validade, sinal e condições, e envie em PDF sem mostrar seus custos.",
+          "Quando aceitarem, vira encomenda com um toque.",
+          "Veja o que fica para você antes de dizer sim.",
+        ],
+      },
+      zh: {
+        title: "活动与服务报价单",
+        items: [
+          "制作包含人数、有效期、定金和条款的报价单，以 PDF 发送，不显示您的成本。",
+          "客户接受后，一键转为预订单。",
+          "答应之前先看看能剩下多少。",
+        ],
+      },
+    },
+  },
+  {
     // Precio por canal (docs/446).
     version: "2026-12-23",
     tutorialHref: tourHref("mis-recetas"),

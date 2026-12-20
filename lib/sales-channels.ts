@@ -40,6 +40,8 @@ export interface ChannelRule {
 
 export interface ChannelProfile {
   channels: ChannelRule[]
+  /** false = el negocio no toma encargos ni eventos (docs/447): se quita la pestaña, no los datos. */
+  bookings?: false
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100
@@ -75,7 +77,7 @@ export function normalizeChannelProfile(value: unknown): ChannelProfile | null {
   const channels = [...base, ...own]
   // Siempre queda un canal donde vender.
   if (!channels.some((c) => c.enabled)) channels[1] = { ...channels[1], enabled: true }
-  return { channels }
+  return { channels, ...((value as Partial<ChannelProfile>).bookings === false ? { bookings: false as const } : {}) }
 }
 
 /** Los cuatro de siempre, encendidos: el punto de partida al configurar. */
@@ -100,7 +102,7 @@ export function attendsTables(profile: ChannelProfile | null): boolean {
 
 export function withTables(profile: ChannelProfile, on: boolean): ChannelProfile {
   const channels = profile.channels.map((c) => (isTableChannel(c.id) ? { ...c, enabled: on } : c))
-  return normalizeChannelProfile({ channels }) as ChannelProfile
+  return normalizeChannelProfile({ ...profile, channels }) as ChannelProfile
 }
 
 /** Nombre visible: el del perfil, el que guardó la venta o el de siempre. */

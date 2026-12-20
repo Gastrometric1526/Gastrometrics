@@ -110,6 +110,8 @@ import {
   setItemStatus,
 } from "@/lib/pos"
 import { attendsTables, channelLabel, channelOptions, channelPrice, channelTaxSpec, isTableChannel, ruleFor, sellingPrice, type ChannelRule } from "@/lib/sales-channels"
+import { useBookings } from "@/components/bookings/use-bookings"
+import { kitchenBookings } from "@/lib/booking-production"
 import { useChannelProfile } from "@/lib/storage/sales-channels"
 import type { Booking } from "@/types/booking"
 import type { FloorPlan, PosConfig, PosOrder, PosOrderExtra, PosVoidReason } from "@/types/pos"
@@ -117,6 +119,7 @@ import type { Recipe } from "@/types/recipe"
 import type { Menu } from "@/lib/types/menus"
 
 /** Encargos (docs/445): se descarga al abrir su pestaña. */
+const KitchenBookings = dynamic(() => import("@/components/bookings/kitchen-bookings").then((m) => m.KitchenBookings), { ssr: false })
 const BookingsBoard = dynamic(() => import("@/components/bookings/bookings-board"), { ssr: false })
 
 const POLL_MS = 5000
@@ -211,11 +214,15 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   const canSchedulePdf = usePdfAccess("schedule", "export") === true
   const showScheduleCosts = useCanSeeCosts()
   const showSalon = canOrder || canCharge
+  const channels = useChannelProfile(businessId)
   const showAdjust = canSettings || canFloorDay
   const [tab, setTab] = useState<string | null>(null)
   const firstTab = showSalon ? "salon" : canKitchen ? "cocina" : showAdjust ? "ajustes" : canSchedule ? "horario" : "salon"
   const activeTab =
-    tab && ((tab === "salon" && showSalon) || (tab === "encargos" && showSalon) || (tab === "cocina" && canKitchen) || (tab === "ajustes" && showAdjust) || (tab === "horario" && canSchedule)) ? tab : firstTab
+    tab && ((tab === "salon" && showSalon) || (tab === "encargos" && showSalon && channels?.bookings !== false) || (tab === "cocina" && canKitchen) || (tab === "ajustes" && showAdjust) || (tab === "horario" && canSchedule)) ? tab : firstTab
+  // Encargos en preparación, dentro de Cocina (docs/448).
+  const { bookings: kitchenList, markReady } = useBookings(businessId || "main", activeTab === "cocina" && channels?.bookings !== false, true)
+  const cooking = useMemo(() => kitchenBookings(kitchenList), [kitchenList])
   const [posOnly, setPosOnly] = useState(false)
   useEffect(() => setPosOnly(realPosOnlyMember()), [member])
   // Tarjetas en el celular, plano en pantallas grandes; la elección se recuerda (docs/302).
@@ -244,8 +251,9 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const taxProfile = useTaxProfile(businessId)
   // Canales del negocio (docs/442). Sin mesas, el POS abre en las cuentas y no en el plano.
-  const channels = useChannelProfile(businessId)
   const withTables = attendsTables(channels)
+  // Encargos y eventos se apagan en «Canales de venta» sin borrar lo anotado (docs/447).
+  const showBookings = showSalon && channels?.bookings !== false
   const orderChannels = channelOptions(channels).filter((c) => !isTableChannel(c.id))
   const [menus, setMenus] = useState<Menu[]>([])
   const [data, setData] = useState<PosData | null>(null)
@@ -781,7 +789,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                       {readyTables > 0 && <TabBadge tone="success" n={readyTables} label={t("pos_badge_ready").replace("{n}", String(readyTables))} />}
                     </TabsTrigger>
                     )}
-                    {showSalon && (
+                    {showBookings && (
                       <TabsTrigger id="salon-tab-encargos" value="encargos" className="gap-2">
                         <GmBookings className="h-4 w-4" />
                         {t("bk_tab")}
@@ -891,7 +899,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                     </div>
                   </TabsContent>
 
-                  {showSalon && (
+                  {showBookings && (
                     <TabsContent value="encargos" className="mt-4">
                       <BookingsBoard
                         key={businessId || "main"}
@@ -911,8 +919,9 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                       />
                     </TabsContent>
                   )}
-                  <TabsContent value="cocina" className="mt-4" data-tour="salon-kitchen-tab">
-                    <KitchenBoard orders={orders} onStatus={onKitchenStatus} onAllReady={onKitchenAllReady} now={now} />
+                  <TabsContent value="cocina" className="mt-4 space-y-6" data-tour="salon-kitchen-tab">
+                    <KitchenBookings bookings={cooking} onReady={markReady} />
+                    {(cooking.length === 0 || kitchenQueue(orders).length > 0) && <KitchenBoard orders={orders} onStatus={onKitchenStatus} onAllReady={onKitchenAllReady} now={now} />}
                   </TabsContent>
 
                   {showAdjust && (

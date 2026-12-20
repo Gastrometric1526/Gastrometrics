@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   balanceOf, bookingReceipt, bookingSale, bookingsByDay, bookingTotals, cancelBooking, customerSummary, dayMoneyOf, deliverBooking, keptDepositSale,
-  mergeBooking, mergeMoneyIntoDay, missingDayMoney, newBooking, nextBookingNumber, nextStatus, paymentState,
+  bookingMargin, depositAsked, duplicateBooking, isExpiredQuote, isOpenBooking, mergeBooking, mergeMoneyIntoDay, withGuests, missingDayMoney, newBooking, nextBookingNumber, nextStatus, paymentState,
 } from "./bookings"
 import { mergeSaleIntoDay } from "./pos"
 import { computeCashUp, emptyCashUp } from "./cash-up"
@@ -156,5 +156,37 @@ describe("encargos: orden y datos", () => {
     const a = deliverBooking(booking({ customerId: "c1" }), { total: 1300, tip: 0, payments: [{ method: "cash", amount: 1000 }], day: "2026-12-24", now: NOW })
     const s = customerSummary("c1", [{ ...a, status: "delivered" }, booking({ id: "x", customerId: "c1" }), booking({ id: "y" })], (b) => bookingTotals(b).total)
     expect(s).toEqual({ bookings: 2, sold: 1300, owes: 300 })
+  })
+})
+
+describe("cotizaciones y eventos (docs/447)", () => {
+  const quote = booking({ status: "quote", kind: "event", validUntil: "2026-12-22", payments: [] })
+  it("una cotización no se prepara ni cuenta como deuda; vence después de su último día", () => {
+    expect(isOpenBooking(quote)).toBe(false)
+    expect(isExpiredQuote(quote, "2026-12-22")).toBe(false)
+    expect(isExpiredQuote(quote, "2026-12-23")).toBe(true)
+    expect(nextStatus("quote")).toBe("confirmed")
+    expect(customerSummary("c1", [{ ...quote, customerId: "c1" }], () => 1300)).toEqual({ bookings: 0, sold: 0, owes: 0 })
+  })
+  it("cambiar las personas cambia solo lo marcado por persona", () => {
+    const b = { ...quote, items: [{ ...quote.items[0], perGuest: true }, quote.items[1]] }
+    expect(withGuests(b, 80).items.map((i) => i.quantity)).toEqual([80, 1])
+    expect(withGuests(b, null).items.map((i) => i.quantity)).toEqual([2, 1])
+  })
+  it("30 % de 1300 = 390 de anticipo; sin porcentaje, nada", () => {
+    expect(depositAsked({ depositPercent: 30 }, 1300)).toBe(390)
+    expect(depositAsked({}, 1300)).toBe(0)
+  })
+  it("margen: 1200 − 360 = 840; la entrega sin costo queda fuera de los dos lados", () => {
+    expect(bookingMargin(quote, { recipes: [cake], menus: [] })).toEqual({ net: 1200, fee: 0, packaging: 0, cost: 360, left: 840, missing: ["Entrega"] })
+    expect(bookingMargin({ ...quote, items: [quote.items[1]] }, { recipes: [cake], menus: [] })).toBeNull()
+  })
+  it("duplicar deja una cotización limpia", () => {
+    let n = 0
+    const paid = booking({ payments: [pay({})], status: "delivered", sale: { ticketId: "x", day: "2026-12-20", at: "", tip: 0, payments: [] } })
+    const copy = duplicateBooking(paid, { id: "b2", number: 8, itemId: () => `n${n++}`, now: NOW })
+    expect(copy).toMatchObject({ id: "b2", number: 8, status: "quote", dueDate: "", payments: [] })
+    expect(copy.sale).toBeUndefined()
+    expect(copy.items.map((i) => i.id)).toEqual(["n0", "n1"])
   })
 })

@@ -11,6 +11,7 @@ import { isBarClassification } from "./beverage"
 import { servingsScale } from "./yield-units"
 import { notifyAdminActivity } from "@/lib/services/activity-log"
 import { forecastRecipeMultipliers, forecastSales } from "./forecast"
+import { bookingDemand } from "@/lib/booking-production"
 
 export type { Menu, MenuItem, MenuSection, MenuStep }
 
@@ -471,4 +472,10 @@ export function generateForecastIngredientList(
     }),
     forecastRevenue: Math.round(days.reduce((s, d) => s + d.revenue, 0) * 100) / 100,
   }
+}
+
+/** Orden de compra para los encargos por preparar (docs/448), menos lo que ya hay en inventario. */
+export function generateBookingsIngredientList(businessId: string, bookings: import("@/types/booking").Booking[], day?: string | null): PurchaseOrderComputationResult {
+  const compaxByRecipeId = forecastRecipeMultipliers(bookingDemand(bookings, day), getRecipes(businessId), getMenus(businessId))
+  return buildPurchaseOrderData({ businessId, selectedRecipeIds: Object.keys(compaxByRecipeId), compaxByRecipeId, inventorySnapshot: currentStockByIngredientId(businessId) })
 }

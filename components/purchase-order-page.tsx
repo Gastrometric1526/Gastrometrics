@@ -42,7 +42,9 @@ import { getIngredients, updateIngredient, ensureIngredientsLoaded } from "@/lib
 import { getInventory, ensureInventoryLoaded, receivePurchaseOrderIntoInventory } from "@/lib/storage/inventory"
 import { getRecipes, ensureRecipesLoaded } from "@/lib/storage/recipes"
 import { getMenuById, ensureMenusLoaded } from "@/lib/menus"
-import { generateMenuIngredientList, generateRecipeIngredientList, generateForecastIngredientList } from "@/lib/menus"
+import type { PurchaseOrderComputationResult } from "@/lib/purchase-orders"
+import { fetchBookings } from "@/lib/storage/bookings"
+import { generateMenuIngredientList, generateRecipeIngredientList, generateForecastIngredientList, generateBookingsIngredientList } from "@/lib/menus"
 import { getSalesImports, ensureSalesImportsLoaded } from "@/lib/storage/sales-imports"
 import { sortPurchaseOrderItemsBySupplier, sortPurchaseOrderItemsByCategory } from "@/lib/purchase-orders"
 import { splitOrderBySupplier } from "@/lib/purchase-order-split"
@@ -205,6 +207,41 @@ export function PurchaseOrderPage() {
     }
   }, [businessId, searchParams, toast, t])
 
+  /** Abre la orden sugerida con la lista que sale del pronóstico o de los encargos (docs/322, docs/448). */
+  function openSuggested(result: PurchaseOrderComputationResult, prefix: string, name: string, notes: string) {
+    const items: PurchaseOrderFormItem[] = sortPurchaseOrderItemsByCategory(
+      result.items.map((item, index) => ({
+        id: `${prefix}-${item.ingredientId}-${index}`,
+        ingredientId: item.ingredientId,
+        ingredientName: item.ingredientName,
+        quantity: Math.round(item.quantity * 100) / 100,
+        unit: item.unit,
+        unitPrice: Math.round(item.unitPrice * 1e6) / 1e6,
+        totalPrice: Math.round(item.totalPrice * 100) / 100,
+        supplier: item.supplier || "",
+        category: item.category,
+        presentation: item.presentation,
+        presentationQuantity: item.presentationQuantity,
+      })),
+    )
+    const subtotal = items.reduce((sum, item) => sum + item.totalPrice, 0)
+    setEditingOrder(null)
+    setIsSuggestedFromMenu(true)
+    setSuggestedFormData({
+      orderNumber: `OC ${name} · ${orderDateLabel()}`,
+      supplier: "",
+      orderDate: toIsoDate(new Date()),
+      expectedDeliveryDate: "",
+      status: "pending",
+      items,
+      subtotal,
+      tax: 0,
+      total: subtotal,
+      notes,
+    })
+    setIsCreateDialogOpen(true)
+  }
+
   function loadOrdersAndDeepLinks() {
     const loadedOrders = businessId ? getPurchaseOrders(businessId) : []
     setOrders(loadedOrders)
@@ -232,6 +269,24 @@ export function PurchaseOrderPage() {
     // inventario, y abre el diálogo ya lleno para revisar antes de guardar.
     // docs/322: ?forecast=7 desde Reportes → Planear arma la orden con lo que se espera vender
     // en los próximos días (pronóstico) menos lo que ya hay en inventario.
+    // docs/448: ?bookings=1 (y &day=AAAA-MM-DD) desde Encargos o su MEP.
+    if (searchParams.get("bookings") && businessId) {
+      if (!hasFeatureAccess("purchase_orders_auto")) {
+        toast({ title: t("ordenes_toast_plan_locked_title"), description: t("ordenes_toast_plan_locked_auto_menu_desc"), variant: "destructive" })
+        return
+      }
+      fetchBookings(businessId)
+        .then(({ bookings }) => {
+          const result = generateBookingsIngredientList(businessId, bookings, searchParams.get("day"))
+          if (result.items.length === 0) toast({ title: t("ordenes_toast_nothing_to_buy_title"), description: t("bk_order_nothing") })
+          else openSuggested(result, "bookings", t("bk_order_name"), t("bk_order_notes"))
+        })
+        .catch((error) => {
+          console.error("[PurchaseOrders] encargos:", error)
+          toast({ title: t("bk_load_error"), variant: "destructive" })
+        })
+      return
+    }
     const forecastParam = searchParams.get("forecast")
     if (forecastParam && businessId) {
       if (!hasFeatureAccess("purchase_orders_auto")) {
@@ -245,37 +300,7 @@ export function PurchaseOrderPage() {
           toast({ title: t("ordenes_toast_nothing_to_buy_title"), description: t("forecast_order_nothing") })
           return
         }
-        const items: PurchaseOrderFormItem[] = sortPurchaseOrderItemsByCategory(
-          result.items.map((item, index) => ({
-            id: `forecast-${item.ingredientId}-${index}`,
-            ingredientId: item.ingredientId,
-            ingredientName: item.ingredientName,
-            quantity: Math.round(item.quantity * 100) / 100,
-            unit: item.unit,
-            unitPrice: Math.round(item.unitPrice * 1e6) / 1e6,
-            totalPrice: Math.round(item.totalPrice * 100) / 100,
-            supplier: item.supplier || "",
-            category: item.category,
-            presentation: item.presentation,
-            presentationQuantity: item.presentationQuantity,
-          })),
-        )
-        const subtotal = items.reduce((sum, item) => sum + item.totalPrice, 0)
-        setEditingOrder(null)
-        setIsSuggestedFromMenu(true)
-        setSuggestedFormData({
-          orderNumber: `OC ${t("forecast_order_name")} · ${orderDateLabel()}`,
-          supplier: "",
-          orderDate: toIsoDate(new Date()),
-          expectedDeliveryDate: "",
-          status: "pending",
-          items,
-          subtotal,
-          tax: 0,
-          total: subtotal,
-          notes: t("forecast_order_notes").replace("{days}", String(horizon)).replace("{amount}", formatCurrency(result.forecastRevenue)),
-        })
-        setIsCreateDialogOpen(true)
+        openSuggested(result, "forecast", t("forecast_order_name"), t("forecast_order_notes").replace("{days}", String(horizon)).replace("{amount}", formatCurrency(result.forecastRevenue)))
       })
       return
     }

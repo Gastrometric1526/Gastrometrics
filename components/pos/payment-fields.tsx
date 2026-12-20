@@ -43,7 +43,12 @@ export function PaymentFields({ value, onChange, total, allowSplit = true, credi
                 value={value.amounts[m] || ""}
                 placeholder="0"
                 // Al tocar un campo vacío se completa con lo que falta: casi siempre es eso.
-                onFocus={() => !value.amounts[m] && missing > 0 && onChange({ ...value, amounts: { ...value.amounts, [m]: missing } })}
+                // Queda seleccionado para que escribir encima lo reemplace y no lo alargue (docs/446).
+                onFocus={(e) => {
+                  const input = e.currentTarget
+                  if (!value.amounts[m] && missing > 0) onChange({ ...value, amounts: { ...value.amounts, [m]: missing } })
+                  requestAnimationFrame(() => input.select())
+                }}
                 onChange={(v) => onChange({ ...value, amounts: { ...value.amounts, [m]: v } })}
               />
             </label>
