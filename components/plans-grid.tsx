@@ -143,9 +143,13 @@ export function PlansGrid({ freeRedirectTo = "/dashboard" }: PlansGridProps) {
             <CardTitle className="text-xl">{plan.name}</CardTitle>
             <p className={founderPrice && plan.priceUsdCents > 0 ? "text-base text-muted-foreground line-through" : "text-2xl font-bold text-foreground"}>{plan.price}</p>
             {founderPrice && plan.priceUsdCents > 0 && (
-              <p className="text-lg font-bold text-primary" data-testid="founder-price">
-                {t("planes_founder_price").replace("{price}", `$${(founderPriceCents(plan.priceUsdCents) / 100).toFixed(2)}`)}
-              </p>
+              <div data-testid="founder-price">
+                <p className="text-2xl font-bold text-primary">
+                  ${(founderPriceCents(plan.priceUsdCents) / 100).toFixed(2)}
+                  {t("hp_plans_month")}
+                </p>
+                <p className="text-xs font-medium text-primary">{t("planes_founder_price")}</p>
+              </div>
             )}
             <CardDescription>{plan.tagline}</CardDescription>
           </CardHeader>
