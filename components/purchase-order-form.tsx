@@ -416,8 +416,8 @@ export function PurchaseOrderForm({
           <CardTitle>{t("pof_add_ingredient_title")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-6 gap-4 items-end">
-            <div className="space-y-2 md:col-span-2">
+          <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(9.5rem,1.4fr)_minmax(0,1fr)_auto]">
+            <div className="space-y-2">
               <Label>{t("pof_ingredient_label")}</Label>
               <Select value={newItem.ingredientId || ""} onValueChange={handleIngredientSelect}>
                 <SelectTrigger>

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { buildCreditNote, creditableQuantities, creditSalesImport, invoicedAmount, isLocked, nextCreditNumber } from "./invoice-credit"
+import { aggregateSalesByDish, classifyMenuEngineering, menuEngineeringThresholds } from "./sales-analytics"
 import type { Invoice } from "@/types/invoice"
+import type { SalesImport } from "@/types/sales-import"
 
 const food = { parts: [{ id: "food", percent: 15, weight: 1 }] }
 const invoice = (over: Partial<Invoice> = {}): Invoice => ({
@@ -61,5 +63,22 @@ describe("notas de crédito (docs/449)", () => {
     expect(isLocked(f, [f, c])).toBe(true)
     expect(isLocked(invoice({ fiscal: { status: "issued", reference: "A-1" } }), [])).toBe(true)
     expect(isLocked(invoice({ fiscal: { status: "pending" } }), [])).toBe(false)
+  })
+})
+
+describe("notas de crédito en los reportes (docs/449)", () => {
+  const sale = (quantity: number, revenue: number, cost: number, ref: string) => ({ id: `${ref}${quantity}`, rawDishName: ref, recipeId: ref, menuId: null, quantity, unitPrice: 0, revenue, theoreticalCost: cost, date: "2026-12-20", netOfTax: true })
+  const day = (lines: unknown[]) => ({ id: "s", businessId: "biz", fileName: "", importedAt: "2026-12-20", periodStart: "2026-12-20", periodEnd: "2026-12-20", totalRevenue: 0, totalTheoreticalCost: 0, lineCount: 1, unmatchedDishNames: [], lines }) as SalesImport
+
+  it("resta de la fila de su producto y deja el costo", () => {
+    const [row, ...rest] = aggregateSalesByDish([day([sale(0, -50, 0, "product:agua"), sale(4, 200, 40, "product:agua")])], [])
+    expect(rest).toEqual([])
+    // 200 − 50 = 150 de venta; 150 − 40 = 110 de margen.
+    expect(row).toMatchObject({ revenue: 150, quantitySold: 4, contributionMargin: 110, linked: true })
+  })
+  it("un plato que solo tiene una nota en el período no entra en Menu Engineering", () => {
+    const dishes = aggregateSalesByDish([day([sale(0, -50, 0, "r9"), sale(10, 1000, 300, "r1")])], [])
+    expect(classifyMenuEngineering(dishes).map((d) => d.recipeId)).toEqual(["r1"])
+    expect(menuEngineeringThresholds(dishes)).toMatchObject({ dishCount: 1, averageUnitMargin: 70 })
   })
 })

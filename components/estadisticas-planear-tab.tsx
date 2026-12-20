@@ -74,7 +74,8 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
     const menus = getMenus(businessId)
     for (const imp of imports) {
       for (const line of imp.lines ?? []) {
-        if (!(line.quantity > 0)) continue
+        // Una nota de crédito (docs/449) viene con cantidad 0 y venta en negativo: también cuenta.
+        if (!(line.quantity > 0) && !(line.revenue < 0)) continue
         const d = dayOf(line.date || imp.periodEnd || imp.importedAt)
         if (d < start || d > today) continue
         sales += line.revenue || 0

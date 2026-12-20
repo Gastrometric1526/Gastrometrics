@@ -177,9 +177,11 @@ function ownTaxAndCommission(line: SalesImportLine, recipes: Recipe[], menus: Me
 function aggregateLines(lines: SalesImportLine[], recipes: Recipe[], menus: Menu[]): DishPerformance[] {
   const map = new Map<string, DishPerformance>()
 
-  lines.forEach((line) => {
+  // Las notas de crédito (cantidad 0, docs/449) al final: restan de la fila de su plato.
+  const ordered = [...lines].sort((a, b) => Number(a.quantity === 0) - Number(b.quantity === 0))
+  ordered.forEach((line) => {
     // Un producto vendido sin costo conocido (docs/438) no es costo cero: va aparte y sin vincular.
-    const noCost = isProductRef(line.recipeId) && !(line.theoreticalCost > 0)
+    const noCost = isProductRef(line.recipeId) && !(line.theoreticalCost > 0) && !(line.quantity === 0 && map.has(line.recipeId as string))
     const key = noCost
       ? `nocost:${line.recipeId}`
       : line.recipeId || (line.menuId ? `menu:${line.menuId}` : `unmatched:${line.rawDishName.trim().toLowerCase()}`)
@@ -457,7 +459,8 @@ export interface MenuEngineeringThresholds {
   averageUnitMargin: number
 }
 
-export function menuEngineeringThresholds(dishes: DishPerformance[]): MenuEngineeringThresholds {
+export function menuEngineeringThresholds(all: DishPerformance[]): MenuEngineeringThresholds {
+  const dishes = all.filter((d) => d.quantitySold !== 0)
   const totalQty = dishes.reduce((s, d) => s + d.quantitySold, 0)
   const totalMargin = dishes.reduce((s, d) => s + d.contributionMargin, 0)
   return {
@@ -467,7 +470,9 @@ export function menuEngineeringThresholds(dishes: DishPerformance[]): MenuEngine
   }
 }
 
-export function classifyMenuEngineering(dishes: DishPerformance[]): MenuEngineeringEntry[] {
+export function classifyMenuEngineering(all: DishPerformance[]): MenuEngineeringEntry[] {
+  // Un plato con solo una nota de crédito en el período no se vendió (docs/449): no mueve el promedio.
+  const dishes = all.filter((d) => d.quantitySold !== 0)
   if (dishes.length === 0) return []
   const { popularityThreshold, averageUnitMargin } = menuEngineeringThresholds(dishes)
 

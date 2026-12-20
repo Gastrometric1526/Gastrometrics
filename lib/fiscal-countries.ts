@@ -32,7 +32,7 @@ export interface FiscalCountry {
 
 export const FISCAL_COUNTRIES: Record<string, FiscalCountry> = {
   HN: { taxIdName: "RTN", document: "Factura con CAI", corrective: "Nota de crédito", reference: "CAI + n.º", validates: true, changes: ["2027-01-06"], site: "https://www.sar.gob.hn" },
-  US: { taxIdName: "EIN", document: "Invoice", corrective: "Credit memo", reference: "Invoice number", keepYears: 3, site: "https://www.irs.gov" },
+  US: { taxIdName: "EIN", document: "Invoice", corrective: "Credit memo", reference: "Invoice number", site: "https://www.irs.gov" },
   DK: { taxIdName: "CVR", document: "Faktura", corrective: "Kreditnota", reference: "Fakturanummer", certifiedTill: true, keepYears: 5, site: "https://skat.dk/digitalsalg" },
   ES: { taxIdName: "NIF", document: "Factura / factura simplificada", corrective: "Factura rectificativa", reference: "Serie y número", keepYears: 6, changes: ["2027-01-01", "2027-07-01"], site: "https://sede.agenciatributaria.gob.es" },
   SE: { taxIdName: "Organisationsnummer", document: "Faktura / kvitto", corrective: "Kreditfaktura", reference: "Fakturanummer", certifiedTill: true, keepYears: 7, changes: ["2027-01-01"], site: "https://www.skatteverket.se/kassaregister" },

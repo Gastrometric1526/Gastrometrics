@@ -692,12 +692,14 @@ function MepContent() {
                       <span className="inline-flex items-center rounded-md bg-muted px-3 py-1 text-foreground">
                         {`${t(mep?.preps.length === 1 ? "mep_count_preps_one" : "mep_count_preps").replace("{n}", String(mep?.preps.length ?? 0))} · ${t(mep?.dishes.length === 1 ? "mep_count_dishes_one" : "mep_count_dishes").replace("{n}", String(mep?.dishes.length ?? 0))}`}
                       </span>
-                      <Link
-                        href={businessId !== "main" ? `/menus?business=${businessId}` : "/menus"}
-                        className="inline-flex items-center gap-1 rounded-md px-3 py-1 text-primary hover:underline"
-                      >
-                        {t("mep_edit_menu")}
-                      </Link>
+                      {!isBookingMenu(menu.id) && (
+                        <Link
+                          href={businessId !== "main" ? `/menus?business=${businessId}` : "/menus"}
+                          className="inline-flex items-center gap-1 rounded-md px-3 py-1 text-primary hover:underline"
+                        >
+                          {t("mep_edit_menu")}
+                        </Link>
+                      )}
                     </div>
 
                     {/* Por día (docs/431): todo el menú, o solo lo que se prepara ese día */}

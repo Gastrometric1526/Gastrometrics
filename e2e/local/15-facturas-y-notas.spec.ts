@@ -31,6 +31,8 @@ test("Factura, nota de crédito y número oficial", async ({ page, errors }) => 
   await official.getByRole("button", { name: "Emitida", exact: true }).click()
   await official.getByLabel("Número oficial").fill("000-001-01-00000001")
   await official.getByRole("button", { name: "Guardar" }).click()
+  // El panel se cerró al abrir la ventana: se abre otra vez y ya dice el número.
+  await page.locator("[data-invoice-row]").filter({ hasText: "Cliente NC E2E" }).filter({ hasNotText: "NC-0001" }).click()
   await expect(panel).toContainText("000-001-01-00000001")
   expect(errors).toEqual([])
 })
