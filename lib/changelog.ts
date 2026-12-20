@@ -33,6 +33,61 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Notas de crédito y facturación por país (docs/449).
+    version: "2026-12-26",
+    tutorialHref: tourHref("ventas"),
+    content: {
+      es: {
+        title: "Notas de crédito y lo que pide tu país",
+        items: [
+          "Corrige una factura, completa o por líneas, con una nota de crédito que resta de tus ventas.",
+          "Guarda el número de la factura oficial que emites en tu sistema autorizado.",
+          "En Configuración ves qué pide tu país en sus facturas y qué cambia en 2027.",
+        ],
+      },
+      en: {
+        title: "Credit notes and what your country requires",
+        items: [
+          "Correct an invoice, in full or by line, with a credit note that comes off your sales.",
+          "Keep the number of the official invoice you issue in your authorized system.",
+          "Settings shows what your country requires on invoices and what changes in 2027.",
+        ],
+      },
+      da: {
+        title: "Kreditnotaer og dit lands krav",
+        items: [
+          "Ret en faktura, helt eller pr. linje, med en kreditnota, der trækkes fra salget.",
+          "Gem nummeret på den officielle faktura fra dit godkendte system.",
+          "I Indstillinger ser du, hvad dit land kræver af fakturaer, og hvad der ændres i 2027.",
+        ],
+      },
+      fr: {
+        title: "Notes de crédit et exigences de votre pays",
+        items: [
+          "Corrigez une facture, en entier ou par ligne, avec une note de crédit déduite de vos ventes.",
+          "Gardez le numéro de la facture officielle émise dans votre système autorisé.",
+          "Les paramètres indiquent ce que votre pays exige sur les factures et ce qui change en 2027.",
+        ],
+      },
+      pt: {
+        title: "Notas de crédito e o que seu país exige",
+        items: [
+          "Corrija uma fatura, inteira ou por linha, com uma nota de crédito descontada das vendas.",
+          "Guarde o número da nota fiscal oficial emitida no sistema autorizado.",
+          "Em Configurações você vê o que seu país exige nas faturas e o que muda em 2027.",
+        ],
+      },
+      zh: {
+        title: "贷记单与所在国家/地区的要求",
+        items: [
+          "可用贷记单更正发票（全部或部分行），并从销售额中扣除。",
+          "保存你在授权系统中开具的官方发票编号。",
+          "在设置中查看所在国家/地区的发票要求以及 2027 年的变化。",
+        ],
+      },
+    },
+  },
+  {
     // Encargos en cocina, MEP y compras (docs/448).
     version: "2026-12-25",
     tutorialHref: tourHref("salon"),

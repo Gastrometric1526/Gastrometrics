@@ -7794,7 +7794,7 @@ const zh: Record<string, string> = {
   tour_settings_taxes_title: "税费与发票",
   tour_settings_taxes_desc: "设置是否收税、价格是否含税以及税率。POS、销售和发票会自动计算。你还可以说明能否抵扣采购税，使成本真实准确。",
   tour_ventas_taxes_title: "税费只需设置一次",
-  tour_ventas_taxes_desc: "在“设置 → 区域 → 税费与发票”中保存税率。每笔销售和每张发票都会单独列出税费，更改税率不会影响已有销售。",
+  tour_ventas_taxes_desc: "在“设置 → 区域 → 税费与发票”中保存税率。每笔销售和每张发票都会单独列出税费，更改税率不会影响已有销售。如需更正发票，请开具贷记单。",
   plan_change_notice_tour: "查看变化",
   ficha_tax_title: "售价与税",
   ficha_tax_price: "售价",
@@ -8164,6 +8164,7 @@ const zh: Record<string, string> = {
   credit_corrects: "更正发票 {n}",
   credit_has: "已更正：− {n}",
   credit_refund_note: "如已退款，请同时记入收银结算。",
+  fiscal_client_id: "税号",
 }
 
 export default zh

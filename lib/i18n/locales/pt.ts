@@ -7832,7 +7832,7 @@ const pt: Record<string, string> = {
   tour_settings_taxes_title: "Impostos e faturas",
   tour_settings_taxes_desc: "Diga se você cobra imposto, se os preços já o incluem e quais são as taxas. O POS, as vendas e as faturas fazem a conta. Você também diz se recupera o imposto das suas compras, para que o custo seja o real.",
   tour_ventas_taxes_title: "O imposto, uma vez só",
-  tour_ventas_taxes_desc: "Salve suas taxas em Configurações → Regional → “Impostos e faturas”. Cada venda e cada fatura separa o imposto, e mudar uma taxa não altera o que já foi vendido.",
+  tour_ventas_taxes_desc: "Salve suas taxas em Configurações → Regional → “Impostos e faturas”. Cada venda e cada fatura separa o imposto, e mudar uma taxa não altera o que já foi vendido. Para corrigir uma fatura, faça uma nota de crédito.",
   plan_change_notice_tour: "Ver o que mudou",
   ficha_tax_title: "Preço de venda e impostos",
   ficha_tax_price: "Preço de venda",
@@ -8202,6 +8202,7 @@ const pt: Record<string, string> = {
   credit_corrects: "Corrige a fatura {n}",
   credit_has: "Corrigida: − {n}",
   credit_refund_note: "Se você devolveu dinheiro, anote também no fechamento de caixa.",
+  fiscal_client_id: "Identificação",
 }
 
 export default pt

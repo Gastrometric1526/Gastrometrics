@@ -18,9 +18,21 @@ export interface InvoiceLineItem {
   sourceId?: string | null
   /** Impuesto de la línea (docs/435). Sin valor = factura con una sola tasa encima (`taxPercent`). */
   tax?: import("@/lib/tax").TaxSpec
+  /** En una nota de crédito (docs/449): la línea de la factura que corrige. */
+  sourceLineId?: string
 }
 
 export type InvoiceStatus = "draft" | "issued" | "paid" | "void"
+
+/** Estado de la factura oficial, independiente del cobro (docs/449). */
+export type InvoiceFiscalStatus = "none" | "pending" | "issued" | "validated" | "rejected"
+
+export interface InvoiceFiscal {
+  status: InvoiceFiscalStatus
+  /** Número de la factura emitida en el sistema autorizado (CUFE, folio fiscal…). */
+  reference?: string
+  date?: string
+}
 
 export interface Invoice {
   id: string
@@ -50,6 +62,11 @@ export interface Invoice {
    * del día: Facturas no la vuelve a sumar como venta al guardarla ni al editarla.
    */
   posTicketId?: string
+  /** Nota de crédito (docs/449): importes en positivo que restan. Sin valor = factura. */
+  kind?: "credit"
+  correctsId?: string
+  correctsNumber?: string
+  fiscal?: InvoiceFiscal
   metadata: {
     createdAt: string
     updatedAt: string

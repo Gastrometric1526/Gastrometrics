@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import { applyTax, invoiceTotals, respecTax, taxSpecFor, taxSpecForCategory, type TaxSpec } from "@/lib/tax"
 import { useTaxProfile } from "@/lib/storage/tax-profile"
 import { v4 as uuidv4 } from "uuid"
-import { Plus, Receipt, Search, Trash2, Pencil, Download, Info, CheckCircle2, Ban, Undo2 } from "lucide-react"
+import { FileMinus2, Landmark, Plus, Receipt, Search, Trash2, Pencil, Download, Info, CheckCircle2, Ban, Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { StatStrip, StatStripItem } from "@/components/stat-strip"
@@ -55,14 +55,19 @@ import {
 } from "@/lib/storage/invoices"
 import { downloadInvoicePDF } from "@/lib/pdf/invoice-pdf-generator"
 import { addSalesImport, updateSalesImport, deleteSalesImport } from "@/lib/storage/sales-imports"
-import type { Invoice, InvoiceLineItem } from "@/types/invoice"
+import type { Invoice, InvoiceFiscal, InvoiceLineItem } from "@/types/invoice"
 import type { Recipe } from "@/types/recipe"
 import type { Menu } from "@/lib/types/menus"
+import type { TranslationKey } from "@/lib/i18n/translations"
 import type { SalesImport, SalesImportLine } from "@/types/sales-import"
 import { formatDate, toIsoDate } from "@/lib/date-format"
 import { DetailPanel, openOnActivate } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
 import { CalcHelp } from "@/components/calc-help"
+import { CreditNoteDialog } from "@/components/invoices/credit-note-dialog"
+import { FISCAL_STATUS_LABEL, OfficialInvoiceDialog } from "@/components/invoices/official-invoice-dialog"
+import { creditableQuantities, creditSalesImport, creditsOf, invoicedAmount, hasOfficialInvoice, isCredit, isLocked } from "@/lib/invoice-credit"
+import { fiscalCountry } from "@/lib/fiscal-countries"
 
 const NONE_VALUE = "__none__"
 
@@ -114,6 +119,9 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
   const [invoiceToVoid, setInvoiceToVoid] = useState<Invoice | null>(null)
   // Panel de acciones de una factura (docs/219): tocar la fila lo abre.
   const [detailInvoice, setDetailInvoice] = useState<Invoice | null>(null)
+  // Nota de crédito y factura oficial (docs/449).
+  const [invoiceToCredit, setInvoiceToCredit] = useState<Invoice | null>(null)
+  const [invoiceToFile, setInvoiceToFile] = useState<Invoice | null>(null)
   const [isSaving, setIsSaving] = useState(false)
 
   // Draft del diálogo
@@ -154,9 +162,9 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
     )
   }, [invoices, searchTerm])
 
-  // Las anuladas no suman (docs/305).
+  // Las anuladas no suman (docs/305) y las notas de crédito restan (docs/449).
   const totalInvoiced = useMemo(
-    () => invoices.reduce((sum, inv) => sum + (inv.status === "void" ? 0 : inv.total), 0),
+    () => invoices.reduce((sum, inv) => sum + invoicedAmount(inv), 0),
     [invoices],
   )
 
@@ -436,6 +444,42 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
     }
   }
 
+  const saveCredit = async (credit: Invoice) => {
+    setIsSaving(true)
+    try {
+      await addInvoice(businessId, credit)
+      try {
+        await addSalesImport(creditSalesImport(credit, businessId, t("credit_title")), businessId)
+      } catch (error) {
+        console.error("[Facturas] Error restando la nota de crédito de las ventas:", error)
+      }
+      toast({ title: t("credit_done").replace("{n}", credit.number) })
+      setInvoiceToCredit(null)
+      setDetailInvoice(null)
+    } catch (error) {
+      console.error("[Facturas] Error guardando la nota de crédito:", error)
+      toast({ title: t("facturas_toast_error_title"), description: t("facturas_toast_error_desc"), variant: "destructive" })
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const saveFiscal = async (invoice: Invoice, fiscal: InvoiceFiscal) => {
+    setIsSaving(true)
+    const updated: Invoice = { ...invoice, fiscal, metadata: { ...invoice.metadata, updatedAt: new Date().toISOString(), version: invoice.metadata.version + 1 } }
+    try {
+      await updateInvoice(businessId, invoice.id, updated)
+      setDetailInvoice((current) => (current?.id === invoice.id ? updated : current))
+      setInvoiceToFile(null)
+      toast({ title: t("facturas_toast_saved_title") })
+    } catch (error) {
+      console.error("[Facturas] Error guardando la factura oficial:", error)
+      toast({ title: t("facturas_toast_error_title"), description: t("facturas_toast_error_desc"), variant: "destructive" })
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
   const handleDelete = async () => {
     if (!invoiceToDelete) return
     await deleteInvoice(businessId, invoiceToDelete.id)
@@ -486,6 +530,10 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
     downloadInvoicePDF(invoice, { businessName: business?.name, businessLogo: business?.logo, businessId })
   }
 
+  const country = fiscalCountry(taxProfile?.country)
+  const detailLocked = !!detailInvoice && isLocked(detailInvoice, invoices)
+  const credited = detailInvoice ? creditsOf(detailInvoice, invoices).reduce((s, c) => s + c.total, 0) : 0
+
   if (canAccessInvoices === null) {
     return null
   }
@@ -516,7 +564,10 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
           lib/pdf/invoice-pdf-generator.ts). */}
       <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground">
         <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-        <span>{t("facturas_not_fiscal_notice")}</span>
+        <span>
+          {t("facturas_not_fiscal_notice")}
+          {country && <> {t(`fiscal_rule_${taxProfile?.country}` as TranslationKey)}</>}
+        </span>
       </div>
 
       {/* Stats */}
@@ -573,7 +624,10 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
                     {...openOnActivate(() => setDetailInvoice(invoice))}
                     className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
-                    <TableCell className="font-medium">{invoice.number}</TableCell>
+                    <TableCell className="font-medium">
+                      {invoice.number}
+                      {isCredit(invoice) && <span className="block text-xs font-normal text-muted-foreground">{t("credit_corrects").replace("{n}", invoice.correctsNumber ?? "")}</span>}
+                    </TableCell>
                     <TableCell>{invoice.clientName}</TableCell>
                     <TableCell className="text-muted-foreground">
                       {/* BUG REAL CORREGIDO: "new Date(issueDate)" sobre un string plano
@@ -589,6 +643,7 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
                     <TableCell
                       className={`text-right font-medium tabular-nums ${invoice.status === "void" ? "line-through text-muted-foreground" : ""}`}
                     >
+                      {isCredit(invoice) ? "− " : ""}
                       {formatCurrency(invoice.total)}
                     </TableCell>
                   </TableRow>
@@ -631,7 +686,7 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
-                <Label>{t("facturas_field_client_tax_id")}</Label>
+                <Label>{country ? `${t("fiscal_client_id")} (${country.taxIdName})` : t("facturas_field_client_tax_id")}</Label>
                 <Input value={draftClientTaxId} onChange={(e) => setDraftClientTaxId(e.target.value)} />
               </div>
               <div className="space-y-1.5">
@@ -832,7 +887,12 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
           onOpenChange={(open) => !open && setDetailInvoice(null)}
           title={`${detailInvoice.number} — ${detailInvoice.clientName}`}
           badges={[
+            ...(isCredit(detailInvoice) ? [{ label: t("credit_corrects").replace("{n}", detailInvoice.correctsNumber ?? "") }] : []),
             { label: t(INVOICE_STATUS_LABEL[detailInvoice.status] ?? "facturas_status_issued") },
+            ...(credited > 0 ? [{ label: t("credit_has").replace("{n}", formatCurrency(credited)) }] : []),
+            ...(detailInvoice.fiscal && detailInvoice.fiscal.status !== "none"
+              ? [{ label: `${t("fiscal_official")}: ${detailInvoice.fiscal.reference || t(FISCAL_STATUS_LABEL[detailInvoice.fiscal.status])}` }]
+              : []),
             ...(detailInvoice.clientTaxId ? [{ label: detailInvoice.clientTaxId }] : []),
           ]}
           stats={[
@@ -856,15 +916,28 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
             // Una factura anulada ya no se edita ni se cobra (docs/305).
             ...(detailInvoice.status !== "void"
               ? [
-                  { key: "edit", label: t("facturas_edit_button"), icon: Pencil, primary: canDownloadPdf === false, onClick: () => openEditDialog(detailInvoice) },
-                  detailInvoice.status === "paid"
-                    ? { key: "unpaid", label: t("facturas_mark_unpaid"), icon: Undo2, onClick: () => setInvoiceStatus(detailInvoice, "issued") }
-                    : { key: "paid", label: t("facturas_mark_paid"), icon: CheckCircle2, onClick: () => setInvoiceStatus(detailInvoice, "paid") },
-                  { key: "void", label: t("facturas_void_button"), icon: Ban, onClick: () => setInvoiceToVoid(detailInvoice) },
+                  // Ya corregida o ya declarada (docs/449): no se edita ni se anula, se corrige con una nota.
+                  ...(detailLocked
+                    ? []
+                    : [{ key: "edit", label: t("facturas_edit_button"), icon: Pencil, primary: canDownloadPdf === false, onClick: () => openEditDialog(detailInvoice) }]),
+                  ...(isCredit(detailInvoice)
+                    ? []
+                    : [
+                        detailInvoice.status === "paid"
+                          ? { key: "unpaid", label: t("facturas_mark_unpaid"), icon: Undo2, onClick: () => setInvoiceStatus(detailInvoice, "issued") }
+                          : { key: "paid", label: t("facturas_mark_paid"), icon: CheckCircle2, onClick: () => setInvoiceStatus(detailInvoice, "paid") },
+                      ]),
+                  { key: "official", label: t("fiscal_official"), icon: Landmark, onClick: () => setInvoiceToFile(detailInvoice) },
+                  ...(!isCredit(detailInvoice) && Object.values(creditableQuantities(detailInvoice, invoices)).some((q) => q > 0)
+                    ? [{ key: "credit", label: t("credit_make"), icon: FileMinus2, onClick: () => setInvoiceToCredit(detailInvoice) }]
+                    : []),
+                  ...(!detailLocked || (isCredit(detailInvoice) && !hasOfficialInvoice(detailInvoice))
+                    ? [{ key: "void", label: t("facturas_void_button"), icon: Ban, onClick: () => setInvoiceToVoid(detailInvoice) }]
+                    : []),
                 ]
               : []),
           ]}
-          danger={{ key: "delete", label: t("facturas_delete_button"), icon: Trash2, onClick: () => setInvoiceToDelete(detailInvoice) }}
+          danger={detailLocked ? undefined : { key: "delete", label: t("facturas_delete_button"), icon: Trash2, onClick: () => setInvoiceToDelete(detailInvoice) }}
         />
       )}
       <ActionHint
@@ -874,6 +947,11 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
         description={t("hint_invoices_panel_desc")}
         selector='[data-tour="detail-panel-actions"]'
       />
+
+      {invoiceToCredit && <CreditNoteDialog invoice={invoiceToCredit} invoices={invoices} saving={isSaving} onClose={() => setInvoiceToCredit(null)} onConfirm={saveCredit} />}
+      {invoiceToFile && (
+        <OfficialInvoiceDialog invoice={invoiceToFile} country={taxProfile?.country} saving={isSaving} onClose={() => setInvoiceToFile(null)} onConfirm={(fiscal) => saveFiscal(invoiceToFile, fiscal)} />
+      )}
 
       <AlertDialog open={!!invoiceToVoid} onOpenChange={(open) => !open && setInvoiceToVoid(null)}>
         <AlertDialogContent>

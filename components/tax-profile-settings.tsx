@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label"
 import { NumericInput } from "@/components/ui/numeric-input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { InfoHint } from "@/components/info-hint"
+import { FiscalCountryCard } from "@/components/fiscal-country-card"
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
@@ -218,6 +219,7 @@ export function TaxProfileSettings({ businessId }: { businessId?: string | null 
               <p className="text-xs text-muted-foreground">{t("tax_confirm_accountant")}</p>
             </>
           )}
+          {draft && <FiscalCountryCard country={country} chargesTax={draft.chargesTax} businessId={businessId} />}
           <p className="min-h-4 text-xs text-muted-foreground" aria-live="polite">
             {status === "saving" ? t("pdf_branding_saving") : status === "saved" ? t("tax_saved") : ""}
           </p>

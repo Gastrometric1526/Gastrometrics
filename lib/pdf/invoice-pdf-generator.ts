@@ -96,7 +96,7 @@ export function generateInvoicePDF(invoice: Invoice, options: InvoicePDFOptions 
     // saldría un día antes.
     meta: labels.fecha + " " + formatDate(`${invoice.issueDate}T00:00:00`),
     // Una factura anulada lo dice en el título (docs/305).
-    title: invoice.status === "void" ? `${labels.factura} — ${labels.anulada}` : labels.factura,
+    title: `${invoice.kind === "credit" ? labels.notaCredito : labels.factura}${invoice.status === "void" ? ` — ${labels.anulada}` : ""}`,
     subtitle: `${labels.numero} ${sanitizeText(invoice.number)}`,
     primary: COLORS.primary,
   })
@@ -138,6 +138,19 @@ export function generateInvoicePDF(invoice: Invoice, options: InvoicePDFOptions 
   }
 
   yPosition += clientBoxHeight + 6
+
+  // Factura que corrige y número de la factura oficial (docs/449).
+  const references = [
+    invoice.correctsNumber ? `${labels.corrigeFactura} ${sanitizeText(invoice.correctsNumber)}` : "",
+    invoice.fiscal?.reference ? `${labels.facturaOficial}: ${sanitizeText(invoice.fiscal.reference)}` : "",
+  ].filter(Boolean)
+  for (const line of references) {
+    doc.setFontSize(8.5)
+    const wrapped = doc.splitTextToSize(line, contentWidth) as string[]
+    doc.text(wrapped, margin, yPosition)
+    yPosition += wrapped.length * 4.5
+  }
+  if (references.length) yPosition += 2
 
   // ===== TABLA DE ITEMS =====
   const tableRows = invoice.items.map((item) => [
@@ -262,7 +275,7 @@ export function generateInvoicePDFFilename(invoice: Invoice): string {
   const number = sanitizeText(invoice.number).replace(/[^a-zA-Z0-9]/g, "_") || "sin_numero"
   const date = fileDate(invoice.issueDate || new Date())
   // «Faktura_…», «Invoice_…» según el idioma del PDF (docs/209); antes «Factura_» en los 6.
-  return `${safeFilePart(getPdfLabels().factura, "Factura")}_${number}_${date}.pdf`
+  return `${safeFilePart(invoice.kind === "credit" ? getPdfLabels().notaCredito : getPdfLabels().factura, "Factura")}_${number}_${date}.pdf`
 }
 
 export function downloadInvoicePDF(invoice: Invoice, options: InvoicePDFOptions = {}): void {

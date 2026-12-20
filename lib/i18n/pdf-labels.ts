@@ -208,6 +208,9 @@ export interface PdfLabels {
   descuento: string
   /** Factura anulada (docs/305): se marca en el título del PDF. */
   anulada: string
+  notaCredito: string
+  corrigeFactura: string
+  facturaOficial: string
   /** Historial de ventas: parte de la venta sin receta (docs/307). */
   ventaSinReceta: string
   propina: string
@@ -435,6 +438,9 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     granAnio: "Año",
     descuento: "Descuento",
     anulada: "Anulada",
+    notaCredito: "Nota de crédito",
+    corrigeFactura: "Corrige la factura",
+    facturaOficial: "Factura oficial",
     ventaSinReceta: "{percent} % de la venta no tiene receta vinculada: el margen se calcula solo con los platos vinculados.",
     propina: "Propina",
     mesa: "Mesa",
@@ -658,6 +664,9 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     granAnio: "Year",
     descuento: "Discount",
     anulada: "Void",
+    notaCredito: "Credit note",
+    corrigeFactura: "Corrects invoice",
+    facturaOficial: "Official invoice",
     ventaSinReceta: "{percent}% of sales have no linked recipe: margin is calculated only with linked dishes.",
     propina: "Tip",
     mesa: "Table",
@@ -881,6 +890,9 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     granAnio: "År",
     descuento: "Rabat",
     anulada: "Annulleret",
+    notaCredito: "Kreditnota",
+    corrigeFactura: "Retter faktura",
+    facturaOficial: "Officiel faktura",
     ventaSinReceta: "{percent} % af salget har ingen tilknyttet opskrift: avancen beregnes kun med tilknyttede retter.",
     propina: "Drikkepenge",
     mesa: "Bord",
@@ -1104,6 +1116,9 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     granAnio: "Année",
     descuento: "Remise",
     anulada: "Annulée",
+    notaCredito: "Note de crédit",
+    corrigeFactura: "Corrige la facture",
+    facturaOficial: "Facture officielle",
     ventaSinReceta: "{percent} % des ventes n'ont pas de recette liée : la marge n'est calculée qu'avec les plats liés.",
     propina: "Pourboire",
     mesa: "Table",
@@ -1327,6 +1342,9 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     granAnio: "Ano",
     descuento: "Desconto",
     anulada: "Anulada",
+    notaCredito: "Nota de crédito",
+    corrigeFactura: "Corrige a fatura",
+    facturaOficial: "Nota fiscal oficial",
     ventaSinReceta: "{percent}% da venda não tem receita vinculada: a margem é calculada só com os pratos vinculados.",
     propina: "Gorjeta",
     mesa: "Mesa",
@@ -1550,6 +1568,9 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     granAnio: "年",
     descuento: "折扣",
     anulada: "已作废",
+    notaCredito: "贷记单",
+    corrigeFactura: "更正发票",
+    facturaOficial: "官方发票",
     ventaSinReceta: "{percent}% 的销售没有关联配方：毛利只按已关联的菜品计算。",
     propina: "小费",
     mesa: "桌号",

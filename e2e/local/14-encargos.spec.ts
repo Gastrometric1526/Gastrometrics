@@ -60,3 +60,26 @@ test("Encargos: anticipo, entrega con pago dividido y cancelación con devoluci�
 
   expect(errors).toEqual([])
 })
+
+test("Cotización: el cliente acepta y pasa a encargos por preparar, en cocina", async ({ page, errors }) => {
+  await openBookings(page)
+  await page.getByRole("button", { name: "Cotización", exact: true }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByLabel("Nombre").fill("Boda E2E")
+  const due = new Date()
+  const day = [due.getDate(), due.getMonth() + 1].map((n) => String(n).padStart(2, "0")).join("/") + `/${due.getFullYear()}`
+  await dialog.getByLabel("Fecha").first().fill(day)
+  await dialog.getByPlaceholder("Busca un plato, menú o producto").fill("Banquete E2E")
+  await dialog.getByRole("button", { name: /^Agregar «Banquete E2E»/ }).click()
+  await dialog.getByLabel("Precio: Banquete E2E").fill("800")
+  await dialog.getByRole("button", { name: "Guardar" }).click()
+
+  const panel = page.locator("[data-detail-panel]")
+  await expect(panel).toContainText("Boda E2E")
+  await panel.getByRole("button", { name: "El cliente aceptó" }).click()
+  await panel.getByRole("button", { name: "Empezar a preparar" }).click()
+  await page.keyboard.press("Escape")
+  await page.locator("#salon-tab-cocina").click()
+  await expect(page.locator("main")).toContainText("Boda E2E")
+  expect(errors).toEqual([])
+})

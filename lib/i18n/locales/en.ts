@@ -7845,7 +7845,7 @@ const en: Record<string, string> = {
   tour_settings_taxes_title: "Taxes and invoices",
   tour_settings_taxes_desc: "Say whether you charge tax, whether your prices include it, and your rates. The POS, sales and invoices do the math for you. You also say whether you recover the tax on your purchases, so your cost is the real one.",
   tour_ventas_taxes_title: "Set your tax once",
-  tour_ventas_taxes_desc: "Save your rates in Settings → Regional → “Taxes and invoices”. Each sale and invoice separates its tax, and changing a rate never alters past sales.",
+  tour_ventas_taxes_desc: "Save your rates in Settings → Regional → “Taxes and invoices”. Each sale and invoice separates its tax, and changing a rate never alters past sales. If an invoice needs correcting, make a credit note.",
   plan_change_notice_tour: "See what changed",
   ficha_tax_title: "Sale price and tax",
   ficha_tax_price: "Sale price",
@@ -8215,6 +8215,7 @@ const en: Record<string, string> = {
   credit_corrects: "Corrects invoice {n}",
   credit_has: "Corrected: − {n}",
   credit_refund_note: "If you gave money back, also record it in the cash-up.",
+  fiscal_client_id: "Tax ID",
 }
 
 export default en

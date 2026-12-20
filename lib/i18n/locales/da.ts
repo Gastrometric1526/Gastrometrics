@@ -7829,7 +7829,7 @@ const da: Record<string, string> = {
   tour_settings_taxes_title: "Moms og fakturaer",
   tour_settings_taxes_desc: "Angiv, om du opkræver moms, om dine priser er inklusive, og dine satser. POS, salg og fakturaer regner selv. Du angiver også, om du får afgiften på dine indkøb tilbage, så din kostpris er den rigtige.",
   tour_ventas_taxes_title: "Indstil moms én gang",
-  tour_ventas_taxes_desc: "Gem dine satser i Indstillinger → Regional → »Moms og fakturaer«. Hvert salg og hver faktura udskiller momsen, og en ny sats ændrer ikke tidligere salg.",
+  tour_ventas_taxes_desc: "Gem dine satser i Indstillinger → Regional → »Moms og fakturaer«. Hvert salg og hver faktura udskiller momsen, og en ny sats ændrer ikke tidligere salg. Skal en faktura rettes, så lav en kreditnota.",
   plan_change_notice_tour: "Se, hvad der er ændret",
   ficha_tax_title: "Salgspris og moms",
   ficha_tax_price: "Salgspris",
@@ -8199,6 +8199,7 @@ const da: Record<string, string> = {
   credit_corrects: "Retter faktura {n}",
   credit_has: "Rettet: − {n}",
   credit_refund_note: "Har du givet penge tilbage, så notér det også i kasseafstemningen.",
+  fiscal_client_id: "Skatte-id",
 }
 
 export default da

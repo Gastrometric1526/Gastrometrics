@@ -7869,7 +7869,7 @@ const es = {
   tour_settings_taxes_title: "Impuestos y facturas",
   tour_settings_taxes_desc: "Di si cobras impuesto, si tus precios ya lo incluyen y tus tasas. El POS, las ventas y las facturas hacen la cuenta solos. También dices si recuperas el impuesto de tus compras, para que tu costo sea el real.",
   tour_ventas_taxes_title: "El impuesto, solo una vez",
-  tour_ventas_taxes_desc: "Guarda tus tasas en Configuración → Regional → «Impuestos y facturas». Cada venta y cada factura separa su impuesto, y cambiar una tasa no mueve lo ya vendido.",
+  tour_ventas_taxes_desc: "Guarda tus tasas en Configuración → Regional → «Impuestos y facturas». Cada venta y cada factura separa su impuesto, y cambiar una tasa no mueve lo ya vendido. Si hay que corregir una factura, haz una nota de crédito.",
   plan_change_notice_tour: "Ver qué cambió",
   ficha_tax_title: "Precio de venta e impuestos",
   ficha_tax_price: "Precio de venta",
@@ -8239,6 +8239,7 @@ const es = {
   credit_corrects: "Corrige la factura {n}",
   credit_has: "Corregida: − {n}",
   credit_refund_note: "Si devolviste dinero, apúntalo también en el cuadre de caja.",
+  fiscal_client_id: "Identificación",
 }
 
 export default es

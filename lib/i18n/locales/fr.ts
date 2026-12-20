@@ -7833,7 +7833,7 @@ const fr: Record<string, string> = {
   tour_settings_taxes_title: "Taxes et factures",
   tour_settings_taxes_desc: "Indiquez si vous facturez une taxe, si vos prix l'incluent, et vos taux. Le POS, les ventes et les factures font le calcul. Vous indiquez aussi si vous récupérez la taxe de vos achats, pour que votre coût soit le vrai.",
   tour_ventas_taxes_title: "La taxe, une seule fois",
-  tour_ventas_taxes_desc: "Enregistrez vos taux dans Paramètres → Régional → « Taxes et factures ». Chaque vente et chaque facture isole sa taxe, et un nouveau taux ne change pas les ventes passées.",
+  tour_ventas_taxes_desc: "Enregistrez vos taux dans Paramètres → Régional → « Taxes et factures ». Chaque vente et chaque facture isole sa taxe, et un nouveau taux ne change pas les ventes passées. Pour corriger une facture, faites une note de crédit.",
   plan_change_notice_tour: "Voir ce qui a changé",
   ficha_tax_title: "Prix de vente et taxes",
   ficha_tax_price: "Prix de vente",
@@ -8203,6 +8203,7 @@ const fr: Record<string, string> = {
   credit_corrects: "Corrige la facture {n}",
   credit_has: "Corrigée : − {n}",
   credit_refund_note: "Si vous avez rendu de l’argent, notez-le aussi dans la clôture de caisse.",
+  fiscal_client_id: "Identifiant fiscal",
 }
 
 export default fr
