@@ -12,6 +12,8 @@ describe("planTourModules", () => {
       "/inventario",
       "/menus",
       "/menu-y-compras",
+      // docs/457: Chef de Partie trae el POS Express.
+      "/salon",
       "/ventas",
       "/estadisticas",
     ])

@@ -33,6 +33,61 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Nueva distribución de planes y POS Express (docs/457).
+    version: "2026-12-29",
+    tutorialHref: tourHref("salon"),
+    content: {
+      es: {
+        title: "Más en cada plan, mismo precio",
+        items: [
+          "Home Cook ahora incluye el registro de ventas, el cuadre de caja y los encargos con cotizaciones en PDF: del costo a la venta.",
+          "Chef de Partie ahora incluye el POS Express: venta directa con cobro, tickets, caja y descuento de inventario.",
+          "Sous Chef y Chef Ejecutivo siguen con el POS profesional: mesas, comandas a cocina, cuentas divididas y horario.",
+        ],
+      },
+      en: {
+        title: "More in every plan, same price",
+        items: [
+          "Home Cook now includes the sales log, cash-up, and pre-orders with PDF quotes: from cost to sale.",
+          "Chef de Partie now includes POS Express: direct sales with checkout, receipts, cash drawer and inventory deduction.",
+          "Sous Chef and Chef Ejecutivo keep the professional POS: tables, kitchen tickets, split bills and schedule.",
+        ],
+      },
+      da: {
+        title: "Mere i hvert abonnement, samme pris",
+        items: [
+          "Home Cook har nu salgsregistrering, kasseopgørelse og forudbestillinger med tilbud som PDF: fra pris til salg.",
+          "Chef de Partie har nu POS Express: direkte salg med betaling, kvitteringer, kasse og lagerfradrag.",
+          "Sous Chef og Chef Ejecutivo har fortsat det professionelle POS: borde, køkkenbonner, delte regninger og vagtplan.",
+        ],
+      },
+      fr: {
+        title: "Plus dans chaque forfait, même prix",
+        items: [
+          "Home Cook inclut désormais la saisie des ventes, la clôture de caisse et les commandes avec devis en PDF : du coût à la vente.",
+          "Chef de Partie inclut désormais le POS Express : vente directe avec encaissement, tickets, caisse et sortie de stock.",
+          "Sous Chef et Chef Ejecutivo gardent le POS professionnel : tables, bons de cuisine, additions partagées et planning.",
+        ],
+      },
+      pt: {
+        title: "Mais em cada plano, mesmo preço",
+        items: [
+          "O Home Cook agora inclui o registro de vendas, o fechamento de caixa e as encomendas com orçamentos em PDF: do custo à venda.",
+          "O Chef de Partie agora inclui o POS Express: venda direta com cobrança, recibos, caixa e baixa de estoque.",
+          "Sous Chef e Chef Ejecutivo continuam com o POS profissional: mesas, comandas para a cozinha, contas divididas e escala.",
+        ],
+      },
+      zh: {
+        title: "每个套餐更多功能，价格不变",
+        items: [
+          "Home Cook 现在包含销售登记、收银对账以及带PDF报价单的预订单：从成本到销售。",
+          "Chef de Partie 现在包含 POS Express：直接销售，含结账、小票、收银和扣减库存。",
+          "Sous Chef 和 Chef Ejecutivo 继续使用专业 POS：桌位、厨房单、分单结账和排班。",
+        ],
+      },
+    },
+  },
+  {
     // Favoritos, recientes y agotados del POS (docs/456).
     version: "2026-12-28",
     tutorialHref: tourHref("salon"),

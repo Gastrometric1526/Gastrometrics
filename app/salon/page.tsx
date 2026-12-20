@@ -161,7 +161,9 @@ export default function SalonPage() {
 function SalonRouter() {
   const searchParams = useSearchParams()
   const business = searchParams.get("business")
-  const canAccess = useFeatureAccess("pos")
+  const hasPos = useFeatureAccess("pos")
+  const hasBookings = useFeatureAccess("bookings")
+  const canAccess = hasPos === null || hasBookings === null ? null : hasPos || hasBookings
   const { t } = useLanguage()
   if (canAccess === null) return null
   if (!canAccess) {
@@ -197,13 +199,18 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     fetchPosData("main").then(setMainPos).catch(() => {})
   }, [isMain])
   const { toast } = useToast()
-  const canAccess = useFeatureAccess("pos")
+  // docs/457: «pos» = POS Express (venta directa); «pos_pro» = mesas, cocina, cuentas divididas y
+  // horario (Sous Chef); sin «pos», Home Cook entra solo a Encargos y cotizaciones.
+  const posFull = useFeatureAccess("pos") === true
+  const posPro = useFeatureAccess("pos_pro") === true
+  const bookingsOnly = !posFull && useFeatureAccess("bookings") === true
+  const canAccess = posFull || bookingsOnly
   const canInvoice = useFeatureAccess("invoices") === true
   const { user } = useAuth()
   const { member } = useActiveMembership()
   // Partes del POS de esta persona (docs/303); el dueño las tiene todas.
   const canOrder = usePart("pos.orders") === true
-  const canKitchen = usePart("pos.kitchen") === true
+  const canKitchen = usePart("pos.kitchen") === true && posPro
   const canCharge = usePart("pos.charge") === true
   const canDiscount = usePart("pos.discount") === true
   const canVoid = usePart("pos.void") === true
@@ -211,16 +218,16 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   const canFloorDay = usePart("pos.floor_day") === true
   const canSettings = usePart("pos.settings") === true
   // Horario del personal (docs/323): lo arma el dueño o quien tenga esta parte en Equipo.
-  const canSchedule = usePart("pos.schedule") === true
+  const canSchedule = usePart("pos.schedule") === true && posPro
   const canSchedulePdf = usePdfAccess("schedule", "export") === true
   const showScheduleCosts = useCanSeeCosts()
-  const showSalon = canOrder || canCharge
+  const showSalon = posFull && (canOrder || canCharge)
   const channels = useChannelProfile(businessId)
-  const showAdjust = canSettings || canFloorDay
+  const showAdjust = posFull && (canSettings || canFloorDay)
   const [tab, setTab] = useState<string | null>(null)
-  const firstTab = showSalon ? "salon" : canKitchen ? "cocina" : showAdjust ? "ajustes" : canSchedule ? "horario" : "salon"
+  const firstTab = bookingsOnly ? "encargos" : showSalon ? "salon" : canKitchen ? "cocina" : showAdjust ? "ajustes" : canSchedule ? "horario" : "salon"
   const activeTab =
-    tab && ((tab === "salon" && showSalon) || (tab === "encargos" && showSalon && channels?.bookings !== false) || (tab === "cocina" && canKitchen) || (tab === "ajustes" && showAdjust) || (tab === "horario" && canSchedule)) ? tab : firstTab
+    tab && ((tab === "salon" && showSalon) || (tab === "encargos" && (bookingsOnly || (showSalon && channels?.bookings !== false))) || (tab === "cocina" && canKitchen) || (tab === "ajustes" && showAdjust) || (tab === "horario" && canSchedule)) ? tab : firstTab
   // Encargos en preparación, dentro de Cocina (docs/448).
   const { bookings: kitchenList, markReady } = useBookings(businessId || "main", activeTab === "cocina" && channels?.bookings !== false, true)
   const cooking = useMemo(() => kitchenBookings(kitchenList), [kitchenList])
@@ -252,9 +259,10 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const taxProfile = useTaxProfile(businessId)
   // Canales del negocio (docs/442). Sin mesas, el POS abre en las cuentas y no en el plano.
-  const withTables = attendsTables(channels)
+  // El POS Express no atiende mesas: vende directo (docs/457).
+  const withTables = posPro && attendsTables(channels)
   // Encargos y eventos se apagan en «Canales de venta» sin borrar lo anotado (docs/447).
-  const showBookings = showSalon && channels?.bookings !== false
+  const showBookings = bookingsOnly || (showSalon && channels?.bookings !== false)
   const orderChannels = channelOptions(channels).filter((c) => !isTableChannel(c.id))
   const [menus, setMenus] = useState<Menu[]>([])
   const [data, setData] = useState<PosData | null>(null)
@@ -757,6 +765,22 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                   </Link>
                 )}
               </div>
+
+              {!posPro && (
+                <div data-testid="pos-mode" className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                  <span>
+                    <span className="font-medium text-foreground">{t(bookingsOnly ? "pos_mode_bookings" : "pos_mode_express")}</span>
+                    <span className="text-muted-foreground"> · {t(bookingsOnly ? "pos_mode_bookings_desc" : "pos_mode_express_desc")}</span>
+                  </span>
+                  {!member && (
+                    <Link href="/mi-plan" className="shrink-0 self-start sm:self-auto">
+                      <Button size="sm" variant="outline" tabIndex={-1}>
+                        {t("pos_mode_see_plans")}
+                      </Button>
+                    </Link>
+                  )}
+                </div>
+              )}
 
               {queued > 0 && (
                 <div role="status" className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-warning sm:flex-row sm:items-center sm:justify-between">

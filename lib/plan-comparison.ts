@@ -55,9 +55,11 @@ export const PLAN_COMPARISON: ComparisonGroup[] = [
     rows: [
       { id: "invoices", value: has("invoices") },
       { id: "manual_sales", href: "/caracteristicas/ventas-pos", value: has("manual_sales") },
+      { id: "quotes", value: has("bookings") },
       { id: "reports", href: "/caracteristicas/estadisticas", value: has("stats_panorama") },
       { id: "finance", href: "/caracteristicas/finanzas", value: has("stats_finance") },
       { id: "pos", href: "/caracteristicas/ventas-pos", value: has("pos") },
+      { id: "pos_pro", href: "/caracteristicas/ventas-pos", value: has("pos_pro") },
     ],
   },
   {

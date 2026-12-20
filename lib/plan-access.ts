@@ -96,6 +96,9 @@ function isFeatureAllowedForMember(member: TeamMember, feature: FeatureKey): boo
   // Merma personalizada (docs/272): se da con el mismo permiso «merma» de Equipo; el plan del
   // dueño ya se revisó arriba (tiene que incluir «merma_custom», desde Home Cook).
   if (feature === "merma_custom") return features.includes("merma")
+  // docs/457: el POS profesional y los encargos van con el permiso «POS» de Equipo (el plan del
+  // dueño ya se revisó arriba).
+  if (feature === "pos_pro" || feature === "bookings") return features.includes("pos")
   return features.includes(feature)
 }
 

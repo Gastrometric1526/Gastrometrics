@@ -13,8 +13,13 @@ describe("tabla para comparar planes", () => {
     expect(row("inventory").value(bySlug("home-cook"))).toBe(false)
     expect(row("inventory").value(bySlug("chef-de-partie"))).toBe(true)
     expect(row("menus").value(bySlug("chef-de-partie"))).toBe(true)
-    expect(row("pos").value(bySlug("chef-de-partie"))).toBe(false)
-    expect(row("pos").value(bySlug("sous-chef"))).toBe(true)
+    // docs/457: ventas y cotizaciones desde Home Cook; POS Express en Chef de Partie; el profesional, Sous Chef.
+    expect(row("manual_sales").value(bySlug("home-cook"))).toBe(true)
+    expect(row("quotes").value(bySlug("home-cook"))).toBe(true)
+    expect(row("pos").value(bySlug("home-cook"))).toBe(false)
+    expect(row("pos").value(bySlug("chef-de-partie"))).toBe(true)
+    expect(row("pos_pro").value(bySlug("chef-de-partie"))).toBe(false)
+    expect(row("pos_pro").value(bySlug("sous-chef"))).toBe(true)
     expect(row("finance").value(bySlug("sous-chef"))).toBe(true)
   })
 

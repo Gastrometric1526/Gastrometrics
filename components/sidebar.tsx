@@ -80,7 +80,10 @@ export function useNavigationItems() {
   const canAccessManualSalesNav = useFeatureAccess("manual_sales")
   const canAccessFinanceNav = useFeatureAccess("stats_finance")
   // POS propio (docs/268), desde Sous Chef.
-  const canAccessPos = useFeatureAccess("pos")
+  // Home Cook entra a /salon solo para Encargos y cotizaciones (docs/457).
+  const canPosOnly = useFeatureAccess("pos")
+  const canBookings = useFeatureAccess("bookings")
+  const canAccessPos = canPosOnly === null || canBookings === null ? null : canPosOnly || canBookings
 
   const lockedByHref: Record<string, { locked: boolean; feature: FeatureKey }> = {
     "/inventario": { locked: canAccessInventory === false, feature: "inventory" },
@@ -179,7 +182,7 @@ export function useNavigationItems() {
       "/menu-y-compras": ["purchase_orders_manual", "purchase_orders_auto"],
       "/estadisticas": ["stats_panorama", "stats_finance"],
       "/ventas": ["manual_sales", "stats_finance", "invoices", "sales_history"],
-      "/salon": ["pos"],
+      "/salon": ["pos", "bookings"],
       // Delegable desde docs/75 — un miembro con la función 'team' habilitada
       // también puede gestionar el equipo (ver supabase/migrations/
       // 0015_team_delegate_management.sql para el porqué hacía falta una migración,

@@ -62,6 +62,11 @@ export type FeatureKey =
   | "cash_up"
   // POS propio (docs/268): salón, pedidos, cocina y cobro. Desde Sous Chef (decisión del dueño).
   | "pos"
+  // POS profesional (docs/457, decisión del dueño): mesas, comandas a cocina, cuentas divididas y
+  // horario. Sin él, «pos» es el POS Express (venta directa) de Chef de Partie.
+  | "pos_pro"
+  // Encargos y cotizaciones (docs/457): desde Home Cook, aunque el plan no tenga POS.
+  | "bookings"
   // Merma (docs/272, pedido del dueño): «merma» = la merma por categoría, en TODOS los planes
   // (incluido Foodie); «merma_custom» = la merma personalizada por ingrediente (% o cantidad),
   // desde Home Cook. En Equipo, las dos se dan con el mismo permiso «merma».
@@ -120,7 +125,7 @@ export const plans: Plan[] = [
     price: "$15/mes",
     priceUsdCents: 1500,
     tagline: "Para quien ya calcula costos en serio",
-    description: "Todo lo de Foodie, más merma personalizada, facturación, órdenes de compra manuales y PDF administrativo.",
+    description: "Todo lo de Foodie, más merma personalizada, PDF administrativo, facturación, cotizaciones, registro de ventas y órdenes de compra manuales: del costo a la venta.",
     features: [
       "Todo lo del plan Foodie",
       "Merma personalizada por ingrediente (% o cantidad)",
@@ -130,11 +135,13 @@ export const plans: Plan[] = [
       "Actualiza precios con la foto del ticket o la lista de tu proveedor",
       "Recibir revisando contra la factura, devoluciones al proveedor y prueba de rendimiento por cortes",
       "Importa recetas desde un enlace: 5 al mes",
+      "Registro manual de ventas y cuadre de caja",
+      "Encargos y cotizaciones con PDF para tus clientes",
     ],
     locked: ["Inventario y auto-sugerencia de órdenes", "Menús", "Estadísticas y Finanzas avanzadas", "Multi-negocio"],
     maxBusinesses: 1,
     maxUsers: 1,
-    unlockedFeatures: ["merma", "merma_custom", "purchase_orders_manual", "pdf_admin", "invoices", "price_import"],
+    unlockedFeatures: ["merma", "merma_custom", "purchase_orders_manual", "pdf_admin", "invoices", "price_import", "manual_sales", "bookings"],
   },
   {
     slug: "chef-de-partie",
@@ -142,7 +149,7 @@ export const plans: Plan[] = [
     price: "$35/mes",
     priceUsdCents: 3500,
     tagline: "Para operar una cocina completa",
-    description: "Todo lo anterior, más inventario completo, órdenes automáticas, menús con su MEP, registro de ventas y reportes.",
+    description: "Todo lo anterior, más inventario completo, órdenes automáticas, menús con su MEP y POS Express para vender directo.",
     features: [
       "Todo lo del plan Home Cook",
       "Inventario completo (stock y alertas)",
@@ -151,14 +158,14 @@ export const plans: Plan[] = [
       "Menús completos (con escalado por PAX) y MEP por menú o por área de cocina",
       "1 negocio",
       "Estadísticas de uso (panorama, proveedores y merma)",
-      "Registro manual de ventas (sin necesidad de un POS)",
+      "POS Express: venta directa con tus recetas y productos, cobro, tickets, caja y descuento de inventario (no emite facturas fiscales)",
       "Pronóstico de ventas, lista de lo que te falta y horario del personal (en tus negocios)",
       "Importa recetas desde un enlace: 10 al mes",
     ],
-    locked: ["Finanzas completas (P&L, importación de POS, Menu Engineering)", "Multi-negocio", "Usuarios extra"],
+    locked: ["Finanzas completas (P&L, importación de POS, Menu Engineering)", "Multi-negocio", "Usuarios extra", "POS profesional (mesas, comandas a cocina, cuentas divididas y horario)"],
     maxBusinesses: 1,
     maxUsers: 1,
-    unlockedFeatures: ["merma", "merma_custom", "purchase_orders_manual", "purchase_orders_auto", "pdf_admin", "invoices", "inventory", "menus", "stats_panorama", "manual_sales", "price_import"],
+    unlockedFeatures: ["merma", "merma_custom", "purchase_orders_manual", "purchase_orders_auto", "pdf_admin", "invoices", "inventory", "menus", "stats_panorama", "manual_sales", "price_import", "bookings", "pos"],
   },
   {
     slug: "sous-chef",
@@ -167,11 +174,11 @@ export const plans: Plan[] = [
     priceUsdCents: 7000,
     tagline: "El control total de tu negocio",
     description:
-      "Todo lo anterior, más el POS de GastroMetrics, tu equipo con permisos y finanzas completas: P&L real, ventas de tu POS, Menu Engineering y varianza de precios de proveedores.",
+      "Todo lo anterior, más el POS profesional, tu equipo con permisos y finanzas completas: P&L real, ventas de tu POS, Menu Engineering y varianza de precios de proveedores.",
     features: [
       "Todo lo del plan Chef de Partie",
       "Finanzas completas: P&L e importación del reporte de ventas de tu POS (Excel o CSV)",
-        "POS propio: mapa de mesas, pedidos por silla con fotos y extras, cocina y cobro (no emite facturas fiscales)",
+      "POS profesional: mapa de mesas, pedidos por silla con fotos y extras, comandas a cocina, cuentas divididas y horario del personal (no emite facturas fiscales)",
       "Menu Engineering (Estrellas, Vacas, Puzzles, Perros)",
       "Varianza de precios de proveedores",
       "Presupuesto del mes, punto de equilibrio y costo de personal en Finanzas",
@@ -183,7 +190,7 @@ export const plans: Plan[] = [
     locked: ["Multi-negocio masivo (+5)", "Soporte prioritario", "Más de 2 usuarios"],
     maxBusinesses: 2,
     maxUsers: 2,
-    unlockedFeatures: ["merma", "merma_custom", "purchase_orders_manual", "purchase_orders_auto", "pdf_admin", "invoices", "inventory", "menus", "stats_panorama", "manual_sales", "stats_finance", "team", "price_import", "pos"],
+    unlockedFeatures: ["merma", "merma_custom", "purchase_orders_manual", "purchase_orders_auto", "pdf_admin", "invoices", "inventory", "menus", "stats_panorama", "manual_sales", "stats_finance", "team", "price_import", "pos", "pos_pro", "bookings"],
     highlighted: true,
   },
   {
@@ -206,7 +213,7 @@ export const plans: Plan[] = [
     locked: [],
     maxBusinesses: 5,
     maxUsers: 5,
-    unlockedFeatures: ["merma", "merma_custom", "purchase_orders_manual", "purchase_orders_auto", "pdf_admin", "invoices", "inventory", "menus", "stats_panorama", "manual_sales", "stats_finance", "team", "price_import", "pos"],
+    unlockedFeatures: ["merma", "merma_custom", "purchase_orders_manual", "purchase_orders_auto", "pdf_admin", "invoices", "inventory", "menus", "stats_panorama", "manual_sales", "stats_finance", "team", "price_import", "pos", "pos_pro", "bookings"],
     // Contratable directo desde docs/239 (pedido del dueño); antes `comingSoon: true` lo
     // dejaba solo con «Hablar con ventas».
   },
