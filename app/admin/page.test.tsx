@@ -126,7 +126,7 @@ describe("/admin con 5 espacios (docs/292)", () => {
     const expected: [string, string[], string, string, string][] = [
       ["mensajes", ["chat", "mensajes", "recuperar", "encuestas", "resenas", "novedades", "legal"], "support", "legal", "legal"],
       ["personas", ["lista", "salud", "cifras", "historial", "fundadoras"], "accounts", "historial", "history"],
-      ["numeros", ["dinero", "numeros", "app", "etapas", "retencion", "activacion", "bienvenida", "usuarios", "pdf", "inactivos", "referidos", "embudo", "correos", "importaciones"], "revenue", "correos", "email-clicks"],
+      ["numeros", ["dinero", "numeros", "app", "conexion", "etapas", "retencion", "activacion", "bienvenida", "usuarios", "pdf", "inactivos", "canales", "referidos", "embudo", "correos", "importaciones"], "revenue", "correos", "email-clicks"],
       ["sistema", ["salud", "acceso", "herramientas", "guia"], "health", "herramientas", "export"],
     ]
     for (const [id, all, firstPanel, other, otherPanel] of expected) {
