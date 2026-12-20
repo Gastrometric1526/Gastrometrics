@@ -17,7 +17,6 @@ import { setMainTaxProfile } from "@/lib/storage/tax-profile"
 import { setMainChannelProfile } from "@/lib/storage/sales-channels"
 import { ensureTeamMembersLoaded, ensureMyMembershipsLoaded } from "@/lib/storage/team"
 import { unregisterDevice } from "@/lib/push-client"
-import { tryCarryLandingDemoIntoAccount } from "@/lib/landing-demo-carryover"
 import { shouldEndSessionOnLaunch, clearRememberChoice } from "@/lib/remember-me"
 import { readAcquisition } from "@/lib/acquisition-store"
 
@@ -276,21 +275,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await supabase.auth.signOut().catch(() => null)
       throw new Error("Email not confirmed")
     }
-
-    // Pedido explícito del dueño del proyecto: "garantiza que si se guarde en la
-    // cuenta creada por el usuario tanto en ingredientes como en mis recetas" — el
-    // borrador de la demo de la landing (components/landing-recipe-demo.tsx) se
-    // convierte en datos reales acá, no en app/signup/page.tsx, a propósito: la
-    // mayoría de las cuentas reales exigen confirmar el correo antes de poder
-    // iniciar sesión (ver login_error_email_not_confirmed), así que el primer login
-    // que de verdad tiene éxito casi nunca es el intento inmediato de signup — puede
-    // ser un login normal más tarde, después de confirmar por correo. login() es el
-    // único punto por el que pasan ambos casos. La función es un no-op silencioso si
-    // no hay borrador vigente (ya se consumió, expiró, o nunca existió), así que
-    // llamarla en cada login real es seguro. Best-effort: nunca debe bloquear el login.
-    tryCarryLandingDemoIntoAccount().catch((carryOverError) => {
-      console.error("Error guardando el ejemplo de la landing en la cuenta:", carryOverError)
-    })
   }, [])
 
   const signUp = useCallback(async (email: string, password: string, profile: SignUpProfileData | null, options: SignUpOptions) => {

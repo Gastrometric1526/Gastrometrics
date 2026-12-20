@@ -8463,6 +8463,19 @@ const da: Record<string, string> = {
   tool_catering_cost: "Hvad det koster dig",
   tool_catering_profit: "Hvad du beholder",
   tool_catering_formula: "(Mad × personer + personale + andet) ÷ (1 − fortjeneste) ÷ personer, rundet op. Uden moms.",
+  quick_recipe_open: "Beregn en opskrift på 3 minutter",
+  quick_recipe_title: "Beregn din første opskrift",
+  quick_recipe_desc: "Tre ingredienser er nok. Du kan gøre den færdig senere i opskriftsarket.",
+  quick_recipe_name: "Hvilken ret er det?",
+  quick_recipe_portions: "Portioner",
+  quick_recipe_buy: "Du køber",
+  quick_recipe_pay: "Du betaler",
+  quick_recipe_use: "Du bruger ({unit})",
+  quick_recipe_line_cost: "I denne opskrift koster det {amount}.",
+  quick_recipe_price_note: "Pris ved 30 % food cost. Du kan ændre den når som helst i opskriftsarket.",
+  quick_recipe_missing: "Skriv retten, portionerne og mindst én udfyldt ingrediens for at se kostpris og salgspris.",
+  quick_recipe_save: "Gem min opskrift",
+  quick_recipe_error: "Den kunne ikke gemmes. Tjek forbindelsen, og prøv igen: det, du skrev, er her stadig.",
 }
 
 export default da

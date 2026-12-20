@@ -8503,6 +8503,19 @@ const es = {
   tool_catering_cost: "Lo que te cuesta",
   tool_catering_profit: "Lo que te queda",
   tool_catering_formula: "(Comida × personas + personal + otros) ÷ (1 − ganancia) ÷ personas, redondeado hacia arriba. No incluye impuestos.",
+  quick_recipe_open: "Costear una receta en 3 minutos",
+  quick_recipe_title: "Costea tu primera receta",
+  quick_recipe_desc: "Con tres ingredientes basta. Después la completas en la Ficha Técnica.",
+  quick_recipe_name: "¿Qué plato es?",
+  quick_recipe_portions: "Porciones",
+  quick_recipe_buy: "Compras",
+  quick_recipe_pay: "Pagas",
+  quick_recipe_use: "Usas ({unit})",
+  quick_recipe_line_cost: "En esta receta cuesta {amount}.",
+  quick_recipe_price_note: "Precio para un food cost de 30 %. Lo cambias cuando quieras en la Ficha Técnica.",
+  quick_recipe_missing: "Escribe el plato, las porciones y al menos un ingrediente completo para ver su costo y su precio.",
+  quick_recipe_save: "Guardar mi receta",
+  quick_recipe_error: "No se pudo guardar. Revisa tu conexión y vuelve a intentarlo: lo que escribiste sigue aquí.",
 }
 
 export default es

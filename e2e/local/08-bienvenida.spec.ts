@@ -153,3 +153,24 @@ test("cuenta vacía que toca «Saltar»: no la vuelve a ver aunque siga sin dato
   await page.waitForURL(/\/dashboard/, { timeout: 15_000 })
   await context.close()
 })
+
+test("cuenta vacía: «Costear una receta en 3 minutos» guarda ingredientes y receta con su precio (docs/453)", async ({ browser }) => {
+  const email = "e2e-bienvenida-receta@gastrometrics.test"
+  const password = `e2e-receta-${Date.now()}`
+  const owner = await freshAccount(email, password)
+  ids.push(owner)
+  const context = await quietContext(browser, owner)
+  const page = await context.newPage()
+  await signIn(page, email, password)
+  await page.goto("/bienvenida?paso=2")
+  await page.getByRole("button", { name: es.quick_recipe_open }).click()
+  const form = page.getByTestId("quick-recipe")
+  await form.locator("#quick-name").fill("Pastel de prueba")
+  await form.locator("#quick-portions").fill("8")
+  for (const [field, value] of [["name", "Harina de prueba"], ["bought", "1"], ["paid", "40"], ["used", "500"]]) await form.locator(`#quick-1-${field}`).fill(value)
+  // 500 g de 1 kg a 40 = 20; ÷ 8 = 2.50 por porción.
+  await expect(form.getByTestId("quick-result")).toContainText("2.50")
+  await form.getByRole("button", { name: es.quick_recipe_save }).click()
+  await expect(page.getByText(es.welcome_done_desc.replace("{ingredients}", "1").replace("{recipes}", "1"))).toBeVisible({ timeout: 20_000 })
+  await context.close()
+})

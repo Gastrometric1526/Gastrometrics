@@ -8479,6 +8479,19 @@ const en: Record<string, string> = {
   tool_catering_cost: "What it costs you",
   tool_catering_profit: "What you keep",
   tool_catering_formula: "(Food × people + staff + other) ÷ (1 − profit) ÷ people, rounded up. Taxes not included.",
+  quick_recipe_open: "Cost a recipe in 3 minutes",
+  quick_recipe_title: "Cost your first recipe",
+  quick_recipe_desc: "Three ingredients are enough. You can finish it later in the Recipe Sheet.",
+  quick_recipe_name: "What dish is it?",
+  quick_recipe_portions: "Servings",
+  quick_recipe_buy: "You buy",
+  quick_recipe_pay: "You pay",
+  quick_recipe_use: "You use ({unit})",
+  quick_recipe_line_cost: "In this recipe it costs {amount}.",
+  quick_recipe_price_note: "Price for a 30% food cost. Change it anytime in the Recipe Sheet.",
+  quick_recipe_missing: "Enter the dish, the servings and at least one complete ingredient to see its cost and price.",
+  quick_recipe_save: "Save my recipe",
+  quick_recipe_error: "We couldn’t save it. Check your connection and try again: what you wrote is still here.",
 }
 
 export default en

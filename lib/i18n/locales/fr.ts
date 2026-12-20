@@ -8467,6 +8467,19 @@ const fr: Record<string, string> = {
   tool_catering_cost: "Ce que cela vous coûte",
   tool_catering_profit: "Ce qu’il vous reste",
   tool_catering_formula: "(Nourriture × personnes + personnel + autres) ÷ (1 − bénéfice) ÷ personnes, arrondi vers le haut. Hors taxes.",
+  quick_recipe_open: "Calculer une recette en 3 minutes",
+  quick_recipe_title: "Calculez votre première recette",
+  quick_recipe_desc: "Trois ingrédients suffisent. Vous la compléterez ensuite dans la fiche technique.",
+  quick_recipe_name: "Quel plat est-ce ?",
+  quick_recipe_portions: "Portions",
+  quick_recipe_buy: "Vous achetez",
+  quick_recipe_pay: "Vous payez",
+  quick_recipe_use: "Vous utilisez ({unit})",
+  quick_recipe_line_cost: "Dans cette recette, il coûte {amount}.",
+  quick_recipe_price_note: "Prix pour un food cost de 30 %. Modifiable à tout moment dans la fiche technique.",
+  quick_recipe_missing: "Indiquez le plat, les portions et au moins un ingrédient complet pour voir son coût et son prix.",
+  quick_recipe_save: "Enregistrer ma recette",
+  quick_recipe_error: "Enregistrement impossible. Vérifiez votre connexion et réessayez : votre saisie est toujours là.",
 }
 
 export default fr

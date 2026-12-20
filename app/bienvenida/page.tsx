@@ -35,15 +35,17 @@ const IngredientImportDialog = dynamic(
   () => import("@/components/ingredients/ingredient-import-dialog").then((m) => m.IngredientImportDialog),
   { ssr: false },
 )
+const QuickFirstRecipe = dynamic(() => import("@/components/quick-first-recipe").then((m) => m.QuickFirstRecipe), { ssr: false })
 const RecipeImportDialog = dynamic(() => import("@/components/recipe-import-dialog").then((m) => m.RecipeImportDialog), {
   ssr: false,
 })
 
-type Screen = "hello" | OnboardingStep | "done"
+type Screen = "hello" | OnboardingStep | "quick" | "done"
 
 function screenFrom(param: string | null): Screen {
   if (param === "1") return 1
   if (param === "2") return 2
+  if (param === "receta") return "quick"
   if (param === "listo") return "done"
   return "hello"
 }
@@ -108,7 +110,7 @@ function WelcomeContent() {
   )
   const recipes = useMemo(() => allRecipes.filter((r) => !isSubRecipe(r) && !isExampleRecipeName(r.name)).length, [allRecipes])
 
-  const go = (next: Screen) => router.push(next === "hello" ? "/bienvenida" : `/bienvenida?paso=${next === "done" ? "listo" : next}`)
+  const go = (next: Screen) => router.push(next === "hello" ? "/bienvenida" : `/bienvenida?paso=${next === "done" ? "listo" : next === "quick" ? "receta" : next}`)
   const open = (step: OnboardingStep, href: string) => {
     setOnboardingActive(step)
     trackWelcome(href.includes("import=1") ? (`import:${step}` as const) : (`manual:${step}` as const))
@@ -158,7 +160,7 @@ function WelcomeContent() {
   if (!user || !checked) return <div className="min-h-screen bg-background" aria-hidden="true" />
 
   const firstName = (userProfile?.fullName || (user.user_metadata?.full_name as string | undefined) || "").trim().split(/\s+/)[0]
-  const stepIndex = screen === "hello" ? 0 : screen === "done" ? 3 : screen
+  const stepIndex = screen === "hello" ? 0 : screen === "done" ? 3 : screen === "quick" ? 2 : screen
 
   return (
     <div className="min-h-screen bg-background">
@@ -262,9 +264,22 @@ function WelcomeContent() {
                 </div>
                 <div className="flex flex-col gap-2">
                   <Button onClick={() => startImport(2)}>{t("welcome_step2_import")}</Button>
-                  <Button variant="outline" onClick={() => open(2, "/ficha-tecnica")}>
-                    {t("welcome_step2_manual")}
-                  </Button>
+                  {/* Sin nada cargado, el formulario corto (docs/453); si no, la Ficha completa. */}
+                  {ingredients + recipes === 0 ? (
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        trackWelcome("manual:2")
+                        go("quick")
+                      }}
+                    >
+                      {t("quick_recipe_open")}
+                    </Button>
+                  ) : (
+                    <Button variant="outline" onClick={() => open(2, "/ficha-tecnica")}>
+                      {t("welcome_step2_manual")}
+                    </Button>
+                  )}
                   <Button variant="ghost" onClick={() => go("done")}>
                     {recipes > 0 ? t("welcome_next") : t("welcome_step2_none")}
                   </Button>
@@ -274,6 +289,8 @@ function WelcomeContent() {
                 </button>
               </>
             )}
+
+            {screen === "quick" && <QuickFirstRecipe onSaved={() => go("done")} onBack={() => go(2)} />}
 
             {screen === "done" && (
               <>

@@ -8428,6 +8428,19 @@ const zh: Record<string, string> = {
   tool_catering_cost: "你的成本",
   tool_catering_profit: "剩余利润",
   tool_catering_formula: "（餐饮 × 人数 + 人工 + 其他）÷（1 − 利润率）÷ 人数，向上取整。不含税。",
+  quick_recipe_open: "3 分钟核算一份配方",
+  quick_recipe_title: "核算你的第一份配方",
+  quick_recipe_desc: "三种食材就够了，之后可在技术配方表中补充完整。",
+  quick_recipe_name: "这是什么菜？",
+  quick_recipe_portions: "份数",
+  quick_recipe_buy: "采购量",
+  quick_recipe_pay: "支付金额",
+  quick_recipe_use: "使用量（{unit}）",
+  quick_recipe_line_cost: "在此配方中的成本为 {amount}。",
+  quick_recipe_price_note: "按 30% 食材成本率计算的售价，可随时在技术配方表中修改。",
+  quick_recipe_missing: "填写菜名、份数和至少一种完整的食材，即可查看成本和售价。",
+  quick_recipe_save: "保存我的配方",
+  quick_recipe_error: "保存失败。请检查网络后重试，你填写的内容仍在。",
 }
 
 export default zh
