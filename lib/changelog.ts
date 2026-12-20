@@ -33,6 +33,61 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Cobro anual, prueba de 14 días y garantía (docs/457).
+    version: "2026-12-30",
+    tutorialHref: tourHref("mi-plan"),
+    content: {
+      es: {
+        title: "Paga anual, prueba gratis y garantía de devolución",
+        items: [
+          "Paga anual y llévate 2 meses gratis: Home Cook $150, Chef de Partie $350, Sous Chef $700 y Chef Ejecutivo $1200 al año. El pago mensual sigue igual.",
+          "Con tu primera receta con costo puedes probar 14 días gratis el plan que más te sirve, sin tarjeta y sin cobros automáticos.",
+          "Garantía de 14 días: si el plan no se adapta, pide en Mi Plan la devolución de tu primer pago, mensual o anual, sin perder tus datos.",
+        ],
+      },
+      en: {
+        title: "Pay yearly, free trial and refund guarantee",
+        items: [
+          "Pay yearly and get 2 months free: Home Cook $150, Chef de Partie $350, Sous Chef $700 and Chef Ejecutivo $1200 a year. Monthly billing stays the same.",
+          "With your first costed recipe you can try the plan that suits you best for 14 days free, no card and no automatic charges.",
+          "14-day guarantee: if the plan doesn't fit, ask in My Plan for a refund of your first payment, monthly or yearly, without losing your data.",
+        ],
+      },
+      da: {
+        title: "Betal årligt, gratis prøve og refusionsgaranti",
+        items: [
+          "Betal årligt, og få 2 måneder gratis: Home Cook $150, Chef de Partie $350, Sous Chef $700 og Chef Ejecutivo $1200 om året. Månedlig betaling er uændret.",
+          "Med din første opskrift med pris kan du prøve det abonnement, der passer bedst, gratis i 14 dage, uden kort og uden automatiske træk.",
+          "14-dages garanti: passer abonnementet ikke, kan du under Mit abonnement bede om refusion af din første betaling, månedlig eller årlig, uden at miste dine data.",
+        ],
+      },
+      fr: {
+        title: "Paiement annuel, essai gratuit et garantie de remboursement",
+        items: [
+          "Payez à l'année et obtenez 2 mois offerts : Home Cook 150 $, Chef de Partie 350 $, Sous Chef 700 $ et Chef Ejecutivo 1200 $ par an. Le paiement mensuel reste inchangé.",
+          "Avec votre première recette chiffrée, vous pouvez essayer gratuitement pendant 14 jours le forfait le plus adapté, sans carte ni prélèvement automatique.",
+          "Garantie de 14 jours : si le forfait ne vous convient pas, demandez dans Mon forfait le remboursement de votre premier paiement, mensuel ou annuel, sans perdre vos données.",
+        ],
+      },
+      pt: {
+        title: "Pague anual, teste grátis e garantia de reembolso",
+        items: [
+          "Pague anual e ganhe 2 meses grátis: Home Cook $150, Chef de Partie $350, Sous Chef $700 e Chef Ejecutivo $1200 por ano. O pagamento mensal continua igual.",
+          "Com sua primeira receita com custo, você pode experimentar por 14 dias grátis o plano que mais serve para você, sem cartão e sem cobranças automáticas.",
+          "Garantia de 14 dias: se o plano não servir, peça em Meu Plano o reembolso do seu primeiro pagamento, mensal ou anual, sem perder seus dados.",
+        ],
+      },
+      zh: {
+        title: "按年付款、免费试用和退款保障",
+        items: [
+          "按年付款可免 2 个月：Home Cook 每年 $150，Chef de Partie $350，Sous Chef $700，Chef Ejecutivo $1200。按月付款不变。",
+          "完成第一道带成本的配方后，可以免费试用最适合你的套餐 14 天，无需银行卡，不会自动扣费。",
+          "14 天保障：如果套餐不适合，可在“我的套餐”中申请退还首次付款（按月或按年），数据不会丢失。",
+        ],
+      },
+    },
+  },
+  {
     // Nueva distribución de planes y POS Express (docs/457).
     version: "2026-12-29",
     tutorialHref: tourHref("salon"),

@@ -52,6 +52,7 @@ import { useModuleReveal } from "@/lib/module-reveal"
 import { NotificationDetailDialog } from "@/components/notification-detail-dialog"
 import { getRecentChangelog, changelogDate } from "@/lib/changelog"
 import { PlanChangeNoticeDialog } from "@/components/plan-change-notice-dialog"
+import { FirstResultTrialDialog } from "@/components/first-result-trial-dialog"
 import { PlanTour } from "@/components/plan-tour"
 import { GettingStartedPath } from "@/components/getting-started-path"
 import { TeamSuspendedNotice } from "@/components/team-suspended-notice"
@@ -690,6 +691,7 @@ export default function DashboardPage() {
       <WhatsNewDialog />
       <NotificationDetailDialog entry={notificationDetail} onClose={() => setNotificationDetail(null)} />
       <PlanChangeNoticeDialog />
+      <FirstResultTrialDialog />
       <PlanTour />
       <Sidebar />
       <div className="flex-1 overflow-hidden">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { monthlyFromRecurring, summarizeRevenue, type RevenueInvoice, type RevenueSubscription } from "./revenue"
+import { monthlyFromRecurring, summarizeRevenue, unitEconomics, type RevenueInvoice, type RevenueSubscription } from "./revenue"
 
 const DAY = 86400000
 const NOW = new Date(2026, 9, 24, 12).getTime()
@@ -49,5 +49,17 @@ describe("ingresos reales (docs/195)", () => {
     expect(r.cancellations30d.map((c) => c.email)).toEqual(["d@x.com"])
     expect(r.scheduledCancellations.map((c) => c.email)).toEqual(["e@x.com"])
     expect(r.churnRate30d).toBeCloseTo((1 / 3) * 100)
+  })
+})
+
+describe("LTV y CAC (docs/457)", () => {
+  it("con pocas suscripciones o sin cancelaciones medidas: datos insuficientes, nunca 0", () => {
+    expect(unitEconomics({ mrr: 35000, activeSubscriptions: 10, churnRate30d: 5 })).toEqual({ ltv: null, cac: null })
+    expect(unitEconomics({ mrr: 70000, activeSubscriptions: 20, churnRate30d: 0 })).toEqual({ ltv: null, cac: null })
+    expect(unitEconomics({ mrr: 70000, activeSubscriptions: 20, churnRate30d: null })).toEqual({ ltv: null, cac: null })
+  })
+  it("con 20 o más y cancelación medida: ingreso medio ÷ cancelación mensual", () => {
+    // 20 cuentas, $700 al mes → $35 por cuenta; 5 % al mes → $700.
+    expect(unitEconomics({ mrr: 70000, activeSubscriptions: 20, churnRate30d: 5 })).toEqual({ ltv: 70000, cac: null })
   })
 })

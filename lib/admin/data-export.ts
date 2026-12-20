@@ -50,6 +50,8 @@ export const EXPORT_TABLES: ExportTable[] = [
   { name: "admin_members", order: ["email"] },
   // Solicitudes para recuperar una cuenta (docs/285).
   byId("account_recovery_requests"),
+  // docs/457: solicitudes de devolución (solo referencias de Stripe, nunca datos de tarjeta).
+  byId("refund_requests"),
   // Intentos fallidos de entrada, guardados como hash (docs/312, migración 0042).
   { name: "security_rate_limits", order: ["key"] },
   // Avisos de Stripe ya procesados (docs/377, migración 0043).

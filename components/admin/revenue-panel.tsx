@@ -6,7 +6,8 @@ import { DollarSign, Repeat, CalendarDays, UserMinus, AlertOctagon, UserPlus, Ba
 import { useLanguage } from "@/contexts/language-context"
 import { getPlanBySlug } from "@/lib/plans"
 import { formatDate, formatDateTime } from "@/lib/date-format"
-import type { RevenueSummary } from "@/lib/admin/revenue"
+import { unitEconomics, type RevenueSummary } from "@/lib/admin/revenue"
+import { RefundsPanel } from "@/components/admin/refunds-panel"
 import { AdminCard, BarList, DailyBars, ErrorState, KpiCard, KpiGrid, LoadingBlock, SimpleTable, StatusPill, formatMoney, formatPercent, percentChange, useAdminData } from "@/components/admin/ui"
 import { AccountLink } from "@/components/admin/account-link"
 
@@ -80,6 +81,14 @@ export function RevenuePanel({ giftedValueUsdCents }: { giftedValueUsdCents?: nu
           sub={data && data.failed.length > 0 ? money(data.failed.reduce((s, f) => s + f.amount, 0)) : undefined}
         />
       </KpiGrid>
+
+      {/* docs/457: con pocos datos, «Datos insuficientes», nunca un 0 que engañe. */}
+      <KpiGrid cols={3}>
+        <KpiCard label={t("admin_rev_ltv")} help={t("admin_rev_ltv_help")} loading={loading} value={data ? (unitEconomics(data).ltv === null ? t("admin_insufficient_data") : money(unitEconomics(data).ltv as number)) : "—"} />
+        <KpiCard label={t("admin_rev_cac")} help={t("admin_rev_cac_help")} loading={loading} value={t("admin_insufficient_data")} />
+      </KpiGrid>
+
+      <RefundsPanel />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <AdminCard title={t("admin_rev_daily_title")} icon={BarChart3} help={t("admin_rev_daily_help")} className="lg:col-span-2">

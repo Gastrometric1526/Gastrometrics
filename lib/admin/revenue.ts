@@ -151,3 +151,18 @@ export function summarizeRevenue(invoices: RevenueInvoice[], subscriptions: Reve
     churnRate30d,
   }
 }
+
+/**
+ * LTV y CAC (decisión del dueño, docs/457): con pocos datos se muestra «Datos insuficientes», nunca
+ * un 0 que engañe. LTV = ingreso medio por cuenta al mes ÷ cancelación mensual, solo con al menos
+ * 20 suscripciones activas y alguna cancelación medida. CAC necesita el gasto en adquisición, que
+ * la app no registra: siempre null hasta que exista.
+ */
+export const MIN_SUBSCRIPTIONS_FOR_LTV = 20
+
+export function unitEconomics(summary: Pick<RevenueSummary, "mrr" | "activeSubscriptions" | "churnRate30d">): { ltv: number | null; cac: number | null } {
+  const churn = summary.churnRate30d
+  if (summary.activeSubscriptions < MIN_SUBSCRIPTIONS_FOR_LTV || churn === null || !(churn > 0)) return { ltv: null, cac: null }
+  const arpa = summary.mrr / summary.activeSubscriptions
+  return { ltv: Math.round(arpa / (churn / 100)), cac: null }
+}

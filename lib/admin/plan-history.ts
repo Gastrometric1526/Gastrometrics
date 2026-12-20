@@ -14,6 +14,7 @@ export type PlanHistoryOrigin =
   | "admin_legacy"
   | "founder"
   | "referral"
+  | "trial"
   | "scheduled"
   | "stripe"
   | "stripe_cancel"
@@ -21,7 +22,7 @@ export type PlanHistoryOrigin =
   | "self"
   | "tester"
 
-export const PLAN_HISTORY_ORIGINS: PlanHistoryOrigin[] = ["admin", "admin_legacy", "founder", "referral", "scheduled", "stripe", "stripe_cancel", "expired", "self", "tester"]
+export const PLAN_HISTORY_ORIGINS: PlanHistoryOrigin[] = ["admin", "admin_legacy", "founder", "referral", "trial", "scheduled", "stripe", "stripe_cancel", "expired", "self", "tester"]
 
 export interface PlanChange {
   at: string

@@ -79,7 +79,7 @@ export async function recordPlanChangeNotice(input: {
   if (logError) console.error("[plan-change-notice] Error guardando la notificación de cambio de plan:", logError)
 }
 
-export type PlanOrigin = "admin" | "founder" | "referral" | "scheduled" | "stripe" | "stripe_cancel" | "expired" | "self" | "tester"
+export type PlanOrigin = "admin" | "founder" | "referral" | "trial" | "scheduled" | "stripe" | "stripe_cancel" | "expired" | "self" | "tester"
 
 /**
  * Historial de plan para /admin (pedido del dueño, docs/301: «debo poder ver todos los cambios

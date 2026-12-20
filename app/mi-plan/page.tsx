@@ -1,5 +1,6 @@
 "use client"
 
+import { RefundRequestCard } from "@/components/refund-request-card"
 import { useEffect, useState } from "react"
 import { RestoreContentRequest } from "@/components/account-recovery-cards"
 import { InfoHint } from "@/components/info-hint"
@@ -337,6 +338,8 @@ export default function MiPlanPage() {
                   }}
                 />
               )}
+              {/* Garantía de 14 días y cobros por error (docs/457). */}
+              <RefundRequestCard />
               {/* ¿Borraste tu contenido por error? Pide un respaldo (docs/285). */}
               <RestoreContentRequest />
               <AccountDangerZone />
