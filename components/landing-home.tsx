@@ -156,7 +156,6 @@ export function LandingImport() {
             ))}
           </ul>
           <p className="text-foreground font-medium">{t("hp_import_time")}</p>
-          <p className="text-sm text-text-3">{t("landing_import_note")}</p>
         </Reveal>
         <RealScreen screen="importar" alt={t("hp_import_screen_alt")} url="gastrometrics.org/ingredientes" />
       </div>
@@ -217,7 +216,6 @@ export function LandingUses() {
             <li key={u} className="w-[calc(50%-0.375rem)] sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)]">
               <Link href={`/para/${industrySlugByKey[u]}`} className="group flex h-full flex-col gap-2 rounded-xl border border-hairline bg-card p-4 hover:border-primary/40 transition-colors">
                 <span className="font-semibold text-foreground group-hover:text-primary">{t(`hp_use_${u}` as TranslationKey)}</span>
-                <span className="hidden text-sm text-text-3 flex-1 sm:block">{t(`hp_use_${u}_desc` as TranslationKey)}</span>
                 <ArrowRight className="mt-auto h-4 w-4 text-primary" aria-hidden="true" />
               </Link>
             </li>

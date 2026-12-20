@@ -11,14 +11,12 @@ import { useLanguage } from "@/contexts/language-context"
 import { PublicReviews } from "@/components/public-reviews"
 import { LandingHeroDemo } from "@/components/landing-hero-demo"
 import { PublicFaq } from "@/components/public-faq"
-import { LandingCompare, LandingProblem } from "@/components/landing-sections"
 import {
   LandingButterDemo,
   LandingEcosystemFlow,
   LandingHomeClosing,
   LandingImport,
   LandingPlansSummary,
-  LandingTools,
   LandingTrust,
   LandingUses,
 } from "@/components/landing-home"
@@ -40,7 +38,6 @@ export function HomeContent() {
           <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[480px] bg-[radial-gradient(60%_60%_at_50%_0%,hsl(var(--primary)/0.10),transparent_70%)]" />
           <div className={`relative ${PAGE_WIDTH} pt-10 md:pt-16 pb-16 md:pb-24 space-y-10 md:space-y-14`}>
             <div className="space-y-5 text-center max-w-3xl mx-auto">
-              <p className="text-sm font-medium text-text-3">{t("hp_hero_title")}</p>
               <h1 className={PUBLIC_H1}>{t("hp_hero_title2")}</h1>
               <p className="text-lg text-text-3 max-w-2xl mx-auto text-pretty">{t("hp_hero_desc2")}</p>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-1">
@@ -53,10 +50,7 @@ export function HomeContent() {
                   <Link href="#demo">{t("hp_hero_try")}</Link>
                 </Button>
               </div>
-              <div className="space-y-1">
-                <p className="text-sm font-medium text-foreground">{t("hp_hero_micro2")}</p>
-                <p className="text-sm text-text-3 max-w-xl mx-auto text-pretty">{t("hp_hero_free_note")}</p>
-              </div>
+              <p className="text-sm font-medium text-foreground">{t("hp_hero_micro2")}</p>
               {/* Importar, en la portada (docs/256). */}
               <Link href="#importar" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-foreground underline-offset-4 hover:underline">
                 <Upload className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
@@ -70,28 +64,33 @@ export function HomeContent() {
           </div>
         </section>
 
+        {/* docs/457 (pedido del dueño): la portada es la puerta de entrada, no el manual. Orden:
+            demostración → el flujo conectado (protagonista) → tu tipo de negocio → importar →
+            planes → confianza → preguntas. Herramientas gratis y la comparativa tienen su página. */}
         <LandingButterDemo />
-        <LandingUses />
-        <LandingTools />
-        <LandingImport />
         <LandingEcosystemFlow />
-        <LandingProblem />
-        {/* La tabla es larga en el celular: ahí se lee en Producto. */}
-        <div className="hidden md:block">
-          <LandingCompare />
-        </div>
+        <LandingUses />
+        <LandingImport />
+        <LandingPlansSummary />
 
         {/* Opiniones reales (docs/173): solo con 3 o más publicadas con permiso. */}
         <PublicReviews variant="landing" max={3} wrapperClassName="max-w-[1200px] mx-auto px-4 sm:px-6 md:px-10 py-16 md:py-20" />
 
         <LandingTrust />
-        <LandingPlansSummary />
         <PublicFaq groups={["general"]} />
-        <p className="-mt-8 pb-16 text-center md:-mt-12 md:pb-24">
-          <Link href="/contacto" className="inline-flex min-h-11 items-center gap-1.5 font-medium text-foreground underline underline-offset-4 hover:text-primary">
-            {t("hp_faq_more")} <ArrowRight className="h-4 w-4" />
-          </Link>
-        </p>
+        <nav aria-label={t("hp_more_label")} className="-mt-8 flex flex-wrap justify-center gap-x-6 gap-y-1 px-4 pb-16 md:-mt-12 md:pb-24">
+          {(
+            [
+              ["/herramientas", "hp_more_tools"],
+              ["/comparativa", "hp_more_compare"],
+              ["/contacto", "hp_faq_more"],
+            ] as const
+          ).map(([href, key]) => (
+            <Link key={href} href={href} className="inline-flex min-h-11 items-center gap-1.5 font-medium text-foreground underline underline-offset-4 hover:text-primary">
+              {t(key)} <ArrowRight className="h-4 w-4" />
+            </Link>
+          ))}
+        </nav>
         <LandingHomeClosing />
       </main>
 

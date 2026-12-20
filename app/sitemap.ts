@@ -27,6 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/resenas",
     "/calculadora-food-cost",
     "/herramientas",
+    "/comparativa",
   ]
 
   const featureRoutes = featurePages.map((f) => `/caracteristicas/${f.slug}`)

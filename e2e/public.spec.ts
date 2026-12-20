@@ -30,6 +30,8 @@ const PUBLIC_PAGES = [
   "/software/excel-peifang-chengben",
   // Herramientas gratis (docs/452).
   "/herramientas",
+  // La comparativa, fuera de la portada (docs/457).
+  "/comparativa",
   "/herramientas/precio-de-venta",
   "/herramientas/escalar-receta",
   "/herramientas/convertidor-de-unidades",
