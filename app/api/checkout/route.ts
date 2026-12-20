@@ -21,6 +21,7 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { checkRateLimit } from "@/lib/rate-limit"
 import { MIN_SCHEDULE_MS } from "@/lib/plan-expiry"
 import { checkoutCustomerParams } from "@/lib/stripe/checkout-customer"
+import { monthlyChargeCents } from "@/lib/services/founder-grant"
 
 // Cuántas veces puede una cuenta intentar iniciar un pago en poco tiempo — pedido
 // explícito del dueño del proyecto (ver docs/61). No hay forma legítima de necesitar
@@ -82,6 +83,8 @@ export async function POST(request: Request) {
   }
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
+  // Precio de fundadora para siempre (docs/454): 33.4 % menos a quien conservó su lugar.
+  const chargeCents = await monthlyChargeCents(user.id, user.app_metadata, plan.priceUsdCents)
 
   try {
     const stripe = getStripeClient()
@@ -130,7 +133,7 @@ export async function POST(request: Request) {
                 price_data: {
                   currency: "usd",
                   product: productId,
-                  unit_amount: plan.priceUsdCents,
+                  unit_amount: chargeCents,
                   recurring: { interval: "month" },
                 },
               },
@@ -203,7 +206,7 @@ export async function POST(request: Request) {
           price_data: {
             currency: "usd",
             product_data: { name: `GastroMetrics — Plan ${plan.name}` },
-            unit_amount: plan.priceUsdCents,
+            unit_amount: chargeCents,
             recurring: { interval: "month" },
           },
           quantity: 1,

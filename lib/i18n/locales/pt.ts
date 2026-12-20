@@ -8506,6 +8506,9 @@ const pt: Record<string, string> = {
   ind_student_p2_d: "Custo por porção, food cost e margem, com a explicação do cálculo.",
   ind_student_p3_t: "Ferramentas rápidas",
   ind_student_p3_d: "Ajuste receitas, converta unidades e calcule o desperdício sem criar conta.",
+  admin_cron_step_founderPricing: "Preço de fundadora",
+  planes_founder_price: "Preço de fundadora: {price}/mês, para sempre",
+  planes_founder_price_note: "Como cozinha fundadora que ficou, você paga 33.4 % a menos em qualquer plano, para sempre.",
 }
 
 export default pt

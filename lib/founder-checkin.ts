@@ -62,6 +62,8 @@ export function renderFounderCheckin(input: {
   firstName: string
   kind: CheckinKind
   inviterName?: string
+  /** Ya aseguró el precio de fundadora (docs/454). */
+  founderPrice?: boolean
   unsubscribeUrl: string
 }): { subject: string; text: string; html: string } {
   const copy = FOUNDER_CHECKIN_COPY[normalizeEmailLang(input.lang)]
@@ -76,6 +78,7 @@ export function renderFounderCheckin(input: {
     ...copy.intro,
     [copy.questionsIntro, ...copy.questions.map((q) => `* ${q}`)].join("\n"),
     freeMonth,
+    ...(input.kind === "founder" && input.founderPrice ? [copy.founderPrice] : []),
     ...copy.after,
     [copy.closing, "José Daniel Romero", copy.role, CHECKIN_SITE].join("\n"),
     `--\n${copy.unsubscribe} ${input.unsubscribeUrl}`,
@@ -90,6 +93,7 @@ export function renderFounderCheckin(input: {
     p(copy.questionsIntro),
     `<ul style="margin:0 0 14px;padding-left:22px">${copy.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>`,
     p(freeMonth),
+    ...(input.kind === "founder" && input.founderPrice ? [p(copy.founderPrice)] : []),
     ...copy.after.map(p),
     `<p style="margin:0 0 14px">${esc(copy.closing)}<br>José Daniel Romero<br>${esc(copy.role)}<br><a href="${CHECKIN_SITE}">${CHECKIN_SITE}</a></p>`,
     `<p style="margin:24px 0 0;font-size:12px;color:#888">${esc(copy.unsubscribe)} <a href="${esc(input.unsubscribeUrl)}" style="color:#888">${esc(input.unsubscribeUrl)}</a></p>`,

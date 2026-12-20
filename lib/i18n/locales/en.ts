@@ -8519,6 +8519,9 @@ const en: Record<string, string> = {
   ind_student_p2_d: "Cost per serving, food cost and margin, with how each is calculated.",
   ind_student_p3_t: "Quick tools",
   ind_student_p3_d: "Scale recipes, convert units and work out waste without an account.",
+  admin_cron_step_founderPricing: "Founder pricing",
+  planes_founder_price: "Founder price: {price}/month, for good",
+  planes_founder_price_note: "As a founding kitchen that stayed, you pay 33.4 % less on any plan, for good.",
 }
 
 export default en

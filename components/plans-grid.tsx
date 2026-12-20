@@ -15,6 +15,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { getPlanBySlug, getLocalizedPlans } from "@/lib/plans"
+import { founderPriceCents } from "@/lib/founder-program"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
 import { useCurrentPlanSlug, setCurrentPlanSlug } from "@/lib/plan-access"
@@ -46,6 +47,15 @@ export function PlansGrid({ freeRedirectTo = "/dashboard" }: PlansGridProps) {
   // salto de hidratacion. Recien despues de eso se revela el flujo real.
   const knowsLoginState = authChecked && currentPlanSlug !== null
   const [isTester, setIsTester] = useState(false)
+  // Precio de fundadora para siempre (docs/454): solo se muestra a quien lo tiene.
+  const [founderPrice, setFounderPrice] = useState(false)
+  useEffect(() => {
+    if (!isLoggedIn) return
+    fetch("/api/plan/founder-price")
+      .then((r) => r.json())
+      .then((j) => setFounderPrice(j?.eligible === true))
+      .catch(() => undefined)
+  }, [isLoggedIn])
   const [showTesterDialog, setShowTesterDialog] = useState(false)
 
   // Testers (dueño del proyecto + hasta 10 invitados, ver TESTER_ALLOWLIST_EMAILS) ya
@@ -115,6 +125,7 @@ export function PlansGrid({ freeRedirectTo = "/dashboard" }: PlansGridProps) {
 
   return (
     <div data-plans-grid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5 max-w-7xl mx-auto items-stretch">
+      {founderPrice && <p className="col-span-full rounded-lg bg-primary-soft p-3 text-sm text-foreground">{t("planes_founder_price_note")}</p>}
       {plans.map((plan) => (
         <Card
           key={plan.slug}
@@ -130,7 +141,12 @@ export function PlansGrid({ freeRedirectTo = "/dashboard" }: PlansGridProps) {
           )}
           <CardHeader className="space-y-2">
             <CardTitle className="text-xl">{plan.name}</CardTitle>
-            <p className="text-2xl font-bold text-foreground">{plan.price}</p>
+            <p className={founderPrice && plan.priceUsdCents > 0 ? "text-base text-muted-foreground line-through" : "text-2xl font-bold text-foreground"}>{plan.price}</p>
+            {founderPrice && plan.priceUsdCents > 0 && (
+              <p className="text-lg font-bold text-primary" data-testid="founder-price">
+                {t("planes_founder_price").replace("{price}", `$${(founderPriceCents(plan.priceUsdCents) / 100).toFixed(2)}`)}
+              </p>
+            )}
             <CardDescription>{plan.tagline}</CardDescription>
           </CardHeader>
           <CardContent className="flex-grow flex flex-col">

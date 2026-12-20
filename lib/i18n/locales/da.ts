@@ -8503,6 +8503,9 @@ const da: Record<string, string> = {
   ind_student_p2_d: "Kostpris pr. portion, food cost og margin med forklaring på beregningen.",
   ind_student_p3_t: "Hurtige værktøjer",
   ind_student_p3_d: "Skalér opskrifter, omregn enheder og beregn svind uden en konto.",
+  admin_cron_step_founderPricing: "Grundlæggerpris",
+  planes_founder_price: "Grundlæggerpris: {price}/md., for altid",
+  planes_founder_price_note: "Som grundlæggerkøkken, der blev, betaler du 33.4 % mindre på alle abonnementer, for altid.",
 }
 
 export default da

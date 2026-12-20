@@ -15,6 +15,7 @@
  * a quién excluir), el paso no manda nada. Así el dueño revisa la lista antes del primer envío.
  */
 
+import { hasFounderPrice } from "@/lib/services/founder-grant"
 import { Resend } from "resend"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { sendWithRetry } from "./send-email"
@@ -138,11 +139,14 @@ export async function runFounderCheckins(options: { dryRun?: boolean; now?: numb
         continue
       }
       const unsubscribeUrl = buildUnsubscribeUrl(plan.account_id)
+      // Ya creó sus 5 recetas: se le dice su precio de fundadora (docs/454).
+      const founderPrice = kind === "founder" ? await hasFounderPrice(plan.account_id, meta).catch(() => false) : false
       const { subject, text, html } = renderFounderCheckin({
         lang: entry.language,
         firstName: firstName(entry.name),
         kind,
         inviterName,
+        founderPrice,
         unsubscribeUrl,
       })
       const { error: sendError } = await sendWithRetry(

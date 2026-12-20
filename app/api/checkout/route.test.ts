@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   liveStatus: "active",
   updates: [] as any[],
   sessions: 0,
+  appMetadata: {} as Record<string, unknown>,
 }))
 
 vi.mock("@/lib/stripe/client", () => ({
@@ -29,7 +30,7 @@ vi.mock("@/lib/stripe/client", () => ({
   }),
 }))
 vi.mock("@/lib/supabase/server", () => ({
-  getSupabaseServerClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: "acc", email: "a@b.test" } } }) } }),
+  getSupabaseServerClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: "acc", email: "a@b.test", app_metadata: state.appMetadata } } }) } }),
 }))
 vi.mock("@/lib/supabase/admin", () => ({
   getSupabaseAdminClient: () => ({
@@ -56,6 +57,7 @@ beforeEach(() => {
   state.liveStatus = "active"
   state.updates = []
   state.sessions = 0
+  state.appMetadata = {}
 })
 
 describe("cambio entre planes pagos (docs/386)", () => {
@@ -77,5 +79,20 @@ describe("cambio entre planes pagos (docs/386)", () => {
     expect(state.updates[0].metadata).toBeUndefined()
     expect(state.updates[0].cancel_at_period_end).toBeUndefined()
     expect(state.updates[1]).toEqual({ metadata: { planSlug: "chef-ejecutivo", accountId: "acc" }, cancel_at_period_end: false })
+  })
+})
+
+describe("precio de fundadora (docs/454)", () => {
+  it("quien conservó su lugar paga 79.92 por Chef Ejecutivo; nadie más", async () => {
+    await call()
+    expect(state.updates[0].items[0].price_data.unit_amount).toBe(12000)
+    state.updates = []
+    state.appMetadata = { founder_grant: { at: "2026-11-01T00:00:00Z", seat: "kept" } }
+    await call()
+    expect(state.updates[0].items[0].price_data.unit_amount).toBe(7992)
+    state.updates = []
+    state.appMetadata = { founder_grant: { at: "2026-11-01T00:00:00Z", seat: "released" } }
+    await call()
+    expect(state.updates[0].items[0].price_data.unit_amount).toBe(12000)
   })
 })

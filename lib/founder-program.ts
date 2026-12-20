@@ -24,7 +24,27 @@ export const FOUNDER_PROGRAM = {
    * deja de contar entre las 100, y su lugar pasa a la siguiente cuenta.
    */
   minRecipesToKeepSeat: 5,
+  /**
+   * Precio de fundadora para siempre (decisión del dueño, docs/454): quien conserva su lugar paga
+   * 33.4 % menos en cualquier plan (Home Cook 9.99 USD). Nunca la liberada ni la revocada.
+   */
+  lifetimeDiscount: 0.334,
 } as const
+
+/**
+ * Monto nuevo para una suscripción de fundadora que ya cobra, o null si no hay que tocarla: solo
+ * baja al precio de fundadora, nunca sube (sin monto conocido, no se toca).
+ */
+export function founderReprice(listCents: number, currentCents: number | null): number | null {
+  if (currentCents === null) return null
+  const target = founderPriceCents(listCents)
+  return currentCents > target ? target : null
+}
+
+/** Precio mensual con el descuento de fundadora, en centavos. */
+export function founderPriceCents(listCents: number): number {
+  return Math.round(listCents * (1 - FOUNDER_PROGRAM.lifetimeDiscount))
+}
 
 /** Fin del período fundador de una cuenta (fecha en que se le dio + 30 días). */
 export function founderPeriodEnd(grantedAt: string): number {
@@ -110,6 +130,16 @@ export function founderHoldsSeat(grant: FounderGrantMeta, recipesInPeriod: numbe
   if (grant.seat === "revoked" || grant.seat === "released") return false
   if (grant.seat === "kept" || !grant.at) return true
   return !founderSeatReleased({ grantedAt: grant.at, recipesInPeriod, now })
+}
+
+/**
+ * ¿Paga precio de fundadora? Conservó su lugar, o ya creó las recetas que lo aseguran (al programar
+ * el pago antes de que termine su mes). Nunca liberada, revocada ni con la eliminación pedida.
+ */
+export function founderDiscountEligible(grant: FounderGrantMeta, recipesInPeriod: number, account: FounderAccountState = {}): boolean {
+  if (!grant.at || account.deleted) return false
+  if (grant.seat === "revoked" || grant.seat === "released") return false
+  return grant.seat === "kept" || recipesInPeriod >= FOUNDER_PROGRAM.minRecipesToKeepSeat
 }
 
 /**

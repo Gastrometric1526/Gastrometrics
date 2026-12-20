@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { founderDecision, founderHoldsSeat, founderStatus, revokedFounderGrant, FOUNDER_PROGRAM } from "./founder-program"
+import { founderDecision, founderHoldsSeat, founderStatus, revokedFounderGrant, FOUNDER_PROGRAM, founderPriceCents, founderDiscountEligible, founderReprice } from "./founder-program"
 
 const base = {
   accountCreatedAt: "2026-10-12T10:00:00-06:00",
@@ -116,5 +116,39 @@ describe("fundadora con la cuenta borrada", () => {
 
   it("una revocada sigue diciendo «revoked» aunque después borre su cuenta", () => {
     expect(founderStatus({ at, seat: "revoked" }, t0 + 5 * day, { deleted: true })).toBe("revoked")
+  })
+})
+
+describe("precio de fundadora para siempre (decisión del dueño, docs/454)", () => {
+  const at = "2026-11-01T12:00:00.000Z"
+  it("33.4 % menos, calculado a mano: 15 → 9.99, 35 → 23.31, 70 → 46.62, 120 → 79.92", () => {
+    expect(founderPriceCents(1500)).toBe(999)
+    expect(founderPriceCents(3500)).toBe(2331)
+    expect(founderPriceCents(7000)).toBe(4662)
+    expect(founderPriceCents(12000)).toBe(7992)
+  })
+  it("la tiene quien conservó su lugar", () => {
+    expect(founderDiscountEligible({ at, seat: "kept" }, 0)).toBe(true)
+  })
+  it("la tiene quien ya creó las 5 recetas, aunque su mes no termine (al programar el pago)", () => {
+    expect(founderDiscountEligible({ at }, 5)).toBe(true)
+    expect(founderDiscountEligible({ at }, 4)).toBe(false)
+  })
+  it("nunca la liberada, la revocada ni quien no fue fundadora", () => {
+    expect(founderDiscountEligible({ at, seat: "released" }, 9)).toBe(false)
+    expect(founderDiscountEligible({ at, seat: "revoked" }, 9)).toBe(false)
+    expect(founderDiscountEligible({}, 9)).toBe(false)
+  })
+  it("con la eliminación pedida no la tiene", () => {
+    expect(founderDiscountEligible({ at, seat: "kept" }, 9, { deleted: true })).toBe(false)
+  })
+})
+
+describe("precio de fundadora en una suscripción que ya cobra (docs/454)", () => {
+  it("baja al precio de fundadora; nunca sube ni toca una que ya está igual o más baja", () => {
+    expect(founderReprice(1500, 1500)).toBe(999)
+    expect(founderReprice(1500, 999)).toBeNull()
+    expect(founderReprice(1500, 800)).toBeNull()
+    expect(founderReprice(12000, null)).toBeNull()
   })
 })

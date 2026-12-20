@@ -76,7 +76,7 @@ import { runAccountDeletionPurge } from "@/lib/services/purge-deleted-accounts"
 import { runReengagementReminders, fetchAllPages } from "@/lib/services/notify-reengagement"
 import { sendDailySignupDigest } from "@/lib/services/notify-signup"
 import { runEngagementEmails } from "@/lib/services/notify-engagement"
-import { runFounderSeatReviews, runPendingFounderGrants } from "@/lib/services/founder-grant"
+import { runFounderPricing, runFounderSeatReviews, runPendingFounderGrants } from "@/lib/services/founder-grant"
 import { runScheduledRenewalChecks } from "@/lib/services/scheduled-renewal"
 import { runReferralChecks } from "@/lib/services/referrals"
 import { autoCloseStale } from "@/lib/services/support"
@@ -320,6 +320,8 @@ async function runAllSteps(run: RunState, want: (key: StepKey) => boolean, retry
   // Respaldo del programa automático de 100 cocinas fundadoras (docs/158): cuentas que no abrieron la app después del minuto.
   // Fundadoras que terminaron sus 30 días: anota si conservan su lugar y avisa al dueño si lo liberaron (docs/296).
   const founderSeats = !want("founderSeats") ? undefined : await step(run, "lugares de fundadoras", () => runFounderSeatReviews())
+  // Precio de fundadora para siempre (docs/454): baja la suscripción de quien conservó su lugar.
+  const founderPricing = !want("founderPricing") ? undefined : await step(run, "precio de fundadoras", () => runFounderPricing())
   const founderGrants = !want("founderGrants") ? undefined : await cappedStep(run, "cocinas fundadoras pendientes", () => runPendingFounderGrants())
   const planExpiry = !want("planExpiry") ? undefined : await cappedStep(run, "aviso de vencimiento de plan", () => runPlanExpiryReminders())
   // Pagos programados al vencer (docs/165): se aplican si Stripe ya cobró, antes de bajar a Foodie.
@@ -383,7 +385,7 @@ async function runAllSteps(run: RunState, want: (key: StepKey) => boolean, retry
   const engagement = !want("engagement") ? undefined : await cappedStep(run, "correos de valor", () => runEngagementEmails())
   const reengagement = !want("reengagement") ? undefined : await cappedStep(run, "recordatorios", () => runReengagementReminders())
 
-  const steps = { signupDigest, activation, founderSeats, founderGrants, planExpiry, scheduledRenewals, expiredDowngrades, referrals, supportAutoClose, experienceSurvey, deletionPurge, recoveryPurge, rateLimitPrune, stripeEventsPrune, founderCheckin, engagement, reengagement }
+  const steps = { signupDigest, activation, founderSeats, founderPricing, founderGrants, planExpiry, scheduledRenewals, expiredDowngrades, referrals, supportAutoClose, experienceSurvey, deletionPurge, recoveryPurge, rateLimitPrune, stripeEventsPrune, founderCheckin, engagement, reengagement }
   const failed = Object.entries(steps)
     .filter(([, v]) => v && typeof v === "object" && "error" in v)
     .map(([k]) => k)

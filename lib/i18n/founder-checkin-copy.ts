@@ -14,6 +14,8 @@ export interface FounderCheckinCopy {
   questionsIntro: string
   questions: string[]
   freeMonthFounder: string
+  /** Solo a la fundadora que ya aseguró su lugar (docs/454). */
+  founderPrice: string
   freeMonthInvitee: string
   freeMonthInviteeNoName: string
   after: string[]
@@ -40,6 +42,7 @@ export const FOUNDER_CHECKIN_COPY: Record<EmailLang, FounderCheckinCopy> = {
       "¿Has encontrado alguna dificultad o algo que consideres que deberíamos mejorar?",
       "¿Qué te gustaría encontrar en la plataforma en el futuro?",
     ],
+    founderPrice: "Y una buena noticia: como ya creaste tus 5 recetas, te quedas como cocina fundadora. Si sigues con un plan pagado, pagas 33.4 % menos para siempre, en cualquier plan: Home Cook queda en 9.99 USD al mes.",
     freeMonthFounder:
       "También quisiera preguntarte algo importante: ahora que estás utilizando el beneficio del mes gratuito de Cocina Fundadora, ¿te has planteado continuar utilizando GastroMetrics una vez que termine ese periodo?",
     freeMonthInvitee:
@@ -72,6 +75,7 @@ export const FOUNDER_CHECKIN_COPY: Record<EmailLang, FounderCheckinCopy> = {
       "Have you run into any difficulty, or anything you think we should improve?",
       "What would you like to find in the platform in the future?",
     ],
+    founderPrice: "And some good news: since you've already created your 5 recipes, you stay a founding kitchen. If you continue on a paid plan, you pay 33.4 % less for good, on any plan: Home Cook is 9.99 USD a month.",
     freeMonthFounder:
       "I'd also like to ask you something important: now that you're using the free Founding Kitchen month, have you considered continuing with GastroMetrics once that period ends?",
     freeMonthInvitee:
@@ -104,6 +108,7 @@ export const FOUNDER_CHECKIN_COPY: Record<EmailLang, FounderCheckinCopy> = {
       "Er du stødt på problemer eller noget, du synes, vi bør forbedre?",
       "Hvad kunne du tænke dig at finde på platformen i fremtiden?",
     ],
+    founderPrice: "Og en god nyhed: da du allerede har lavet dine 5 opskrifter, forbliver du stiftende køkken. Fortsætter du med et betalt abonnement, betaler du 33.4 % mindre for altid, på alle abonnementer: Home Cook koster 9.99 USD om måneden.",
     freeMonthFounder:
       "Jeg vil også gerne spørge dig om noget vigtigt: nu hvor du bruger den gratis måned som Stiftende køkken, har du så overvejet at fortsætte med GastroMetrics, når perioden slutter?",
     freeMonthInvitee:
@@ -136,6 +141,7 @@ export const FOUNDER_CHECKIN_COPY: Record<EmailLang, FounderCheckinCopy> = {
       "Avez-vous rencontré une difficulté ou quelque chose que nous devrions améliorer selon vous ?",
       "Qu'aimeriez-vous trouver sur la plateforme à l'avenir ?",
     ],
+    founderPrice: "Et une bonne nouvelle : comme vous avez déjà créé vos 5 recettes, vous restez une cuisine fondatrice. Si vous continuez avec un forfait payant, vous payez 33.4 % de moins pour toujours, sur tous les forfaits : Home Cook passe à 9.99 USD par mois.",
     freeMonthFounder:
       "J'aimerais aussi vous poser une question importante : maintenant que vous profitez du mois gratuit de Cuisine fondatrice, avez-vous envisagé de continuer à utiliser GastroMetrics une fois cette période terminée ?",
     freeMonthInvitee:
@@ -168,6 +174,7 @@ export const FOUNDER_CHECKIN_COPY: Record<EmailLang, FounderCheckinCopy> = {
       "Você encontrou alguma dificuldade ou algo que acha que deveríamos melhorar?",
       "O que você gostaria de encontrar na plataforma no futuro?",
     ],
+    founderPrice: "E uma boa notícia: como você já criou suas 5 receitas, continua como cozinha fundadora. Se seguir com um plano pago, você paga 33.4 % a menos para sempre, em qualquer plano: o Home Cook fica em 9.99 USD por mês.",
     freeMonthFounder:
       "Também queria perguntar algo importante: agora que você está usando o mês grátis de Cozinha Fundadora, já pensou em continuar usando o GastroMetrics quando esse período terminar?",
     freeMonthInvitee:
@@ -200,6 +207,7 @@ export const FOUNDER_CHECKIN_COPY: Record<EmailLang, FounderCheckinCopy> = {
       "你有没有遇到什么困难，或者觉得我们应该改进的地方？",
       "将来你希望在平台上看到什么？",
     ],
+    founderPrice: "还有一个好消息：你已经创建了 5 个配方，所以会继续保留创始厨房身份。如果你继续使用付费套餐，任何套餐都永久少付 33.4 %：Home Cook 每月 9.99 USD。",
     freeMonthFounder:
       "我还想问你一个重要的问题：你现在正在使用“创始厨房”的免费月，等这段时间结束后，你有没有考虑继续使用 GastroMetrics？",
     freeMonthInvitee:

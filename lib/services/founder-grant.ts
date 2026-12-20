@@ -14,8 +14,10 @@
  *   plan + aviso del Dashboard), así que se ve y se puede deshacer desde /admin igual.
  */
 
+import { getStripeClient, getOrCreateSubscriptionProductId, isStripeConfigured } from "@/lib/stripe/client"
+import { getPlanBySlug } from "@/lib/plans"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
-import { FOUNDER_PROGRAM, founderDecision, founderHoldsSeat, founderPeriodEnd, founderSeatReleased, founderStatus, revokedFounderGrant, type FounderDecision, type FounderGrantMeta, type FounderStatus } from "@/lib/founder-program"
+import { FOUNDER_PROGRAM, founderDecision, founderDiscountEligible, founderPriceCents, founderReprice, founderHoldsSeat, founderPeriodEnd, founderSeatReleased, founderStatus, revokedFounderGrant, type FounderDecision, type FounderGrantMeta, type FounderStatus } from "@/lib/founder-program"
 import { sendPlanChangedEmail } from "@/lib/services/notify-billing"
 import { recordPlanChangeNotice } from "@/lib/services/plan-change-notice"
 import { sendOwnerNotification, hondurasTime } from "@/lib/services/notify-owner"
@@ -416,4 +418,57 @@ export async function passFounderSeatOn(appMetadata: Record<string, unknown> | u
     console.error("[founder-grant] No se pudo pasar el lugar de la fundadora borrada:", error)
     return 0
   }
+}
+
+/**
+ * ¿Esta cuenta paga precio de fundadora? (decisión del dueño, docs/454). Lee su marca de fundadora
+ * y, si su lugar no está resuelto todavía, cuenta sus recetas del período.
+ */
+export async function hasFounderPrice(accountId: string, appMetadata: Record<string, unknown> | undefined | null): Promise<boolean> {
+  const grant = ((appMetadata || {}) as { founder_grant?: FounderGrantMeta }).founder_grant
+  if (!grant?.at || grant.seat) return founderDiscountEligible(grant ?? {}, 0)
+  const counts = await founderRecipeCounts([[accountId, grant.at]])
+  return founderDiscountEligible(grant, counts.get(accountId) ?? 0)
+}
+
+/** Lo que paga al mes por un plan: el precio de lista o el de fundadora. */
+export async function monthlyChargeCents(accountId: string, appMetadata: Record<string, unknown> | undefined | null, listCents: number): Promise<number> {
+  return (await hasFounderPrice(accountId, appMetadata)) ? founderPriceCents(listCents) : listCents
+}
+
+/**
+ * Tarea diaria (docs/454): a la fundadora que conservó su lugar y ya paga una suscripción se le
+ * baja el monto al precio de fundadora, sin prorrateo (rige desde el siguiente cobro). Nunca sube
+ * un monto y no toca a nadie más.
+ */
+export async function runFounderPricing(now = Date.now()): Promise<{ checked: number; repriced: number }> {
+  if (!isStripeConfigured()) return { checked: 0, repriced: 0 }
+  const eligible = (await listFounders(now)).filter((r) => r.status === "kept" || (r.holdsSeat && r.recipes >= FOUNDER_PROGRAM.minRecipesToKeepSeat))
+  if (eligible.length === 0) return { checked: 0, repriced: 0 }
+  const { data, error } = await getSupabaseAdminClient()
+    .from("account_plans")
+    .select("account_id, plan_slug, stripe_subscription_id")
+    .in("account_id", eligible.map((r) => r.id))
+  if (error) throw error
+  const stripe = getStripeClient()
+  let checked = 0
+  let repriced = 0
+  for (const row of (data ?? []) as { account_id: string; plan_slug: string | null; stripe_subscription_id: string | null }[]) {
+    if (!row.stripe_subscription_id) continue
+    const subscription = await stripe.subscriptions.retrieve(row.stripe_subscription_id).catch(() => null)
+    const item = subscription?.items.data[0]
+    if (!subscription || !item || !["active", "trialing", "past_due"].includes(subscription.status)) continue
+    checked++
+    const slug = (subscription.metadata?.planSlug as string | undefined) || row.plan_slug
+    const plan = slug ? getPlanBySlug(slug) : null
+    if (!plan || plan.slug !== slug || plan.priceUsdCents <= 0) continue
+    const amount = founderReprice(plan.priceUsdCents, typeof item.price.unit_amount === "number" ? item.price.unit_amount : null)
+    if (amount === null) continue
+    await stripe.subscriptions.update(subscription.id, {
+      items: [{ id: item.id, price_data: { currency: "usd", product: typeof item.price.product === "string" ? item.price.product : await getOrCreateSubscriptionProductId(), unit_amount: amount, recurring: { interval: "month" } } }],
+      proration_behavior: "none",
+    })
+    repriced++
+  }
+  return { checked, repriced }
 }

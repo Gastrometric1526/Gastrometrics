@@ -84,3 +84,14 @@ describe("correo personal de fin de mes gratis (docs/378)", () => {
     expect(checkinFrom("hola@gastrometrics.org")).toBe("José Daniel Romero · GastroMetrics <hola@gastrometrics.org>")
   })
 })
+
+describe("precio de fundadora en el correo (docs/454)", () => {
+  it("solo la fundadora que ya lo aseguró lee el precio de 9.99, en su idioma", () => {
+    const yes = renderFounderCheckin({ lang: "es", firstName: "Ana", kind: "founder", founderPrice: true, unsubscribeUrl: "https://x/u" })
+    expect(yes.text).toContain("9.99")
+    expect(yes.html).toContain("33.4 %")
+    expect(renderFounderCheckin({ lang: "en", firstName: "Ana", kind: "founder", founderPrice: true, unsubscribeUrl: "https://x/u" }).text).toContain("9.99")
+    expect(renderFounderCheckin({ lang: "es", firstName: "Ana", kind: "founder", unsubscribeUrl: "https://x/u" }).text).not.toContain("9.99")
+    expect(renderFounderCheckin({ lang: "es", firstName: "Ana", kind: "invitee", founderPrice: true, unsubscribeUrl: "https://x/u" }).text).not.toContain("9.99")
+  })
+})

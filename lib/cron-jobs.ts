@@ -11,7 +11,7 @@ export const CRON_JOBS = [
 ] as const
 
 /** Pasos de «Correos y procesos diarios», con el nombre que se registra en «fail:…» y se reintenta suelto. */
-export const DAILY_STEP_KEYS = ["signupDigest", "activation", "founderSeats", "founderGrants", "planExpiry", "scheduledRenewals", "expiredDowngrades", "referrals", "supportAutoClose", "experienceSurvey", "deletionPurge", "recoveryPurge", "rateLimitPrune", "stripeEventsPrune", "founderCheckin", "engagement", "reengagement"] as const
+export const DAILY_STEP_KEYS = ["signupDigest", "activation", "founderSeats", "founderPricing", "founderGrants", "planExpiry", "scheduledRenewals", "expiredDowngrades", "referrals", "supportAutoClose", "experienceSurvey", "deletionPurge", "recoveryPurge", "rateLimitPrune", "stripeEventsPrune", "founderCheckin", "engagement", "reengagement"] as const
 export type DailyStepKey = (typeof DAILY_STEP_KEYS)[number]
 
 export type CronJobDef = (typeof CRON_JOBS)[number]

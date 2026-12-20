@@ -8543,6 +8543,9 @@ const es = {
   ind_student_p2_d: "Costo por porción, food cost y margen con la explicación de cómo se calcula.",
   ind_student_p3_t: "Herramientas rápidas",
   ind_student_p3_d: "Escala recetas, convierte unidades y calcula la merma sin crear una cuenta.",
+  admin_cron_step_founderPricing: "Precio de fundadoras",
+  planes_founder_price: "Precio de fundadora: {price}/mes, para siempre",
+  planes_founder_price_note: "Como cocina fundadora que se quedó, pagas 33.4 % menos en cualquier plan, siempre.",
 }
 
 export default es

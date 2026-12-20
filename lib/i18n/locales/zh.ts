@@ -8468,6 +8468,9 @@ const zh: Record<string, string> = {
   ind_student_p2_d: "每份成本、食材成本率和毛利，并说明计算方法。",
   ind_student_p3_t: "快捷工具",
   ind_student_p3_d: "无需注册即可调整份量、换算单位和计算损耗。",
+  admin_cron_step_founderPricing: "创始厨房价格",
+  planes_founder_price: "创始厨房价格：{price}/月，永久有效",
+  planes_founder_price_note: "作为留下来的创始厨房，你在任何套餐上都少付 33.4 %，永久有效。",
 }
 
 export default zh
