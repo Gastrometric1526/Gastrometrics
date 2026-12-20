@@ -462,6 +462,7 @@ export function SalonTour({ canEdit = true }: { canEdit?: boolean } = {}) {
     { id: "view", title: t("tour_salon_view_title"), description: t("tour_salon_view_desc"), selector: '[data-tour="salon-view"]', beforeShow: clickTab("salon-tab-salon") },
     { id: "map", title: t("tour_salon_map_title"), description: t("tour_salon_map_desc"), selector: '[data-tour="salon-map"]', beforeShow: clickTab("salon-tab-salon") },
     { id: "waiter", title: t("tour_salon_waiter_title"), description: t("tour_salon_waiter_desc"), selector: '[data-tour="salon-map"]' },
+    { id: "quick", title: t("tour_salon_quick_title"), description: t("tour_salon_quick_desc"), selector: '[data-tour="salon-map"]' },
     { id: "takeaway", title: t("tour_salon_takeaway_title"), description: t("tour_salon_takeaway_desc"), selector: '[data-tour="salon-takeaway"]' },
     // Encargos (docs/445).
     { id: "bookings", title: t("tour_salon_bookings_title"), description: t("tour_salon_bookings_desc"), selector: '[data-tour="salon-bookings"]', beforeShow: clickTab("salon-tab-encargos") },

@@ -8532,6 +8532,17 @@ const en: Record<string, string> = {
   selling_events: "At events",
   selling_private: "As a private service",
   selling_record: "I only record my sales",
+  pos_quick_favorites: "Favorites",
+  pos_quick_recent: "Recent",
+  pos_quick_favorite_on: "Mark as favorite",
+  pos_quick_favorite_off: "Remove from favorites",
+  pos_quick_soldout_on: "Mark sold out today",
+  pos_quick_soldout_off: "Available again",
+  pos_quick_soldout: "Sold out",
+  pos_quick_soldout_blocked: "{name} is sold out today. Open its options to sell it again.",
+  pos_quick_marks_hint: "Favorites and sold-out items show on every device in the business. Sold out lasts only for today.",
+  tour_salon_quick_title: "Favorites, recent and sold out",
+  tour_salon_quick_desc: "In an order's menu, each dish's options mark it as a favorite or sold out today. Favorites and Recent show at the top; a sold-out dish can't be added and comes back by itself tomorrow.",
 }
 
 export default en

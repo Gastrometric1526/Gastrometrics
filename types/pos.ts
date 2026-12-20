@@ -69,6 +69,10 @@ export interface PosConfig {
   extras: PosExtra[]
   /** Recetas o menús que no se muestran en el POS (`recipe:<id>` o `menu:<id>`). */
   hidden: string[]
+  /** Platos favoritos (`recipe:<id>` o `menu:<id>`), docs/456. */
+  favorites?: string[]
+  /** Agotados: plato → día local en que se marcó; vale solo ese día (docs/456). */
+  soldOut?: Record<string, string>
   updatedAt: string
 }
 

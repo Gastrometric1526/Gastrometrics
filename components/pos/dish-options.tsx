@@ -16,6 +16,15 @@ import { useLanguage } from "@/contexts/language-context"
 import { extrasFor, itemUnitPrice } from "@/lib/pos"
 import type { ItemEdit } from "@/lib/pos-sale"
 import type { PosConfig, PosOrderExtra } from "@/types/pos"
+import { GmFavorite, GmSoldOut } from "@/components/icons/gm-icons"
+
+/** Favorito y agotado de un plato de la carta (docs/456). */
+export interface DishMarks {
+  favorite: boolean
+  soldOut: boolean
+  onFavorite: () => void
+  onSoldOut: () => void
+}
 
 export interface DishOptionsTarget {
   name: string
@@ -33,7 +42,10 @@ export function DishOptions({
   config,
   seats,
   onSave,
+  marks,
 }: {
+  /** Solo al abrir un plato de la carta: marcarlo favorito o agotado hoy. */
+  marks?: DishMarks | null
   target: DishOptionsTarget | null
   onClose: () => void
   config: PosConfig
@@ -78,6 +90,21 @@ export function DishOptions({
         </DialogHeader>
 
         <div className="-mx-1 min-h-0 flex-1 space-y-5 overflow-y-auto px-1">
+          {marks && !shown.editing && (
+            <div className="space-y-1.5" data-testid="dish-marks">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <Button variant={marks.favorite ? "selected" : "outline"} aria-pressed={marks.favorite} onClick={marks.onFavorite} className="h-auto min-h-11 justify-start gap-2 whitespace-normal text-left">
+                  <GmFavorite className="h-4 w-4 shrink-0" aria-hidden />
+                  {t(marks.favorite ? "pos_quick_favorite_off" : "pos_quick_favorite_on")}
+                </Button>
+                <Button variant={marks.soldOut ? "selected" : "outline"} aria-pressed={marks.soldOut} onClick={marks.onSoldOut} className="h-auto min-h-11 justify-start gap-2 whitespace-normal text-left">
+                  <GmSoldOut className="h-4 w-4 shrink-0" aria-hidden />
+                  {t(marks.soldOut ? "pos_quick_soldout_off" : "pos_quick_soldout_on")}
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">{t("pos_quick_marks_hint")}</p>
+            </div>
+          )}
           <div className="flex items-center gap-4">
             {shown.image && (
               <div className="h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-muted">
@@ -151,7 +178,7 @@ export function DishOptions({
           <Button variant="outline" size="lg" onClick={onClose}>
             {t("common_cancel")}
           </Button>
-          <Button size="lg" className="tabular-nums" onClick={() => onSave({ quantity, extras: chosen, note: note.trim() || null, seat })}>
+          <Button size="lg" className="tabular-nums" disabled={!shown.editing && !!marks?.soldOut} onClick={() => onSave({ quantity, extras: chosen, note: note.trim() || null, seat })}>
             {shown.editing ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
             {t(shown.editing ? "pos_edit_save" : "pos_picker_add").replace("{total}", formatCurrency(total))}
           </Button>

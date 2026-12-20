@@ -19,6 +19,12 @@ import { formatCurrency } from "@/lib/currency"
 import { useLanguage } from "@/contexts/language-context"
 import { normalizeSearch } from "@/lib/manual-sales"
 import { cartaCategories, RECIPES_CARTA, type PosCarta, type PosSellable } from "@/lib/pos-carta"
+import { sellableKey } from "@/lib/pos-quick-picks"
+import { GmFavorite, GmRecent, GmSoldOut } from "@/components/icons/gm-icons"
+
+/** Grupos rápidos arriba de la carta (docs/456). */
+const FAVORITES = "\u0000favorites"
+const RECENT = "\u0000recent"
 
 const CARTA_KEY = "gm_pos_carta"
 
@@ -27,8 +33,15 @@ export function MenuBrowser({
   counts,
   onAdd,
   onOptions,
+  favorites = [],
+  soldOut = [],
+  recent = [],
 }: {
   cartas: PosCarta[]
+  /** Favoritos y agotados de hoy del negocio, recientes del aparato (`recipe:<id>`), docs/456. */
+  favorites?: string[]
+  soldOut?: string[]
+  recent?: string[]
   /** Unidades anotadas sin mandar por plato (`pendingByDish`, lib/pos-sale.ts). */
   counts: Map<string, number>
   onAdd: (s: PosSellable) => void
@@ -59,24 +72,38 @@ export function MenuBrowser({
   const carta = cartas.find((c) => c.id === cartaId) ?? cartas[0]
   const sellables = useMemo(() => carta?.items ?? [], [carta])
   const categories = useMemo(() => (carta ? cartaCategories(carta) : []), [carta])
+  const inCarta = (keys: string[]) => keys.filter((k) => sellables.some((s) => sellableKey(s) === k))
+  const favKeys = inCarta(favorites)
+  const recentKeys = inCarta(recent)
+  const quick = category === FAVORITES ? favKeys : category === RECENT ? recentKeys : null
+  // Si la lista rápida elegida queda vacía (se quitó el último favorito), se vuelve a «Todos».
+  useEffect(() => {
+    if (quick && quick.length === 0) setCategory(null)
+  }, [quick])
   const shown = useMemo(() => {
     const q = normalizeSearch(query)
-    return sellables.filter((s) => (!category || s.category === category) && (!q || normalizeSearch(s.name).includes(q)))
-  }, [sellables, query, category])
-  // Agrupado por paso del menú o clasificación, en el orden de la carta.
+    const match = (s: PosSellable) => !q || normalizeSearch(s.name).includes(q)
+    if (quick) return quick.map((k) => sellables.find((s) => sellableKey(s) === k)).filter((s): s is PosSellable => !!s && match(s))
+    return sellables.filter((s) => (!category || s.category === category) && match(s))
+  }, [sellables, query, category, quick])
+  // Agrupado por paso del menú o clasificación, en el orden de la carta; las listas rápidas, en su orden.
   const groups = useMemo(
     () =>
-      categories
+      quick
+        ? [{ name: "", withPhoto: shown.filter((s) => s.image), nameOnly: shown.filter((s) => !s.image) }].filter((g) => g.withPhoto.length + g.nameOnly.length > 0)
+        : categories
         .map((name) => {
           const items = shown.filter((s) => s.category === name)
           return { name, withPhoto: items.filter((s) => s.image), nameOnly: items.filter((s) => !s.image) }
         })
         .filter((g) => g.withPhoto.length + g.nameOnly.length > 0),
-    [categories, shown],
+    [categories, shown, quick],
   )
 
   const tile = (s: PosSellable) => {
     const n = counts.get(`${s.sourceType}:${s.refId}`) ?? 0
+    const out = soldOut.includes(sellableKey(s))
+    const fav = favorites.includes(sellableKey(s))
     return (
       <div
         key={s.key}
@@ -84,7 +111,9 @@ export function MenuBrowser({
           "relative flex overflow-hidden rounded-lg border bg-card transition-colors hover:border-primary",
           s.image && "flex-col",
           n > 0 ? "border-primary" : "border-border",
+          out && "border-dashed bg-muted",
         )}
+        data-sold-out={out || undefined}
       >
         <button
           type="button"
@@ -102,8 +131,18 @@ export function MenuBrowser({
             </span>
           )}
           <span className={cn("block space-y-1", s.image ? "py-2.5 pl-3 pr-12" : "pr-1")}>
-            <span className="line-clamp-2 text-sm font-medium leading-tight text-foreground">{s.name}</span>
-            <span className="block text-sm tabular-nums text-muted-foreground">{s.price > 0 ? formatCurrency(s.price) : t("pos_no_price")}</span>
+            <span className={cn("line-clamp-2 text-sm font-medium leading-tight", out ? "text-muted-foreground" : "text-foreground")}>
+              {fav && <GmFavorite className="mr-1 inline h-3.5 w-3.5 align-[-2px] text-primary" aria-label={t("pos_quick_favorites")} />}
+              {s.name}
+            </span>
+            {out ? (
+              <span className="inline-flex items-center gap-1 text-sm font-medium text-destructive">
+                <GmSoldOut className="h-4 w-4" aria-hidden />
+                {t("pos_quick_soldout")}
+              </span>
+            ) : (
+              <span className="block text-sm tabular-nums text-muted-foreground">{s.price > 0 ? formatCurrency(s.price) : t("pos_no_price")}</span>
+            )}
           </span>
         </button>
         <Button
@@ -163,12 +202,24 @@ export function MenuBrowser({
             )}
           </div>
         </div>
-        {categories.length > 1 && (
+        {(categories.length > 1 || favKeys.length > 0 || recentKeys.length > 0) && (
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:-mx-5 lg:px-5">
             <Button size="sm" variant={category === null ? "selected" : "outline"} aria-pressed={category === null} onClick={() => setCategory(null)} className="shrink-0">
               {t("pos_picker_all")}
             </Button>
-            {categories.map((c) => (
+            {favKeys.length > 0 && (
+              <Button size="sm" variant={category === FAVORITES ? "selected" : "outline"} aria-pressed={category === FAVORITES} onClick={() => setCategory(FAVORITES)} className="shrink-0 gap-1.5" data-testid="pos-favorites">
+                <GmFavorite className="h-4 w-4" aria-hidden />
+                {t("pos_quick_favorites")}
+              </Button>
+            )}
+            {recentKeys.length > 0 && (
+              <Button size="sm" variant={category === RECENT ? "selected" : "outline"} aria-pressed={category === RECENT} onClick={() => setCategory(RECENT)} className="shrink-0 gap-1.5" data-testid="pos-recent">
+                <GmRecent className="h-4 w-4" aria-hidden />
+                {t("pos_quick_recent")}
+              </Button>
+            )}
+            {categories.length > 1 && categories.map((c) => (
               <Button key={c} size="sm" variant={category === c ? "selected" : "outline"} aria-pressed={category === c} onClick={() => setCategory(c)} className="shrink-0">
                 {c}
               </Button>

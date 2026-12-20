@@ -8520,6 +8520,17 @@ const fr: Record<string, string> = {
   selling_events: "Pour des événements",
   selling_private: "En service privé",
   selling_record: "J'enregistre seulement mes ventes",
+  pos_quick_favorites: "Favoris",
+  pos_quick_recent: "Récents",
+  pos_quick_favorite_on: "Marquer comme favori",
+  pos_quick_favorite_off: "Retirer des favoris",
+  pos_quick_soldout_on: "Marquer épuisé aujourd'hui",
+  pos_quick_soldout_off: "De nouveau disponible",
+  pos_quick_soldout: "Épuisé",
+  pos_quick_soldout_blocked: "{name} est épuisé aujourd'hui. Ouvrez ses options pour le revendre.",
+  pos_quick_marks_hint: "Les favoris et les plats épuisés s'affichent sur tous les appareils de l'établissement. Épuisé vaut seulement pour aujourd'hui.",
+  tour_salon_quick_title: "Favoris, récents et épuisés",
+  tour_salon_quick_desc: "Dans la carte d'une addition, les options de chaque plat le marquent comme favori ou épuisé aujourd'hui. Favoris et Récents s'affichent en haut ; un plat épuisé ne peut pas être ajouté et revient tout seul demain.",
 }
 
 export default fr

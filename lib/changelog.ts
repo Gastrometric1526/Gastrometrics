@@ -33,6 +33,61 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Favoritos, recientes y agotados del POS (docs/456).
+    version: "2026-12-28",
+    tutorialHref: tourHref("salon"),
+    content: {
+      es: {
+        title: "POS: favoritos, recientes y agotados",
+        items: [
+          "Marca tus platos favoritos desde sus opciones y encuéntralos arriba de la carta.",
+          "«Recientes» muestra lo último que anotaste en ese aparato.",
+          "Marca un plato como agotado hoy: nadie lo puede anotar y mañana vuelve solo.",
+        ],
+      },
+      en: {
+        title: "POS: favorites, recent and sold out",
+        items: [
+          "Mark your favorite dishes from their options and find them at the top of the menu.",
+          "“Recent” shows the last items you added on that device.",
+          "Mark a dish as sold out today: nobody can add it, and it comes back by itself tomorrow.",
+        ],
+      },
+      da: {
+        title: "POS: favoritter, seneste og udsolgt",
+        items: [
+          "Markér dine favoritretter fra deres valg, og find dem øverst i menuen.",
+          "“Seneste” viser det, du sidst tilføjede på den enhed.",
+          "Markér en ret som udsolgt i dag: ingen kan tilføje den, og den kommer selv tilbage i morgen.",
+        ],
+      },
+      fr: {
+        title: "POS : favoris, récents et épuisés",
+        items: [
+          "Marquez vos plats favoris depuis leurs options et retrouvez-les en haut de la carte.",
+          "« Récents » affiche les derniers plats ajoutés sur cet appareil.",
+          "Marquez un plat épuisé aujourd'hui : personne ne peut l'ajouter, et il revient tout seul demain.",
+        ],
+      },
+      pt: {
+        title: "POS: favoritos, recentes e esgotados",
+        items: [
+          "Marque seus pratos favoritos nas opções e encontre-os no topo do cardápio.",
+          "“Recentes” mostra o que você anotou por último nesse aparelho.",
+          "Marque um prato como esgotado hoje: ninguém pode anotá-lo, e ele volta sozinho amanhã.",
+        ],
+      },
+      zh: {
+        title: "POS：常用、最近和售罄",
+        items: [
+          "在菜品选项中设为常用，即可在菜单顶部找到。",
+          "「最近」显示这台设备上最近加入的菜品。",
+          "将菜品标记为今日售罄：任何人都无法加入，明天会自动恢复。",
+        ],
+      },
+    },
+  },
+  {
     // Primera receta corta y «Sigue con esto» (docs/453).
     version: "2026-12-27",
     tutorialHref: tourHref("mis-recetas"),

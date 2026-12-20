@@ -8516,6 +8516,17 @@ const da: Record<string, string> = {
   selling_events: "Til arrangementer",
   selling_private: "Som privat service",
   selling_record: "Jeg registrerer kun mit salg",
+  pos_quick_favorites: "Favoritter",
+  pos_quick_recent: "Seneste",
+  pos_quick_favorite_on: "Markér som favorit",
+  pos_quick_favorite_off: "Fjern fra favoritter",
+  pos_quick_soldout_on: "Markér udsolgt i dag",
+  pos_quick_soldout_off: "Tilgængelig igen",
+  pos_quick_soldout: "Udsolgt",
+  pos_quick_soldout_blocked: "{name} er udsolgt i dag. Åbn dens valg for at sælge den igen.",
+  pos_quick_marks_hint: "Favoritter og udsolgte vises på alle enheder i virksomheden. Udsolgt gælder kun i dag.",
+  tour_salon_quick_title: "Favoritter, seneste og udsolgt",
+  tour_salon_quick_desc: "I en regnings menu kan hver rets valg markere den som favorit eller udsolgt i dag. Øverst vises Favoritter og Seneste; en udsolgt ret kan ikke tilføjes og kommer selv tilbage i morgen.",
 }
 
 export default da

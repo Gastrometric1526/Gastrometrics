@@ -69,6 +69,7 @@ import { nextOrderNumber, ordersAsTiles, paidPrepOrder, stalePaidOrders, updateO
 import { getClassificationLabel } from "@/lib/classification-labels"
 import { CheckoutDialog, type CheckoutPayment } from "@/components/pos/checkout-dialog"
 import { KitchenBoard } from "@/components/pos/kitchen-board"
+import { isSoldOut, toggleFavorite, toggleSoldOut } from "@/lib/pos-quick-picks"
 import { PosSettings } from "@/components/pos/pos-settings"
 import { useToast } from "@/hooks/use-toast"
 import { useLanguage } from "@/contexts/language-context"
@@ -544,6 +545,8 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     () => baseCartas.map((c) => ({ ...c, items: c.items.map((i) => ({ ...i, price: sellingPrice(i, openChannel, channels, currency) })) })),
     [baseCartas, openChannel, channels, currency],
   )
+  // Agotados de hoy (docs/456): lo marcado otro día ya no cuenta.
+  const soldOutToday = useMemo(() => Object.keys(config.soldOut ?? {}).filter((k) => isSoldOut(config, k, now)), [config, now])
   const channelConfig = useMemo(
     () => (openRule?.pricePercent ? { ...config, extras: config.extras.map((e) => ({ ...e, price: channelPrice(e.price, openRule, currency) })) } : config),
     [config, openRule, currency],
@@ -973,6 +976,10 @@ function SalonPageInner({ businessId }: { businessId: string }) {
         now={now}
         onAdd={onAddDish}
         onEditItem={(itemId, edit) => openOrder && persistOrder(updateOrderItem(openOrder, itemId, edit))}
+        favorites={config.favorites ?? []}
+        soldOut={soldOutToday}
+        onFavorite={(key) => onConfig(toggleFavorite(config, key))}
+        onSoldOut={(key) => onConfig(toggleSoldOut(config, key))}
         classificationOf={(i) => (i.sourceType === "recipe" ? recipes.find((r) => r.id === i.refId)?.classification ?? null : null)}
         title={openTable ? t("ventas_ticket_table_label").replace("{table}", openTable.label) : (openOrder?.tableLabel ?? "")}
         subtitle={openTable ? (area?.name ?? null) : null}

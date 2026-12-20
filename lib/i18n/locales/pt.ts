@@ -8519,6 +8519,17 @@ const pt: Record<string, string> = {
   selling_events: "Em eventos",
   selling_private: "Como serviço particular",
   selling_record: "Só registro minhas vendas",
+  pos_quick_favorites: "Favoritos",
+  pos_quick_recent: "Recentes",
+  pos_quick_favorite_on: "Marcar como favorito",
+  pos_quick_favorite_off: "Tirar dos favoritos",
+  pos_quick_soldout_on: "Marcar esgotado hoje",
+  pos_quick_soldout_off: "Disponível de novo",
+  pos_quick_soldout: "Esgotado",
+  pos_quick_soldout_blocked: "{name} está esgotado hoje. Abra as opções para vender de novo.",
+  pos_quick_marks_hint: "Favoritos e esgotados aparecem em todos os aparelhos do negócio. Esgotado vale só por hoje.",
+  tour_salon_quick_title: "Favoritos, recentes e esgotados",
+  tour_salon_quick_desc: "No cardápio de uma conta, as opções de cada prato o marcam como favorito ou esgotado hoje. Favoritos e Recentes aparecem em cima; um prato esgotado não pode ser anotado e volta sozinho amanhã.",
 }
 
 export default pt

@@ -8481,6 +8481,17 @@ const zh: Record<string, string> = {
   selling_events: "活动",
   selling_private: "私人服务",
   selling_record: "我只记录销售",
+  pos_quick_favorites: "常用",
+  pos_quick_recent: "最近",
+  pos_quick_favorite_on: "设为常用",
+  pos_quick_favorite_off: "取消常用",
+  pos_quick_soldout_on: "标记今日售罄",
+  pos_quick_soldout_off: "恢复供应",
+  pos_quick_soldout: "售罄",
+  pos_quick_soldout_blocked: "{name}今日售罄。打开选项可恢复销售。",
+  pos_quick_marks_hint: "常用和售罄会在本店所有设备上显示。售罄仅限今天。",
+  tour_salon_quick_title: "常用、最近和售罄",
+  tour_salon_quick_desc: "在账单的菜单中，每道菜的选项可设为常用或今日售罄。顶部显示常用和最近；售罄的菜无法加入，明天会自动恢复。",
 }
 
 export default zh

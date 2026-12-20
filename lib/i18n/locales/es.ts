@@ -8556,6 +8556,17 @@ const es = {
   selling_events: "En eventos",
   selling_private: "Como servicio privado",
   selling_record: "Solo registro mis ventas",
+  pos_quick_favorites: "Favoritos",
+  pos_quick_recent: "Recientes",
+  pos_quick_favorite_on: "Marcar como favorito",
+  pos_quick_favorite_off: "Quitar de favoritos",
+  pos_quick_soldout_on: "Marcar agotado hoy",
+  pos_quick_soldout_off: "Ya hay otra vez",
+  pos_quick_soldout: "Agotado",
+  pos_quick_soldout_blocked: "{name} está agotado hoy. Toca sus opciones para volver a venderlo.",
+  pos_quick_marks_hint: "Favoritos y agotados se ven en todos los aparatos del negocio. Agotado vale solo por hoy.",
+  tour_salon_quick_title: "Favoritos, recientes y agotados",
+  tour_salon_quick_desc: "En la carta de una cuenta, las opciones de cada plato lo marcan como favorito o agotado hoy. Arriba salen Favoritos y Recientes; un agotado no se puede anotar y mañana vuelve solo.",
 }
 
 export default es

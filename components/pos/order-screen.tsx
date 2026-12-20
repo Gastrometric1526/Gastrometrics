@@ -19,6 +19,10 @@ import { useLanguage } from "@/contexts/language-context"
 import { MenuBrowser } from "@/components/pos/menu-browser"
 import { OrderTicket, type OrderTicketProps } from "@/components/pos/order-ticket"
 import { DishOptions, type DishOptionsTarget } from "@/components/pos/dish-options"
+import { pushRecent, sellableKey } from "@/lib/pos-quick-picks"
+
+/** Recientes de este aparato (docs/456). */
+const RECENT_KEY = "gm_pos_recent"
 import { minutesSince } from "@/lib/pos"
 import { pendingByDish, type ItemEdit } from "@/lib/pos-sale"
 import type { PosCarta, PosSellable } from "@/lib/pos-carta"
@@ -39,9 +43,14 @@ type Props = Omit<OrderTicketProps, "onEdit" | "onAddMore" | "noTable"> & {
   onAdd: (s: PosSellable, quantity: number, extras: PosOrderExtra[], note: string | null) => void
   onEditItem: (itemId: string, edit: ItemEdit) => void
   classificationOf: (item: PosOrderItem) => string | null
+  /** Favoritos y agotados de hoy del negocio (docs/456). */
+  favorites?: string[]
+  soldOut?: string[]
+  onFavorite?: (key: string) => void
+  onSoldOut?: (key: string) => void
 }
 
-export function OrderScreen({ openKey, onClose, title, subtitle, seats, seat, onSeat, cartas, config, now, onAdd, onEditItem, classificationOf, ...ticket }: Props) {
+export function OrderScreen({ openKey, onClose, title, subtitle, seats, seat, onSeat, cartas, config, now, onAdd, onEditItem, classificationOf, favorites = [], soldOut = [], onFavorite, onSoldOut, ...ticket }: Props) {
   const { t } = useLanguage()
   const { order, canOrder } = ticket
   const noTable = !!order && !order.tableId
@@ -62,9 +71,26 @@ export function OrderScreen({ openKey, onClose, title, subtitle, seats, seat, on
   const counts = useMemo(() => pendingByDish(items), [items])
   const units = items.reduce((s, i) => s + i.quantity, 0)
   const seatName = (s: number) => (s === 0 ? t("pos_seat_table") : t("pos_seat_n").replace("{n}", String(s)))
+  const [recent, setRecent] = useState<string[]>([])
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]")
+      if (Array.isArray(saved)) setRecent(saved.filter((k): k is string => typeof k === "string"))
+    } catch {}
+  }, [])
   const add = (s: PosSellable, quantity: number, extras: PosOrderExtra[], note: string | null) => {
+    // Un plato agotado hoy no se anota (docs/456); se vuelve a vender desde sus opciones.
+    if (soldOut.includes(sellableKey(s))) {
+      setAdded(t("pos_quick_soldout_blocked").replace("{name}", s.name))
+      return
+    }
     onAdd(s, quantity, extras, note)
     setAdded(t("pos_picker_added").replace("{name}", `${quantity} × ${s.name}`))
+    const next = pushRecent(recent, sellableKey(s))
+    setRecent(next)
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(next))
+    } catch {}
   }
   const openNew = (s: PosSellable) =>
     setOptions({
@@ -126,7 +152,7 @@ export function OrderScreen({ openKey, onClose, title, subtitle, seats, seat, on
                     </div>
                   </div>
                 )}
-                <MenuBrowser cartas={cartas} counts={counts} onAdd={(s) => add(s, 1, [], null)} onOptions={openNew} />
+                <MenuBrowser cartas={cartas} counts={counts} onAdd={(s) => add(s, 1, [], null)} onOptions={openNew} favorites={favorites} soldOut={soldOut} recent={recent} />
                 <div className="border-t border-border bg-card px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:hidden">
                   <Button size="lg" className="w-full justify-between px-4" disabled={units === 0} onClick={() => setView("ticket")}>
                     <span className="inline-flex items-center gap-2">
@@ -155,6 +181,16 @@ export function OrderScreen({ openKey, onClose, title, subtitle, seats, seat, on
             onClose={() => setOptions(null)}
             config={config}
             seats={noTable ? 0 : seats}
+            marks={
+              options?.sellable && onFavorite && onSoldOut
+                ? {
+                    favorite: favorites.includes(sellableKey(options.sellable)),
+                    soldOut: soldOut.includes(sellableKey(options.sellable)),
+                    onFavorite: () => options.sellable && onFavorite(sellableKey(options.sellable)),
+                    onSoldOut: () => options.sellable && onSoldOut(sellableKey(options.sellable)),
+                  }
+                : null
+            }
             onSave={(edit) => {
               if (options?.sellable) add(options.sellable, edit.quantity, edit.extras, edit.note)
               else if (options?.itemId) onEditItem(options.itemId, edit)
