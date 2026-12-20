@@ -125,7 +125,7 @@ describe("/admin con 5 espacios (docs/292)", () => {
     await flush()
     const expected: [string, string[], string, string, string][] = [
       ["mensajes", ["chat", "mensajes", "recuperar", "encuestas", "resenas", "novedades", "legal"], "support", "legal", "legal"],
-      ["personas", ["lista", "cifras", "historial", "fundadoras"], "accounts", "historial", "history"],
+      ["personas", ["lista", "salud", "cifras", "historial", "fundadoras"], "accounts", "historial", "history"],
       ["numeros", ["dinero", "numeros", "app", "etapas", "retencion", "activacion", "bienvenida", "usuarios", "pdf", "inactivos", "referidos", "embudo", "correos", "importaciones"], "revenue", "correos", "email-clicks"],
       ["sistema", ["salud", "acceso", "herramientas", "guia"], "health", "herramientas", "export"],
     ]
