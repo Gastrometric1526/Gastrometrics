@@ -29,6 +29,8 @@ export interface FunnelRow {
   ofPrevious: number
   /** % sobre las cuentas del período. */
   ofTotal: number
+  /** Horas (mediana) desde que creó la cuenta; null si la etapa no guarda su momento (docs/451). */
+  medianHours: number | null
 }
 
 export interface FunnelSummary {
@@ -40,6 +42,20 @@ export interface FunnelSummary {
 }
 
 const DAY = 86_400_000
+
+/** Momento en que pasó la etapa, cuando se guarda. */
+const REACHED_AT: Partial<Record<FunnelStage, (a: FunnelAccount) => string | null>> = {
+  ingredient: (a) => a.firstIngredientAt,
+  cost: (a) => a.firstCostAt,
+}
+
+function medianHours(stage: FunnelStage, accounts: FunnelAccount[]): number | null {
+  const at = REACHED_AT[stage]
+  if (!at || !accounts.length) return null
+  const hours = accounts.map((a) => Math.max(0, Date.parse(at(a)!) - Date.parse(a.createdAt)) / 3_600_000).sort((x, y) => x - y)
+  const m = Math.floor(hours.length / 2)
+  return hours.length % 2 ? hours[m] : (hours[m - 1] + hours[m]) / 2
+}
 
 /** ¿Volvió después de su primera semana? Actividad en un día ≥ 7 días después del alta. */
 export function returnedAfterFirstWeek(account: Pick<FunnelAccount, "createdAt" | "activeDays">): boolean {
@@ -69,6 +85,7 @@ export function summarizeFunnel(accounts: FunnelAccount[], opts: { sinceDays?: n
       count,
       ofPrevious: prev > 0 ? Math.round((count / prev) * 1000) / 10 : 0,
       ofTotal: cohort.length > 0 ? Math.round((count / cohort.length) * 1000) / 10 : 0,
+      medianHours: medianHours(stage, remaining),
     })
     prev = count
   }

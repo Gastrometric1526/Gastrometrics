@@ -114,12 +114,12 @@ export async function GET() {
       count: planCounts[plan.slug] || 0,
     }))
 
-    // Estimado, no facturación real de Stripe: algunas cuentas tienen un plan asignado
-    // a mano desde este mismo /admin (testers, cortesías) sin pagar de verdad. Es la
-    // suma de precio × cantidad de cuentas en cada plan pago.
-    const estimatedMrrUsdCents = plans.reduce((sum, plan) => {
-      if (plan.priceUsdCents <= 0) return sum
-      return sum + plan.priceUsdCents * (planCounts[plan.slug] || 0)
+    // Valor de los planes regalados (docs/451): precio de lista de las cuentas con un plan pago
+    // que nadie cobra. No es ingreso ni una previsión; el ingreso real sale de /api/admin/revenue.
+    const giftedValueUsdCents = planRows.reduce((sum, row) => {
+      const expired = !!row.plan_expires_at && new Date(row.plan_expires_at).getTime() < Date.now()
+      if (row.stripe_subscription_id || expired) return sum
+      return sum + (plans.find((p) => p.slug === row.plan_slug)?.priceUsdCents ?? 0)
     }, 0)
 
     // País: profiles.nationality es lo que cada quien eligió al registrarse (mismo
@@ -218,7 +218,7 @@ export async function GET() {
       totalBusinesses: totalBusinesses || 0,
       totalTeamMembers: totalTeamMembers || 0,
       planDistribution,
-      estimatedMrrUsdCents,
+      giftedValueUsdCents,
       planOverview,
       expiringSoon,
       teamUsage,

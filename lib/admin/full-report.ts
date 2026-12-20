@@ -35,7 +35,7 @@ export const REPORT_SECTIONS: ReportSection[] = [
   { id: "usage-events", titleKey: "admin_report_sec_usage_events", url: "/api/admin/usage-events" },
   { id: "email-clicks", titleKey: "admin_report_sec_email_clicks", url: "/api/admin/email-clicks" },
   { id: "referrals", titleKey: "admin_report_sec_referrals", url: "/api/admin/referrals" },
-  { id: "support", titleKey: "admin_report_sec_support", url: "/api/admin/support" },
+  { id: "support", titleKey: "admin_report_sec_support", url: "/api/admin/support?history=0" },
   { id: "feedback", titleKey: "admin_report_sec_feedback", url: "/api/admin/feedback" },
   { id: "reviews", titleKey: "admin_report_sec_reviews", url: "/api/admin/reviews" },
   { id: "survey", titleKey: "admin_report_sec_survey", url: "/api/admin/survey-answers" },

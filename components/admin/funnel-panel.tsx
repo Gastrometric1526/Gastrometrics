@@ -10,6 +10,7 @@ import { Filter, Megaphone, MousePointerClick, TrendingDown } from "lucide-react
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/contexts/language-context"
 import { NO_CAMPAIGN, type CampaignFunnel, type FunnelSummary, type NudgeOutcome } from "@/lib/admin/funnel"
+import { formatHours } from "@/components/admin/pulse-ui"
 import { AdminCard, ErrorState, LoadingBlock, formatPercent, useAdminData } from "@/components/admin/ui"
 
 type Range = "30" | "90" | "all"
@@ -51,6 +52,7 @@ export function FunnelPanel() {
                     {i > 0 && ` · ${t("admin_funnel_of_prev").replace("{p}", formatPercent(row.ofPrevious))}`}
                   </span>
                 </div>
+                {row.medianHours !== null && <p className="text-xs text-muted-foreground">{t("admin_funnel_median").replace("{time}", formatHours(row.medianHours, t))}</p>}
                 <div className="h-2.5 rounded-full bg-muted">
                   <div
                     className={`h-full rounded-full ${data.funnel.biggestDrop === row.stage ? "bg-warning" : "bg-primary/70"}`}

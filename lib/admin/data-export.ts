@@ -55,6 +55,8 @@ export const EXPORT_TABLES: ExportTable[] = [
   // Avisos de Stripe ya procesados (docs/377, migración 0043).
   byId("stripe_events"),
   byId("url_import_reservations"),
+  // Seguimiento de cada cuenta (docs/451, migración 0052).
+  { name: "admin_crm", order: ["account_id"] },
 ]
 
 /** Fuentes que no son tablas: cuentas de acceso, Stripe y archivos guardados. */

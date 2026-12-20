@@ -33,6 +33,8 @@ import { OverviewNumbers } from "@/components/admin/overview-panel"
 import { RevenuePanel } from "@/components/admin/revenue-panel"
 import { HealthPanel } from "@/components/admin/health-panel"
 import { RetentionPanel } from "@/components/admin/retention-panel"
+import { AccountHealthPanel } from "@/components/admin/account-health-panel"
+import { ChannelsPanel, ModuleChainPanel } from "@/components/admin/pulse-panels"
 import { FunnelPanel } from "@/components/admin/funnel-panel"
 import { WelcomePanel } from "@/components/admin/welcome-panel"
 import { AccountHistoryPanel } from "@/components/admin/account-history-panel"
@@ -304,12 +306,14 @@ function AdminPageInner() {
     "comunicacion:novedades": <ProductUpdatesPanel />,
     "comunicacion:legal": <LegalUpdatePanel />,
     "cuentas:lista": <AccountsPanel />,
+    "cuentas:salud": <AccountHealthPanel />,
     "cuentas:cifras": <StatsPanel feedbackCounts={feedbackCounts} stats={stats} />,
     "cuentas:historial": <AccountHistoryPanel />,
     "cuentas:fundadoras": <FoundersPanel />,
-    "ingresos:dinero": <RevenuePanel estimatedMrrUsdCents={stats?.estimatedMrrUsdCents} />,
+    "ingresos:dinero": <RevenuePanel giftedValueUsdCents={stats?.giftedValueUsdCents} />,
     "crecimiento:numeros": <OverviewNumbers goTo={go} />,
     "crecimiento:app": <AppOverviewPanel />,
+    "crecimiento:conexion": <ModuleChainPanel />,
     "crecimiento:etapas": <FunnelPanel />,
     "crecimiento:retencion": <RetentionPanel />,
     "crecimiento:activacion": <ActivationPanel />,
@@ -317,6 +321,7 @@ function AdminPageInner() {
     "crecimiento:usuarios": <TopUsersPanel />,
     "crecimiento:pdf": <PdfExportsPanel />,
     "crecimiento:inactivos": <BusinessHealthPanel />,
+    "crecimiento:canales": <ChannelsPanel />,
     "crecimiento:referidos": <ReferralsPanel />,
     "crecimiento:embudo": <AnalyticsPanel />,
     "crecimiento:correos": <EmailClicksPanel />,

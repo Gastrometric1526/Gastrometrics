@@ -14,7 +14,7 @@ type RevenueResponse = RevenueSummary & { mode: "live" | "test"; checkedAt: stri
 
 const planName = (slug: string | null) => (slug && slug !== "?" ? getPlanBySlug(slug)?.name || slug : "—")
 
-export function RevenuePanel({ estimatedMrrUsdCents }: { estimatedMrrUsdCents?: number }) {
+export function RevenuePanel({ giftedValueUsdCents }: { giftedValueUsdCents?: number }) {
   const { t } = useLanguage()
   const { data, error, loading, reload } = useAdminData<RevenueResponse>("/api/admin/revenue")
 
@@ -90,7 +90,7 @@ export function RevenuePanel({ estimatedMrrUsdCents }: { estimatedMrrUsdCents?: 
           icon={Layers}
           help={t("admin_rev_by_plan_help")}
           description={
-            estimatedMrrUsdCents !== undefined ? t("admin_rev_estimated_vs").replace("{amount}", formatMoney(estimatedMrrUsdCents, "usd")) : undefined
+            giftedValueUsdCents !== undefined ? t("admin_rev_estimated_vs").replace("{amount}", formatMoney(giftedValueUsdCents, "usd")) : undefined
           }
         >
           {loading && !data ? (

@@ -14,11 +14,16 @@ import { selectAll } from "@/lib/admin/select-all"
 import { plans as PLAN_CATALOG } from "@/lib/plans"
 import type { MetricAccount } from "@/lib/activation-metrics"
 import { isConfirmedAccount } from "@/lib/admin/confirmed-accounts"
+import { listAdminMembers } from "@/lib/admin/members-server"
+import { isPermanentAdmin } from "@/lib/admin/members"
+import { isTesterEmail } from "@/lib/tester-allowlist"
 import { campaignLabel, sanitizeAcquisition } from "@/lib/acquisition"
 
 export interface AdminMetricAccount extends MetricAccount {
   email: string
   emailConfirmed: boolean
+  /** Equipo de GastroMetrics o cuenta de prueba (docs/451): no cuenta en las cifras del negocio. */
+  internal: boolean
   /** De qué campaña llegó (docs/383), p. ej. «google / costeo-dic26»; «(sin campaña)» si no. */
   campaign: string
 }
@@ -54,5 +59,13 @@ export async function loadAdminMetricAccounts(admin: ReturnType<typeof getSupaba
     if (Number(r.totalCost) > 0) firstCostAt.set(r.owner_id, r.created_at)
   }
 
-  return users.map((u) => ({ ...u, paying: paying.has(u.id), firstCostAt: firstCostAt.get(u.id) ?? null }))
+  const staff = new Set((await listAdminMembers()).members.map((m) => m.email.toLowerCase()))
+  const internal = (email: string) => staff.has(email.toLowerCase()) || isPermanentAdmin(email) || isTesterEmail(email)
+
+  return users.map((u) => ({ ...u, internal: internal(u.email), paying: paying.has(u.id), firstCostAt: firstCostAt.get(u.id) ?? null }))
+}
+
+/** Las cuentas de las cifras del negocio: confirmadas y que no son del equipo ni de prueba (docs/451). */
+export async function loadExternalMetricAccounts(admin: ReturnType<typeof getSupabaseAdminClient>): Promise<AdminMetricAccount[]> {
+  return (await loadAdminMetricAccounts(admin)).filter((a) => !a.internal)
 }

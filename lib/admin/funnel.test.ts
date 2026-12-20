@@ -59,3 +59,12 @@ describe("resultado de la invitación a volver (docs/275)", () => {
     expect(out).toEqual([{ module: "inventario", shown: 2, opened: 2, useful: 1 }])
   })
 })
+
+describe("tiempo hasta cada etapa (docs/451)", () => {
+  it("es la mediana desde el alta de quienes llegaron; null donde no se guarda el momento", () => {
+    const at = (h: number) => new Date(Date.UTC(2026, 11, 1) + h * 3_600_000).toISOString()
+    const a = (id: string, ingredient: number | null, cost: number | null): FunnelAccount => ({ id, createdAt: at(0), firstIngredientAt: ingredient === null ? null : at(ingredient), firstCostAt: cost === null ? null : at(cost), activeDays: [], paying: false, renewed: false })
+    const { rows } = summarizeFunnel([a("1", 1, 4), a("2", 3, 10), a("3", 8, null)], { now: new Date(at(48)) })
+    expect(rows.map((r) => r.medianHours).slice(0, 4)).toEqual([null, 3, 7, null])
+  })
+})

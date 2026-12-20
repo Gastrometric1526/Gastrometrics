@@ -221,6 +221,20 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["account_recovery_requests"]["Row"]>
         Relationships: never[]
       }
+      // Seguimiento de cada cuenta en /admin (0052, docs/451).
+      admin_crm: {
+        Row: {
+          account_id: string
+          stage: "new" | "to_contact" | "contacted" | "demo_scheduled" | "demo_done" | "trial" | "interested" | "paid" | "not_interested"
+          notes: string
+          next_at: string | null
+          updated_by: string | null
+          updated_at: string
+        }
+        Insert: Partial<Database["public"]["Tables"]["admin_crm"]["Row"]> & { account_id: string }
+        Update: Partial<Database["public"]["Tables"]["admin_crm"]["Row"]>
+        Relationships: never[]
+      }
       // Personas con acceso a /admin (0040, docs/282).
       admin_members: {
         Row: {

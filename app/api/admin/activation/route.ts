@@ -5,12 +5,9 @@
  * primera receta ni cuánto tardan, así que cualquier cambio de onboarding (ver docs/96)
  * es una apuesta a ciegas.
  *
- * No hace falta instrumentación nueva: technical-sheet/index.tsx ya llama a
- * logActivity({ module: "recetas", action: "created" }) cada vez que se guarda una
- * receta nueva (ver lib/services/activity-log.ts). Esta ruta solo cruza esas filas
- * contra la fecha de alta de cada cuenta (auth.users.created_at) — mismo patrón de
- * "traer todo y agregar en memoria" que /api/admin/analytics y /api/admin/accounts,
- * aceptado a esta escala.
+ * Desde docs/451 «activada» es una sola cosa en todo /admin: tiene una receta propia con costo
+ * mayor que 0 (antes aquí se leía el registro «receta creada», y la cifra no coincidía con el
+ * embudo ni con la retención).
  *
  * docs/153: además, "Tiempo hasta el primer costo" (de la cuenta a su primera receta con
  * costo > 0, en tramos y con conversión a pago por tramo), ver lib/activation-metrics.ts.
@@ -19,8 +16,7 @@
 import { NextResponse } from "next/server"
 import { hasAdminSession } from "@/lib/admin-auth"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
-import { selectAll } from "@/lib/admin/select-all"
-import { loadAdminMetricAccounts } from "@/lib/admin-metric-accounts"
+import { loadExternalMetricAccounts } from "@/lib/admin-metric-accounts"
 import { median, summarizeTimeToFirstCost } from "@/lib/activation-metrics"
 
 // Lee la sesión en cada llamada (docs/386): nunca se arma de antemano en el build.
@@ -35,33 +31,12 @@ export async function GET() {
     const admin = getSupabaseAdminClient()
 
     // Alta, pago y primer costo de cada cuenta (docs/153: Tiempo hasta el primer costo).
-    const allUsers = await loadAdminMetricAccounts(admin)
-
-    const { data: recipeCreatedRows, error: activityError } = await selectAll<{ user_id: string; created_at: string }>((from, to) =>
-      admin
-        .from("activity_log")
-        .select("user_id, created_at")
-        .eq("module", "recetas")
-        .eq("action", "created")
-        .order("created_at", { ascending: true })
-        .order("id")
-        .range(from, to),
-    )
-    if (activityError) throw activityError
-
-    // Primera fila por cuenta — las filas ya vienen ordenadas ascendente, así que la
-    // primera vez que se ve un user_id es su primera receta creada.
-    const firstRecipeAtByUser = new Map<string, string>()
-    for (const row of recipeCreatedRows ?? []) {
-      if (!firstRecipeAtByUser.has(row.user_id)) {
-        firstRecipeAtByUser.set(row.user_id, row.created_at)
-      }
-    }
+    const allUsers = await loadExternalMetricAccounts(admin)
 
     const hoursToActivation: number[] = []
     const accounts = allUsers
       .map((u) => {
-        const firstRecipeAt = firstRecipeAtByUser.get(u.id) ?? null
+        const firstRecipeAt = u.firstCostAt
         const hours = firstRecipeAt
           ? (new Date(firstRecipeAt).getTime() - new Date(u.createdAt).getTime()) / (1000 * 60 * 60)
           : null
@@ -71,7 +46,8 @@ export async function GET() {
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 
     const totalAccounts = allUsers.length
-    const activatedAccounts = firstRecipeAtByUser.size
+    // Activada = primera receta propia con costo (docs/451): la misma definición en todo /admin.
+    const activatedAccounts = allUsers.filter((u) => u.firstCostAt).length
 
     return NextResponse.json({
       totalAccounts,

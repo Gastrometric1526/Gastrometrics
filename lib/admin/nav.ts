@@ -59,6 +59,8 @@ export const ADMIN_SECTIONS: Record<AdminTab, AdminSection> = {
     howTo: ["admin_howto_cuentas"],
     subs: [
       { id: "lista", label: "admin_block_lista", desc: "admin_subdesc_lista" },
+      // Cómo está cada cuenta y a quién escribir (docs/451).
+      { id: "salud", label: "admin_block_salud", desc: "admin_subdesc_salud" },
       { id: "cifras", label: "admin_block_cifras", desc: "admin_subdesc_cifras" },
       { id: "historial", label: "admin_block_historial", desc: "admin_subdesc_historial" },
       { id: "fundadoras", label: "admin_block_fundadoras", desc: "admin_subdesc_fundadoras" },
@@ -75,6 +77,8 @@ export const ADMIN_SECTIONS: Record<AdminTab, AdminSection> = {
       { id: "numeros", label: "admin_block_numeros", desc: "admin_subdesc_numeros", group: "admin_group_overview" },
       // Toda la app: totales, uso por módulo, actividad y reparto de las cuentas (docs/286).
       { id: "app", label: "admin_block_app", desc: "admin_subdesc_app", group: "admin_group_overview" },
+      // Qué módulos usa quien los tiene y cómo pasa de uno a otro (docs/451).
+      { id: "conexion", label: "admin_block_conexion", desc: "admin_subdesc_conexion", group: "admin_group_overview" },
       { id: "etapas", label: "admin_sub_account_funnel", desc: "admin_subdesc_etapas", group: "admin_group_accounts" },
       { id: "retencion", label: "admin_sub_retention", desc: "admin_subdesc_retencion", group: "admin_group_accounts" },
       { id: "activacion", label: "admin_tab_activation", desc: "admin_subdesc_activacion", group: "admin_group_accounts" },
@@ -84,6 +88,8 @@ export const ADMIN_SECTIONS: Record<AdminTab, AdminSection> = {
       // Qué PDF descargó cada cuenta y cuándo (docs/291).
       { id: "pdf", label: "admin_block_pdf", desc: "admin_subdesc_pdf", group: "admin_group_accounts" },
       { id: "inactivos", label: "admin_sub_inactive", desc: "admin_subdesc_inactivos", group: "admin_group_accounts" },
+      // De dónde llegan y cuáles canales traen cocinas que trabajan (docs/451).
+      { id: "canales", label: "admin_block_canales", desc: "admin_subdesc_canales", group: "admin_group_growth" },
       { id: "referidos", label: "admin_sub_referrals", desc: "admin_subdesc_referidos", group: "admin_group_growth" },
       { id: "embudo", label: "admin_sub_funnel", desc: "admin_subdesc_embudo", group: "admin_group_growth" },
       { id: "correos", label: "admin_sub_email_clicks", desc: "admin_subdesc_correos", group: "admin_group_growth" },
@@ -318,7 +324,7 @@ export const ADMIN_SPACES: AdminSpace[] = [
       { label: "admin_group_broadcast", parts: parts("comunicacion", ["novedades", "legal"]) },
     ],
   },
-  { id: "personas", label: "admin_space_personas", desc: "admin_space_personas_desc", howTo: ["admin_howto_cuentas"], groups: [{ parts: parts("cuentas", ["lista", "cifras", "historial", "fundadoras"]) }] },
+  { id: "personas", label: "admin_space_personas", desc: "admin_space_personas_desc", howTo: ["admin_howto_cuentas"], groups: [{ parts: parts("cuentas", ["lista", "salud", "cifras", "historial", "fundadoras"]) }] },
   {
     id: "numeros",
     label: "admin_space_numeros",
@@ -326,9 +332,9 @@ export const ADMIN_SPACES: AdminSpace[] = [
     howTo: ["admin_howto_ingresos", "admin_howto_crecimiento", "admin_howto_uso"],
     groups: [
       { label: "admin_group_money", parts: [{ tab: "ingresos", sub: "dinero" }] },
-      { label: "admin_group_overview", parts: parts("crecimiento", ["numeros", "app"]) },
+      { label: "admin_group_overview", parts: parts("crecimiento", ["numeros", "app", "conexion"]) },
       { label: "admin_group_accounts", parts: parts("crecimiento", ["etapas", "retencion", "activacion", "bienvenida", "usuarios", "pdf", "inactivos"]) },
-      { label: "admin_group_growth", parts: parts("crecimiento", ["referidos", "embudo", "correos", "importaciones"]) },
+      { label: "admin_group_growth", parts: parts("crecimiento", ["canales", "referidos", "embudo", "correos", "importaciones"]) },
     ],
   },
   {

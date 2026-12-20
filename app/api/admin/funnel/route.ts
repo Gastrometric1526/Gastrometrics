@@ -10,9 +10,10 @@ import { hasAdminSession } from "@/lib/admin-auth"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { selectAll } from "@/lib/admin/select-all"
 import { fetchAllPages } from "@/lib/services/notify-reengagement"
-import { loadAdminMetricAccounts } from "@/lib/admin-metric-accounts"
+import { loadExternalMetricAccounts } from "@/lib/admin-metric-accounts"
 import { getStripeClient, isStripeConfigured } from "@/lib/stripe/client"
 import { summarizeFunnel, summarizeFunnelByCampaign, summarizeNudges, type FunnelAccount, type NudgeEvent } from "@/lib/admin/funnel"
+import { activityLevel } from "@/lib/admin/pulse"
 import { exampleNamesFor } from "@/lib/example-seed"
 
 export const dynamic = "force-dynamic"
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
 
   try {
     const admin = getSupabaseAdminClient()
-    const accounts = await loadAdminMetricAccounts(admin)
+    const accounts = await loadExternalMetricAccounts(admin)
 
     const ingredients = await fetchAllPages<{ owner_id: string; created_at: string }>((from, to) =>
       // Sin los ingredientes de ejemplo (docs/379).
@@ -45,7 +46,8 @@ export async function GET(request: Request) {
     const actions: { userId: string; module: string; at: string }[] = []
     for (const row of activity ?? []) {
       const set = activeDays.get(row.user_id) ?? activeDays.set(row.user_id, new Set()).get(row.user_id)!
-      set.add(row.created_at.slice(0, 10))
+      // Volver = trabajar otra vez, no solo abrir una pantalla (docs/451).
+      if (activityLevel(row.module, row.action) === "work") set.add(row.created_at.slice(0, 10))
       if (row.action === "nudge_shown" || row.action === "nudge_opened") {
         nudgeEvents.push({ userId: row.user_id, module: row.module, action: row.action, at: row.created_at })
       } else if (!PASSIVE.has(row.action)) {

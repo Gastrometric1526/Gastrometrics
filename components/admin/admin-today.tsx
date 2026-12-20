@@ -15,6 +15,7 @@ import { ADMIN_SPACES, partInfo, type AdminPartRef, type AdminSpaceId, type Admi
 import type { RevenueSummary } from "@/lib/admin/revenue"
 import type { RetentionSummary } from "@/lib/admin/retention"
 import type { HealthResponse } from "@/components/admin/health-panel"
+import { TodayPulse } from "@/components/admin/pulse-panels"
 import { TodoCard } from "@/components/admin/overview-panel"
 import { QuickTasks } from "@/components/admin/guide-panel"
 import { SPACE_ICONS } from "@/components/admin/space-nav"
@@ -86,6 +87,8 @@ export function AdminToday({
           goTo={(tab, sub) => onGo(tab as AdminTab, sub)}
         />
       </div>
+
+      <TodayPulse onOpenHealth={() => onGo("cuentas", "salud")} />
 
       <section className="space-y-3">
         <h3 className="text-sm font-semibold text-muted-foreground">{t("admin_today_pulse")}</h3>

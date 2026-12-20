@@ -14,7 +14,7 @@ export interface AdminStats {
   totalBusinesses: number
   totalTeamMembers: number
   planDistribution: { slug: string; name: string; count: number }[]
-  estimatedMrrUsdCents: number
+  giftedValueUsdCents: number
   countryDistribution: { code: string; name: string | null; count: number }[]
   avgActiveSecondsPerUser: number
   planOverview: { onStripe: number; manualOverride: number; free: number }
