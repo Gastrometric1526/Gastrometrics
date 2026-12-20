@@ -20,6 +20,7 @@ import { OnboardingBar } from "@/components/onboarding-bar"
 import { BusinessLockOverlay } from "@/components/business-lock-overlay"
 import { ThemeInitializer } from "@/components/theme-initializer"
 import { themeBootScript } from "@/lib/theme-boot"
+import { recoveryBootScript } from "@/lib/new-version"
 import { AnalyticsTracker } from "@/components/analytics-tracker"
 import { AdsConsent } from "@/components/ads-consent"
 import { GlobalFileDrop } from "@/components/global-file-drop"
@@ -115,6 +116,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="es" suppressHydrationWarning>
+      <head>
+        {/* Primero de todo: si un archivo de la app no carga, recupera la página (docs/444). */}
+        <script dangerouslySetInnerHTML={{ __html: recoveryBootScript() }} />
+      </head>
       <body className={`${appSans.variable} ${appSans.className}`}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           {/* Corre justo después del script de next-themes (que ya dejó <html> en modo

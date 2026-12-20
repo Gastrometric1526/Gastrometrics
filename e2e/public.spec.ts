@@ -3,7 +3,7 @@
  * sale del ancho en computadora ni en un celular de 360 px. No necesita sesión ni llaves.
  */
 
-import { test, expect } from "@playwright/test"
+import { test, expect, type Page } from "@playwright/test"
 import { collectPageErrors, expectNoHorizontalOverflow, hasBackend } from "./helpers"
 
 const PUBLIC_PAGES = [
@@ -70,6 +70,45 @@ test("Iniciar sesión tiene correo, contraseña y botón", async ({ page }) => {
   await expect(page.locator("#email")).toBeVisible()
   await expect(page.locator("#password")).toBeVisible()
   await expect(page.locator('button[type="submit"]')).toBeVisible()
+})
+
+test.describe("un archivo de la app no carga (docs/444)", () => {
+  /** Hace fallar el archivo propio de la página: `times` veces, o siempre. */
+  async function breakPageFile(page: Page, times = Infinity) {
+    let left = times
+    await page.route(/\/_next\/static\/chunks\/app\/login\/page-/, (route) => (left-- > 0 ? route.fulfill({ status: 404, body: "" }) : route.continue()))
+  }
+  test("si falla una vez, la página se recupera sola", async ({ page }) => {
+    await breakPageFile(page, 1)
+    await page.goto("/login")
+    await expect(page.locator("#email")).toBeVisible()
+    await expect(page.locator("[data-gm-recovery]")).toHaveCount(0)
+  })
+  test("si falla siempre, deja de recargar y lo dice", async ({ page }) => {
+    let loads = 0
+    // Cuenta páginas pedidas, no cambios internos de la dirección.
+    page.on("request", (r) => { if (r.isNavigationRequest() && r.frame() === page.mainFrame()) loads++ })
+    await breakPageFile(page)
+    await page.goto("/login")
+    // El aviso o la pantalla de error, según cuánto alcanzó a cargar; nunca los dos.
+    const message = page.locator("[data-gm-recovery], [data-gm-error-screen]")
+    await expect(message.getByRole("button", { name: "Recargar" })).toBeVisible({ timeout: 20_000 })
+    await page.waitForTimeout(2000)
+    await expect(message).toHaveCount(1)
+    expect(loads).toBe(3)
+  })
+  test("si la persona ya escribió, no recarga y conserva lo escrito", async ({ page }) => {
+    await page.goto("/login", { waitUntil: "networkidle" })
+    await page.locator("#email").fill("chef@gastrometrics.test")
+    await page.evaluate(() => {
+      const s = document.createElement("script")
+      s.src = "/_next/static/chunks/no-existe.js"
+      document.head.appendChild(s)
+    })
+    await expect(page.locator("[data-gm-recovery]")).toBeVisible()
+    await page.waitForTimeout(1000)
+    await expect(page.locator("#email")).toHaveValue("chef@gastrometrics.test")
+  })
 })
 
 test.describe("con backend", () => {
