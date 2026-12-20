@@ -1884,7 +1884,7 @@ const es = {
   tour_recetas_new_title: "Nueva receta",
   tour_recetas_new_desc: "Si la receta no está escrita en ningún lado, ármala desde cero en la Ficha Técnica.",
   tour_recetas_stats_title: "Un vistazo a tus recetas",
-  tour_recetas_stats_desc: "Cuántas tienes, cuántas son subrecetas, y tu costo promedio.",
+  tour_recetas_stats_desc: "Cuántas tienes, cuántas son subrecetas, y tu costo promedio. Debajo, «Sigue con esto» te dice qué hacer después, si falta algo.",
   tour_recetas_trash_title: "Papelera de recetas",
   tour_recetas_trash_desc: "Recetas eliminadas se guardan aquí por 30 días antes de borrarse para siempre — puedes restaurarlas.",
 
@@ -8533,6 +8533,16 @@ const es = {
   next_step_reports: "Ya registraste ventas. Mira cuánto te dejó cada plato.",
   next_step_reports_cta: "Ver reportes",
   stat_avg_cost_empty: "Sale al costear una receta",
+  hp_use_student: "Estudiantes de cocina",
+  hp_use_student_desc: "Fichas técnicas, conversiones y merma para clase, gratis.",
+  ind_student_title: "GastroMetrics para estudiantes de cocina",
+  ind_student_sub: "Aprende a costear con tus propias recetas, como se hace en una cocina profesional.",
+  ind_student_p1_t: "Fichas técnicas para entregar",
+  ind_student_p1_d: "Ingredientes, procedimiento y porciones en un PDF de cocina ordenado. Gratis, en todos los planes.",
+  ind_student_p2_t: "Entiende cada número",
+  ind_student_p2_d: "Costo por porción, food cost y margen con la explicación de cómo se calcula.",
+  ind_student_p3_t: "Herramientas rápidas",
+  ind_student_p3_d: "Escala recetas, convierte unidades y calcula la merma sin crear una cuenta.",
 }
 
 export default es

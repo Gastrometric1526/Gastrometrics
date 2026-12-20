@@ -7,7 +7,7 @@
  */
 export interface IndustryPage {
   slug: string
-  key: "pastry" | "restaurant" | "catering" | "bar" | "truck" | "chef" | "home"
+  key: "pastry" | "restaurant" | "catering" | "bar" | "truck" | "chef" | "home" | "student"
   /** Captura real de public/landing/<idioma>/desk-<screen>.webp */
   screen: string
   screenUrl: string
@@ -80,6 +80,16 @@ export const industryPages: IndustryPage[] = [
     points: ["/caracteristicas/fichas-tecnicas", "/caracteristicas/costeo", "/caracteristicas/importacion"],
     metaTitle: "Costeo para food trucks — Gastrometrics",
     metaDescription: "Una carta corta y bien medida: costo y precio de cada plato desde el celular, con el precio que cubre la comisión del delivery.",
+  },
+  {
+    // Estudiantes (docs/453): todo en el plan gratis.
+    slug: "estudiantes-de-cocina",
+    key: "student",
+    screen: "ficha",
+    screenUrl: "gastrometrics.org/ficha-tecnica",
+    points: ["/caracteristicas/fichas-tecnicas", "/caracteristicas/costeo", "/herramientas"],
+    metaTitle: "Fichas técnicas y costeo para estudiantes de cocina — Gastrometrics",
+    metaDescription: "Haz tus fichas técnicas, conversiones, merma y food cost para clase y tu portafolio. Gratis, sin tarjeta, en el celular.",
   },
 ]
 

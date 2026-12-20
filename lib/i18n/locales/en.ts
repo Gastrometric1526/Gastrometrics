@@ -1874,7 +1874,7 @@ const en: Record<string, string> = {
   tour_recetas_new_title: "New Recipe",
   tour_recetas_new_desc: "If the recipe isn't written down anywhere, build it from scratch in the Recipe Sheet.",
   tour_recetas_stats_title: "A look at your recipes",
-  tour_recetas_stats_desc: "How many you have, how many are sub-recipes, and your average cost.",
+  tour_recetas_stats_desc: "How many you have, how many are sub-recipes, and your average cost. Below, “Next step” tells you what to do next, if anything is missing.",
   tour_recetas_trash_title: "Recipe Trash",
   tour_recetas_trash_desc: "Deleted recipes stay here for 30 days before being permanently removed — you can restore them.",
 
@@ -8509,6 +8509,16 @@ const en: Record<string, string> = {
   next_step_reports: "You’ve recorded sales. See how much each dish earned you.",
   next_step_reports_cta: "See reports",
   stat_avg_cost_empty: "Appears once you cost a recipe",
+  hp_use_student: "Culinary students",
+  hp_use_student_desc: "Recipe sheets, conversions and waste for class, free.",
+  ind_student_title: "GastroMetrics for culinary students",
+  ind_student_sub: "Learn costing with your own recipes, the way a professional kitchen does it.",
+  ind_student_p1_t: "Recipe sheets to hand in",
+  ind_student_p1_d: "Ingredients, method and servings in a tidy kitchen PDF. Free, in every plan.",
+  ind_student_p2_t: "Understand every number",
+  ind_student_p2_d: "Cost per serving, food cost and margin, with how each is calculated.",
+  ind_student_p3_t: "Quick tools",
+  ind_student_p3_d: "Scale recipes, convert units and work out waste without an account.",
 }
 
 export default en

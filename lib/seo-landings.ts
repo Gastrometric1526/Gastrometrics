@@ -8,10 +8,17 @@
  * Solo funciones que existen hoy en la app (ver referencia completa).
  */
 
+import { excelLandings } from "@/lib/seo-excel"
+
 export type SeoLang = "es" | "en" | "da" | "fr" | "pt" | "zh"
 
 export interface SeoLanding {
   slug: string
+  /** Sin valor: costeo. «excel»: comparación con una hoja (lib/seo-excel.ts). */
+  topic?: "excel"
+  /** Tabla de comparación: encabezados y filas [tarea, hoja, GastroMetrics]. */
+  compareHead?: [string, string, string]
+  compare?: [string, string, string][]
   lang: SeoLang
   htmlLang: string
   languageName: string
@@ -73,7 +80,7 @@ export const seoLandings: SeoLanding[] = [
     ],
     faqTitle: "Preguntas frecuentes",
     faq: [
-      { q: "¿Es gratis?", a: "Sí. El plan Foodie es gratis para siempre e incluye la base de ingredientes, fichas técnicas ilimitadas, importación y el PDF de cocina. Los planes de pago agregan merma, inventario, menús, órdenes de compra y finanzas." },
+      { q: "¿Es gratis?", a: "Sí. El plan Foodie es gratis para siempre e incluye la base de ingredientes, fichas técnicas ilimitadas, importación y el PDF de cocina. Los planes de pago agregan inventario, menús, órdenes de compra y finanzas." },
       { q: "¿Cómo se calcula el precio de venta sugerido?", a: "Con Food Cost %: precio = costo por porción ÷ food cost objetivo, más ISV si lo usas y cubriendo la comisión de venta. Con el método de 6 rubros: costo más los porcentajes de cada rubro y tu costo fijo por plato. En ambos casos se redondea hacia arriba." },
       { q: "¿Qué pasa cuando sube el precio de un ingrediente?", a: "Todas las recetas que lo usan se recalculan solas, en cualquier nivel de subreceta. Si el nuevo costo deja corto tu precio, el precio sube al sugerido; si el costo baja, tu precio se mantiene y ganas margen." },
       { q: "¿Necesito instalar algo?", a: "No. Funciona en el navegador de tu computadora o celular, y si quieres puedes instalarlo como app." },
@@ -122,7 +129,7 @@ export const seoLandings: SeoLanding[] = [
     ],
     faqTitle: "Frequently asked questions",
     faq: [
-      { q: "Is it free?", a: "Yes. The Foodie plan is free forever and includes the ingredient database, unlimited recipe sheets, imports and the kitchen PDF. Paid plans add waste tracking, inventory, menus, purchase orders and finance." },
+      { q: "Is it free?", a: "Yes. The Foodie plan is free forever and includes the ingredient database, unlimited recipe sheets, imports and the kitchen PDF. Paid plans add inventory, menus, purchase orders and finance." },
       { q: "How is the suggested selling price calculated?", a: "With Food Cost %: price = cost per portion ÷ target food cost, plus sales tax if you use it and covering the sales commission. With the 6-category method: cost plus each category's percentage and your fixed cost per dish. Both round up." },
       { q: "What happens when an ingredient price goes up?", a: "Every recipe that uses it is recalculated automatically, at any sub-recipe level. If the new cost leaves your price short, it rises to the suggested price; if the cost drops, your price stays and your margin grows." },
       { q: "Do I need to install anything?", a: "No. It runs in the browser on your computer or phone, and you can install it as an app if you like." },
@@ -171,7 +178,7 @@ export const seoLandings: SeoLanding[] = [
     ],
     faqTitle: "Ofte stillede spørgsmål",
     faq: [
-      { q: "Er det gratis?", a: "Ja. Foodie-planen er gratis for altid og omfatter ingrediensdatabasen, ubegrænsede opskriftskort, import og køkken-PDF. Betalte planer tilføjer spild, lager, menuer, indkøbsordrer og økonomi." },
+      { q: "Er det gratis?", a: "Ja. Foodie-planen er gratis for altid og omfatter ingrediensdatabasen, ubegrænsede opskriftskort, import og køkken-PDF. Betalte planer tilføjer lager, menuer, indkøbsordrer og økonomi." },
       { q: "Hvordan beregnes den foreslåede salgspris?", a: "Med Food Cost %: pris = pris pr. portion ÷ mål for food cost, plus moms hvis du bruger det, og så kommissionen dækkes. Med 6-kategori-metoden: pris plus hver kategoris procent og din faste omkostning pr. ret. Begge runder op." },
       { q: "Hvad sker der, når en ingrediens bliver dyrere?", a: "Alle opskrifter, der bruger den, genberegnes automatisk på alle niveauer af underopskrifter. Bliver din pris for lav, stiger den til den foreslåede; falder prisen, bliver din pris, og din margin vokser." },
       { q: "Skal jeg installere noget?", a: "Nej. Det kører i browseren på computer eller mobil, og du kan installere det som app, hvis du vil." },
@@ -220,7 +227,7 @@ export const seoLandings: SeoLanding[] = [
     ],
     faqTitle: "Questions fréquentes",
     faq: [
-      { q: "Est-ce gratuit ?", a: "Oui. La formule Foodie est gratuite à vie et comprend la base d'ingrédients, des fiches techniques illimitées, l'import et le PDF cuisine. Les formules payantes ajoutent les pertes, l'inventaire, les menus, les bons de commande et les finances." },
+      { q: "Est-ce gratuit ?", a: "Oui. La formule Foodie est gratuite à vie et comprend la base d'ingrédients, des fiches techniques illimitées, l'import et le PDF cuisine. Les formules payantes ajoutent l'inventaire, les menus, les bons de commande et les finances." },
       { q: "Comment le prix de vente conseillé est-il calculé ?", a: "Au Food Cost % : prix = coût par portion ÷ food cost cible, plus la TVA si vous l'utilisez, en couvrant la commission de vente. Avec la méthode à 6 postes : coût plus le pourcentage de chaque poste et votre coût fixe par plat. Les deux arrondissent au supérieur." },
       { q: "Que se passe-t-il quand le prix d'un ingrédient augmente ?", a: "Toutes les recettes qui l'utilisent sont recalculées automatiquement, à tous les niveaux de sous-recettes. Si le nouveau coût rend votre prix insuffisant, il passe au prix conseillé ; si le coût baisse, votre prix reste et votre marge augmente." },
       { q: "Dois-je installer quelque chose ?", a: "Non. Tout fonctionne dans le navigateur de votre ordinateur ou de votre téléphone, et vous pouvez l'installer comme application si vous le souhaitez." },
@@ -269,7 +276,7 @@ export const seoLandings: SeoLanding[] = [
     ],
     faqTitle: "Perguntas frequentes",
     faq: [
-      { q: "É grátis?", a: "Sim. O plano Foodie é grátis para sempre e inclui a base de ingredientes, fichas técnicas ilimitadas, importação e o PDF de cozinha. Os planos pagos adicionam perdas, estoque, cardápios, ordens de compra e finanças." },
+      { q: "É grátis?", a: "Sim. O plano Foodie é grátis para sempre e inclui a base de ingredientes, fichas técnicas ilimitadas, importação e o PDF de cozinha. Os planos pagos adicionam estoque, cardápios, ordens de compra e finanças." },
       { q: "Como o preço de venda sugerido é calculado?", a: "Com Food Cost %: preço = custo por porção ÷ food cost alvo, mais imposto se você usar e cobrindo a comissão de venda. Com o método de 6 itens: custo mais a porcentagem de cada item e seu custo fixo por prato. Os dois arredondam para cima." },
       { q: "O que acontece quando o preço de um ingrediente sobe?", a: "Todas as receitas que o usam são recalculadas sozinhas, em qualquer nível de sub-receita. Se o novo custo deixar seu preço curto, ele sobe para o sugerido; se o custo cair, seu preço se mantém e sua margem aumenta." },
       { q: "Preciso instalar algo?", a: "Não. Funciona no navegador do computador ou do celular, e você pode instalar como app se quiser." },
@@ -317,7 +324,7 @@ export const seoLandings: SeoLanding[] = [
     ],
     faqTitle: "常见问题",
     faq: [
-      { q: "免费吗？", a: "是的。Foodie 套餐永久免费，包含食材库、不限数量的技术配方表、导入功能和厨房版 PDF。付费套餐增加损耗管理、库存、菜单、采购单和财务功能。" },
+      { q: "免费吗？", a: "是的。Foodie 套餐永久免费，包含食材库、不限数量的技术配方表、导入功能和厨房版 PDF。付费套餐增加库存、菜单、采购单和财务功能。" },
       { q: "建议售价是怎么计算的？", a: "食材成本率法：售价 = 每份成本 ÷ 目标食材成本率，如有税费则加上，并覆盖销售佣金。6 项费用法：成本加上各项费用的百分比以及每道菜的固定成本。两种方法都向上取整。" },
       { q: "食材涨价时会怎样？", a: "所有用到它的配方都会自动重新计算，任何层级的子配方都包括在内。如果新成本让售价不够，售价会上调到建议价；如果成本下降，售价保持不变，利润率提高。" },
       { q: "需要安装吗？", a: "不需要。在电脑或手机的浏览器中即可使用，也可以按需安装为应用。" },
@@ -329,5 +336,11 @@ export const seoLandings: SeoLanding[] = [
 ]
 
 export function getSeoLanding(slug: string): SeoLanding | undefined {
-  return seoLandings.find((l) => l.slug === slug)
+  return allSeoLandings.find((l) => l.slug === slug)
 }
+
+/** Todas las páginas de /software. */
+export const allSeoLandings: SeoLanding[] = [...seoLandings, ...excelLandings]
+
+/** La misma página en los demás idiomas (hreflang y pie). */
+export const sameTopic = (page: SeoLanding) => allSeoLandings.filter((l) => l.topic === page.topic)

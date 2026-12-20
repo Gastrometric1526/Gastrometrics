@@ -25,6 +25,9 @@ const PUBLIC_PAGES = [
   "/para/food-trucks",
   "/para/cocina-desde-casa",
   "/para/chefs-privados",
+  "/para/estudiantes-de-cocina",
+  "/software/excel-para-costear-recetas",
+  "/software/excel-peifang-chengben",
   // Herramientas gratis (docs/452).
   "/herramientas",
   "/herramientas/precio-de-venta",
@@ -267,7 +270,7 @@ for (const [width, height] of [[390, 844], [390, 560], [1280, 800]] as const) {
   test(`lista ${width}×${height}: deja ver enteras la primera y la última opción (docs/411)`, async ({ page, isMobile }) => {
     await page.setViewportSize({ width, height })
     await page.goto("/calculadora-food-cost")
-    await page.getByRole("combobox").first().click()
+    await page.locator('button[role="combobox"]').first().click()
     const list = page.getByRole("listbox")
     await expect(list).toBeVisible()
     await page.waitForTimeout(400)

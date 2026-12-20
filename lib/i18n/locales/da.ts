@@ -1864,7 +1864,7 @@ const da: Record<string, string> = {
   tour_recetas_new_title: "Ny opskrift",
   tour_recetas_new_desc: "Hvis opskriften ikke er skrevet ned nogen steder, så byg den fra bunden i opskriftsarket.",
   tour_recetas_stats_title: "Et hurtigt overblik over dine opskrifter",
-  tour_recetas_stats_desc: "Hvor mange du har, hvor mange der er underopskrifter, og din gennemsnitlige omkostning.",
+  tour_recetas_stats_desc: "Hvor mange du har, hvor mange der er underopskrifter, og din gennemsnitlige omkostning. Nedenunder viser »Næste skridt«, hvad du kan gøre bagefter, hvis noget mangler.",
   tour_recetas_trash_title: "Opskrifts-papirkurv",
   tour_recetas_trash_desc: "Slettede opskrifter opbevares her i 30 dage, før de fjernes permanent — du kan gendanne dem.",
   tour_menus_header_title: "Menustyring",
@@ -8493,6 +8493,16 @@ const da: Record<string, string> = {
   next_step_reports: "Du har registreret salg. Se, hvor meget hver ret har indbragt.",
   next_step_reports_cta: "Se rapporter",
   stat_avg_cost_empty: "Vises, når du har beregnet en opskrift",
+  hp_use_student: "Kokkeelever",
+  hp_use_student_desc: "Opskriftsark, omregning og svind til undervisningen, gratis.",
+  ind_student_title: "GastroMetrics til kokkeelever",
+  ind_student_sub: "Lær at beregne kostpriser med dine egne opskrifter, som i et professionelt køkken.",
+  ind_student_p1_t: "Opskriftsark til aflevering",
+  ind_student_p1_d: "Ingredienser, fremgangsmåde og portioner i en overskuelig køkken-PDF. Gratis i alle planer.",
+  ind_student_p2_t: "Forstå hvert tal",
+  ind_student_p2_d: "Kostpris pr. portion, food cost og margin med forklaring på beregningen.",
+  ind_student_p3_t: "Hurtige værktøjer",
+  ind_student_p3_d: "Skalér opskrifter, omregn enheder og beregn svind uden en konto.",
 }
 
 export default da

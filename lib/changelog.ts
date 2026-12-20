@@ -33,6 +33,61 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Primera receta corta y «Sigue con esto» (docs/453).
+    version: "2026-12-27",
+    tutorialHref: tourHref("mis-recetas"),
+    content: {
+      es: {
+        title: "Tu primera receta en 3 minutos y qué hacer después",
+        items: [
+          "Al empezar, costea un plato con solo tres ingredientes y sus porciones.",
+          "Cada módulo te sugiere un solo paso siguiente con lo que ya tienes.",
+          "En «Qué hacer hoy» ves el nombre de lo que falta, no solo la cantidad.",
+        ],
+      },
+      en: {
+        title: "Your first recipe in 3 minutes, and what to do next",
+        items: [
+          "When you start, cost a dish with just three ingredients and its servings.",
+          "Each module suggests one next step from what you already have.",
+          "“What to do today” names what’s missing, not just how many.",
+        ],
+      },
+      da: {
+        title: "Din første opskrift på 3 minutter, og hvad du gør bagefter",
+        items: [
+          "Når du begynder, kan du beregne en ret med kun tre ingredienser og antal portioner.",
+          "Hvert modul foreslår ét næste skridt ud fra det, du allerede har.",
+          "Dagens opgaver viser navnet på det, der mangler, ikke kun antallet.",
+        ],
+      },
+      fr: {
+        title: "Votre première recette en 3 minutes, et la suite",
+        items: [
+          "Pour commencer, calculez un plat avec trois ingrédients et ses portions.",
+          "Chaque module suggère une seule étape suivante, à partir de ce que vous avez déjà.",
+          "Les tâches du jour indiquent le nom de ce qui manque, pas seulement le nombre.",
+        ],
+      },
+      pt: {
+        title: "Sua primeira receita em 3 minutos e o que fazer depois",
+        items: [
+          "Para começar, calcule um prato com só três ingredientes e suas porções.",
+          "Cada módulo sugere um único próximo passo com o que você já tem.",
+          "As tarefas do dia mostram o nome do que falta, não só a quantidade.",
+        ],
+      },
+      zh: {
+        title: "3 分钟完成第一份配方，并知道下一步",
+        items: [
+          "刚开始时，只需三种食材和份数即可核算一道菜。",
+          "每个模块会根据你已有的数据提示一个下一步。",
+          "今日待办会显示缺少项目的名称，而不只是数量。",
+        ],
+      },
+    },
+  },
+  {
     // Notas de crédito y facturación por país (docs/449).
     version: "2026-12-26",
     tutorialHref: tourHref("ventas"),

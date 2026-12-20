@@ -1864,7 +1864,7 @@ const pt: Record<string, string> = {
   tour_recetas_new_title: "Nova receita",
   tour_recetas_new_desc: "Se a receita não está escrita em lugar nenhum, monte-a do zero na Ficha Técnica.",
   tour_recetas_stats_title: "Um relance das suas receitas",
-  tour_recetas_stats_desc: "Quantas você tem, quantas são subreceitas, e seu custo médio.",
+  tour_recetas_stats_desc: "Quantas você tem, quantas são subreceitas, e seu custo médio. Abaixo, “Continue com isto” diz o que fazer depois, se faltar algo.",
   tour_recetas_trash_title: "Lixeira de receitas",
   tour_recetas_trash_desc: "Receitas excluídas ficam aqui por 30 dias antes de serem removidas para sempre — você pode restaurá-las.",
   tour_menus_header_title: "Gestão de cardápios",
@@ -8496,6 +8496,16 @@ const pt: Record<string, string> = {
   next_step_reports: "Você já registrou vendas. Veja quanto cada prato rendeu.",
   next_step_reports_cta: "Ver relatórios",
   stat_avg_cost_empty: "Aparece ao calcular uma receita",
+  hp_use_student: "Estudantes de gastronomia",
+  hp_use_student_desc: "Fichas técnicas, conversões e desperdício para as aulas, grátis.",
+  ind_student_title: "GastroMetrics para estudantes de gastronomia",
+  ind_student_sub: "Aprenda a calcular custos com suas receitas, como em uma cozinha profissional.",
+  ind_student_p1_t: "Fichas técnicas para entregar",
+  ind_student_p1_d: "Ingredientes, preparo e porções em um PDF de cozinha organizado. Grátis, em todos os planos.",
+  ind_student_p2_t: "Entenda cada número",
+  ind_student_p2_d: "Custo por porção, food cost e margem, com a explicação do cálculo.",
+  ind_student_p3_t: "Ferramentas rápidas",
+  ind_student_p3_d: "Ajuste receitas, converta unidades e calcule o desperdício sem criar conta.",
 }
 
 export default pt

@@ -3,7 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Check } from "lucide-react"
 import { GastrometricsLogo } from "@/components/gastrometrics-logo"
-import { getSeoLanding, seoLandings } from "@/lib/seo-landings"
+import { allSeoLandings, getSeoLanding, sameTopic } from "@/lib/seo-landings"
 import { canonicalSiteUrl } from "@/lib/site-url"
 import { LaptopFrame } from "@/components/landing-showcase"
 
@@ -16,18 +16,18 @@ const MEDIA_LANGS = ["es", "en", "da", "fr", "pt", "zh"]
 const SITE = canonicalSiteUrl()
 
 export function generateStaticParams() {
-  return seoLandings.map((l) => ({ slug: l.slug }))
+  return allSeoLandings.map((l) => ({ slug: l.slug }))
 }
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const params = await props.params
   const page = getSeoLanding(params.slug)
   if (!page) return {}
-  const languages = Object.fromEntries(seoLandings.map((l) => [l.htmlLang, `${SITE}/software/${l.slug}`]))
+  const languages = Object.fromEntries(sameTopic(page).map((l) => [l.htmlLang, `${SITE}/software/${l.slug}`]))
   return {
     title: page.title,
     description: page.description,
-    alternates: { canonical: `${SITE}/software/${page.slug}`, languages: { ...languages, "x-default": `${SITE}/software/costeo-de-recetas` } },
+    alternates: { canonical: `${SITE}/software/${page.slug}`, languages: { ...languages, "x-default": `${SITE}/software/${sameTopic(page)[0].slug}` } },
     openGraph: { title: page.title, description: page.description, locale: page.htmlLang.replace("-", "_"), type: "website" },
   }
 }
@@ -101,6 +101,38 @@ export default async function SoftwareLandingPage(props: { params: Promise<{ slu
         ))}
       </section>
 
+      {page.compare && page.compareHead && (
+        <section className="mx-auto max-w-5xl px-6 pb-12">
+          {/* En el celular cada tarea es un bloque; desde md, una tabla. */}
+          <table className="block w-full text-left text-sm md:table">
+            <thead className="hidden md:table-header-group">
+              <tr className="border-b-2 border-foreground">
+                {page.compareHead.map((h) => (
+                  <th key={h} scope="col" className="px-4 py-3 font-semibold">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="block md:table-row-group">
+              {page.compare.map(([task, sheet, gm]) => (
+                <tr key={task} className="block border-b border-hairline py-4 md:table-row md:py-0">
+                  <th scope="row" className="block pb-2 font-semibold md:table-cell md:w-1/4 md:px-4 md:py-4 md:align-top">
+                    {task}
+                  </th>
+                  {[sheet, gm].map((text, i) => (
+                    <td key={i} className={"block pb-2 md:table-cell md:px-4 md:py-4 md:align-top " + (i === 0 ? "text-muted-foreground" : "text-foreground")}>
+                      <span className="block text-xs font-medium text-muted-foreground md:hidden">{page.compareHead?.[i + 1]}</span>
+                      {text}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
       <section className="bg-canvas-alt border-y border-hairline">
         <div className="mx-auto max-w-5xl px-6 py-12 space-y-5">
           <h2 className="text-2xl font-semibold">{page.featuresTitle}</h2>
@@ -141,7 +173,7 @@ export default async function SoftwareLandingPage(props: { params: Promise<{ slu
       <footer className="border-t border-hairline">
         <div className="mx-auto max-w-5xl px-6 py-6 text-sm text-muted-foreground">
           <span className="mr-2">{page.otherLanguages}:</span>
-          {seoLandings
+          {sameTopic(page)
             .filter((l) => l.slug !== page.slug)
             .map((l, i) => (
               <span key={l.slug}>

@@ -203,7 +203,7 @@ export function LandingEcosystemFlow() {
   )
 }
 
-const USES = ["home", "chef", "pastry", "restaurant", "catering", "bar", "truck"] as const
+const USES = ["home", "chef", "pastry", "restaurant", "catering", "bar", "truck", "student"] as const
 
 /** 5 · «Una herramienta. Diferentes cocinas.» */
 export function LandingUses() {

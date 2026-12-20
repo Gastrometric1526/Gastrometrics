@@ -1865,7 +1865,7 @@ const fr: Record<string, string> = {
   tour_recetas_new_title: "Nouvelle recette",
   tour_recetas_new_desc: "Si la recette n'est écrite nulle part, créez-la de zéro dans la Fiche technique.",
   tour_recetas_stats_title: "Un aperçu de vos recettes",
-  tour_recetas_stats_desc: "Combien vous en avez, combien sont des sous-recettes, et votre coût moyen.",
+  tour_recetas_stats_desc: "Combien vous en avez, combien sont des sous-recettes, et votre coût moyen. En dessous, « À faire ensuite » vous dit quoi faire après, s’il manque quelque chose.",
   tour_recetas_trash_title: "Corbeille des recettes",
   tour_recetas_trash_desc: "Les recettes supprimées restent ici 30 jours avant d'être définitivement effacées — vous pouvez les restaurer.",
   tour_menus_header_title: "Gestion des menus",
@@ -8497,6 +8497,16 @@ const fr: Record<string, string> = {
   next_step_reports: "Vous avez enregistré des ventes. Voyez ce que chaque plat vous rapporte.",
   next_step_reports_cta: "Voir les rapports",
   stat_avg_cost_empty: "S’affiche dès qu’une recette est chiffrée",
+  hp_use_student: "Étudiants en cuisine",
+  hp_use_student_desc: "Fiches techniques, conversions et pertes pour vos cours, gratuitement.",
+  ind_student_title: "GastroMetrics pour les étudiants en cuisine",
+  ind_student_sub: "Apprenez à calculer les coûts avec vos recettes, comme en cuisine professionnelle.",
+  ind_student_p1_t: "Des fiches techniques à rendre",
+  ind_student_p1_d: "Ingrédients, méthode et portions dans un PDF de cuisine soigné. Gratuit, dans tous les forfaits.",
+  ind_student_p2_t: "Comprenez chaque chiffre",
+  ind_student_p2_d: "Coût par portion, food cost et marge, avec l’explication du calcul.",
+  ind_student_p3_t: "Outils rapides",
+  ind_student_p3_d: "Adaptez les recettes, convertissez les unités et calculez les pertes sans compte.",
 }
 
 export default fr
