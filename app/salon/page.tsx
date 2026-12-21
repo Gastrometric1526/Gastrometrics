@@ -203,7 +203,8 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   // horario (Sous Chef); sin «pos», Home Cook entra solo a Encargos y cotizaciones.
   const posFull = useFeatureAccess("pos") === true
   const posPro = useFeatureAccess("pos_pro") === true
-  const bookingsOnly = !posFull && useFeatureAccess("bookings") === true
+  const hasBookings = useFeatureAccess("bookings") === true
+  const bookingsOnly = !posFull && hasBookings
   const canAccess = posFull || bookingsOnly
   const canInvoice = useFeatureAccess("invoices") === true
   const { user } = useAuth()

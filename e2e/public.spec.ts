@@ -171,12 +171,11 @@ test("portada: mover el precio de la mantequilla actualiza el costo de las recet
   await expect(demo.getByText("−$364.00")).toBeVisible()
 })
 
-test("portada: dice qué hace, deja probar sin cuenta y muestra la Ficha sin difuminar (docs/452)", async ({ page }) => {
+test("portada: dice qué hace, deja probar sin cuenta y muestra la Ficha sin difuminar (docs/452, textos de docs/457)", async ({ page }) => {
   await page.goto("/")
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Conoce tus costos. Controla tu cocina. Mejora tu rentabilidad.")
-  await expect(page.getByText("Una buena cocina también debe ser un buen negocio")).toBeVisible()
-  await expect(page.getByText("Plan gratuito permanente · Sin tarjeta · Sin instalaciones").first()).toBeVisible()
-  await expect(page.getByRole("link", { name: "Probar sin crear una cuenta" })).toHaveAttribute("href", "#demo")
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Tu cocina, tus costos, tu rentabilidad. Todo conectado.")
+  await expect(page.getByText("Gratis para siempre. Sin tarjeta de crédito.").first()).toBeVisible()
+  await expect(page.getByRole("link", { name: "Explorar demostración" })).toHaveAttribute("href", "#demo")
   await expect(page.getByRole("link", { name: /Trae tus recetas e ingredientes desde Excel o cualquier documento/ })).toBeVisible()
   await expect(page.locator("#ficha")).toBeVisible()
 })
@@ -203,15 +202,19 @@ test("el menú del sitio lleva a Precios, también en el celular (docs/402)", as
   await expect(page).toHaveURL(/\/planes$/)
 })
 
-test("Planes compara los planes función por función: el POS propio desde Sous Chef (docs/403)", async ({ page }) => {
+test("Planes compara los planes función por función: POS Express desde Chef de Partie, profesional desde Sous Chef (docs/403, docs/457)", async ({ page }) => {
   await page.goto("/planes")
   const table = page.locator("#comparar table")
   await expect(table).toBeVisible()
-  const posRow = table.locator("tr", { has: page.getByRole("rowheader", { name: "POS propio" }) })
-  const cells = posRow.locator("td")
-  await expect(cells).toHaveCount(5)
-  await expect(cells.nth(0)).toHaveText("No incluido")
-  await expect(cells.nth(3)).toHaveText("Incluido")
+  const row = (name: string) => table.locator("tr", { has: page.getByRole("rowheader", { name }) }).locator("td")
+  const express = row("POS Express: venta directa")
+  await expect(express).toHaveCount(5)
+  await expect(express.nth(1)).toHaveText("No incluido")
+  await expect(express.nth(2)).toHaveText("Incluido")
+  const pro = row("POS profesional: mesas, cocina y cuentas divididas")
+  await expect(pro).toHaveCount(5)
+  await expect(pro.nth(2)).toHaveText("No incluido")
+  await expect(pro.nth(3)).toHaveText("Incluido")
 })
 
 test("la portada lleva a la página de cada tipo de negocio (docs/403)", async ({ page }) => {
@@ -321,7 +324,7 @@ test("registro corto: solo correo, contraseña y términos antes de entrar (docs
 test("el idioma elegido en la portada sigue en una herramienta y en el registro (docs/452)", async ({ page }) => {
   await page.goto("/")
   await page.getByRole("combobox", { name: "Idioma" }).selectOption("en")
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Know your costs")
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("All connected")
   await page.goto("/herramientas/merma")
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Waste calculator")
   await page.goto("/signup")
