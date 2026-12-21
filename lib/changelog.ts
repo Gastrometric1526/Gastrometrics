@@ -33,6 +33,85 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    // Resumen de todo lo de docs/457 (docs/457).
+    version: "2026-12-31",
+    tutorialHref: tourHref("mi-plan"),
+    content: {
+      es: {
+        title: "Todo lo nuevo de este mes, en un solo lugar",
+        items: [
+          "Más en cada plan, mismo precio: Home Cook suma el registro de ventas con cuadre de caja, y encargos y cotizaciones; Chef de Partie suma el POS Express.",
+          "POS Express (Chef de Partie): vende sin mesas, cobra con varias formas de pago, imprime tickets y descuenta el inventario. El POS profesional (Sous Chef) suma mesas, cocina, cuentas divididas y horario.",
+          "Paga anual y llévate 2 meses gratis. Antes de pagar ves cuánto equivale al mes y cuánto ahorras.",
+          "Con tu primera receta con costo puedes probar 14 días gratis un plan de pago, sin tarjeta y sin cobros.",
+          "Garantía de 14 días: si el plan no te sirve, pide en Mi Plan la devolución de tu primer pago y conservas todos tus datos.",
+          "Todas las ventanas y menús se ven y se usan igual: mismo orden de botones, mismos espacios y, en el celular, el botón principal arriba.",
+          "El manual de usuario y la ayuda del chat ya explican todo esto en los 6 idiomas.",
+        ],
+      },
+      en: {
+        title: "Everything new this month, in one place",
+        items: [
+          "More in every plan, same price: Home Cook adds the sales log with cash-up, plus orders and quotes; Chef de Partie adds POS Express.",
+          "POS Express (Chef de Partie): sell without tables, take several payment methods, print receipts and deduct inventory. The professional POS (Sous Chef) adds tables, kitchen, split bills and schedule.",
+          "Pay yearly and get 2 months free. Before paying you see the monthly equivalent and how much you save.",
+          "With your first costed recipe you can try a paid plan free for 14 days, no card and no charges.",
+          "14-day guarantee: if the plan doesn't work for you, ask in My Plan for a refund of your first payment and keep all your data.",
+          "Every window and menu now looks and works the same: same button order, same spacing and, on your phone, the main button on top.",
+          "The user manual and the chat help now explain all of this in the 6 languages.",
+        ],
+      },
+      da: {
+        title: "Alt nyt fra denne måned samlet ét sted",
+        items: [
+          "Mere i hvert abonnement til samme pris: Home Cook får salgsregistrering med kasseafstemning samt bestillinger og tilbud; Chef de Partie får POS Express.",
+          "POS Express (Chef de Partie): sælg uden borde, tag imod flere betalingsformer, udskriv kvitteringer og træk fra lageret. Den professionelle POS (Sous Chef) tilføjer borde, køkken, delte regninger og vagtplan.",
+          "Betal årligt, og få 2 måneder gratis. Før du betaler, ser du prisen pr. måned og hvor meget du sparer.",
+          "Med din første opskrift med pris kan du prøve et betalt abonnement gratis i 14 dage, uden kort og uden betaling.",
+          "14-dages garanti: passer abonnementet ikke, kan du under Mit abonnement bede om refusion af din første betaling og beholde alle dine data.",
+          "Alle vinduer og menuer ser ens ud og virker ens: samme rækkefølge på knapperne, samme afstande og, på mobilen, hovedknappen øverst.",
+          "Brugermanualen og chathjælpen forklarer nu alt dette på de 6 sprog.",
+        ],
+      },
+      fr: {
+        title: "Toutes les nouveautés du mois, au même endroit",
+        items: [
+          "Plus dans chaque forfait, même prix : Home Cook ajoute le registre des ventes avec clôture de caisse, et les commandes et devis ; Chef de Partie ajoute le POS Express.",
+          "POS Express (Chef de Partie) : vendez sans tables, encaissez avec plusieurs moyens de paiement, imprimez des tickets et déduisez le stock. Le POS professionnel (Sous Chef) ajoute les tables, la cuisine, les additions partagées et le planning.",
+          "Payez à l'année et profitez de 2 mois offerts. Avant de payer, vous voyez l'équivalent mensuel et votre économie.",
+          "Avec votre première recette avec coût, vous pouvez essayer un forfait payant gratuitement pendant 14 jours, sans carte et sans prélèvement.",
+          "Garantie de 14 jours : si le forfait ne vous convient pas, demandez dans Mon forfait le remboursement de votre premier paiement et gardez toutes vos données.",
+          "Toutes les fenêtres et tous les menus se ressemblent et s'utilisent de la même façon : même ordre des boutons, mêmes espacements et, sur mobile, le bouton principal en haut.",
+          "Le manuel d'utilisation et l'aide du chat expliquent désormais tout cela dans les 6 langues.",
+        ],
+      },
+      pt: {
+        title: "Tudo o que há de novo neste mês, em um só lugar",
+        items: [
+          "Mais em cada plano, mesmo preço: o Home Cook ganha o registro de vendas com fechamento de caixa, e encomendas e orçamentos; o Chef de Partie ganha o PDV Express.",
+          "PDV Express (Chef de Partie): venda sem mesas, receba com várias formas de pagamento, imprima recibos e dê baixa no estoque. O PDV profissional (Sous Chef) soma mesas, cozinha, contas divididas e escala.",
+          "Pague anual e ganhe 2 meses grátis. Antes de pagar, você vê quanto equivale por mês e quanto economiza.",
+          "Com sua primeira receita com custo, você pode testar um plano pago grátis por 14 dias, sem cartão e sem cobranças.",
+          "Garantia de 14 dias: se o plano não servir para você, peça em Meu plano o reembolso do seu primeiro pagamento e mantenha todos os seus dados.",
+          "Todas as janelas e menus têm a mesma aparência e o mesmo uso: mesma ordem dos botões, mesmos espaços e, no celular, o botão principal em cima.",
+          "O manual do usuário e a ajuda do chat agora explicam tudo isso nos 6 idiomas.",
+        ],
+      },
+      zh: {
+        title: "本月所有更新，一次看完",
+        items: [
+          "每个计划内容更多，价格不变：Home Cook 新增销售记录与收银对账，以及订单预订和报价；Chef de Partie 新增 POS Express。",
+          "POS Express（Chef de Partie）：不用桌台也能销售，支持多种收款方式，打印小票并扣减库存。专业版 POS（Sous Chef）还提供桌台、厨房、分单结账和排班。",
+          "按年付款送 2 个月。付款前可以看到折合每月多少、能省多少。",
+          "保存第一个带成本的配方后，可免费试用付费计划 14 天，无需信用卡，不收任何费用。",
+          "14 天保证：如果计划不适合你，可在“我的计划”申请退还首次付款，所有数据都会保留。",
+          "所有窗口和菜单的外观与用法统一：按钮顺序一致、间距一致，在手机上主按钮位于最上方。",
+          "用户手册和聊天帮助现已用 6 种语言说明以上全部内容。",
+        ],
+      },
+    },
+  },
+  {
     // Cobro anual, prueba de 14 días y garantía (docs/457).
     version: "2026-12-30",
     tutorialHref: tourHref("mi-plan"),
