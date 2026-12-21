@@ -1904,8 +1904,7 @@ const zh: Record<string, string> = {
   tour_miplan_manage_desc:
     "跳转到 Stripe 的安全门户，你可以在那里更新付款方式、查看账单或取消订阅——仅在你已有有效付费套餐时才会显示。",
   tour_miplan_grid_title: "可选套餐",
-  tour_miplan_grid_desc:
-    "每张卡片显示该套餐包含的内容。选择与当前不同的套餐会直接跳转到安全结账页面（如果是免费套餐则立即生效）。",
+  tour_miplan_grid_desc: "每张卡片显示该计划包含的内容。顶部可选择按月或按年付款（按年送 2 个月）。选择与你当前不同的计划时，确认前会显示要支付的金额；免费计划会立即生效。",
   tour_miplan_expiry_title: "你的套餐及到期时间",
   tour_miplan_expiry_desc: "这里显示你的套餐。如果套餐有到期日，或你已取消订阅，你会看到剩余天数（灰色、琥珀色或红色）；到期前 3 天和当天，我们会在这里和邮件中提醒你。点按即可选择套餐并预约付款，或保留你的订阅。不想付费？邀请同行：“送一个月，得一个月”。",
   tour_settings_tabs_title: "设置分区",
@@ -4820,7 +4819,7 @@ const zh: Record<string, string> = {
   pos_extra_delete: "删除加料",
   pos_extra_delete_confirm: "删除「{name}」？",
   tour_salon_header_title: "POS：餐厅、点单与结账",
-  tour_salon_header_desc: "在这里按桌位和座位点单、送到厨房并结账，始终在某个商家内进行：每个商家都有自己的餐厅、菜单、收银和报表。收款会记入该商家的销售。",
+  tour_salon_header_desc: "在这里销售和收款，始终在某个门店内进行：每个门店都有自己的菜单、收银和报表，收款会自动保存到该门店的销售中。使用 POS Express（Chef de Partie）可处理不用桌台的订单；专业版 POS（Sous Chef）还支持按座位点单、厨房和分单结账。",
   tour_salon_summary_title: "服务进展",
   tour_salon_summary_desc: "空闲、用餐中、菜已备好和要结账的桌数，以及未结金额。标签页也会显示数字：餐厅显示已备好的菜，厨房显示等待中的订单。",
   tour_equipo_parts_title: "模板和各模块的权限细项",

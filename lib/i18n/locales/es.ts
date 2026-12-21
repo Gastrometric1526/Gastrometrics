@@ -1946,8 +1946,7 @@ const es = {
   tour_miplan_manage_desc:
     "Te lleva al portal seguro de Stripe, donde puedes cambiar tu método de pago, ver tus facturas o cancelar tu suscripción — solo aparece si ya tienes un plan pago activo.",
   tour_miplan_grid_title: "Planes disponibles",
-  tour_miplan_grid_desc:
-    "Cada tarjeta muestra qué incluye ese plan. Al elegir uno distinto al tuyo, te lleva directo al pago seguro (o lo aplica de inmediato si es gratis).",
+  tour_miplan_grid_desc: "Cada tarjeta muestra qué incluye ese plan. Arriba eliges pago mensual o anual (el anual te regala 2 meses). Al elegir uno distinto al tuyo, ves cuánto pagas antes de confirmar; si es gratis, se aplica de inmediato.",
   tour_miplan_expiry_title: "Tu plan y su vencimiento",
   tour_miplan_expiry_desc: "Aquí ves tu plan. Si tiene fecha de vencimiento, o si cancelaste tu suscripción, verás cuántos días quedan (gris, ámbar o rojo); 3 días antes y el día te avisamos aquí y por correo. Tócalo para elegir un plan y programar el pago, o para mantener tu suscripción. ¿Prefieres no pagar? Invita a un colega: «Regala un mes, gana un mes».",
   tour_settings_tabs_title: "Secciones de configuración",
@@ -4888,7 +4887,7 @@ const es = {
   pos_extra_delete: "Eliminar extra",
   pos_extra_delete_confirm: "¿Eliminar «{name}»?",
   tour_salon_header_title: "POS: salón, pedidos y cobro",
-  tour_salon_header_desc: "Aquí tomas pedidos por mesa y por silla, los mandas a cocina y cobras, siempre dentro de un negocio: cada uno tiene su salón, su carta, su caja y sus reportes. Lo cobrado se guarda solo en las Ventas de ese negocio.",
+  tour_salon_header_desc: "Aquí vendes y cobras, siempre dentro de un negocio: cada uno tiene su carta, su caja y sus reportes, y lo cobrado se guarda solo en sus Ventas. Con POS Express (Chef de Partie) tomas pedidos sin mesa; con el POS profesional (Sous Chef) también mesas por silla, cocina y cuentas divididas.",
   tour_salon_summary_title: "Cómo va el servicio",
   tour_salon_summary_desc: "Mesas libres, ocupadas, con platos listos y pidiendo la cuenta, y el total abierto. Las pestañas también avisan con un número: platos listos en Salón y pedidos esperando en Cocina.",
   tour_equipo_parts_title: "Plantillas y partes de cada módulo",

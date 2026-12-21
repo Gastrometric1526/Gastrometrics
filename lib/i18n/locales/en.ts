@@ -1932,8 +1932,7 @@ const en: Record<string, string> = {
   tour_miplan_manage_desc:
     "Takes you to Stripe's secure portal, where you can update your payment method, see your invoices, or cancel your subscription — only shows up if you already have an active paid plan.",
   tour_miplan_grid_title: "Available plans",
-  tour_miplan_grid_desc:
-    "Each card shows what that plan includes. Picking a different one from yours takes you straight to secure checkout (or applies it right away if it's free).",
+  tour_miplan_grid_desc: "Each card shows what that plan includes. At the top you choose monthly or yearly billing (yearly gives you 2 months free). When you pick a plan other than yours, you see what you'll pay before confirming; if it's free, it applies right away.",
   tour_miplan_expiry_title: "Your plan and its end date",
   tour_miplan_expiry_desc: "Here's your plan. If it has an end date, or you cancelled your subscription, you'll see how many days are left (gray, amber or red); 3 days before and on the day we let you know here and by email. Tap it to pick a plan and schedule the payment, or to keep your subscription. Rather not pay? Invite a colleague: “Give a month, get a month”.",
   tour_settings_tabs_title: "Settings sections",
@@ -4864,7 +4863,7 @@ const en: Record<string, string> = {
   pos_extra_delete: "Delete extra",
   pos_extra_delete_confirm: "Delete “{name}”?",
   tour_salon_header_title: "POS: floor, orders and checkout",
-  tour_salon_header_desc: "Here you take orders by table and seat, send them to the kitchen and check out, always inside a business: each one has its own floor, menu, cash-up and reports. What you charge is saved in that business's Sales.",
+  tour_salon_header_desc: "Here you sell and take payment, always inside a business: each one has its menu, cash drawer and reports, and payments are saved automatically in its Sales. With POS Express (Chef de Partie) you take orders without a table; with the professional POS (Sous Chef) also tables by seat, kitchen and split bills.",
   tour_salon_summary_title: "How service is going",
   tour_salon_summary_desc: "Free, occupied, dish-ready and bill-requested tables, plus the open total. The tabs also show a number: dishes ready on Floor and orders waiting in Kitchen.",
   tour_equipo_parts_title: "Templates and parts of each module",

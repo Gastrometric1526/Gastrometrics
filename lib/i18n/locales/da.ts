@@ -1917,8 +1917,7 @@ const da: Record<string, string> = {
   tour_miplan_manage_desc:
     "Fører dig til Stripes sikre portal, hvor du kan opdatere din betalingsmetode, se dine fakturaer eller opsige dit abonnement — vises kun, hvis du allerede har en aktiv betalt plan.",
   tour_miplan_grid_title: "Tilgængelige planer",
-  tour_miplan_grid_desc:
-    "Hvert kort viser, hvad den plan inkluderer. Vælger du en anden end din egen, tager det dig direkte til sikker betaling (eller aktiverer den med det samme, hvis den er gratis).",
+  tour_miplan_grid_desc: "Hvert kort viser, hvad planen indeholder. Øverst vælger du månedlig eller årlig betaling (årlig giver dig 2 måneder gratis). Når du vælger en anden plan end din, ser du, hvad du betaler, før du bekræfter; er den gratis, træder den i kraft med det samme.",
   tour_miplan_expiry_title: "Din plan og dens udløb",
   tour_miplan_expiry_desc: "Her ser du din plan. Hvis den har en udløbsdato, eller du har opsagt dit abonnement, kan du se, hvor mange dage der er tilbage (gråt, ravgult eller rødt); 3 dage før og på dagen giver vi dig besked her og på e-mail. Tryk for at vælge en plan og planlægge betalingen eller for at beholde dit abonnement. Vil du hellere ikke betale? Inviter en kollega: »Giv en måned, få en måned«.",
   tour_settings_tabs_title: "Indstillingssektioner",
@@ -4848,7 +4847,7 @@ const da: Record<string, string> = {
   pos_extra_delete: "Slet tilvalg",
   pos_extra_delete_confirm: "Slet «{name}»?",
   tour_salon_header_title: "POS: salon, bestillinger og betaling",
-  tour_salon_header_desc: "Her tager du imod bestillinger pr. bord og stol, sender dem til køkkenet og tager betaling, altid inde i en virksomhed: hver har sin egen salon, menu, kasse og rapporter. Det betalte gemmes i den virksomheds Salg.",
+  tour_salon_header_desc: "Her sælger og tager du betaling, altid i en virksomhed: hver har sit menukort, sin kasse og sine rapporter, og betalinger gemmes automatisk i dens Salg. Med POS Express (Chef de Partie) tager du ordrer uden bord; med den professionelle POS (Sous Chef) også borde pr. plads, køkken og delte regninger.",
   tour_salon_summary_title: "Sådan går serveringen",
   tour_salon_summary_desc: "Ledige og optagne borde, borde med retter klar og borde, der beder om regningen, plus det åbne beløb. Fanerne viser også et tal: retter klar under Salon og ventende bestillinger under Køkken.",
   tour_equipo_parts_title: "Skabeloner og dele af hvert modul",

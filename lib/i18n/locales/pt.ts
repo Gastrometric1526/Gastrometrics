@@ -1919,8 +1919,7 @@ const pt: Record<string, string> = {
   tour_miplan_manage_desc:
     "Leva você ao portal seguro da Stripe, onde pode atualizar sua forma de pagamento, ver suas faturas ou cancelar sua assinatura — só aparece se você já tiver um plano pago ativo.",
   tour_miplan_grid_title: "Planos disponíveis",
-  tour_miplan_grid_desc:
-    "Cada cartão mostra o que aquele plano inclui. Escolher um diferente do seu leva direto ao pagamento seguro (ou aplica na hora, se for gratuito).",
+  tour_miplan_grid_desc: "Cada cartão mostra o que o plano inclui. No topo você escolhe pagamento mensal ou anual (o anual te dá 2 meses grátis). Ao escolher um plano diferente do seu, você vê quanto paga antes de confirmar; se for grátis, ele é aplicado na hora.",
   tour_miplan_expiry_title: "Seu plano e o vencimento",
   tour_miplan_expiry_desc: "Aqui você vê seu plano. Se ele tiver data de vencimento, ou se você cancelou sua assinatura, verá quantos dias faltam (cinza, âmbar ou vermelho); 3 dias antes e no dia avisamos aqui e por e-mail. Toque para escolher um plano e programar o pagamento, ou para manter sua assinatura. Prefere não pagar? Convide um colega: «Dê um mês, ganhe um mês».",
   tour_settings_tabs_title: "Seções de configurações",
@@ -4851,7 +4850,7 @@ const pt: Record<string, string> = {
   pos_extra_delete: "Excluir extra",
   pos_extra_delete_confirm: "Excluir «{name}»?",
   tour_salon_header_title: "POS: salão, pedidos e cobrança",
-  tour_salon_header_desc: "Aqui você anota pedidos por mesa e por cadeira, envia para a cozinha e cobra, sempre dentro de um negócio: cada um tem seu salão, cardápio, caixa e relatórios. O que você cobra fica salvo nas Vendas desse negócio.",
+  tour_salon_header_desc: "Aqui você vende e cobra, sempre dentro de um negócio: cada um tem seu cardápio, seu caixa e seus relatórios, e o que é cobrado fica salvo sozinho nas Vendas dele. Com o PDV Express (Chef de Partie) você faz pedidos sem mesa; com o PDV profissional (Sous Chef), também mesas por cadeira, cozinha e contas divididas.",
   tour_salon_summary_title: "Como está o serviço",
   tour_salon_summary_desc: "Mesas livres, ocupadas, com pratos prontos e pedindo a conta, e o total em aberto. As abas também mostram um número: pratos prontos em Salão e pedidos esperando em Cozinha.",
   tour_equipo_parts_title: "Modelos e partes de cada módulo",

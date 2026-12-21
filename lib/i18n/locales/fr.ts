@@ -1920,8 +1920,7 @@ const fr: Record<string, string> = {
   tour_miplan_manage_desc:
     "Vous emmène vers le portail sécurisé de Stripe, où vous pouvez mettre à jour votre moyen de paiement, consulter vos factures ou annuler votre abonnement — n'apparaît que si vous avez déjà un forfait payant actif.",
   tour_miplan_grid_title: "Forfaits disponibles",
-  tour_miplan_grid_desc:
-    "Chaque carte indique ce que ce forfait inclut. Choisir un forfait différent du vôtre vous amène directement au paiement sécurisé (ou l'applique immédiatement s'il est gratuit).",
+  tour_miplan_grid_desc: "Chaque carte montre ce que comprend ce forfait. En haut, vous choisissez le paiement mensuel ou annuel (l'annuel vous offre 2 mois). Quand vous choisissez un autre forfait, vous voyez ce que vous payez avant de confirmer ; s'il est gratuit, il s'applique tout de suite.",
   tour_miplan_expiry_title: "Votre forfait et son expiration",
   tour_miplan_expiry_desc: "Voici votre forfait. S'il a une date d'expiration, ou si vous avez annulé votre abonnement, vous verrez les jours restants (gris, ambre ou rouge) ; 3 jours avant et le jour même, nous vous prévenons ici et par e-mail. Touchez-le pour choisir un forfait et programmer le paiement, ou pour garder votre abonnement. Vous préférez ne pas payer ? Invitez un collègue : « Offrez un mois, gagnez un mois ».",
   tour_settings_tabs_title: "Sections des paramètres",
@@ -4852,7 +4851,7 @@ const fr: Record<string, string> = {
   pos_extra_delete: "Supprimer le supplément",
   pos_extra_delete_confirm: "Supprimer « {name} » ?",
   tour_salon_header_title: "POS : salle, commandes et encaissement",
-  tour_salon_header_desc: "Ici, vous prenez les commandes par table et par place, les envoyez en cuisine et encaissez, toujours dans un établissement : chacun a sa salle, sa carte, sa caisse et ses rapports. L'encaissé est enregistré dans les ventes de cet établissement.",
+  tour_salon_header_desc: "Ici, vous vendez et encaissez, toujours dans un établissement : chacun a sa carte, sa caisse et ses rapports, et les encaissements s'enregistrent seuls dans ses Ventes. Avec le POS Express (Chef de Partie), vous prenez des commandes sans table ; avec le POS professionnel (Sous Chef), aussi les tables par place, la cuisine et les additions partagées.",
   tour_salon_summary_title: "Où en est le service",
   tour_salon_summary_desc: "Tables libres, occupées, avec des plats prêts et qui demandent l'addition, et le total en cours. Les onglets affichent aussi un nombre : plats prêts dans Salle et commandes en attente dans Cuisine.",
   tour_equipo_parts_title: "Modèles et parties de chaque module",
