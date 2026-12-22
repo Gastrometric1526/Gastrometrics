@@ -149,7 +149,8 @@ $$;
 drop trigger if exists guard_pos_member_mutation on public.pos_data;
 create trigger guard_pos_member_mutation before insert or update on public.pos_data for each row execute function public.guard_pos_member_mutation();
 
--- Kitchen / MEP / purchasing see only the preparation fields, never customer contact or billing.
+-- Kitchen / MEP / purchasing see only preparation fields. Restore the booking label to users
+-- who already have full booking read access; contact details and billing stay redacted.
 create or replace function public.pos_bookings_for_production(p_business text)
 returns jsonb language plpgsql stable security definer set search_path=public,pg_temp
 as $$
@@ -166,7 +167,9 @@ begin
   end if;
   select coalesce(jsonb_agg(jsonb_build_object(
     'id',substr(r.id,length(prefix)+1),'number',r.data->'number','kind',r.data->'kind',
-    'status',r.data->'status','customerId',null,'customer',jsonb_build_object('name','','phone','','email','','taxId',''),
+    'status',r.data->'status','customerId',null,'customer',jsonb_build_object('name',case
+      when p_business is null or is_business_owner(p_business) or pos_member_read_scope(p_business,r.id,r.kind)
+        then coalesce(r.data->'customer'->>'name','') else '' end,'phone','','email','','taxId',''),
     'address',null,'dueDate',r.data->'dueDate','dueTime',r.data->'dueTime','channel',r.data->'channel',
     'guests',r.data->'guests','items',coalesce((select jsonb_agg(jsonb_build_object('id',x->'id','sourceType',x->'sourceType','refId',x->'refId','name',x->'name','quantity',x->'quantity','unitPrice',0,'note',x->'note','perGuest',x->'perGuest')) from jsonb_array_elements(r.data->'items') x),'[]'::jsonb),
     'discount',0,'payments','[]'::jsonb,'notes','', 'createdAt',r.data->'createdAt','updatedAt',r.data->'updatedAt','rev',r.data->'rev'
