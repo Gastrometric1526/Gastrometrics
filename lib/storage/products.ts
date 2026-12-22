@@ -8,6 +8,7 @@ import type { Product } from "@/types/product"
 import type { Recipe } from "@/types/recipe"
 import { withProducts } from "@/lib/products"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { selectAllById } from "@/lib/supabase/select-all-by-id"
 import { isMissingTable } from "@/lib/supabase/missing-table"
 import { createBusinessScopedCache } from "./supabase-cache"
 import { teamRead, usesTeamRoute } from "./team-data"
@@ -28,15 +29,20 @@ const toProduct = (row: { id: string; business_id: string | null; name?: unknown
 async function fetchProducts(businessId?: string | null): Promise<Product[]> {
   const db = toDb(businessId)
   if (db && (await usesTeamRoute(db))) return (await teamRead("products", db)).map(toProduct)
-  const query = table().select("*")
-  const { data, error } = await (db === null ? query.is("business_id", null) : query.eq("business_id", db))
-  if (isMissingTable(error)) {
-    available = false
-    return []
+  try {
+    const rows = await selectAllById<Parameters<typeof toProduct>[0]>(() => {
+      const query = table().select("*")
+      return db === null ? query.is("business_id", null) : query.eq("business_id", db)
+    })
+    available = true
+    return rows.map(toProduct)
+  } catch (error) {
+    if (isMissingTable(error)) {
+      available = false
+      return []
+    }
+    throw error
   }
-  if (error) throw error
-  available = true
-  return (data ?? []).map(toProduct)
 }
 
 /** ¿Ya existe la tabla? Falso hasta que se corra la migración 0051. */

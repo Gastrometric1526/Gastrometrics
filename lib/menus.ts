@@ -2,6 +2,7 @@ import { getRecipes } from "./storage/recipes"
 import { getInventory } from "./storage/inventory"
 import { buildPurchaseOrderData, type PurchaseOrderComputationResult } from "./purchase-orders"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { selectAllById } from "@/lib/supabase/select-all-by-id"
 import { createBusinessScopedCache } from "./storage/supabase-cache"
 import { emitValueMoment } from "@/lib/feedback/ask-store"
 import type { Database } from "@/types/database"
@@ -181,14 +182,16 @@ function rowToMenu(row: MenuRow): Menu {
 async function fetchMenus(businessId: string): Promise<Menu[]> {
   const supabase = getSupabaseBrowserClient()
   const dbBusinessId = toDbBusinessId(businessId)
-  let query = supabase.from("menus").select("*")
-  query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
-  const { data, error } = await query
-  if (error) {
+  try {
+    const rows = await selectAllById<MenuRow>(() => {
+      const query = supabase.from("menus").select("*")
+      return dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
+    })
+    return rows.map(rowToMenu)
+  } catch (error) {
     console.error("[Menus] Error cargando menús:", error)
     throw error
   }
-  return (data ?? []).map(rowToMenu)
 }
 
 async function persistMenu(menu: Menu, businessId: string): Promise<void> {

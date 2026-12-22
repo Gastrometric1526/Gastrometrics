@@ -106,3 +106,11 @@ describe("menuForCost (servidor, docs/381)", () => {
     expect(saleRefUnitCost({ menuId: "m2" }, recipes, [menuForCost(raw)])).toBe(70)
   })
 })
+
+it("restores historical packaging costs and computes new ones from private channel settings", () => {
+  const ticket = (id: string, packagingCost: number) => ({ id, channel: "takeaway" as const, table: null, guests: null, time: null, waiter: null, payment: null, discount: 0, tip: 0, packagingCost })
+  const before = day([], { tickets: [ticket("old", 12)] })
+  const next = day([], { tickets: [ticket("old", 0), ticket("new", 999)] })
+  const result = fillSaleCosts(next, before, recipes, menus, { channels: [{ id: "takeaway", pricePercent: 0, enabled: true, packagingCost: 17 }] })
+  expect(result.tickets?.map((t) => t.packagingCost)).toEqual([12, 17])
+})

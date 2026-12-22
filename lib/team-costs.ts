@@ -71,9 +71,9 @@ const COST_KEYS: Record<CostlessTable, string[]> = {
   inventory_items: [...LINE_KEYS, "price", "pricePerUnit", "weightedAverageCost", "lastPurchasePrice", "totalValue"],
   inventory_snapshots: ["price", "totalPrice", "priceAtDate", "previousPrice", "totalValue"],
   purchase_orders: [...LINE_KEYS, "total", "subtotal", "tax", "unitPrice", "totalPrice"],
-  sales_imports: [...LINE_KEYS, "totalTheoreticalCost"],
+  sales_imports: [...LINE_KEYS, "totalTheoreticalCost", "packagingCost"],
   products: ["cost"],
-  businesses: ["netProfitPercentage", "targetFoodCostPercent", "hourlyRate", "rate"],
+  businesses: ["netProfitPercentage", "targetFoodCostPercent", "hourlyRate", "rate", "packagingCost"],
 }
 
 /** Partes enteras (todos sus números) que se ponen en 0 al leer. */

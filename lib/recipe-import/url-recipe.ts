@@ -33,8 +33,8 @@ export type WebRecipesResult =
   | null
 
 /** Lo que puede salir mal al importar desde un enlace; la pantalla muestra `recipe_url_error_<code>`. */
-export type RecipeUrlErrorCode = "auth" | "rate_limited" | "invalid_url" | "blocked" | "unreachable" | "not_html" | "too_large" | "no_recipe" | "insecure" | "too_many_lines" | "quota_reached" | "busy"
-export const RECIPE_URL_ERROR_CODES: RecipeUrlErrorCode[] = ["auth", "rate_limited", "invalid_url", "blocked", "unreachable", "not_html", "too_large", "no_recipe", "insecure", "too_many_lines", "quota_reached", "busy"]
+export type RecipeUrlErrorCode = "auth" | "rate_limited" | "invalid_url" | "blocked" | "unreachable" | "not_html" | "too_large" | "no_recipe" | "insecure" | "too_many_lines" | "quota_reached" | "busy" | "access_denied" | "request_conflict" | "quota_unavailable"
+export const RECIPE_URL_ERROR_CODES: RecipeUrlErrorCode[] = ["auth", "rate_limited", "invalid_url", "blocked", "unreachable", "not_html", "too_large", "no_recipe", "insecure", "too_many_lines", "quota_reached", "busy", "access_denied", "request_conflict", "quota_unavailable"]
 
 export type WebRecipeResult = { source: "jsonld" | "microdata"; recipe: WebRecipe } | { source: "text"; text: string } | null
 

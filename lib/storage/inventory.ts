@@ -4,6 +4,7 @@
  */
 
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { selectAllById } from "@/lib/supabase/select-all-by-id"
 import { emitValueMoment } from "@/lib/feedback/ask-store"
 import { createBusinessScopedCache } from "./supabase-cache"
 import { teamRead, usesTeamRoute } from "./team-data"
@@ -39,14 +40,16 @@ async function fetchInventory(businessId?: string | null): Promise<InventoryItem
   // Invitado sin «Ver costos» (docs/381): por el servidor, sin precios.
   if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) return (await teamRead("inventory_items", dbBusinessId)).map((r) => rowToItem(r as unknown as InventoryItemRow))
   const supabase = getSupabaseBrowserClient()
-  let query = supabase.from("inventory_items").select("*")
-  query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
-  const { data, error } = await query
-  if (error) {
+  try {
+    const rows = await selectAllById<InventoryItemRow>(() => {
+      const query = supabase.from("inventory_items").select("*")
+      return dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
+    })
+    return rows.map(rowToItem)
+  } catch (error) {
     console.error("[Inventory] Error cargando inventario:", error)
     throw error
   }
-  return (data ?? []).map(rowToItem)
 }
 
 async function fetchHistory(businessId?: string | null): Promise<InventorySnapshot[]> {
@@ -56,14 +59,17 @@ async function fetchHistory(businessId?: string | null): Promise<InventorySnapsh
     return rows.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
   }
   const supabase = getSupabaseBrowserClient()
-  let query = supabase.from("inventory_snapshots").select("*").order("date", { ascending: false })
-  query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
-  const { data, error } = await query
-  if (error) {
+  try {
+    const rows = await selectAllById<InventorySnapshotRow>(() => {
+      const query = supabase.from("inventory_snapshots").select("*")
+      return dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
+    })
+    rows.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0)
+    return rows.map(rowToSnapshot)
+  } catch (error) {
     console.error("[Inventory] Error cargando historial:", error)
     throw error
   }
-  return (data ?? []).map(rowToSnapshot)
 }
 
 /** Hook reactivo — usar en vez de getInventory(businessId) dentro de useMemo. */

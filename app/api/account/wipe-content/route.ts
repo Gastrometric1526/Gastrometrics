@@ -29,28 +29,10 @@
 import { NextResponse } from "next/server"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
-import { isMissingTable } from "@/lib/supabase/missing-table"
-import { snapshotBeforeSafely } from "@/lib/services/account-snapshots"
+import { takeAccountSnapshot } from "@/lib/services/account-snapshots"
 import { sendActivityPush } from "@/lib/services/activity-push-server"
 
 export const maxDuration = 60
-
-// Tablas con business_id nullable ("main" = null) que no cuelgan de ningún negocio real
-// y por eso no las arrastra el cascade de `businesses` — se limpian aparte.
-const MAIN_WORKSPACE_TABLES = [
-  "ingredients",
-  "recipes",
-  "recipes_trash",
-  "inventory_items",
-  "inventory_snapshots",
-  "menus",
-  "purchase_orders",
-  "sales_imports",
-  "pos_column_mappings",
-  "dish_name_mappings",
-  "invoices",
-  "products",
-] as const
 
 export async function POST(request: Request) {
   const supabase = getSupabaseServerClient()
@@ -64,40 +46,29 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null)
   // Misma confirmación explícita del correo que ya usa "Eliminar cuenta" — evita un
   // borrado accidental de todo el contenido por un clic de más.
-  if (typeof body?.confirmEmail !== "string" || body.confirmEmail.trim().toLowerCase() !== (user.email || "").toLowerCase()) {
+  if (!user.email || typeof body?.confirmEmail !== "string" || body.confirmEmail.trim().toLowerCase() !== (user.email || "").toLowerCase()) {
     return NextResponse.json({ error: "El correo no coincide con tu cuenta." }, { status: 400 })
   }
 
   const userId = user.id
-  const admin = getSupabaseAdminClient()
-  // Respaldo automático antes de borrar: /admin puede restaurarlo (docs/229).
-  await snapshotBeforeSafely(userId, "before_wipe")
-
   try {
-    // 1. Negocios reales del dueño — al borrarlos, el cascade se encarga de todo lo que
-    //    cuelga de business_id para esos negocios.
-    const { error: businessesError } = await admin.from("businesses").delete().eq("owner_id", userId)
-    if (businessesError) {
-      console.error("[api/account/wipe-content] Error borrando negocios:", businessesError)
-      return NextResponse.json({ error: "No se pudo borrar el contenido. Intenta de nuevo." }, { status: 500 })
-    }
-
-    // 2. Contenido del espacio "main" (business_id null) — no cuelga de ningún negocio,
-    //    así que ningún cascade lo alcanza; se borra tabla por tabla.
-    for (const table of MAIN_WORKSPACE_TABLES) {
-      const { error } = await admin.from(table as "recipes").delete().eq("owner_id", userId).is("business_id", null)
-      // Productos (docs/438): sin la migración 0051 todavía no hay nada que borrar.
-      if (error && !(table === "products" && isMissingTable(error))) {
-        console.error(`[api/account/wipe-content] Error borrando ${table} (main):`, error)
-        return NextResponse.json({ error: "No se pudo borrar el contenido. Intenta de nuevo." }, { status: 500 })
-      }
-    }
-
-    // Aviso al celular del dueño (docs/295).
-    await sendActivityPush({ user: { id: userId, email: user.email }, module: "cuenta", action: "wiped" })
-    return NextResponse.json({ ok: true })
+    const admin = getSupabaseAdminClient()
+    // Si no se creó un respaldo, no se inicia el borrado.
+    const snapshot = await takeAccountSnapshot(userId, "before_wipe")
+    if (!snapshot) throw new Error("snapshot_required")
+    const db = admin as unknown as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error: unknown }> }
+    // Una sola transacción: si falla cualquier tabla, no se borra ninguna.
+    const { error } = await db.rpc("wipe_account_content", { p_account: userId })
+    if (error) throw error
   } catch (error) {
-    console.error("[api/account/wipe-content] Error borrando el contenido:", error)
-    return NextResponse.json({ error: "No se pudo borrar el contenido." }, { status: 500 })
+    console.error("[api/account/wipe-content] Error:", error)
+    return NextResponse.json({ error: "No se pudo borrar el contenido. Intenta de nuevo." }, { status: 500 })
   }
+  // Un aviso fallido no convierte un borrado exitoso en un error.
+  try {
+    await sendActivityPush({ user: { id: userId, email: user.email }, module: "cuenta", action: "wiped" })
+  } catch (error) {
+    console.error("[api/account/wipe-content] Aviso:", error)
+  }
+  return NextResponse.json({ ok: true })
 }

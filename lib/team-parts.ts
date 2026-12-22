@@ -4,9 +4,9 @@
  * al igual que qué PDFs, qué información».
  *
  * Se guardan en la misma lista `allowed_features` de `team_members` (texto), junto a los
- * módulos: «pos.charge», «pdf.recipe»… La base solo mira los módulos (`has_feature_access`),
- * así que estas claves no cambian lo que la persona puede leer o escribir en la base: deciden
- * qué botones y pantallas ve dentro del módulo.
+ * módulos: «pos.charge», «pdf.recipe»… Las partes deciden qué botones y pantallas ve la persona. Las políticas del POS
+ * también validan las partes y filas protegidas (migración 0054); no todas las decisiones
+ * de negocio de ventas o PDF están aún protegidas individualmente en la base.
  *
  * Personas invitadas antes de docs/303 (sin la marca `PARTS_V1`): conservan todo lo que ya
  * podían hacer (todas las partes y todos los PDF de su nivel), salvo Ajustes del POS, que

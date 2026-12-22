@@ -320,31 +320,31 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     if (!data || data.missingTable || data.floor) return
     const plan = defaultFloorPlan(t("ventas_channel_dine_in"), uuidv4)
     setData({ ...data, floor: plan })
-    saveFloorPlan(plan, businessId).catch((e) => console.error("[salon] plano inicial:", e))
-  }, [data, businessId, t])
+    if (canSettings || canFloorDay) saveFloorPlan(plan, businessId).catch((e) => console.error("[salon] plano inicial:", e))
+  }, [data, businessId, t, canFloorDay, canSettings])
 
   // Vuelta automática al plano base, la primera vez que se abre el POS cada día (docs/303).
   const resetChecked = useRef(false)
   useEffect(() => {
-    if (!data?.floor || resetChecked.current) return
+    if (!data?.floor || resetChecked.current || !(canFloorDay || canSettings)) return
     resetChecked.current = true
     const busy = data.orders.filter((o) => o.tableId).map((o) => o.tableId as string)
     const next = dailyReset(data.floor, toIsoDate(new Date()), busy)
     if (!next) return
     setData((d) => (d ? { ...d, floor: next } : d))
     saveFloorPlan(next, businessId).catch((e) => console.error("[salon] vuelta al plano base:", e))
-  }, [data, businessId])
+  }, [data, businessId, canFloorDay, canSettings])
 
   // Pedidos pagados de otro día que nadie marcó como entregados (docs/443).
   const staleChecked = useRef(false)
   useEffect(() => {
-    if (!data || data.missingTable || staleChecked.current) return
+    if (!data || data.missingTable || staleChecked.current || !(canOrder || canCharge)) return
     staleChecked.current = true
     const old = stalePaidOrders(data.orders, toIsoDate(new Date())).map((o) => o.id)
     if (!old.length) return
     setData((d) => (d ? { ...d, orders: d.orders.filter((o) => !old.includes(o.id)) } : d))
     old.forEach((id) => deletePosOrder(id).catch((e) => console.error("[salon] limpiar pagados:", e)))
-  }, [data])
+  }, [data, canOrder, canCharge])
 
   const floor = data?.floor ?? null
   const config = data?.config ?? emptyConfig()

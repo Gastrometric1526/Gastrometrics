@@ -7,6 +7,8 @@
 
 import { pickPosConfigRow, pickSpaceRow, spaceKey } from "@/lib/pos-rows"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { selectAllById } from "@/lib/supabase/select-all-by-id"
+import type { Database } from "@/types/database"
 import type { FloorPlan, PosConfig, PosOrder } from "@/types/pos"
 import { orderWithoutCosts } from "@/lib/pos"
 import type { StaffSchedule } from "@/lib/staff-schedule"
@@ -39,14 +41,16 @@ export async function fetchPosData(businessId?: string | null): Promise<PosData>
   const supabase = getSupabaseBrowserClient()
   const dbBusinessId = toDbBusinessId(businessId)
   // Los encargos se leen aparte (lib/storage/bookings.ts): esto se repite cada pocos segundos.
-  let query = supabase.from("pos_data").select("*").not("id", "like", "%::booking::%").not("id", "like", "%::customer::%")
-  query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
-  const { data, error } = await query
-  if (error) {
-    if (isMissingTable(error)) return { floor: null, config: null, orders: [], missingTable: true }
+  let rows: Database["public"]["Tables"]["pos_data"]["Row"][]
+  try {
+    rows = await selectAllById<Database["public"]["Tables"]["pos_data"]["Row"]>(() => {
+      const query = supabase.from("pos_data").select("*").not("id", "like", "%::booking::%").not("id", "like", "%::customer::%")
+      return dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
+    })
+  } catch (error) {
+    if (isMissingTable(error as { code?: string; message?: string } | null)) return { floor: null, config: null, orders: [], missingTable: true }
     throw error
   }
-  const rows = data ?? []
   const space = await currentSpace(businessId)
   const floorRow = pickSpaceRow(rows, space, "floor") ?? rows.find((r) => r.kind === "floor")
   // Por id exacto: en «config» también viven el horario, las estaciones y el plan de la MEP

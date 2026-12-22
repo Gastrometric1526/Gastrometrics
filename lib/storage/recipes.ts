@@ -8,6 +8,7 @@
 import type { Recipe } from "@/types/recipe"
 import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { selectAllById } from "@/lib/supabase/select-all-by-id"
 import { createBusinessScopedCache } from "./supabase-cache"
 import { teamDelete, teamRead, teamUpsert, usesTeamRoute, type TeamRouteRow } from "./team-data"
 import type { Database } from "@/types/database"
@@ -43,14 +44,16 @@ async function fetchRecipes(businessId?: string | null): Promise<Recipe[]> {
   // Invitado sin «Ver costos» (docs/381): por el servidor, sin costos.
   if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) return (await teamRead("recipes", dbBusinessId)).map((r) => rowToRecipe(r as unknown as RecipeRow))
   const supabase = getSupabaseBrowserClient()
-  let query = supabase.from("recipes").select("*")
-  query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
-  const { data, error } = await query
-  if (error) {
+  try {
+    const rows = await selectAllById<RecipeRow>(() => {
+      const query = supabase.from("recipes").select("*")
+      return dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
+    })
+    return rows.map(rowToRecipe)
+  } catch (error) {
     console.error("[Recipes] Error cargando recetas:", error)
     throw error
   }
-  return (data ?? []).map(rowToRecipe)
 }
 
 /**
@@ -399,14 +402,16 @@ function rowToTrashedRecipe(row: RecipeTrashRow): TrashedRecipe {
 async function fetchTrash(businessId?: string | null): Promise<TrashedRecipe[]> {
   const supabase = getSupabaseBrowserClient()
   const dbBusinessId = toDbBusinessId(businessId)
-  let query = supabase.from("recipes_trash").select("*")
-  query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
-  const { data, error } = await query
-  if (error) {
+  try {
+    const rows = await selectAllById<RecipeTrashRow>(() => {
+      const query = supabase.from("recipes_trash").select("*")
+      return dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
+    })
+    return rows.map(rowToTrashedRecipe)
+  } catch (error) {
     console.error("[Recipes] Error cargando papelera:", error)
     throw error
   }
-  return (data ?? []).map(rowToTrashedRecipe)
 }
 
 function getTrash(businessId?: string | null): TrashedRecipe[] {

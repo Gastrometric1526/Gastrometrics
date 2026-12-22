@@ -8,6 +8,8 @@ const state = vi.hoisted(() => ({
   livePlan: null as string | null,
   upserts: [] as any[],
   upsertError: null as null | { message: string },
+  readErrorFor: null as string | null,
+  planMissing: false,
   eventIds: new Set<string>(),
   eventId: null as string | null,
 }))
@@ -23,10 +25,13 @@ vi.mock("@/lib/stripe/client", () => ({
 vi.mock("@/lib/supabase/admin", () => ({
   getSupabaseAdminClient: () => ({
     from: () => {
+      let column = ""
       const query: any = {
-        select: () => query,
+        select: (c: string) => { column = c; return query },
         eq: () => query,
-        maybeSingle: async () => ({ data: state.row, error: null }),
+        maybeSingle: async () => state.readErrorFor === column
+          ? { data: null, error: { code: "08006", message: "base temporalmente caída" } }
+          : { data: state.planMissing ? null : state.row, error: null },
         insert: async (row: { id: string }) => {
           if (state.eventIds.has(row.id)) return { error: { code: "23505" } }
           state.eventIds.add(row.id)
@@ -70,6 +75,8 @@ beforeEach(() => {
   state.livePlan = null
   state.upserts = []
   state.upsertError = null
+  state.readErrorFor = null
+  state.planMissing = false
   state.eventIds = new Set()
   state.eventId = null
 })
@@ -163,5 +170,38 @@ describe("plan del aviso viejo (docs/386)", () => {
     state.livePlan = "chef-ejecutivo"
     await send("customer.subscription.updated", { id: "sub_new", customer: "cus", status: "active", metadata: { planSlug: "home-cook", accountId: "acc" } })
     expect(state.upserts.at(-1)?.plan_slug).toBe("chef-ejecutivo")
+  })
+})
+
+describe("fallo leyendo el plan o identificando la cuenta", () => {
+  it.each(["account_id", "stripe_subscription_id", "plan_slug"])("si falla la lectura de %s, no confirma la baja y el mismo evento se reintenta", async (column) => {
+    state.eventId = "evt_read_retry"
+    state.readErrorFor = column
+    const event = { id: "sub_new", customer: "cus", metadata: {} }
+    expect((await send("customer.subscription.deleted", event)).status).toBe(500)
+    expect(state.upserts).toHaveLength(0)
+    expect(state.eventIds.has("evt_read_retry")).toBe(false)
+    state.readErrorFor = null
+    const retry = await send("customer.subscription.deleted", event)
+    expect(retry.status).toBe(200)
+    expect(state.upserts).toHaveLength(1)
+    expect(state.upserts[0]).toMatchObject({ plan_slug: "foodie", stripe_subscription_id: null })
+  })
+
+  it("una cuenta no encontrada de verdad no se confunde con error de consulta", async () => {
+    state.planMissing = true
+    expect((await send("customer.subscription.deleted", { id: "sub_new", customer: "cus", metadata: {} })).status).toBe(200)
+    expect(state.upserts).toHaveLength(0)
+  })
+
+  it("un fallo leyendo el estado de cancelación de una actualización también se reintenta", async () => {
+    state.eventId = "evt_update_retry"
+    state.readErrorFor = "cancel_at_period_end"
+    const event = { id: "sub_new", customer: "cus", status: "active", metadata: { planSlug: "sous-chef", accountId: "acc" } }
+    expect((await send("customer.subscription.updated", event)).status).toBe(500)
+    expect(state.upserts).toHaveLength(0)
+    state.readErrorFor = null
+    expect((await send("customer.subscription.updated", event)).status).toBe(200)
+    expect(state.upserts).toHaveLength(1)
   })
 })

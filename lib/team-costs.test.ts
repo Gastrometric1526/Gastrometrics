@@ -191,3 +191,8 @@ describe("mergeCostlessWrite", () => {
     expect(mergeCostlessWrite("ingredients", null, sent)).toEqual(sent)
   })
 })
+
+it("redacts channel packaging expenses both in the business and historical ticket", () => {
+  expect(redactCostData("businesses", { channelProfile: { channels: [{ packagingCost: 42, pricePercent: 20 }] } })).toEqual({ channelProfile: { channels: [{ packagingCost: 0, pricePercent: 20 }] } })
+  expect(redactCostData("sales_imports", { tickets: [{ packagingCost: 15, discount: 10 }] })).toEqual({ tickets: [{ packagingCost: 0, discount: 10 }] })
+})

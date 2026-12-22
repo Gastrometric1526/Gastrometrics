@@ -5,6 +5,7 @@
 
 import { toIsoDate } from "@/lib/date-format"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { selectAllById } from "@/lib/supabase/select-all-by-id"
 import { createBusinessScopedCache } from "./supabase-cache"
 import { teamRead, usesTeamRoute } from "./team-data"
 import { emitValueMoment } from "@/lib/feedback/ask-store"
@@ -29,14 +30,16 @@ async function fetchOrders(businessId: string): Promise<PurchaseOrder[]> {
   // Invitado sin «Ver costos» (docs/381): por el servidor, sin precios.
   if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) return (await teamRead("purchase_orders", dbBusinessId)).map((r) => rowToOrder(r as unknown as PurchaseOrderRow))
   const supabase = getSupabaseBrowserClient()
-  let query = supabase.from("purchase_orders").select("*")
-  query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
-  const { data, error } = await query
-  if (error) {
+  try {
+    const rows = await selectAllById<PurchaseOrderRow>(() => {
+      const query = supabase.from("purchase_orders").select("*")
+      return dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
+    })
+    return rows.map(rowToOrder)
+  } catch (error) {
     console.error("[PurchaseOrders] Error cargando órdenes de compra:", error)
     throw error
   }
-  return (data ?? []).map(rowToOrder)
 }
 
 /** Hook reactivo — usar en vez de getPurchaseOrders(businessId) dentro de useMemo. */
