@@ -3,9 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "next build",
-    "dev": "next dev",
-    "lint": "next lint",
+    "build": "next build --webpack",
+    "dev": "next dev --webpack",
     "start": "next start",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -14,7 +13,7 @@
     "test:local:rapido": "node e2e/local/setup-local.mjs --reset && node e2e/local/with-env.mjs npx playwright test --project=local",
     "postinstall": "node scripts/copy-ocr-assets.mjs && node scripts/copy-barcode-assets.mjs",
     "prebuild": "node scripts/copy-ocr-assets.mjs && node scripts/copy-barcode-assets.mjs",
-    "check": "tsc --noEmit && vitest run"
+    "check": "next typegen && tsc --noEmit && vitest run"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",
@@ -71,7 +70,7 @@
     "jsqr": "1.4.0",
     "jszip": "^3.10.2",
     "lucide-react": "^0.454.0",
-    "next": "15.5.31",
+    "next": "16.5.3",
     "next-themes": "^0.4.6",
     "pako": "^3.0.1",
     "pdfjs-dist": "6.4.299",

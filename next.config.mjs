@@ -7,9 +7,6 @@ const localSupabase = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(supabase
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   typescript: {
     ignoreBuildErrors: true,
   },

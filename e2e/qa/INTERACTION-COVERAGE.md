@@ -171,3 +171,57 @@ the same structural observer and route/stack error collector explicitly. This
 is an instrumentation correction only, not a confirmed product fix. The
 reviewed six-language asset candidate is verified locally but must undergo the
 full publication-enabled CI including the strict repeated audit.
+
+## Isolated framework comparison, 25 December (candidate only)
+The Next 15.5.31 App Router actually bundles React DOM
+`19.2.0-canary-0bdb9206-20250818`, not the root npm React 19.3.1. Chromium
+captured two real production-built #418 exceptions on anonymous synthetic-local
+pages, with a debugger breakpoint at the actual renderer throw (no DOM changes).
+A 256-load uninstrumented comparison (64 public routes, two widths, two rounds)
+was clean; a second 256-load comparison with a structural breakpoint reproduced
+one error on `/aviso-de-responsabilidad`. A third independent 256-load run with
+an additional non-pausing conditional replay log reproduced it on
+`/recursos/como-hacer-ficha-tecnica-de-cocina` at 360px. Immediately before
+that mismatch the renderer replayed the already-claimed app content DIV
+(`hydrationParentFiber === unitOfWork`, cursor and own instance both DIV).
+The later expected marketing wrapper was identical to the already-claimed
+`gm-landing-root` DIV, but its hydration cursor incorrectly pointed to its
+HEADER child (followed by MAIN). This is concrete replay/cursor evidence, not
+an inferred server/client string mismatch or a disabled control.
+
+The linked upstream React fix [#35494](https://github.com/react/react/pull/35494)
+and reproduction [#37584](https://github.com/react/react/issues/37584) describe
+this mechanism. The actual bundled Next 15 renderer's HostComponent replay
+case does not restore the cursor before retrying. The isolated stable Next
+16.5.3 package (npm latest verified 25 December) bundles React DOM
+`19.3.0-canary-89d7b2b4-20261123`; its corresponding branch restores the host
+parent and saved node. No renderer internals are patched or warnings ignored.
+The candidate retains webpack for the audited ExcelJS exclusion, does not
+enable Cache Components or other optional migrations, and keeps the existing
+middleware behavior while supported. Production remains unchanged. This
+framework change requires complete fresh integration verification, not only
+an apparently clean retry of the original flaky case.
+
+CI146 development sign-in also attempted a native `GET /login?` while the
+initial JS was still compiling; neither attempt reached the authenticated
+shell. The form now disables the credential controls and submit until React's
+first committed effect, preventing input/submit before its handlers are ready.
+A browser regression deliberately holds initial JS, verifies that the form is
+non-interactive, releases it and exercises editing/clearing twice without
+submitting credentials. Production authentication still needs full synthetic
+integration tests; the developer-only failure is not counted as a pass.
+
+The old login behavior was independently reproduced in production-built
+Chromium with JavaScript blocked at 360 and 1280 pixels: credential controls
+and the submit button were enabled, and clicking initiated a native GET to
+`/login?` without credentials in the query. The updated delayed-JS test verifies
+that the controls stay disabled until React supplies the handler instead.
+The stable framework candidate completed a fresh exact-lock install, npm audit
+with zero reported vulnerabilities, generated route types, pre/postbuild tsc,
+and optimized webpack build. Its public static-route inventory retains all 64
+previous public paths; no previously prerendered route was removed. The two
+exact failing public pages passed 96 additional direct loads across widths
+and two independent repetitions. These are local results; publication and
+full authenticated CI remain pending. The unused `next lint` command was
+removed because Next 16 removed it and this project has no ESLint configuration;
+`npm run check` now generates route types before typechecking and unit tests.

@@ -63,7 +63,7 @@ jobs:
             navegador-y-build-${{ github.job }}-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       - name: Revisión de tipos
-        run: npx tsc --noEmit
+        run: npx next typegen && npx tsc --noEmit
 
       # Sin llaves, como siempre: las pruebas unitarias simulan Supabase (vitest.setup.ts).
       - name: Pruebas

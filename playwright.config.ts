@@ -87,7 +87,7 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: process.env.E2E_LOCAL ? `node e2e/local/with-env.mjs npx next ${hydrationDev ? "dev" : "start"} -p ${PORT}` : `npm run start -- -p ${PORT}`,
+        command: process.env.E2E_LOCAL ? `node e2e/local/with-env.mjs npx next ${hydrationDev ? "dev --webpack" : "start"} -p ${PORT}` : `npm run start -- -p ${PORT}`,
         url: baseURL,
         reuseExistingServer: !captureScannerManuals && !interactionAudit && !hydrationDev && !process.env.CI,
         timeout: 120_000,
