@@ -66,13 +66,11 @@ export async function quietOverlays(context: BrowserContext, ownerId: string) {
       } catch {}
       // Sin desplazamiento suave ni animaciones: si la página se mueve mientras Playwright
       // apunta, el clic cae en otro control (pasó con «Paso de menú» en la Ficha).
-      const style = () => {
-        const s = document.createElement("style")
-        s.textContent = "*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}"
-        document.documentElement.appendChild(s)
-      }
-      if (document.documentElement) style()
-      else document.addEventListener("DOMContentLoaded", style)
+      // La hoja construida aplica el mismo estilo sin añadir un nodo a <html> antes
+      // de que React hidrate. Esa mutación del fixture podía producir React #418.
+      const sheet = new CSSStyleSheet()
+      sheet.replaceSync("*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}")
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
     },
     { tours: PAGE_TOURS, owner: ownerId, version: CHANGELOG[0].version },
   )

@@ -1,6 +1,7 @@
 import {randomUUID} from "node:crypto"
 import {createClient} from "@supabase/supabase-js"
 import {test,expect,isLocal,localEnv} from "./fixtures"
+import {productRef} from "../../lib/products"
 
 /** Real authenticated POS, catalogue, versioned order and receipt; local backend only. */
 test("POS barcode batch: exact menu variant, whole units, no sale, lost acknowledgement does not duplicate",async({page})=>{
@@ -40,7 +41,7 @@ test("POS barcode batch: exact menu variant, whole units, no sale, lost acknowle
   await expect.poll(async()=> (await getOrder()).rev).toBe(2)
   await expect(page.getByRole("button",{name:"Confirmar borrador",exact:true})).toHaveCount(0)
   const initial=await getOrder()
-  expect(initial.items.map((x:any)=>[x.refId,x.quantity,x.unitPrice,x.status])).toEqual([[recipe,2,22,"new"],[product,3,7,"new"]])
+  expect(initial.items.map((x:any)=>[x.refId,x.quantity,x.unitPrice,x.status])).toEqual([[recipe,2,22,"new"],[productRef(product),3,7,"new"]])
   // The actual DB commits the next request, but the client loses its response.
   // The original operation receipt must reconcile without adding the units again.
   let dropped=false
@@ -57,7 +58,7 @@ test("POS barcode batch: exact menu variant, whole units, no sale, lost acknowle
   await expect.poll(async()=>{const r=await db.from("pos_sync_receipts").select("revision").eq("order_id",orderId);return r.data?.map(x=>x.revision).sort()}).toEqual([2,3])
   await page.reload({waitUntil:"networkidle"})
   await expect(page.getByRole("button",{name:new RegExp(label)})).toContainText("4 × Scan E2E drink")
-  expect((await getOrder()).items.map((x:any)=>[x.refId,x.quantity,x.status])).toEqual([[recipe,2,"new"],[product,4,"new"]])
+  expect((await getOrder()).items.map((x:any)=>[x.refId,x.quantity,x.status])).toEqual([[recipe,2,"new"],[productRef(product),4,"new"]])
   expect((await db.from("sales_imports").select("id,data").eq("business_id",business)).data).toEqual(salesBefore)
   expect((await db.from("inventory_items").select("*").eq("business_id",business)).data).toEqual(inventoryBefore)
   // Billed order cannot be modified by this scanner.

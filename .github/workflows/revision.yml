@@ -75,7 +75,7 @@ jobs:
         run: npx playwright install --with-deps chromium webkit || (sleep 20 && npx playwright install --with-deps chromium webkit)
 
       - name: Pruebas de punta a punta
-        run: npm run test:e2e
+        run: npm run test:e2e -- --repeat-each=2
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'http://127.0.0.1:54321' }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
@@ -83,7 +83,7 @@ jobs:
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
 
       - name: Navegación sin conexión en Safari (WebKit)
-        run: npx playwright test e2e/offline.spec.ts --project=offline-webkit
+        run: npx playwright test e2e/offline.spec.ts --project=offline-webkit --repeat-each=2
         env:
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
@@ -135,6 +135,9 @@ jobs:
       - name: Navegador para las pruebas
         run: npx playwright install --with-deps chromium || (sleep 20 && npx playwright install --with-deps chromium)
 
+      - name: Encoder de cámara sintética
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+
       - name: Pruebas de toda la app
         run: node e2e/local/with-env.mjs npx playwright test --project=local
 
@@ -165,5 +168,51 @@ jobs:
           retention-days: 7
 
       - name: Apagar Supabase
+        if: always()
+        run: npx supabase stop --no-backup
+
+  auditoria-interacciones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Disposable CI-only code, never a production credential.
+      ADMIN_PASSCODE: "synthetic-interaction-audit-only-2026"
+      RESEND_API_KEY: ""
+      STRIPE_SECRET_KEY: ""
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci || (sleep 15 && npm ci)
+      - name: Supabase sintético independiente
+        run: node e2e/local/setup-local.mjs
+      - name: Build contra Supabase sintético
+        run: node e2e/local/with-env.mjs npm run build
+      - name: Navegador para las pruebas
+        run: npx playwright install --with-deps chromium || (sleep 20 && npx playwright install --with-deps chromium)
+      - name: Encoder de cámara sintética
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Segunda vuelta integral desde datos nuevos
+        run: node e2e/local/with-env.mjs npx playwright test --project=local
+      - name: Inventario de controles, cinco planes y panel administrativo
+        if: always() && !cancelled()
+        env:
+          GM_INTERACTION_AUDIT: "1"
+        run: node e2e/local/with-env.mjs npx playwright test --project=local e2e/local/24-interaction-audit.spec.ts
+      - name: Matriz de controles y hallazgos
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: interaction-audit
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Apagar Supabase sintético
         if: always()
         run: npx supabase stop --no-backup

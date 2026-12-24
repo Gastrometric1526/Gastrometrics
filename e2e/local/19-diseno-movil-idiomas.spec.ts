@@ -2,10 +2,11 @@
  * Solo corre con la cuenta sintética de Supabase local. No cambia datos de negocio. */
 import { test, expect } from "./fixtures"
 import { expectCleanLayout, expectNoHorizontalOverflow } from "../helpers"
+import { MODULES } from "./modules"
 
 const languages = ["es", "en", "da", "fr", "pt", "zh"] as const
 const ingredientsLabel = { es: "Ingredientes", en: "Ingredients", da: "Ingredienser", fr: "Ingrédients", pt: "Ingredientes", zh: "食材" } as const
-const paths = ["/ingredientes", "/mis-recetas", "/menus", "/inventario", "/salon", "/estadisticas"]
+const paths = MODULES.map(m => m.path)
 
 for (const language of languages) {
   test.describe(`Diseño de cocina móvil (${language})`, () => {

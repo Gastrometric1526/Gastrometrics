@@ -1,0 +1,68 @@
+/** Real Chromium camera API with a synthetic video source; no physical-camera certification. */
+import { chromium } from "@playwright/test"
+import { createClient } from "@supabase/supabase-js"
+import { randomUUID } from "node:crypto"
+import { execFileSync } from "node:child_process"
+import fs from "node:fs"
+import path from "node:path"
+import { test, expect, AUTH_FILE, isLocal, localEnv, quietOverlays } from "./fixtures"
+
+test("camera and photo decode the same scoped product twice; media tracks stop and no data changes",async({},info)=>{
+ test.skip(!isLocal(),"Disposable local Supabase only")
+ test.setTimeout(120000)
+ const env=localEnv(),backend=new URL(env.NEXT_PUBLIC_SUPABASE_URL)
+ expect(backend.protocol).toBe("http:")
+ expect(["127.0.0.1","localhost"]).toContain(backend.hostname)
+ expect(process.env.E2E_BASE_URL).toBeFalsy()
+ const image=path.resolve("lib/barcode/__fixtures__/fixtures/5701234567899-clean.png")
+ const video=info.outputPath("synthetic-camera.y4m")
+ fs.mkdirSync(path.dirname(video),{recursive:true})
+ execFileSync("ffmpeg",["-hide_banner","-loglevel","error","-y","-loop","1","-i",image,"-vf","scale=576:-1,pad=640:480:(ow-iw)/2:(oh-ih)/2:white","-pix_fmt","yuv420p","-r","15","-t","5",video])
+ const browser=await chromium.launch({args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream","--use-file-for-fake-video-capture="+video]})
+ const context=await browser.newContext({baseURL:"http://localhost:3100",storageState:AUTH_FILE,viewport:{width:390,height:844},permissions:["camera"],serviceWorkers:"block"})
+ await quietOverlays(context,env.E2E_OWNER_ID)
+ const allowed=new Set(["http://localhost:3100","http://127.0.0.1:3100",backend.origin])
+ await context.route("**/*",route=>allowed.has(new URL(route.request().url()).origin)?route.continue():route.abort("blockedbyclient"))
+ // Observe the actual media returned by Chromium; don't replace the decoder or
+ // camera result. Checking readyState proves tracks stopped after reading.
+ await context.addInitScript(()=>{
+  const media=navigator.mediaDevices
+  if(!media)return
+  const get=media.getUserMedia.bind(media)
+  const observed:MediaStream[]=[]
+  Object.defineProperty(window,"__qaMediaStreams",{value:observed})
+  media.getUserMedia=async constraints=>{const stream=await get(constraints);observed.push(stream);return stream}
+ })
+ const page=await context.newPage()
+ const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message))
+ const db=createClient(env.NEXT_PUBLIC_SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false}})
+ const business="camera-qa-"+randomUUID(),ingredient=business+"-ingredient",label="Synthetic camera olive oil"
+ try{
+  expect((await db.from("businesses").insert({id:business,owner_id:env.E2E_OWNER_ID,name:"Synthetic camera test",data:{}})).error).toBeNull()
+  expect((await db.from("ingredients").insert({id:ingredient,owner_id:env.E2E_OWNER_ID,business_id:business,name:label,category:"ACEITES",data:{unit:"mililitros",pricing:{purchasePrice:10,netContent:500,pricePerUnit:.02}}})).error).toBeNull()
+  const r=await page.request.post("/api/barcode/catalog",{data:{op:"link",context:"ingredients",businessId:business,ingredientId:ingredient,identity:{kind:"gtin",canonical:"05701234567899"}}})
+  expect(r.status()).toBe(200)
+  const before=await db.from("ingredients").select("data").eq("id",ingredient).single();expect(before.error).toBeNull()
+  await page.goto("/ingredientes?business="+business,{waitUntil:"networkidle"})
+  const open=page.getByTestId("scanner-open-catalog"),dialog=page.getByTestId("scanner-dialog")
+  const readState=()=>page.evaluate(()=>{const streams=(window as unknown as {__qaMediaStreams:MediaStream[]}).__qaMediaStreams??[];return streams.map(s=>s.getTracks().map(t=>t.readyState))})
+  for(let i=0;i<2;i++){
+   await open.click();await dialog.getByRole("button",{name:"Abrir cámara",exact:true}).click()
+   await expect(dialog.getByRole("heading",{name:label,exact:true})).toBeVisible({timeout:30000})
+   await expect.poll(readState).toEqual(Array.from({length:i+1},()=>["ended"]))
+   await dialog.getByRole("button",{name:"Cancelar",exact:true}).click()
+   await expect(dialog).toHaveCount(0)
+  }
+  for(let i=0;i<2;i++){
+   await open.click();await dialog.locator('input[type="file"]').setInputFiles(image)
+   await expect(dialog.getByRole("heading",{name:label,exact:true})).toBeVisible({timeout:30000})
+   await dialog.getByRole("button",{name:"Cancelar",exact:true}).click();await expect(dialog).toHaveCount(0)
+  }
+  expect((await db.from("ingredients").select("data").eq("id",ingredient).single()).data).toEqual(before.data)
+  expect(errors).toEqual([])
+ }finally{
+  await context.close();await browser.close()
+  fs.rmSync(video,{force:true})
+  await db.from("businesses").delete().eq("id",business)
+ }
+})
