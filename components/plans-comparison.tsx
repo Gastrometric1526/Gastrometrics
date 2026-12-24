@@ -6,6 +6,8 @@ import { SectionHeading } from "@/components/marketing-ui"
 import { useLanguage } from "@/contexts/language-context"
 import type { TranslationKey } from "@/lib/i18n/translations"
 import { PLAN_COMPARISON, type ComparisonValue } from "@/lib/plan-comparison"
+import { SCANNER_RELEASE_READY } from "@/lib/scanner-publication"
+import { scannerReleaseCopy, scannerComparisonValues } from "@/lib/i18n/scanner-release-copy"
 import { getLocalizedPlans } from "@/lib/plans"
 
 /**
@@ -16,6 +18,7 @@ import { getLocalizedPlans } from "@/lib/plans"
 export function PlansComparison() {
   const { t, language } = useLanguage()
   const plans = getLocalizedPlans(language)
+  const scanner = scannerReleaseCopy(language)
 
   const cell = (v: ComparisonValue) =>
     typeof v === "number" ? (
@@ -88,9 +91,17 @@ export function PlansComparison() {
                 })}
               </tbody>
             ))}
+            {SCANNER_RELEASE_READY&&<tbody data-testid="scanner-plan-comparison">
+              <tr><th scope="colgroup" colSpan={plans.length+1} className="bg-canvas-alt px-3 py-2 text-left text-xs font-semibold text-text-3 border-y border-hairline">{scanner.planGroup}</th></tr>
+              {scanner.rows.map((label,i)=><tr key={i} className="border-b border-hairline last:border-b-0">
+                <th scope="row" className="sticky left-0 bg-card p-3 text-left font-normal text-foreground md:static">{label}</th>
+                {plans.map(plan=><td key={plan.slug} className="p-3 text-center">{cell(scannerComparisonValues(plan)[i])}</td>)}
+              </tr>)}
+            </tbody>}
           </table>
         </div>
         <p className="text-center text-xs text-text-3">{t("pc_note")}</p>
+        {SCANNER_RELEASE_READY&&<p className="text-center text-xs text-text-3">{scanner.planNote}</p>}
       </div>
     </section>
   )

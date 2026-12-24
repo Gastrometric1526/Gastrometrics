@@ -102,7 +102,7 @@ jobs:
   # todo vive y muere dentro de esta corrida.
   app-completa:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
@@ -138,6 +138,21 @@ jobs:
       - name: Pruebas de toda la app
         run: node e2e/local/with-env.mjs npx playwright test --project=local
 
+      - name: Reiniciar solo el Supabase desechable antes de fotografiar los manuales
+        run: node e2e/local/setup-local.mjs --reset
+
+      - name: Capturas reales de los manuales del lector (solo datos sintéticos)
+        run: node manual/scripts/capture-scanner-ui.mjs
+
+      - name: Capturas verificadas de los seis manuales
+        if: success()
+        uses: actions/upload-artifact@v5
+        with:
+          name: scanner-manual-ui-captures
+          path: test-results/manual-scanner-captures
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Informe de las pruebas de toda la app
         if: failure()
         uses: actions/upload-artifact@v5
@@ -146,6 +161,7 @@ jobs:
           path: |
             playwright-report
             test-results
+            !test-results/manual-scanner-captures/**
           retention-days: 7
 
       - name: Apagar Supabase

@@ -150,9 +150,10 @@ export async function duplicatePurchaseOrder(businessId: string, orderId: string
   if (!order) return null
 
   // docs/322: la copia es una orden nueva, sin lo recibido ni lo devuelto de la original.
-  const { receipt: _receipt, returns: _returns, receivedAt: _receivedAt, ...rest } = order
+  const { receipt: _receipt, returns: _returns, receivedAt: _receivedAt, receiptOperationId: _operation, receiptCurrency: _receiptCurrency, receiptUnknownPriceLines: _unpriced, taxToCost: _taxBasis, ...rest } = order
   const newOrder: PurchaseOrder = {
     ...rest,
+    status: "pending",
     id: `OC-${Date.now()}`,
     date: toIsoDate(new Date()),
     number: Date.now(),
@@ -164,3 +165,10 @@ export async function duplicatePurchaseOrder(businessId: string, orderId: string
 
 // Strict fresh read for report exports: a failed load must not appear as an empty report.
 export { fetchOrders as fetchOrdersForReport }
+
+/** Refresh only the confirmed scope after the transactional receipt RPC. */
+export async function refreshPurchaseOrdersAfterReceipt(businessId:string):Promise<void>{
+  cache.invalidate(businessId)
+  await ensurePurchaseOrdersLoaded(businessId)
+  if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("purchaseOrdersUpdated",{detail:{businessId,count:getPurchaseOrders(businessId).length}}))
+}

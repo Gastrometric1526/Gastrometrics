@@ -66,9 +66,17 @@ export const EXPORT_TABLES: ExportTable[] = [
 /** Security-only state is deliberately NOT included in the administrative download.
  * No table data, identifiers, payloads, or metadata from these sources leave via this route. */
 export const EXCLUDED_EXPORT_TABLES = {
+  purchase_receipt_operations: "Recepciones comerciales privadas: el informe admin solo usa agregados; el propietario puede exportar sus propias recepciones.",
+  purchase_receipt_returns: "Devoluciones comerciales privadas: solo el propietario y su equipo autorizado consultan los registros detallados.",
+  scanner_metric_daily: "Diagnostic counters contain internal actor identifiers and pseudonymous scope keys. Only aggregate summary is exposed.",
   pos_sync_receipts: "Registro interno de intentos POS y protección contra repetición; no se exportan identificadores de intentos.",
   workspace_pos_epochs: "Generaciones de seguridad POS; nunca se exportan tokens de generación.",
   workspace_recovery: "Puntos de recuperación privados; el contenido puede incluir tokens de invitación y datos de acceso.",
+  barcode_providers: "Datos de proveedores privados; la cuenta permite su propia exportación, no el administrador global.",
+  barcode_presentations: "Presentaciones comerciales del espacio privado; exportación disponible para su propietario.",
+  barcode_aliases: "Códigos de barras y asociaciones privadas; el admin recibe solo métricas agregadas.",
+  barcode_ingredient_providers: "Vínculos privados con proveedores; disponibles en el respaldo de su dueño.",
+  barcode_trial_usage: "Registro interno del límite de prueba de escaneo; no se exportan identificadores de uso individuales.",
   refund_resolution_ledger: "Registro interno de conciliación e idempotencia; el resumen y las solicitudes comerciales están en refund_requests."
 } as const
 

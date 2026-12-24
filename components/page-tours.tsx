@@ -5,7 +5,18 @@ import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { PageTour, type TourStep } from "@/components/page-tour"
 import { useLanguage } from "@/contexts/language-context"
-import { useActiveMembership } from "@/lib/plan-access"
+import { useActiveMembership, useFeatureAccess, usePart } from "@/lib/plan-access"
+import { SCANNER_RELEASE_READY } from "@/lib/scanner-publication"
+import { scannerReleaseCopy, type ScannerGuideContext } from "@/lib/i18n/scanner-release-copy"
+import type { LanguageCode } from "@/lib/i18n/translations"
+
+// Guide steps reference a visible entry point (not a dialog that has not been opened).
+// They never grant access or open the scanner/camera automatically.
+function scannerStep(language:LanguageCode, context:ScannerGuideContext, selector:string, permitted:boolean):TourStep[] {
+  if(!SCANNER_RELEASE_READY||!permitted)return []
+  const guide=scannerReleaseCopy(language).contexts[context]
+  return [{id:"scanner-"+context,title:guide.title,description:guide.description,selector}]
+}
 
 // Tours ligeros por página — cada uno corre una sola vez (su propio storageKey en
 // localStorage), la primera vez que el usuario visita esa sección. Todos comparten
@@ -110,7 +121,8 @@ export function IngredientesTour({
   hasIngredients = false,
   hasRecipes = false,
 }: { onOpenImport?: () => void; hasIngredients?: boolean; hasRecipes?: boolean } = {}) {
-  const { t } = useLanguage()
+  const { t,language } = useLanguage()
+  const scannerIngredients = useFeatureAccess("ingredients")===true
   const router = useRouter()
   // Terminar el recorrido abre la importación masiva (docs/145); saltarlo sigue llevando
   // a Ficha Técnica como antes. page-tour.tsx llama a onClose ANTES que a onFinish, así
@@ -126,6 +138,7 @@ export function IngredientesTour({
     // Importar va antes que "Nuevo": traer la lista que ya tienes es lo más rápido (docs/148).
     { id: "import", title: t("tour_ing_import_title"), description: t("tour_ing_import_desc"), selector: '[data-tour="ing-import"]' },
     { id: "new", title: t("tour_ing_new_title"), description: t("tour_ing_new_desc"), selector: '[data-tour="ing-new"]' },
+    ...scannerStep(language,"ingredientes",'[data-testid="scanner-open-catalog"]',scannerIngredients),
     // Empaques y desechables también son costo del plato — pedido del dueño del proyecto
     // (2026-09-29): que el usuario lo tenga en cuenta desde el primer ingrediente.
     {
@@ -142,10 +155,10 @@ export function IngredientesTour({
     // docs/219: tocar un ingrediente abre su panel (editar, merma, eliminar).
     { id: "row", title: t("tour_ing_row_title"), description: t("tour_ing_row_desc"), selector: "[data-ingredient-row]" },
     // docs/345: elegir varios para migrarlos a otro negocio o borrarlos de una vez.
-    { id: "select", title: t("tour_ing_select_title"), description: t("tour_ing_select_desc"), selector: '[data-tour="ing-select"]' },
+    { id: "select", title: t("tour_ing_select_title"), description: t("tour_ing_select_desc"), selector: '[data-tour="ing-more-actions"]' },
     // Merma (docs/272, docs/279): por categoría en todos los planes; antes el recorrido de la
     // página no la mencionaba y solo la enseñaba el tutorial guiado.
-    { id: "merma", title: t("tour_ing_merma_title"), description: t("tour_ing_merma_desc"), selector: '[data-tour="ingredientes-merma-button"]' },
+    { id: "merma", title: t("tour_ing_merma_title"), description: t("tour_ing_merma_desc"), selector: '[data-tour="ing-more-actions"]' },
     // Alérgenos sugeridos (docs/324): en el formulario y la revisión de todos a la vez.
     { id: "allergens", title: t("tour_ing_allergens_title"), description: t("tour_ing_allergens_desc"), selector: '[data-tour="ing-allergen-review"]' },
     // Último paso (docs/145): carga masiva primero, sin esconder la opción manual.
@@ -179,7 +192,8 @@ export function IngredientesTour({
 }
 
 export function InventarioTour() {
-  const { t } = useLanguage()
+  const { t,language } = useLanguage()
+  const scanInventory=useFeatureAccess("inventory")===true
   const steps: TourStep[] = [
     {
       id: "header",
@@ -190,6 +204,7 @@ export function InventarioTour() {
     // Rediseño de docs/423: «Contar existencias» es la acción principal; agregar, pérdida,
     // recibir compra, importar conteo y PDF viven en «Acciones».
     { id: "register", title: t("tour_inv_register_title"), description: t("tour_inv_register_desc"), selector: '[data-tour="inv-register"]' },
+    ...scannerStep(language,"inventario",'[data-tour="inv-register"]',scanInventory),
     { id: "add", title: t("tour_inv_add_title"), description: t("tour_inv_add_desc"), selector: '[data-tour="inv-actions"]' },
     // docs/219: tocar un producto abre su panel (editar, registrar conteo, historial).
     { id: "row", title: t("tour_inv_row_title"), description: t("tour_inv_row_desc"), selector: "[data-inventory-row]" },
@@ -436,10 +451,13 @@ export function EstadisticasTour({
 
 // Ventas (docs/215): registro por cuentas y mesas, detalle por mesas e historial.
 export function VentasTour() {
-  const { t } = useLanguage()
+  const { t,language } = useLanguage()
+  const scanSales=useFeatureAccess("manual_sales")===true
+  const scanPos=useFeatureAccess("pos")===true
   const steps: TourStep[] = [
     { id: "header", title: t("tour_ventas_header_title"), description: t("tour_ventas_header_desc"), selector: '[data-tour="ventas-header"]' },
     { id: "register", title: t("tour_ventas_register_title"), description: t("tour_ventas_register_desc"), selector: '[data-tour="ventas-register-button"]' },
+    ...scannerStep(language,"ventas",'[data-tour="ventas-register-button"]',scanSales&&scanPos),
     { id: "tickets", title: t("tour_ventas_tickets_title"), description: t("tour_ventas_tickets_desc"), selector: '[data-tour="ventas-register-card"]' },
     // docs/219: tocar un registro abre su panel (desglose, cuadre, editar, eliminar).
     { id: "entry", title: t("tour_ventas_entry_title"), description: t("tour_ventas_entry_desc"), selector: "[data-sales-row]" },
@@ -457,7 +475,9 @@ export function VentasTour() {
 
 // Salón (docs/268): POS propio — plano, pedido por silla, cocina y ajustes.
 export function SalonTour({ canEdit = true }: { canEdit?: boolean } = {}) {
-  const { t } = useLanguage()
+  const { t,language } = useLanguage()
+  const scanPos=useFeatureAccess("pos")===true
+  const scanOrders=usePart("pos.orders")===true
   // Radix Tabs: la pestaña inactiva no existe en el DOM y el trigger reacciona a mousedown.
   const clickTab = (id: string) => () => {
     document.getElementById(id)?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }))
@@ -472,6 +492,7 @@ export function SalonTour({ canEdit = true }: { canEdit?: boolean } = {}) {
     { id: "waiter", title: t("tour_salon_waiter_title"), description: t("tour_salon_waiter_desc"), selector: '[data-tour="salon-map"]' },
     { id: "quick", title: t("tour_salon_quick_title"), description: t("tour_salon_quick_desc"), selector: '[data-tour="salon-map"]' },
     { id: "takeaway", title: t("tour_salon_takeaway_title"), description: t("tour_salon_takeaway_desc"), selector: '[data-tour="salon-takeaway"]' },
+    ...scannerStep(language,"salon",'[data-tour="salon-header"]',scanPos&&scanOrders),
     // Encargos (docs/445).
     { id: "bookings", title: t("tour_salon_bookings_title"), description: t("tour_salon_bookings_desc"), selector: '[data-tour="salon-bookings"]', beforeShow: clickTab("salon-tab-encargos") },
     { id: "kitchen", title: t("tour_salon_kitchen_title"), description: t("tour_salon_kitchen_desc"), selector: '[data-tour="salon-kitchen-tab"]', beforeShow: clickTab("salon-tab-cocina") },
@@ -490,7 +511,9 @@ export function SalonTour({ canEdit = true }: { canEdit?: boolean } = {}) {
 }
 
 export function OrdenesCompraTour() {
-  const { t } = useLanguage()
+  const { t,language } = useLanguage()
+  const scanPurchase=useFeatureAccess("purchase_orders_manual")===true
+  const scanFinance=useFeatureAccess("stats_finance")===true
   const steps: TourStep[] = [
     {
       id: "header",
@@ -505,6 +528,8 @@ export function OrdenesCompraTour() {
     { id: "row", title: t("tour_ordenes_row_title"), description: t("tour_ordenes_row_desc"), selector: "[data-order-row]" },
     // docs/322: recibir revisando lo que llegó y devolver al proveedor.
     { id: "receive", title: t("tour_ordenes_receive_title"), description: t("tour_ordenes_receive_desc"), selector: "[data-order-row]" },
+    ...scannerStep(language,"compras",'[data-tour="ordenes-header"]',scanPurchase),
+    ...scannerStep(language,"ocr",'[data-tour="ordenes-header"]',scanPurchase&&scanFinance),
   ]
 
   return <PageTour steps={steps} storageKey="tour_completed_ordenes-compra" />

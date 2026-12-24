@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { IDBFactory, IDBObjectStore } from "fake-indexeddb"
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest"
-import { acknowledgeQueueAttempt, blockQueueOrder, clearQueueAttempt, decideQueueReplay, dequeueOrder, enqueueOrder, matchesQueueEpoch, overlayQueued, posQueueKey, prepareQueueAttempt, readQueue, withQueueReplayLock } from "@/lib/pos-queue"
+import { acknowledgeQueueAttempt, blockQueueOrder, clearQueueAttempt, decideQueueReplay, dequeueOrder, enqueueOrder, enqueueScannerOrder, matchesQueueEpoch, overlayQueued, posQueueKey, prepareQueueAttempt, readQueue, withQueueReplayLock } from "@/lib/pos-queue"
 import type { PosOrder } from "@/types/pos"
 
 const A={userId:"user-a",businessId:"main"}
@@ -59,6 +59,17 @@ describe("versioned and account-scoped POS outbox",()=>{
     expect(q2.mine.guests).toBe(3)
     expect(await dequeueOrder(A,"a",q1.version)).toBe(false)
     expect(await dequeueOrder(A,"a",q2.version)).toBe(true)
+  })
+  it("writes the exact scanner attempt before transmission and rejects concurrent replacement",async()=>{
+    const base=o("scan",1,2),mine=o("scan",3,2)
+    const [first,second]=await Promise.all([enqueueScannerOrder(A,base,mine,"original"),enqueueScannerOrder(A,base,o("scan",4,2),"duplicate")])
+    expect(first?.attempt?.id).toBe("original")
+    expect(second).toBeNull()
+    const persisted=(await readQueue(A)).scan
+    expect(persisted.attempt?.id).toBe("original")
+    expect(decideQueueReplay(persisted,o("scan",2,3)).kind).toBe("blocked")
+    expect(await acknowledgeQueueAttempt(A,persisted,{...mine,rev:3})).toBe(true)
+    expect((await readQueue(A)).scan).toBeUndefined()
   })
   it("keeps new offline orders and never revives older closed orders",async()=>{
     await enqueueOrder(A,o("a",1),o("a",5))

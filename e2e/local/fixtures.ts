@@ -24,6 +24,20 @@ export function localEnv(): Record<string, string> {
 }
 
 export const isLocal = () => localEnv().E2E_LOCAL === "1" && /^http:\/\/(127\.0\.0\.1|localhost)/.test(localEnv().NEXT_PUBLIC_SUPABASE_URL || "")
+/** Screenshot project only: even a stale/incorrectly built bundle cannot contact
+ * production Supabase, public APIs, or any third-party origin during sign-in. */
+export async function restrictCaptureNetwork(context:BrowserContext){
+  if(process.env.GM_CAPTURE_SCANNER_MANUALS!=="1"||!isLocal())throw Error("Capture network fence requires disposable local environment")
+  const localBackend=new URL(localEnv().NEXT_PUBLIC_SUPABASE_URL)
+  if(localBackend.protocol!=="http:"||!["localhost","127.0.0.1"].includes(localBackend.hostname)||localBackend.username||localBackend.password)throw Error("Invalid local capture backend")
+  const allowed=new Set(["http://localhost:3100","http://127.0.0.1:3100",localBackend.origin])
+  await context.route("**/*",route=>{
+    let url:URL
+    try{url=new URL(route.request().url())}catch{return route.abort("blockedbyclient")}
+    return allowed.has(url.origin)?route.continue():route.abort("blockedbyclient")
+  })
+}
+
 
 const PAGE_TOURS = [
   "ficha-tecnica", "ingredientes", "inventario", "mis-recetas", "menus", "mep", "estadisticas", "ventas", "salon",

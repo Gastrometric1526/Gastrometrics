@@ -21,6 +21,7 @@ import { TopUsersPanel } from "@/components/admin/top-users-panel"
 import { ReviewsPanel } from "@/components/admin/reviews-panel"
 import { EmailClicksPanel } from "@/components/admin/email-clicks-panel"
 import { OcrUsagePanel } from "@/components/admin/ocr-usage-panel"
+import { ScannerMetricsPanel } from "@/components/admin/scanner-metrics-panel"
 import { UsageEventsPanel } from "@/components/admin/usage-events-panel"
 import { BusinessHealthPanel } from "@/components/admin/business-health-panel"
 import { ActivationPanel } from "@/components/admin/activation-panel"
@@ -330,6 +331,7 @@ function AdminPageInner() {
       <>
         <UsageEventsPanel />
         <OcrUsagePanel />
+        <ScannerMetricsPanel />
       </>
     ),
     "sistema:salud": <HealthPanel />,

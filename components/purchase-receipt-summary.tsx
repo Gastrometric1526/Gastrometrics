@@ -5,6 +5,7 @@
  * Solo aparece si la orden se recibió revisándola o tiene devoluciones.
  */
 
+import { receiptValuationCopy } from "@/lib/i18n/receipt-valuation-copy"
 import { CalcHelp } from "@/components/calc-help"
 import { useLanguage } from "@/contexts/language-context"
 import { formatCurrency } from "@/lib/utils"
@@ -26,6 +27,8 @@ export function PurchaseReceiptSummary({ order }: { order: PurchaseOrder }) {
   const net = Math.round((sum.receivedTotal - returnedTotal) * 100) / 100
   // Lo que cuenta como compra: sin el impuesto que se recupera (docs/439).
   const cost = Math.round((orderPurchaseValue(order) - returns.reduce((s, r) => s + returnCost(order, r), 0)) * 100) / 100
+  const copy = receiptValuationCopy[language]
+  const incomplete = sum.unknownPriceLineCount > 0 || returns.some(r=>r.lines.some(l=>l.priceKnown === false))
   const names = new Map(lines.map((l) => [l.key, l]))
 
   return (
@@ -37,7 +40,7 @@ export function PurchaseReceiptSummary({ order }: { order: PurchaseOrder }) {
             <p className="text-xs text-muted-foreground">{t("receipt_summary_invoice").replace("{number}", order.receipt.invoiceNumber)}</p>
           )}
         </div>
-        <CalcHelp
+        {!incomplete && <CalcHelp
           title={t("receipt_summary_calc_title")}
           intro={t("receipt_summary_calc_intro")}
           steps={[
@@ -48,20 +51,21 @@ export function PurchaseReceiptSummary({ order }: { order: PurchaseOrder }) {
             { label: t("receipt_summary_net"), formula: `${formatCurrency(sum.receivedTotal)} − ${formatCurrency(returnedTotal)} = ${formatCurrency(net)}`, note: t("receipt_summary_net_note") },
             ...(cost === net ? [] : [{ label: t("purchase_tax_to_cost"), formula: `${formatCurrency(net)} − ${formatCurrency(Math.round((net - cost) * 100) / 100)} = ${formatCurrency(cost)}`, note: t("purchase_tax_to_cost_note") }]),
           ]}
-        />
+        />}
       </div>
 
+      {incomplete && <p role="status" className="rounded-md bg-muted p-2 text-xs text-muted-foreground">{copy.description}</p>}
       <div className="grid grid-cols-3 gap-2">
         <div>
           <p className="text-xs text-muted-foreground">{t("receive_ordered_total")}</p>
           <p className="font-semibold tabular-nums">{formatCurrency(order.total || 0)}</p>
         </div>
         <div>
-          <p className="text-xs text-muted-foreground">{t("receive_received_total")}</p>
+          <p className="text-xs text-muted-foreground">{incomplete ? copy.partial : t("receive_received_total")}</p>
           <p className="font-semibold tabular-nums">{formatCurrency(sum.receivedTotal)}</p>
         </div>
         <div>
-          <p className="text-xs text-muted-foreground">{t("receipt_summary_net")}</p>
+          <p className="text-xs text-muted-foreground">{incomplete ? copy.partial : t("receipt_summary_net")}</p>
           <p className="font-semibold tabular-nums">{formatCurrency(net)}</p>
         </div>
       </div>
@@ -72,10 +76,10 @@ export function PurchaseReceiptSummary({ order }: { order: PurchaseOrder }) {
         </p>
       )}
 
-      {order.receipt && sum.linesWithDifference > 0 && (
+      {order.receipt && (sum.linesWithDifference > 0 || sum.unknownPriceLineCount > 0) && (
         <ul className="space-y-1 text-xs">
           {lines
-            .filter((l) => l.quantityDiff !== 0 || l.priceDiff !== 0)
+            .filter((l) => !l.priceKnown || l.quantityDiff !== 0 || l.priceDiff !== 0)
             .map((l) => (
               <li key={l.key} className="flex flex-wrap justify-between gap-x-2">
                 <span>
@@ -86,8 +90,7 @@ export function PurchaseReceiptSummary({ order }: { order: PurchaseOrder }) {
                   {l.priceDiff !== 0 && (l.priceDiff > 0 ? t("receive_price_up") : t("receive_price_down")).replace("{amount}", formatCurrency(Math.abs(l.priceDiff)))}
                 </span>
                 <span className={cn("font-medium tabular-nums", l.valueDiff > 0 ? "text-destructive" : "text-success")}>
-                  {l.valueDiff > 0 ? "+" : ""}
-                  {formatCurrency(l.valueDiff)}
+                  {!l.priceKnown ? copy.pending : `${l.valueDiff > 0 ? "+" : ""}${formatCurrency(l.valueDiff)}`}
                 </span>
               </li>
             ))}
@@ -105,7 +108,7 @@ export function PurchaseReceiptSummary({ order }: { order: PurchaseOrder }) {
                   {r.lines.map((l) => `${names.get(l.key)?.name || ""} ${fmtQty(l.quantity)}`).join(", ")}
                   {r.note ? ` · ${r.note}` : ""}
                 </span>
-                <span className="font-medium tabular-nums">−{formatCurrency(returnValue(order, r).total)}</span>
+                <span className="font-medium tabular-nums">{r.lines.some(l=>l.priceKnown===false) ? copy.pending : `−${formatCurrency(returnValue(order, r).total)}`}</span>
               </li>
             ))}
           </ul>

@@ -16,6 +16,8 @@
 
 import type { LanguageCode } from "@/lib/i18n/translations"
 import { tourHref } from "@/lib/tour-links"
+import { SCANNER_RELEASE_READY, SCANNER_RELEASE_VERSION } from "@/lib/scanner-publication"
+import { SCANNER_RELEASE_COPY } from "@/lib/i18n/scanner-release-copy"
 
 export interface ChangelogEntry {
   /** Fecha ISO (YYYY-MM-DD) — también funciona como identificador único de versión. */
@@ -31,7 +33,13 @@ export interface ChangelogEntry {
 }
 
 // Más reciente primero.
+export const SCANNER_CHANGELOG_ENTRY: ChangelogEntry={
+  version:SCANNER_RELEASE_VERSION,
+  tutorialHref:tourHref("ingredientes"),
+  content:Object.fromEntries(Object.entries(SCANNER_RELEASE_COPY).map(([lang,c])=>[lang,{title:c.newsTitle,items:c.news}])) as ChangelogEntry["content"],
+}
 export const CHANGELOG: ChangelogEntry[] = [
+  ...(SCANNER_RELEASE_READY?[SCANNER_CHANGELOG_ENTRY]:[]),
   {
     version: "2026-12-31d",
     tutorialHref: tourHref("mi-plan"),

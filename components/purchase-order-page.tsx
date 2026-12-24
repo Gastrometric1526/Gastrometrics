@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
 import { useRouter, useParams, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
@@ -57,16 +57,20 @@ import { DetailPanel, openOnActivate } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
 import { Edit, Copy, Trash2, PackageCheck, Undo2 } from "lucide-react"
 import { PurchaseReceiveDialog } from "@/components/purchase-receive-dialog"
+import { ConfirmedReceiptsHistory } from "@/components/purchases/confirmed-receipts-history"
+import { ReceiptOcrReviewDialog } from "@/components/purchases/receipt-ocr-review-dialog"
+import { ContextualScannerButton } from "@/components/barcode/contextual-scanner"
+import { createReceiptScannerAdapter, type StagedReceiptScan } from "@/lib/receipt-scanner-adapter"
 import { PurchaseReturnDialog } from "@/components/purchase-return-dialog"
 import { PurchaseReceiptSummary } from "@/components/purchase-receipt-summary"
-import { landedUnitCost, receiptLines, receiptSummary, returnValue } from "@/lib/purchase-receipt"
+import { landedUnitCost, receiptLines, receiptSummary, returnValue, lineKey } from "@/lib/purchase-receipt"
 import { returnToSupplierFromInventory } from "@/lib/storage/inventory"
 import { useTaxProfile } from "@/lib/storage/tax-profile"
 import { taxToCostShare } from "@/lib/purchase-tax"
 import type { PurchaseReceipt, PurchaseReturn } from "@/types/purchase-order"
 import { purchaseOrderShareText } from "@/lib/share-text"
 import { Download } from "lucide-react"
-import { hasFeatureAccess, useFeatureAccess } from "@/lib/plan-access"
+import { hasFeatureAccess, useFeatureAccess, useActiveMembership, useCurrentPlanSlug } from "@/lib/plan-access"
 import { hasPdfAccess, usePdfAccess } from "@/lib/plan-access" // PDF por tipo (docs/303)
 import { FeatureLockedPage } from "@/components/feature-locked"
 import { AdminRestrictedPage } from "@/components/admin-restricted"
@@ -80,6 +84,12 @@ import { formatDate, toIsoDate } from "@/lib/date-format"
 import { getPackageContent } from "@/lib/beverage"
 import { suggestedRestockQuantity } from "@/lib/inventory-status"
 import { useContinueParam } from "@/hooks/use-continue-param"
+import { beginReceiptScope, confirmPurchaseReceipt, returnConfirmedPurchaseOrder, type ReceiptScope, type ConfirmedReceiptLine } from "@/lib/storage/purchase-receipts"
+import { getCurrentCurrencyCode } from "@/lib/currency"
+import { receiptValuationCopy } from "@/lib/i18n/receipt-valuation-copy"
+import { recordScannerMetric } from "@/lib/scanner-metrics"
+import { barcodeCatalog } from "@/lib/storage/barcode-catalog"
+import type { BarcodeCatalogSnapshot } from "@/lib/barcode-catalog-contract"
 
 export function PurchaseOrderPage() {
   const router = useRouter()
@@ -104,6 +114,12 @@ export function PurchaseOrderPage() {
   }
   const canAccessManualOrders = useFeatureAccess("purchase_orders_manual")
   const canAccessAutoOrders = useFeatureAccess("purchase_orders_auto")
+  const canAccessInventory = useFeatureAccess("inventory")
+  const ownTier = useCurrentPlanSlug()
+  const membership = useActiveMembership()
+  const effectiveTier = membership.member?.ownerPlanSlug ?? ownTier
+  const stockEntitled = ["chef-de-partie","sous-chef","chef-ejecutivo"].includes(effectiveTier ?? "")
+  const canAtomicReceipt = (canAccessManualOrders === true || canAccessAutoOrders === true) && ["home-cook","chef-de-partie","sous-chef","chef-ejecutivo"].includes(effectiveTier ?? "") && (!stockEntitled || canAccessInventory === true)
   // PDF de la orden (para el proveedor): nivel «Para compartir» o más en Equipo (docs/216).
   const canExportOrderPdf = usePdfAccess("purchase_order", "export")
 
@@ -118,6 +134,26 @@ export function PurchaseOrderPage() {
   const [isSuggestedFromMenu, setIsSuggestedFromMenu] = useState(false)
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [ingredients, setIngredients] = useState<Ingredient[]>([])
+  const [standaloneReceiptOpen,setStandaloneReceiptOpen]=useState(false)
+  const [receiptSuppliers,setReceiptSuppliers]=useState<{id:string;name:string}[]>([])
+  const standaloneScopeRef=useRef<ReceiptScope|null>(null)
+  const standaloneKey=JSON.stringify([user?.id??null,businessId??null,standaloneReceiptOpen])
+  const standaloneActive=useRef({key:standaloneKey,active:false})
+  standaloneActive.current={key:standaloneKey,active:standaloneReceiptOpen&&!!user&&canAtomicReceipt}
+  useEffect(()=>{
+    standaloneScopeRef.current=null
+    if(!standaloneActive.current.active||!user)return
+    let cancelled=false
+    const active=()=>!cancelled&&standaloneActive.current.key===standaloneKey&&standaloneActive.current.active
+    void beginReceiptScope(user.id,businessId??null).then(scope=>{if(active())standaloneScopeRef.current=scope}).catch(()=>{})
+    return ()=>{cancelled=true;standaloneScopeRef.current=null}
+  },[standaloneKey,canAtomicReceipt,user?.id,businessId])
+  useEffect(()=>{
+    setReceiptSuppliers([]);if(!user||(!canAccessManualOrders&&!canAccessAutoOrders))return
+    let live=true
+    void barcodeCatalog({op:"list",context:"purchase",businessId:businessId==="main"?null:businessId??null}).then(r=>{const list=(r as BarcodeCatalogSnapshot).providers;if(live&&Array.isArray(list))setReceiptSuppliers(list.map(p=>({id:p.id,name:p.name})))}).catch(()=>{})
+    return()=>{live=false}
+  },[user?.id,businessId,canAccessManualOrders,canAccessAutoOrders])
   const [inventoryItems, setInventoryItems] = useState<ReturnType<typeof getInventory>>([])
   const [recipeIngredientCounts, setRecipeIngredientCounts] = useState<[string, number][]>([])
   const [isAutoSuggestInfoOpen, setIsAutoSuggestInfoOpen] = useState(false)
@@ -589,6 +625,28 @@ export function PurchaseOrderPage() {
   // Recibir revisando y devolver al proveedor (docs/322).
   const [receiveOrder, setReceiveOrder] = useState<PurchaseOrder | null>(null)
   const [returnOrder, setReturnOrder] = useState<PurchaseOrder | null>(null)
+  const returnScopeKey=JSON.stringify([user?.id??null,businessId??null,returnOrder?.id??null])
+  const returnScopeRef=useRef<{key:string;scope:ReceiptScope}|null>(null)
+  const returnActiveRef=useRef(returnScopeKey);returnActiveRef.current=returnScopeKey
+  useEffect(()=>{
+    returnScopeRef.current=null;if(!user||!returnOrder?.receiptOperationId)return
+    let cancelled=false;void beginReceiptScope(user.id,businessId??null).then(scope=>{if(!cancelled&&returnActiveRef.current===returnScopeKey)returnScopeRef.current={key:returnScopeKey,scope}}).catch(()=>{})
+    return()=>{cancelled=true;returnScopeRef.current=null}
+  },[returnScopeKey,user?.id,businessId,returnOrder?.receiptOperationId])
+  const activeReceiptKey = JSON.stringify([user?.id??null,businessId??null,receiveOrder?.id??null])
+  const receiptScopeRef = useRef<{key:string;scope:ReceiptScope;operationId:string}|null>(null)
+  const receiptActiveRef = useRef({key:activeReceiptKey,active:false})
+  const allOrderLinks = !!receiveOrder && receiveOrder.items.length>0 && receiveOrder.items.every(item=>!!item.ingredientId)
+  const exactOrderLinks = allOrderLinks && !!receiveOrder && receiveOrder.items.every(item=>ingredients.some(i=>i.id===item.ingredientId&&i.unit===item.unit))
+  receiptActiveRef.current={key:activeReceiptKey,active:!!user&&!!receiveOrder&&canAtomicReceipt&&exactOrderLinks}
+  useEffect(()=>{
+    receiptScopeRef.current=null
+    if(!receiptActiveRef.current.active||!user)return
+    let cancelled=false
+    const operationId=crypto.randomUUID()
+    void beginReceiptScope(user.id,businessId??null).then(scope=>{if(!cancelled&&receiptActiveRef.current.key===activeReceiptKey)receiptScopeRef.current={key:activeReceiptKey,scope,operationId}}).catch(()=>{})
+    return ()=>{cancelled=true;receiptScopeRef.current=null}
+  },[activeReceiptKey,canAtomicReceipt,exactOrderLinks,user?.id,businessId])
 
   const persistOrder = (updated: PurchaseOrder) => {
     if (!businessId) return
@@ -600,8 +658,34 @@ export function PurchaseOrderPage() {
 
   // Parte del impuesto de la compra que entra al costo (docs/439).
   const taxToCost = taxToCostShare(taxProfile)
-  const handleReceiveConfirm = async (receipt: PurchaseReceipt) => {
+  const handleReceiveConfirm = async (receipt: PurchaseReceipt, operationId?:string) => {
     if (!businessId || !receiveOrder) return
+    if(exactOrderLinks && canAtomicReceipt){
+      const bound=receiptScopeRef.current
+      if(!bound||bound.key!==activeReceiptKey||!receiptActiveRef.current.active)throw new Error("receipt_rejected")
+      const byKey=new Map(receipt.lines.map(l=>[l.key,l]))
+      const payload:ConfirmedReceiptLine[]=receiveOrder.items.map((item,index)=>{
+        const key=lineKey(item,index),r=byKey.get(key)
+        if(!r||!item.ingredientId)throw new Error("receipt_rejected")
+        const snap=(r as typeof r & {presentationSnapshot?:{id:string;unit:string;content:number;packs:number}}).presentationSnapshot
+        return {ingredientId:item.ingredientId,orderLineKey:key,unit:item.unit,quantity:r.quantity,unitCost:r.priceKnown===false?null:r.unitCost,...(snap?{presentationId:snap.id,packageUnit:snap.unit,packageContent:snap.content,packageQuantity:snap.packs}:{})}
+      })
+      const currency=getCurrentCurrencyCode()
+      const result=await confirmPurchaseReceipt({scope:bound.scope,operationId:operationId??bound.operationId,order:receiveOrder,lines:payload,currency,applyStock:stockEntitled,taxToCost,reference:receipt.invoiceNumber})
+      if(result.status!=="confirmed")throw new Error(result.status==="uncertain"?"receipt_uncertain":"receipt_rejected")
+      if(receiptActiveRef.current.key!==activeReceiptKey)return
+      const confirmed:PurchaseOrder={...receiveOrder,status:"received",receivedAt:result.receipt.confirmedAt,receipt:{...receipt,at:result.receipt.confirmedAt},receiptOperationId:result.receipt.id,receiptCurrency:currency,receiptUnknownPriceLines:payload.filter(l=>l.quantity>0&&l.unitCost===null).length,...(taxToCost===undefined?{}:{taxToCost})}
+      const cached=getPurchaseOrders(businessId)
+      setOrders(prev=>cached.some(o=>o.id===confirmed.id&&o.receiptOperationId===confirmed.receiptOperationId)?cached:prev.map(o=>o.id===confirmed.id?confirmed:o))
+      setDetailOrder(d=>d?.id===confirmed.id?confirmed:d);setReceiveOrder(null)
+      setInventoryItems(getInventory(businessId))
+      recordScannerMetric({context:"receipt",outcome:"confirmed",method:"manual",businessId,count:payload.length})
+      toast({title:t("receive_toast_title"),description:confirmed.receiptUnknownPriceLines?receiptValuationCopy[language].description:undefined})
+      return
+    }
+    // Legacy orders without exact ingredient IDs remain manually receivable, but the
+    // scanner is not enabled for them; no new barcode flow ever uses name fallback.
+    if(allOrderLinks || operationId || receipt.lines.some(l=>l.priceKnown===false))throw new Error("receipt_rejected")
     const updated: PurchaseOrder = { ...receiveOrder, status: "received", receivedAt: receiveOrder.receivedAt || receipt.at, receipt, ...(taxToCost === undefined ? {} : { taxToCost }) }
     persistOrder(updated)
     setReceiveOrder(null)
@@ -622,8 +706,33 @@ export function PurchaseOrderPage() {
     if (matchedCount > 0) setInventoryItems(getInventory(businessId))
   }
 
-  const handleReturnConfirm = async (ret: PurchaseReturn) => {
+  const handleStandaloneConfirm=async(draft:{operationId:string;currency:string|null;lines:ConfirmedReceiptLine[];taxToCost?:number;reference?:string|null;sourceDocumentCount:number})=>{
+    const scope=standaloneScopeRef.current
+    if(!scope||!standaloneActive.current.active||standaloneActive.current.key!==standaloneKey)return {status:"error" as const}
+    const result=await confirmPurchaseReceipt({scope,operationId:draft.operationId,lines:draft.lines,currency:draft.currency,applyStock:stockEntitled,taxToCost:draft.taxToCost??taxToCost,reference:draft.reference})
+    if(result.status!=="confirmed")return {status:result.status}
+    if(standaloneActive.current.key===standaloneKey){
+      setInventoryItems(getInventory(businessId));setStandaloneReceiptOpen(false)
+      toast({title:receiptValuationCopy[language].receiptSaved,description:draft.lines.some(l=>l.unitCost===null)?receiptValuationCopy[language].description:undefined})
+      recordScannerMetric({context:"receipt",outcome:"confirmed",method:draft.sourceDocumentCount?"ocr":"manual",businessId,count:draft.lines.length})
+    }
+    return {status:"confirmed" as const}
+  }
+
+  const handleReturnConfirm = async (ret: PurchaseReturn,operationId?:string) => {
     if (!businessId || !returnOrder) return
+    if(returnOrder.receiptOperationId){
+      const bound=returnScopeRef.current
+      if(!bound||bound.key!==returnScopeKey||!operationId)throw new Error("receipt_rejected")
+      const result=await returnConfirmedPurchaseOrder({scope:bound.scope,operationId,order:returnOrder,ret})
+      if(result.status!=="confirmed")throw new Error(result.status==="uncertain"?"receipt_uncertain":"receipt_rejected")
+      if(returnActiveRef.current!==returnScopeKey)return
+      const cached=getPurchaseOrders(businessId)
+      const updated=cached.find(o=>o.id===returnOrder.id&&o.returns?.some(r=>r.id===operationId))??{...returnOrder,returns:[...(returnOrder.returns??[]),{...ret,id:operationId,at:result.receipt.confirmedAt}]}
+      setOrders(prev=>prev.map(o=>o.id===updated.id?updated:o));setDetailOrder(d=>d?.id===updated.id?updated:d);setInventoryItems(getInventory(businessId));setReturnOrder(null)
+      toast({title:t("return_toast_title"),description:ret.lines.some(l=>l.priceKnown===false)?receiptValuationCopy[language].description:t("return_toast_desc").replace("{amount}",formatCurrency(returnValue(updated,ret).total))})
+      return
+    }
     const updated: PurchaseOrder = { ...returnOrder, returns: [...(returnOrder.returns ?? []), ret] }
     persistOrder(updated)
     setReturnOrder(null)
@@ -961,6 +1070,7 @@ export function PurchaseOrderPage() {
                 {t("ordenes_import_pdf_button")}
               </Button>
             </Link>
+            {canAtomicReceipt&&<Button variant="outline" className="gap-2" data-testid="receipt-review-open" onClick={()=>setStandaloneReceiptOpen(true)}><PackageCheck className="h-4 w-4"/>{receiptValuationCopy[language].newReceipt}</Button>}
             <Button data-tour="ordenes-new" onClick={handleCreateOrder}>{t("ordenes_new_button")}</Button>
           </div>
         </div>
@@ -1116,6 +1226,7 @@ export function PurchaseOrderPage() {
         </Card>
 
         {/* Panel de acciones de la orden (docs/219), mismo diseño que el de una receta */}
+        {businessId&&<ConfirmedReceiptsHistory businessId={businessId} ingredients={ingredients} providers={receiptSuppliers}/>}
         {detailOrder && (
           <DetailPanel
             open={!!detailOrder}
@@ -1181,7 +1292,13 @@ export function PurchaseOrderPage() {
             <PurchaseReceiptSummary order={detailOrder} />
           </DetailPanel>
         )}
-        <PurchaseReceiveDialog order={receiveOrder} open={!!receiveOrder} onOpenChange={(o) => !o && setReceiveOrder(null)} onConfirm={handleReceiveConfirm} taxToCost={taxToCost} />
+        <PurchaseReceiveDialog order={receiveOrder} open={!!receiveOrder} onOpenChange={(o) => !o && setReceiveOrder(null)} onConfirm={handleReceiveConfirm} taxToCost={taxToCost} scannerContext={receiptActiveRef.current.active&&user?{userId:user.id,businessId:businessId??null,active:()=>receiptActiveRef.current.key===activeReceiptKey&&receiptActiveRef.current.active}:undefined} />
+        {canAtomicReceipt&&<ReceiptOcrReviewDialog
+          open={standaloneReceiptOpen} onOpenChange={setStandaloneReceiptOpen} ingredients={ingredients} suppliers={receiptSuppliers}
+          businessCurrency={getCurrentCurrencyCode()} allowCosts={true} allowOcr={["sous-chef","chef-ejecutivo"].includes(effectiveTier??"")} taxToCost={taxToCost}
+          onConfirm={handleStandaloneConfirm}
+          renderScanner={(stage:(lines:StagedReceiptScan[])=>boolean,context?:{supplierId?:string|null;market?:string|null})=><ContextualScannerButton adapter={createReceiptScannerAdapter({businessId:businessId??null,scopeKey:JSON.stringify([standaloneKey,context?.supplierId??null,context?.market??null]),label:t("scanner_hint_receiving"),ingredients,active:()=>standaloneActive.current.active&&standaloneActive.current.key===standaloneKey,stage,...(context?.supplierId&&context.market?{privateContext:{providerId:context.supplierId,market:context.market}}:{})})}/>}
+        />}
         <PurchaseReturnDialog order={returnOrder} open={!!returnOrder} onOpenChange={(o) => !o && setReturnOrder(null)} onConfirm={handleReturnConfirm} />
         <ActionHint
           id="orders-receive"

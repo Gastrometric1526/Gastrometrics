@@ -91,8 +91,8 @@ const nextConfig = {
           // dominio — evita filtrar rutas internas (ids de negocio, tokens en la URL)
           // en el header Referer de un link saliente.
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          // Esta app no usa cámara/micrófono/ubicación — se lo niega explícitamente a
-          // cualquier script, propio o de un tercero que se cuele.
+          // Deny camera/microphone/location by default; only the private contextual
+          // scanner document routes below can request their own camera.
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
           // Fuerza HTTPS en cada visita futura una vez que el navegador vio esta
           // cabecera una vez — preload requiere estar en la lista de Chrome, no se
@@ -112,6 +112,7 @@ const nextConfig = {
               "style-src 'self' 'unsafe-inline'",
               `img-src 'self' data: blob: ${GOOGLE_ADS_HOSTS}`,
               "font-src 'self' data:",
+              "media-src 'self' blob:",
               `connect-src 'self' https://*.supabase.co${localSupabase} ${GOOGLE_ADS_HOSTS}`,
               "frame-src https://td.doubleclick.net https://www.googletagmanager.com",
               "frame-ancestors 'self'",
@@ -123,6 +124,10 @@ const nextConfig = {
           },
         ],
       },
+      // A document served by a public route remains camera-denied. If Next's client-side
+      // route transition inherits that policy, the scanner offers photo/manual or an
+      // explicit reload after saving the draft. No permission request on module mount.
+      ...["/ingredientes/:path*","/inventario/:path*","/ordenes-compra/:path*","/business/:id/ordenes-compra/:path*","/menu-y-compras/:path*","/ventas/:path*","/salon/:path*"].map(source=>({source,headers:[{key:"Permissions-Policy",value:"camera=(self), microphone=(), geolocation=()"}]})),
     ]
   },
 }

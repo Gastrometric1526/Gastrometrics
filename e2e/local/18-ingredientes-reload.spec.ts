@@ -27,6 +27,7 @@ test("Ingredientes: confirmed cold rows reappear after reload; merma and differe
     await page.reload()
     await expect(rows).toHaveCount(2)
     await expect(rows.filter({hasText:names[0]})).toBeVisible()
+    await page.getByTestId("ingredients-more-actions").click()
     await expect(page.locator('[data-tour="ingredientes-merma-button"]')).toBeEnabled()
     await page.locator('[data-tour="ingredientes-merma-button"]').click()
     await expect(page.getByRole("dialog")).toBeVisible()

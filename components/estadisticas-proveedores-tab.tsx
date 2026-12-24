@@ -7,6 +7,7 @@
  * Cálculo en lib/supplier-insights.ts.
  */
 
+import { ConfirmedReceiptReportCard } from "@/components/confirmed-receipt-report-card"
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
@@ -86,6 +87,7 @@ export function EstadisticasProveedoresTab({
 
   return (
     <div className="space-y-6">
+      <ConfirmedReceiptReportCard businessId={businessId} ingredients={ingredients} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" data-tour="stats-suppliers">
         <Kpi icon={Truck} label={t("prov_kpi_suppliers")} value={String(suppliers.length)} sub={t("prov_kpi_suppliers_sub")} />
         <Kpi icon={History} label={t("prov_kpi_tracked")} value={String(changed.length)} sub={t("prov_kpi_tracked_sub")} />

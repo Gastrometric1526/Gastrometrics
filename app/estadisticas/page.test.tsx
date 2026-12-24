@@ -50,6 +50,7 @@ vi.mock("@/hooks/use-toast", () => ({useToast: () => ({toast:vi.fn()})}))
 vi.mock("@/components/feature-locked", () => ({FeatureLockedPage: () => null, FeatureLockedInline: () => null}))
 vi.mock("@/components/admin-restricted", () => ({AdminRestrictedPage: () => null, AdminRestrictedInline: () => null}))
 vi.mock("recharts", () => Object.fromEntries(["PieChart","Pie","Cell","BarChart","Bar","LineChart","Line","XAxis","YAxis","CartesianGrid","ResponsiveContainer","Tooltip","Legend"].map(k => [k, () => null])))
+vi.mock("@/lib/storage/confirmed-receipts",()=>({useConfirmedReceiptsForFinance:()=>({rows:[],returns:[],loading:false,retry:vi.fn()})}))
 vi.mock("@/lib/storage/recipes", async () => {
   const {useSyncExternalStore} = await import("react")
   const read = (id?:string|null) => state.recipes.get(id ?? "main") ?? empty

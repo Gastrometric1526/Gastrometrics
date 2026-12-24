@@ -61,6 +61,12 @@ export const SNAPSHOT_TABLES = [
   "dish_name_mappings",
   "pos_data",
   "products",
+  "barcode_providers",
+  "barcode_presentations",
+  "barcode_aliases",
+  "barcode_ingredient_providers",
+  "purchase_receipt_operations",
+  "purchase_receipt_returns",
   // Las personas invitadas de la cuenta (docs/387): tiene owner_id y se perdía al restaurar.
   "team_members",
 ] as const

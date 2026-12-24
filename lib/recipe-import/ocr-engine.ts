@@ -26,7 +26,7 @@ export interface OcrWorkerLike {
 interface RecognizeData {
   text: string
   confidence: number
-  blocks?: Array<{ paragraphs: Array<{ lines: Array<{ text: string; confidence: number; bbox: { y0: number; y1: number } }> }> }> | null
+  blocks?: Array<{ paragraphs: Array<{ lines: Array<{ text: string; confidence: number; bbox: { y0: number; y1: number; x0?: number; x1?: number } }> }> }> | null
 }
 
 /** Convierte la imagen en gris a lo que acepta `worker.recognize` (lienzo o PNG). */
@@ -141,7 +141,9 @@ export async function readGray(
         for (const line of paragraph.lines) {
           const text = line.text.replace(/\s+$/, "")
           if (text.trim()) {
-            lines.push({ text, confidence: Math.round(line.confidence) })
+            const { x0, y0, x1, y1 } = line.bbox
+            const bounds = typeof x0 === "number" && typeof x1 === "number" && [x0, y0, x1, y1].every(Number.isFinite) ? { x0, y0, x1, y1 } : undefined
+            lines.push({ text, confidence: Math.round(line.confidence), ...(bounds ? { bounds } : {}) })
             ranges.push([line.bbox.y0, line.bbox.y1])
           }
           if (letterCount(text) >= 3 && line.confidence >= 50) heights.push(line.bbox.y1 - line.bbox.y0)

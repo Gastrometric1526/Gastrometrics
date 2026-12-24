@@ -52,3 +52,6 @@ next-env.d.ts
 
 # OCR del importador de recetas: se copia de node_modules en postinstall/prebuild (docs/146)
 /public/ocr
+
+# Verified scanner WASM generated from the pinned package
+/public/barcode/zxing_reader.wasm

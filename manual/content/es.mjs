@@ -1,6 +1,7 @@
+import { withScannerGuidance } from "./scanner-guide.mjs"
 // Manual de usuario — español (idioma de referencia: los otros 5 deben tener exactamente
 // la misma estructura, lo verifica scripts/build.mjs). Texto con HTML mínimo (<strong>, <em>).
-export default {
+const manual = {
   ui: {
     manualName: "Manual de usuario",
     contents: "Contenido",
@@ -863,3 +864,5 @@ export default {
     },
   ],
 }
+
+export default withScannerGuidance(manual,"es")

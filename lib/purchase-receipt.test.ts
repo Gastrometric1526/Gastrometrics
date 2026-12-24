@@ -80,3 +80,14 @@ describe("devoluciones al proveedor (docs/322)", () => {
     expect(returnsInPeriod(orders, (iso) => iso.startsWith("2026-12")).total).toBe(0)
   })
 })
+
+
+it("unknown price is incomplete, not an actual zero or savings; confirmed zero remains valid",()=>{
+ const o=order({receipt:{at:"2026-11-11",lines:[{key:"a",quantity:10,unitCost:0,priceKnown:false},{key:"b",quantity:5,unitCost:80,priceKnown:true}]}});
+ expect(receiptLines(o)[0]).toMatchObject({priceKnown:false,receivedQuantity:10,priceDiff:0,valueDiff:0});
+ expect(receiptSummary(o)).toMatchObject({unknownPriceLineCount:1,receivedSubtotal:400,receivedTotal:460,differenceTotal:0});
+ expect(orderPurchaseValue(o)).toBe(460);
+ expect(buildReturn(o,{quantities:{a:1},reason:"other"})?.lines).toEqual([{key:"a",quantity:1,unitCost:0,priceKnown:false}]);
+ const free=order({receipt:{at:"2026-11-11",lines:[{key:"a",quantity:10,unitCost:0,priceKnown:true},{key:"b",quantity:5,unitCost:80,priceKnown:true}]}});
+ expect(receiptSummary(free)).toMatchObject({unknownPriceLineCount:0,differenceTotal:-345});
+})

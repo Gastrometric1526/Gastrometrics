@@ -65,3 +65,23 @@ describe("custom report selection, scopes and dates", () => {
     expect(memberHasPart(partsToStore(["stats_panorama"], ["pdf.reports"]), "pdf.reports")).toBe(true)
   })
 })
+
+describe("confirmed receipts in customizable PDF data",()=>{
+  it("includes standalone confirmed value, not duplicate summaries",()=>{
+    const data:ReportData={...blank,currency:"USD",confirmedReceipts:[{id:"r",order_id:null,currency:"USD",confirmed_at:"2026-12-21T12:00:00Z",stock_applied:true,tax_to_cost:.5,lines:[{ingredientId:"i",unit:"kg",quantity:2,unitCost:10,taxRate:.2}]}]}
+    const tables=buildReportTables(data,["purchases","finance"],range,"day",t)
+    const receiptTables=tables.filter(x=>x.title==="receipt_finance_title")
+    expect(receiptTables).toHaveLength(1)
+    expect(receiptTables[0].rows).toContainEqual(["receipt_finance_gross_label",formatCurrency(22)])
+    expect(receiptTables[0].rows).toContainEqual(["receipt_finance_net_label",formatCurrency(22)])
+  })
+  it("omits net totals when receipt prices are missing or ledger unavailable",()=>{
+    const data:ReportData={...blank,currency:"USD",confirmedReceipts:[{id:"r",order_id:null,currency:null,confirmed_at:"2026-12-21T12:00:00Z",stock_applied:true,lines:[{ingredientId:"i",unit:"kg",quantity:2,unitCost:null}]}]}
+    for(const d of [data,{...data,confirmedReceipts:null}]){
+      const table=buildReportTables(d,["purchases"],range,"day",t).find(x=>x.title==="receipt_finance_title")!
+      expect(table.rows).toContainEqual(["receipt_finance_gross_label","—"])
+      expect(table.rows.some(r=>r[0]==="receipt_finance_net_label")).toBe(false)
+      expect(table.note).toContain("receipt_finance_incomplete")
+    }
+  })
+})

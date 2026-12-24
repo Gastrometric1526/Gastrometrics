@@ -17,6 +17,7 @@ import { OCR_LANG, detectRecipeLanguage, type OcrOptions, type OcrResult } from 
 import { initialScale, readGray } from "./ocr-engine"
 import { toGray, toRgba, type GrayImage } from "./ocr-image"
 import { abortOcrWait, throwIfOcrCancelled, monotonicOcrProgress } from "./ocr-cancel"
+import { planReceiptImageSlices, RECEIPT_MAX_PAGES } from "@/lib/receipt-document-limits"
 
 export { OCR_AVAILABLE, OCR_LANG, LOW_CONFIDENCE, detectRecipeLanguage } from "./ocr-constants"
 export type { OcrLine, OcrOptions, OcrResult } from "./ocr-constants"
@@ -40,6 +41,10 @@ export async function recognizeWithLanguageCheck(
   progress(0.02)
   const base = await photoToGray(file, options.signal)
   progress(0.08)
+  return recognizeGrayWithLanguageCheck(base, ocrLang, fallbackLatin, progress, options)
+}
+
+async function recognizeGrayWithLanguageCheck(base: GrayImage, ocrLang: string, fallbackLatin: string, progress: (p: number) => void, options: OcrOptions): Promise<OcrResult & { lang: string }> {
   const step = (i: number) => (p: number) => progress(i === 0 ? 0.08 + p * 0.72 : 0.8 + (i - 1) * 0.1 + p * 0.1)
   let best = { ...(await recognizeGray(base, ocrLang, step(0), options)), lang: ocrLang }
   const tried = new Set([ocrLang])
@@ -175,4 +180,53 @@ async function recognizeGray(
   } finally {
     try { await worker.terminate() } catch (error) { if (!signal?.aborted) throw error }
   }
+}
+
+/** Receipt-only local path: very long photos are read in ordered overlapping parts.
+ * Decode once, scale each crop independently to maintain legible lines. Each OCR
+ * worker is terminated as before. No page is silently omitted and no overlap is
+ * deleted here; the receipt parser proposes overlap review.
+ */
+export async function recognizeReceiptPhotoSections(
+  file: File,
+  ocrLang: string,
+  fallbackLatin: string,
+  options: OcrOptions & {
+    maxSections?: number
+    onSectionProgress?: (sectionNumber: number, sectionCount: number, fraction: number) => void
+  } = {},
+): Promise<Array<OcrResult & { lang: string; sectionNumber: number; orientationUncertain?:boolean }>> {
+  const signal=options.signal
+  throwIfOcrCancelled(signal)
+  const decoding=decodeImage(file)
+  let decoded:Decoded
+  try { decoded=await abortOcrWait(decoding,signal) }
+  catch(error){
+    if(signal?.aborted)void decoding.then(d=>d.release()).catch(()=>{})
+    throw error
+  }
+  try{
+    const slices=planReceiptImageSlices(decoded.width,decoded.height,options.maxSections??RECEIPT_MAX_PAGES)
+    const result:Array<OcrResult & {lang:string;sectionNumber:number;orientationUncertain?:boolean}>=[]
+    for(let i=0;i<slices.length;i++){
+      throwIfOcrCancelled(signal)
+      const slice=slices[i], scale=initialScale(slice.width,slice.height)
+      const canvas=document.createElement("canvas")
+      canvas.width=Math.max(1,Math.round(slice.width*scale))
+      canvas.height=Math.max(1,Math.round(slice.height*scale))
+      const context=canvas.getContext("2d",{willReadFrequently:true})
+      if(!context)throw new Error("Canvas no disponible")
+      context.fillStyle="#fff";context.fillRect(0,0,canvas.width,canvas.height)
+      context.imageSmoothingQuality="high"
+      context.drawImage(decoded.source,slice.x,slice.y,slice.width,slice.height,0,0,canvas.width,canvas.height)
+      const base=toGray(context.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height)
+      canvas.width=0;canvas.height=0
+      const progress=monotonicOcrProgress(p=>options.onSectionProgress?.(i+1,slices.length,p),signal)
+      progress(.08)
+      const reading=await recognizeGrayWithLanguageCheck(base,ocrLang,fallbackLatin,progress,{...options,layout:"receipt"})
+      result.push({...reading,sectionNumber:i+1,...(decoded.width>decoded.height*3?{orientationUncertain:true}:{})})
+    }
+    throwIfOcrCancelled(signal)
+    return result
+  }finally{decoded.release()}
 }

@@ -3,6 +3,16 @@ import {createRoot} from "react-dom/client"
 import {beforeEach,test,expect,vi} from "vitest"
 import {RegisterInventoryModal} from "@/components/inventory/register-inventory-modal"
 import type { Ingredient } from "@/types/ingredient"
+import type { BarcodeResolution, CatalogBarcodeIdentity } from "@/lib/barcode-catalog-contract"
+const scanMocks=vi.hoisted(()=>({allowed:false,resolve:vi.fn(),session:vi.fn(),metric:vi.fn()}))
+vi.mock("@/lib/plan-access",()=>({useFeatureAccess:()=>scanMocks.allowed,hasFeatureAccess:()=>scanMocks.allowed,hasActiveMembership:()=>false}))
+vi.mock("@/lib/supabase/client",()=>({getSupabaseBrowserClient:()=>({auth:{getUser:scanMocks.session}})}))
+vi.mock("@/lib/storage/barcode-catalog",()=>({resolveCatalogBarcode:scanMocks.resolve}))
+vi.mock("@/lib/scanner-metrics",()=>({recordScannerMetric:scanMocks.metric}))
+vi.mock("@/lib/menus",()=>({fetchMenusForReport:async()=>[]}))
+vi.mock("@/lib/storage/recipes",()=>({fetchRecipesForReport:async()=>[]}))
+vi.mock("@/lib/storage/stations",()=>({fetchStationsForReport:async()=>({stations:[{id:"hot",name:"Hot",classifications:[],productIds:["onion"]}]})}))
+
 
 const data = [
  {id:"bottle",name:"Vino de prueba",category:"VINOS",unit:"mililitros",presentation:"Botella",originalNetContent:500,pricing:{netContent:450,purchasePrice:100,pricePerUnit:100/450}},
@@ -18,7 +28,7 @@ vi.mock("@/contexts/language-context",async()=>{
  return {useLanguage:()=>({language:"es",t:(key:keyof typeof es)=>es[key]||key})}
 })
 vi.mock("@/contexts/auth-context",()=>({useAuth:()=>({user:{id:"test-user",email:"test@invalid.example"}})}))
-vi.mock("@/lib/storage/ingredients",()=>({getIngredients:()=>data,saveIngredients:()=>write()}))
+vi.mock("@/lib/storage/ingredients",()=>({getIngredients:()=>data,saveIngredients:()=>write(),fetchIngredientsForReport:async()=>data}))
 vi.mock("@/lib/storage/inventory",()=>({getInventory:()=>inv,getInventoryHistory:()=>[],saveInventory:()=>write(),addInventorySnapshot:()=>write()}))
 vi.mock("@/lib/services/activity-log",()=>({logActivity:()=>{},logPriceRuleChanges:()=>{},importFormat:()=>"texto"}))
 vi.mock("@/lib/activity-tracker",()=>({ActivityTracker:{addActivity:()=>{}}}))
@@ -37,6 +47,10 @@ beforeEach(()=>{
  window.matchMedia=vi.fn().mockImplementation(()=>({matches:true,addEventListener:vi.fn(),removeEventListener:vi.fn()}))
  localStorage.clear()
  write.mockClear()
+ scanMocks.allowed=false
+ scanMocks.resolve.mockReset()
+ scanMocks.session.mockReset().mockResolvedValue({data:{user:{id:"test-user"}},error:null})
+ scanMocks.metric.mockReset()
  readText.mockReset().mockResolvedValue("Vino de prueba 1 botella\nCebolla prueba 2 kg\nSal prueba 0 g")
 })
 test("mobile actual component count, parser review, draft reopen",async()=>{
@@ -149,4 +163,57 @@ test("cancel blocks a late count file result, not manual inputs",async()=>{
   expect([...document.querySelectorAll("button")].some(b=>b.textContent?.includes("Aplicar cantidades revisadas"))).toBe(false)
   expect(write).not.toHaveBeenCalled()
  }finally{await act(async()=>root.unmount());el.remove()}
+})
+
+
+test("actual modal scanner stages exact physical packages, requires duplicate decision and never adds previous stock or writes before Save",async()=>{
+ scanMocks.allowed=true
+ const codeMatch=(identity:CatalogBarcodeIdentity,ingredientId="bottle",content=500):BarcodeResolution=>({status:"matched",matches:[{aliasId:"alias-"+ingredientId,label:"Vino de prueba",ingredientId,productId:null,recipeId:null,presentationId:"pkg-"+ingredientId,unit:ingredientId==="salt"?"gramos":"mililitros",content,ingredientUnit:ingredientId==="salt"?"gramos":"mililitros",requiresQuantity:false,archived:false,kind:identity.kind,canonical:identity.canonical}]})
+ scanMocks.resolve.mockImplementation(async(req)=>codeMatch(req.identity))
+ const host=document.createElement("div");document.body.appendChild(host);const root=createRoot(host)
+ const find=(text:string)=>[...document.querySelectorAll("button")].find(b=>b.textContent?.trim()===text)
+ const click=async(text:string)=>{const b=find(text);expect(b,text).toBeTruthy();expect(b?.disabled).toBe(false);await act(async()=>b!.click())}
+ const input=async(selector:string,value:string)=>{const el=document.querySelector<HTMLInputElement>(selector)!;expect(el).toBeTruthy();await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(el,value);el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new FocusEvent("focusout",{bubbles:true}))})}
+ const scan=async()=>{await click("Escanear");await input("#scanner-code","4006381333931");await act(async()=>document.querySelector('[data-testid="scanner-dialog"] form')!.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true})));for(let i=0;i<30&&!document.querySelector("#scanner-qty");i++)await act(async()=>new Promise(r=>setTimeout(r,10)));expect(document.querySelector("#scanner-qty"),document.querySelector('[data-testid="scanner-dialog"]')?.textContent||"missing dialog").toBeTruthy()}
+ const amount=(id:string)=>document.querySelector<HTMLInputElement>(`[data-count-mobile-row="${id}"] input`)!
+ try{
+   await act(async()=>root.render(<RegisterInventoryModal open onOpenChange={()=>{}} ingredients={data} businessId="barcode-count"/>));await click("Siguiente")
+   // Reference stock is 500 ml; first scan counts 2 packages = 1000, not 1500.
+   await scan();await input("#scanner-qty","2");await click("Finalizar lectura");await click("Confirmar borrador")
+   expect(amount("bottle").value).toBe("2")
+   // A second session sees previously counted draft, not old physical stock.
+   await scan();expect(find("Finalizar lectura")?.disabled).toBe(true)
+   await click("Acumular conteo");await click("Finalizar lectura");await click("Confirmar borrador")
+   expect(amount("bottle").value).toBe("3")
+   // Explicit replacement including zero is valid.
+   await scan();await input("#scanner-qty","0");await click("Sustituir conteo");await click("Finalizar lectura");await click("Confirmar borrador")
+   expect(amount("bottle").value).toBe("0")
+   // A changed server presentation must block the whole batch, retaining draft.
+   await scan();await input("#scanner-qty","2");await click("Sustituir conteo");await click("Finalizar lectura")
+   scanMocks.resolve.mockImplementation(async(req)=>codeMatch(req.identity,"bottle",1000))
+   await click("Confirmar borrador")
+   expect(document.querySelector('[data-testid="scanner-dialog"] [role="alert"]')?.textContent).toContain("No se aplicó")
+   expect(amount("bottle").value).toBe("0")
+   expect(write).not.toHaveBeenCalled()
+   expect(scanMocks.metric.mock.calls.filter(([event])=>event.outcome==="confirmed")).toHaveLength(3)
+   expect(scanMocks.metric.mock.calls.some(([event])=>event.outcome==="error")).toBe(true)
+   expect(scanMocks.metric.mock.calls.every(([x])=>!JSON.stringify(x).includes("400638"))).toBe(true)
+ }finally{await act(async()=>root.unmount());host.remove()}
+})
+
+test("station scope mismatch never offers a count for another ingredient",async()=>{
+ scanMocks.allowed=true
+ scanMocks.resolve.mockImplementation(async(req)=>({status:"matched",matches:[{aliasId:"alias",label:"Vino",ingredientId:"bottle",productId:null,recipeId:null,presentationId:"pkg",unit:"mililitros",content:500,ingredientUnit:"mililitros",requiresQuantity:false,archived:false,kind:req.identity.kind,canonical:req.identity.canonical}]}))
+ const host=document.createElement("div");document.body.appendChild(host);const root=createRoot(host)
+ const click=async(text:string)=>{const b=[...document.querySelectorAll("button")].find(b=>b.textContent?.trim()===text);expect(b,text).toBeTruthy();await act(async()=>b!.click())}
+ try{
+   await act(async()=>root.render(<RegisterInventoryModal open onOpenChange={()=>{}} ingredients={data} businessId="barcode-station" initialStationId="hot" stations={[{id:"hot",name:"Hot",classifications:[],productIds:["onion"]}]}/>))
+   await click("Siguiente");await click("Escanear")
+   const el=document.querySelector<HTMLInputElement>("#scanner-code")!
+   await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(el,"4006381333931");el.dispatchEvent(new Event("input",{bubbles:true}))})
+   await act(async()=>document.querySelector('[data-testid="scanner-dialog"] form')!.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true})))
+   for(let i=0;i<30&&!document.querySelector('[data-testid="scanner-dialog"] [role="alert"]');i++)await act(async()=>new Promise(r=>setTimeout(r,10)))
+   expect(document.querySelector('[data-testid="scanner-dialog"]')?.textContent).toContain("alcance seleccionado")
+   expect(document.querySelector("#scanner-qty")).toBeNull();expect(write).not.toHaveBeenCalled()
+ }finally{await act(async()=>root.unmount());host.remove()}
 })
