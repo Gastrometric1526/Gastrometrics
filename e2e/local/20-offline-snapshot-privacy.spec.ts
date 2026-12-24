@@ -65,3 +65,58 @@ test("owner opts in, unlocks actual stock read-only offline; wrong tenant and fi
     await admin.from("inventory_items").delete().eq("id",id)
   }
 })
+
+test("owner operational snapshot obeys effective paid plan after downgrade and expiry, preserving retained data",async({browser})=>{
+  test.skip(!isLocal(),"Local Supabase only")
+  const env=localEnv(),id=randomUUID(),email="offline-plan-"+id+"@gastrometrics.test",password="Test-"+id+"-1"
+  const admin=createClient(env.NEXT_PUBLIC_SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false}})
+  const context=await browser.newContext({storageState:{cookies:[],origins:[]}})
+  let uid:string|undefined
+  try{
+    const created=await admin.auth.admin.createUser({email,password,email_confirm:true})
+    expect(created.error).toBeNull();uid=created.data.user!.id
+    const plan=async(plan_slug:string,plan_expires_at:string|null=null)=>{
+      expect((await admin.from("account_plans").update({plan_slug,plan_expires_at,cancel_at_period_end:false,current_period_end:null}).eq("account_id",uid!)).error).toBeNull()
+    }
+    await plan("chef-de-partie")
+    expect((await admin.from("recipes").insert({id:id+"-recipe",business_id:null,owner_id:uid,name:"Retained recipe",classification:"Hot",data:{yieldAmount:2}})).error).toBeNull()
+    expect((await admin.from("inventory_items").insert({id:id+"-inventory",business_id:null,owner_id:uid,data:{name:"Retained inventory",currentStock:25,unit:"kg",price:99}})).error).toBeNull()
+    expect((await admin.from("menus").insert({id:id+"-menu",business_id:null,owner_id:uid,name:"Retained menu",data:{items:[{recipeId:id+"-recipe",enabled:true}]}})).error).toBeNull()
+    const page=await context.newPage()
+    await signIn(page,email,password)
+    const snapshot=async(check=false)=>{
+      const r=await page.request.get("/api/account/offline-snapshot?business=main"+(check?"&check=1":""))
+      expect(r.ok()).toBeTruthy()
+      expect(r.headers()["cache-control"]).toContain("no-store")
+      return r.json()
+    }
+    const paid=await snapshot()
+    expect(paid).toMatchObject({schema:2,capabilities:{recipes:true,inventory:true,menus:true},inventory:[{name:"Retained inventory"}],menus:[{name:"Retained menu"}]})
+    expect((await snapshot(true)).epoch).toBe(paid.epoch)
+    await plan("foodie")
+    const foodie=await snapshot()
+    expect(foodie).toMatchObject({capabilities:{recipes:true,inventory:false,menus:false},recipes:[{name:"Retained recipe"}],inventory:[],menus:[]})
+    expect(foodie.epoch).not.toBe(paid.epoch)
+    expect((await snapshot(true)).epoch).toBe(foodie.epoch)
+    // A downgraded owner retains both businesses, but an excess workspace is not
+    // operational offline even while the owner still has backup/export access.
+    expect((await admin.from("businesses").insert([{id:id+"-active",owner_id:uid,name:"Active workspace",created_at:"2020-01-01T00:00:00Z",data:{}},{id:id+"-locked",owner_id:uid,name:"Locked workspace",created_at:"2020-01-02T00:00:00Z",data:{}}])).error).toBeNull()
+    const blocked=await page.request.get("/api/account/offline-snapshot?business="+id+"-locked")
+    expect(blocked.status()).toBe(403)
+    expect(await blocked.json()).toEqual({error:"forbidden"})
+    await plan("sous-chef",new Date(Date.now()-60000).toISOString())
+    const expired=await snapshot()
+    expect(expired).toMatchObject({capabilities:{recipes:true,inventory:false,menus:false},inventory:[],menus:[]})
+    const end=Date.now()+3600000
+    await plan("sous-chef",new Date(end).toISOString())
+    const restored=await snapshot()
+    expect(restored).toMatchObject({capabilities:{recipes:true,inventory:true,menus:true},inventory:[{name:"Retained inventory"}],menus:[{name:"Retained menu"}]})
+    expect(restored.expiresAt).toBeLessThanOrEqual(end)
+    expect((await page.request.get("/api/account/offline-snapshot?business="+id+"-locked&check=1")).ok()).toBeTruthy()
+    // Nothing was deleted; the same original owner records remain after re-upgrade.
+    expect((await admin.from("inventory_items").select("id").eq("id",id+"-inventory").single()).data?.id).toBe(id+"-inventory")
+  }finally{
+    await context.close()
+    if(uid)await admin.auth.admin.deleteUser(uid)
+  }
+})

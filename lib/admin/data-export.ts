@@ -144,30 +144,7 @@ export function rowsThatFit(rows: ExportRow[], maxBytes: number): number {
   return rows.length
 }
 
-const csvCell = (value: unknown): string => {
-  if (value === null || value === undefined) return ""
-  const text = typeof value === "object" ? JSON.stringify(value) : String(value)
-  // Un texto que empieza con = + - @ sería una fórmula al abrirlo en Excel.
-  const safe = typeof value === "string" && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text
-  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
-}
-
-/** CSV con BOM para que Excel lea los acentos. Las columnas son todas las que aparezcan. */
-export function rowsToCsv(rows: ExportRow[]): string {
-  const columns: string[] = []
-  const seen = new Set<string>()
-  for (const row of rows) {
-    for (const key of Object.keys(row)) {
-      if (!seen.has(key)) {
-        seen.add(key)
-        columns.push(key)
-      }
-    }
-  }
-  const lines = [columns.map(csvCell).join(",")]
-  for (const row of rows) lines.push(columns.map((column) => csvCell(row[column])).join(","))
-  return "﻿" + lines.join("\r\n")
-}
+export { rowsToCsv } from "@/lib/safe-csv"
 
 export interface ExportResult {
   source: string

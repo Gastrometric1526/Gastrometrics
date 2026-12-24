@@ -1,4 +1,5 @@
 import { fiscalCountry } from "./fiscal-countries"
+import { spreadsheetSafeText } from "./safe-csv"
 import type { Invoice, InvoiceFiscal, InvoiceFiscalStatus } from "@/types/invoice"
 
 /** The registry describes external systems, never implies compliance or submits anything. */
@@ -36,9 +37,7 @@ export const COMMERCIAL_CSV_COLUMNS = [
 ] as const
 
 function csvText(v: unknown) {
-  let s = String(v ?? "")
-  // Prevent formula execution on spreadsheet open, including after whitespace.
-  if (/^[\s\u0000-\u001f]*[=+@-]|^[\t\r\n]/.test(s)) s = "'" + s
+  const s = spreadsheetSafeText(String(v ?? ""))
   return '"' + s.replace(/"/g, '""') + '"'
 }
 function csvAmount(n: number) {

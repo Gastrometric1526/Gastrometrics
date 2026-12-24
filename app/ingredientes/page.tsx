@@ -105,6 +105,7 @@ import { IngredientAllergenFields } from "@/components/ingredient-allergen-field
 import { AllergenReviewBanner, AllergenReviewDialog } from "@/components/allergen-review-dialog"
 import { formatUnitPrice } from "@/lib/currency"
 import { fileDate } from "@/lib/date-format"
+import { rowsToCsv } from "@/lib/safe-csv"
 import { useFormDraft } from "@/hooks/use-form-draft"
 import { useContinueParam } from "@/hooks/use-continue-param"
 import { DraftRestoredNotice } from "@/components/draft-restored-notice"
@@ -992,12 +993,9 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
         [t("ingredientes_export_col_updated_at")]: ing.metadata?.updatedAt || "",
       }))
 
-      const csvContent = [
-        Object.keys(exportData[0]).join(","),
-        ...exportData.map((row) => Object.values(row).join(",")),
-      ].join("\n")
+      const csvContent = rowsToCsv(exportData)
 
-      const blob = new Blob([csvContent], { type: "text/csv" })
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" })
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement("a")
       a.href = url

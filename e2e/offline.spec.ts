@@ -7,7 +7,7 @@ test("installed app opens offline modules and nested deep links without caching 
     if(!navigator.serviceWorker.controller)await new Promise<void>(resolve=>navigator.serviceWorker.addEventListener("controllerchange",()=>resolve(),{once:true}))
   })
   const before=await page.evaluate(async()=>{
-    const cache=await caches.open("gastrometrics-offline-v2")
+    const cache=await caches.open("gastrometrics-offline-v3")
     return (await cache.keys()).map(x=>new URL(x.url).pathname).sort()
   })
   expect(before).toEqual(["/apple-icon.png","/icon-192x192.png","/icon-512x512.png","/offline-shell.css","/offline-shell.html","/offline-shell.js","/offline-snapshot-store.mjs","/offline-snapshot-view.mjs"])
@@ -36,7 +36,7 @@ test("installed app opens offline modules and nested deep links without caching 
       await expect(page.locator("#module")).toHaveText(label)
     }
     const after=await page.evaluate(async()=>{
-      const cache=await caches.open("gastrometrics-offline-v2")
+      const cache=await caches.open("gastrometrics-offline-v3")
       return (await cache.keys()).map(x=>new URL(x.url).pathname).sort()
     })
     expect(after).toEqual(before)
