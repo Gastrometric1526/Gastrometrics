@@ -82,6 +82,8 @@ import {
   permanentlyDeleteRecipe,
   getTrashDaysRemaining,
   ensureRecipesLoaded,
+  useRecipes,
+  useRecipesLoaded,
   ensureTrashLoaded,
   type TrashedRecipe,
 } from "@/lib/storage/recipes"
@@ -94,7 +96,7 @@ import { getClassificationLabel } from "@/lib/classification-labels"
 import { useLanguage } from "@/contexts/language-context"
 import { syncSubRecipeToIngredient, deleteSubRecipeIngredient } from "@/lib/subrecipe/core"
 import { COPY_INGREDIENT, migrateCompleteRecipe, planIngredientMigration, type MigrationIngredientRow } from "@/lib/subrecipe/migration"
-import { ensureIngredientsLoaded, getIngredients } from "@/lib/storage/ingredients"
+import { ensureIngredientsLoaded, getIngredients, useIngredients } from "@/lib/storage/ingredients"
 import { distinguishLabel, repeatedNames } from "@/lib/ingredient-match"
 import type { Ingredient } from "@/types/ingredient"
 import { useAllBusinesses } from "@/lib/storage/businesses"
@@ -161,8 +163,11 @@ export default function MisRecetasPage() {
   const isTeamPreview = previewActive && !!previewMember
 
   // Estados principales
-  const [recipes, setRecipes] = useState<Recipe[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  // A single scoped source stays reactive when auth invalidates an in-flight load,
+  // when retry succeeds and when the active business changes. Never copy a cold
+  // snapshot into local state: it can remain empty after the cache reloads.
+  const recipes = useRecipes(businessId)
+  const isLoading = !useRecipesLoaded(businessId)
   // Papelera de recetas (ver documento de continuidad) — retención de 30 días
   const [showTrashDialog, setShowTrashDialog] = useState(false)
   const [showRecipeImport, setShowRecipeImport] = useState(false)
@@ -319,53 +324,18 @@ export default function MisRecetasPage() {
     return () => window.removeEventListener("resize", checkMobile)
   }, [])
 
-  // Cargar recetas
-  useEffect(() => {
-    const loadRecipes = async () => {
-      try {
-        setIsLoading(true)
-        await ensureRecipesLoaded(businessId)
-        const savedRecipes = getRecipes(businessId)
-        setRecipes(savedRecipes)
-      } catch (error) {
-        console.error("Error loading recipes:", error)
-        showError(t("misrecetas_toast_load_error_title"), t("misrecetas_toast_load_error_desc"))
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    loadRecipes()
-
-    const handleRecipesUpdate = (event: CustomEvent) => {
-      if (event.detail.businessId === businessId) {
-        loadRecipes()
-      }
-    }
-
-    window.addEventListener("recipesUpdated", handleRecipesUpdate as EventListener)
-    return () => window.removeEventListener("recipesUpdated", handleRecipesUpdate as EventListener)
-  }, [businessId, showError])
-
-  // Alérgenos, proteínas y lo confirmado de cada receta (docs/324), desde los ingredientes vigentes.
-  const [ingredientsTick, setIngredientsTick] = useState(0)
-  useEffect(() => {
-    void ensureIngredientsLoaded(businessId).then(() => setIngredientsTick((n) => n + 1))
-    const onUpd = () => setIngredientsTick((n) => n + 1)
-    window.addEventListener("ingredientsUpdated", onUpd)
-    return () => window.removeEventListener("ingredientsUpdated", onUpd)
-  }, [businessId])
+  // The storage hooks subscribe to write-through updates and auth-generation reloads.
+  // Labels use the same live scoped ingredients; no delayed tick or stale diet map.
+  const labelIngredients = useIngredients(businessId)
   const resolveLabels = useMemo(() => {
-    const resolve = createDishLabelResolver(getIngredients(businessId) || [], recipes)
+    const resolve = createDishLabelResolver(labelIngredients, recipes)
     const cache = new WeakMap<Recipe, DishLabels>()
     return (recipe: Recipe) => {
       let label = cache.get(recipe)
       if (!label) { label = resolve(recipe); cache.set(recipe, label) }
       return label
     }
-    // Snapshot-scoped; the ingredient update tick invalidates the resolver as before.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recipes, businessId, ingredientsTick])
+  }, [recipes, labelIngredients])
 
   // Filtrar y ordenar recetas
   const filteredAndSortedRecipes = useMemo(() => {
@@ -600,8 +570,6 @@ export default function MisRecetasPage() {
         await deleteSubRecipeIngredient(recipeToDelete.id, businessId)
       }
 
-      const updatedRecipes = getRecipes(businessId)
-      setRecipes(updatedRecipes)
 
       window.dispatchEvent(
         new CustomEvent("recipesUpdated", {
@@ -636,7 +604,6 @@ export default function MisRecetasPage() {
       const success = await restoreRecipeFromTrash(recipeId, businessId)
       if (!success) throw new Error("No se pudo restaurar la receta")
 
-      setRecipes(getRecipes(businessId))
       setTrashedRecipes(getTrashedRecipes(businessId))
       showSuccess(t("misrecetas_toast_restore_success_title"), t("misrecetas_toast_restore_success_desc"))
     } catch (error) {
@@ -683,7 +650,6 @@ export default function MisRecetasPage() {
       const currentRecipes = getRecipes(businessId)
       const updatedRecipes = [...currentRecipes, duplicatedRecipe]
       saveRecipes(updatedRecipes, businessId)
-      setRecipes(updatedRecipes)
 
       window.dispatchEvent(
         new CustomEvent("recipesUpdated", {
@@ -1028,8 +994,10 @@ export default function MisRecetasPage() {
 
           {/* Main Content */}
           {isLoading ? (
-            <div className="flex items-center justify-center py-16">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+            <div className="flex flex-col items-center justify-center gap-3 py-16" role="status">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" aria-hidden="true" />
+              <p>{t("common_loading")}</p>
+              <Button variant="outline" onClick={() => void ensureRecipesLoaded(businessId)}>{t("admin_ui_retry")}</Button>
             </div>
           ) : filteredAndSortedRecipes.length === 0 ? (
             <Card className="border-border bg-card">
@@ -1205,8 +1173,7 @@ export default function MisRecetasPage() {
               await deleteSubRecipeIngredient(recipe.id, businessId)
             }
           }
-          setRecipes(getRecipes(businessId))
-          window.dispatchEvent(new CustomEvent("recipesUpdated", { detail: { businessId, action: "delete" } }))
+              window.dispatchEvent(new CustomEvent("recipesUpdated", { detail: { businessId, action: "delete" } }))
           if (user && moved > 0) {
             logActivity({
               user,
@@ -1442,8 +1409,7 @@ export default function MisRecetasPage() {
           seeCosts={seeCosts}
           onClose={() => setChannelRecipe(null)}
           onSave={async (channelPrices) => {
-            const saved = await updateRecipe(channelRecipe.id, { channelPrices }, businessId)
-            if (saved) setRecipes((prev) => prev.map((r) => (r.id === saved.id ? saved : r)))
+            await updateRecipe(channelRecipe.id, { channelPrices }, businessId)
           }}
         />
       )}

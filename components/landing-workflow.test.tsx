@@ -35,6 +35,12 @@ describe("landing: one connected workflow", () => {
       expect(links[1].textContent).toContain("Chef de Partie")
       expect(links[2].textContent).toContain("Home Cook")
       expect(links[4].textContent).toContain("Sous Chef")
+      const tools = section.querySelector("[data-testid=landing-release-tools]")!
+      expect(tools.querySelectorAll("a")).toHaveLength(4)
+      for (const link of tools.querySelectorAll("a")) {
+        expect(getFeaturePage(link.getAttribute("href")!.split("/").at(-1)!)).toBeTruthy()
+        expect(link.textContent).not.toContain("public_release_")
+      }
       // One column before lg, five in desktop view, no carousel/reordered data.
       expect(list.className).toContain("lg:grid-cols-5")
     })

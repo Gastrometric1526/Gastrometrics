@@ -176,7 +176,7 @@ test("portada: dice qué hace, deja probar sin cuenta y muestra la Ficha sin dif
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Tu cocina, tus costos, tu rentabilidad. Todo conectado.")
   await expect(page.getByText("Gratis para siempre. Sin tarjeta de crédito.").first()).toBeVisible()
   await expect(page.getByRole("link", { name: "Explorar demostración" })).toHaveAttribute("href", "#demo")
-  await expect(page.getByRole("link", { name: /Trae tus recetas e ingredientes desde Excel o cualquier documento/ })).toBeVisible()
+  await expect(page.getByRole("link", { name: /Trae tus recetas e ingredientes desde Excel, PDF, texto o fotos legibles/ })).toBeVisible()
   await expect(page.locator("#ficha")).toBeVisible()
 })
 
@@ -385,6 +385,9 @@ test("portada: flujo conectado después de la demo, cinco pasos y planes claros"
   const bounds = await workflow.boundingBox()
   expect(bounds!.x).toBeGreaterThanOrEqual(0)
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1)
+  const tools = page.getByTestId("landing-release-tools")
+  await expect(tools.getByRole("link")).toHaveCount(4)
+  await expect(tools).toContainText("Reportes PDF a tu medida")
   await expectNoHorizontalOverflow(page)
   // Mobile: reading order follows the visual order, not a horizontal scroller.
   const cards = workflow.getByRole("listitem")

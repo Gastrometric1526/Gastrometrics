@@ -1,6 +1,6 @@
 "use client"
 import { recipeServingCost } from "@/lib/menu-cost"
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import { AccountDeletionNotice } from "@/components/account-recovery-cards"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -66,7 +66,7 @@ import { Lock, Sparkles } from "lucide-react"
 import { useNavigationItems } from "@/components/sidebar"
 import { moduleCardStyle } from "@/lib/module-card-style"
 import { AdminRestrictedPage } from "@/components/admin-restricted"
-import { getAllBusinesses, refreshBusinesses } from "@/lib/storage/businesses"
+import { getAllBusinesses, refreshBusinesses, useAllBusinesses } from "@/lib/storage/businesses"
 import { getRecipes, ensureRecipesLoaded, isSubRecipe } from "@/lib/storage/recipes"
 import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
 import { getIngredients, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
@@ -78,7 +78,25 @@ import { TeamActivityFeed } from "@/components/team-activity-feed"
 import { WelcomeGate } from "@/components/welcome-gate"
 
 export default function DashboardPage() {
+  const { user, authChecked, isLoggedIn } = useAuth()
+  const router = useRouter()
+  useEffect(() => {
+    if (!authChecked || isLoggedIn) return
+    const fromSupportEmail = new URLSearchParams(window.location.search).get("soporte") === "chat"
+    router.push(fromSupportEmail ? `/login?next=${encodeURIComponent("/dashboard?soporte=chat")}` : "/login")
+  }, [isLoggedIn, authChecked, router])
+  // Do not mount data consumers during session bootstrap or logout. An identity
+  // transition also discards all prior account-specific UI state and callbacks.
+  if (!authChecked || !isLoggedIn || !user) return null
+  return <DashboardContent key={user.id} />
+}
+
+function DashboardContent() {
   const { isLoggedIn, authChecked, user } = useAuth()
+  const live = useRef(true)
+  const activityRead = useRef(0)
+  const alertsRead = useRef(0)
+  useEffect(() => { live.current = true; return () => { live.current = false } }, [])
   const { t, language } = useLanguage()
   // Costo promedio, margen y gastos solo para quien puede ver costos (docs/304).
   const seeCosts = useCanSeeCosts()
@@ -96,7 +114,10 @@ export default function DashboardPage() {
   const canAccessStatsPanorama = useFeatureAccess("stats_panorama")
   const { active: previewActive, member: previewMember } = useActiveMembership()
   const [showAddDialog, setShowAddDialog] = useState(false)
-  const [businesses, setBusinesses] = useState<Business[]>([])
+  // A request started during auth bootstrap can be invalidated before it resolves.
+  // Subscribe to accepted cache snapshots instead of freezing its transient [] result.
+  const businesses = useAllBusinesses()
+  const businessScope = businesses.map(b => b.id).sort().join("|")
   const [currentTime, setCurrentTime] = useState(new Date())
   const [teamActivityTab, setTeamActivityTab] = useState(false)
   const [recentActivity, setRecentActivity] = useState<ActivityLogEntry[]>([])
@@ -134,13 +155,16 @@ export default function DashboardPage() {
   // que ya no existen desde que estos módulos se movieron a Supabase (cada negocio
   // tiene su propia caché, no hay una sola clave global).
   const calculateCurrentStats = useCallback(async () => {
+    if (!authChecked || !isLoggedIn || !user?.id || !live.current) return []
     await refreshBusinesses()
+    if (!live.current) return []
     const realBusinesses = getAllBusinesses()
     const businessIds = [null, ...realBusinesses.map((b) => b.id)]
 
     await Promise.all(
       businessIds.flatMap((id) => [ensureRecipesLoaded(id), ensureIngredientsLoaded(id), ensureInventoryLoaded(id)]),
     )
+    if (!live.current) return []
 
     const allRecipes = businessIds.flatMap((id) => getRecipes(id))
     const allIngredients = businessIds.flatMap((id) => getIngredients(id))
@@ -265,7 +289,7 @@ export default function DashboardPage() {
         sub: averageCost > 0 ? undefined : t("stat_avg_cost_empty"),
       },
     ]
-  }, [t])
+  }, [t, authChecked, isLoggedIn, user?.id])
 
   // Inicializa vacío para que esta página se pueda prerenderizar en el servidor durante
   // `next build` — el useEffect de abajo recalcula con los datos reales apenas monta en
@@ -283,17 +307,6 @@ export default function DashboardPage() {
     }
   }, [calculateCurrentStats])
 
-  useEffect(() => {
-    if (!authChecked) return
-    if (!isLoggedIn) {
-      // BUG CORREGIDO (ver components/auth-guard.tsx y docs/51): con Supabase Auth real,
-      // login() valida contraseña de verdad y ya no puede usarse como auto-login de
-      // cuentas legacy — sin sesión real, la única opción es ir a /login.
-      // Desde el correo de respuesta del chat (docs/229): después de entrar vuelve al chat.
-      const fromSupportEmail = new URLSearchParams(window.location.search).get("soporte") === "chat"
-      router.push(fromSupportEmail ? `/login?next=${encodeURIComponent("/dashboard?soporte=chat")}` : "/login")
-    }
-  }, [isLoggedIn, authChecked, router])
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -345,79 +358,32 @@ export default function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // BUG CORREGIDO: el saludo ("Buenos días, {nombre}") leía localStorage["userProfile"]/
-  // ["username"], claves de antes de la migración a Supabase que el AuthProvider real
-  // (contexts/auth-context.tsx) nunca vuelve a escribir — por eso siempre caía al
-  // literal "Usuario". El nombre real ya vive en `user.name` (useAuth()), sincronizado
-  // desde `profiles.full_name` en cada login y en cada cambio de perfil — se usa
-  // directo más abajo, sin este estado local duplicado.
+  // Subscribe to changes only for the authenticated account. When auth resets, the
+  // keyed instance is unmounted and these handlers and their pending results are discarded.
   useEffect(() => {
-    // BUG CORREGIDO (ver docs/52): leer localStorage["businesses"] aquí Y volver a
-    // agregar la fila nueva a mano en handleBusinessCreated de abajo duplicaba el
-    // negocio recién creado — lib/storage/businesses.ts ya lo agrega a su caché
-    // (y refleja el espejo en localStorage) antes de que este callback se entere.
-    // getAllBusinesses() lee esa misma caché, ya sin duplicados.
-    refreshBusinesses().then(() => setBusinesses(getAllBusinesses()))
-
-    // Load real user activity and alerts
-    loadUserActivity()
-    loadSystemAlerts()
-
-    // Listen for real-time updates
-    const handleActivityUpdate = (event: CustomEvent) => {
-      console.log("Activity updated:", event.detail)
-      loadUserActivity()
+    if (!authChecked || !isLoggedIn || !user?.id) return
+    const reloadActivity = () => { void loadUserActivity(); void loadSystemAlerts() }
+    const reloadData = () => {
+      void calculateCurrentStats().then(result => { if (live.current) setStats(result) })
+      reloadActivity()
     }
-
-    const handleAlertsUpdate = (event: CustomEvent) => {
-      console.log("Alerts updated:", event.detail)
-      loadSystemAlerts()
-    }
-
-    const handleIngredientsUpdate = (event: CustomEvent) => {
-      console.log("Ingredients updated:", event.detail)
-      calculateCurrentStats().then(setStats)
-      setTimeout(() => {
-        loadUserActivity()
-        loadSystemAlerts()
-      }, 100)
-    }
-
-    const handleDataReset = () => {
-      // Reload all data after reset
-      setBusinesses([])
-      calculateCurrentStats().then(setStats)
-      loadUserActivity()
-      loadSystemAlerts()
-    }
-
-    window.addEventListener("recipesUpdated", handleRecipesUpdate as EventListener)
-    window.addEventListener("businessUpdated", handleBusinessUpdate as EventListener)
-    window.addEventListener("activityUpdated", handleActivityUpdate as EventListener)
-    window.addEventListener("alertsUpdated", handleAlertsUpdate as EventListener)
-    window.addEventListener("ingredientsUpdated", handleIngredientsUpdate as EventListener)
-    window.addEventListener("dataReset", handleDataReset as EventListener)
-
+    for (const event of ["recipesUpdated", "businessUpdated", "ingredientsUpdated", "dataReset"]) window.addEventListener(event, reloadData)
+    for (const event of ["activityUpdated", "alertsUpdated"]) window.addEventListener(event, reloadActivity)
     return () => {
-      window.removeEventListener("recipesUpdated", handleRecipesUpdate as EventListener)
-      window.removeEventListener("businessUpdated", handleBusinessUpdate as EventListener)
-      window.removeEventListener("activityUpdated", handleActivityUpdate as EventListener)
-      window.removeEventListener("alertsUpdated", handleAlertsUpdate as EventListener)
-      window.removeEventListener("ingredientsUpdated", handleIngredientsUpdate as EventListener)
-      window.removeEventListener("dataReset", handleDataReset as EventListener)
+      for (const event of ["recipesUpdated", "businessUpdated", "ingredientsUpdated", "dataReset"]) window.removeEventListener(event, reloadData)
+      for (const event of ["activityUpdated", "alertsUpdated"]) window.removeEventListener(event, reloadActivity)
     }
-  }, [])
-
-  // loadUserActivity/loadSystemAlerts (más abajo) necesitan user.id, que todavía puede
-  // ser null en el primer render (useAuth resuelve la sesión async) — el efecto de
-  // arriba ya corrió loadUserActivity()/loadSystemAlerts() una vez con deps [], así que
-  // sin este segundo efecto esa carga inicial se quedaría vacía en silencio cuando el
-  // usuario tarda en resolverse.
-  useEffect(() => {
-    loadUserActivity()
-    loadSystemAlerts()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user])
+  }, [calculateCurrentStats, authChecked, isLoggedIn, user?.id])
+
+  // Account hydration can complete before the owned-business list arrives. Refetch
+  // account activity when the accepted set of business IDs changes, not on every render.
+  useEffect(() => {
+    if (!authChecked || !isLoggedIn || !user?.id) return
+    void loadUserActivity()
+    void loadSystemAlerts()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, authChecked, isLoggedIn, businessScope])
 
   // Reemplaza lib/activity-tracker.ts (localStorage, aislado por navegador) por el log
   // real de supabase/migrations/0017_activity_log.sql (ver docs/87) — ahora "Actividad
@@ -427,7 +393,7 @@ export default function DashboardPage() {
     if (!user) return
     fetch("/api/support", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setSupportUnread(Number(d?.conversation?.user_unread) || 0))
+      .then((d) => { if (live.current) setSupportUnread(Number(d?.conversation?.user_unread) || 0) })
       .catch(() => {})
   }, [user])
 
@@ -457,12 +423,12 @@ export default function DashboardPage() {
   }))
 
   const loadUserActivity = async () => {
-    if (!user) return
+    if (!user || !live.current) return
+    const request = ++activityRead.current
     try {
-      const storedBusinesses = JSON.parse(localStorage.getItem("businesses") || "[]") as Business[]
-      const businessIds = storedBusinesses.map((b) => b.id)
+      const businessIds = getAllBusinesses().map(b => b.id)
       const activities = await getActivityLog({ businessIds, includeGlobalForUserId: user.id, limit: 10 })
-      setRecentActivity(activities)
+      if (live.current && request === activityRead.current) setRecentActivity(activities)
     } catch (error) {
       console.error("Error loading user activity:", error)
     }
@@ -471,14 +437,15 @@ export default function DashboardPage() {
   // Mismos eventos que loadUserActivity, filtrados a is_notification=true (creado/
   // guardado/activado-desactivado merma/importado, etc.) — no "entró a un módulo".
   const loadSystemAlerts = async () => {
-    if (!user) return
+    if (!user || !live.current) return
+    const request = ++alertsRead.current
     try {
-      const storedBusinesses = JSON.parse(localStorage.getItem("businesses") || "[]") as Business[]
-      const businessIds = storedBusinesses.map((b) => b.id)
+      const businessIds = getAllBusinesses().map(b => b.id)
       // Se ordena más nueva primero para quedarse con las 5 más recientes, y recién
       // después se invierte — así la más nueva queda al final de la lista (abajo),
       // pedido explícito, en vez del orden más común de "más nueva arriba".
       const alerts = await getActivityLog({ businessIds, includeGlobalForUserId: user.id, notificationsOnly: true, limit: 5 })
+      if (!live.current || request !== alertsRead.current) return
       const reversed = alerts.reverse()
       setSystemAlerts(reversed)
 
@@ -497,12 +464,7 @@ export default function DashboardPage() {
 
   const handleBusinessCreated = useCallback(
     (newBusiness: Business) => {
-      // add-business-dialog.tsx ya esperó a que addBusiness() terminara (Supabase +
-      // caché + espejo en localStorage) antes de llamar a este callback — getAllBusinesses()
-      // ya incluye el negocio nuevo, sin necesidad (ni riesgo de duplicar) de agregarlo
-      // a mano aquí.
-      setBusinesses(getAllBusinesses())
-
+      // addBusiness already updated the accepted cache; the subscribed list reflects it.
       // Track activity
       ActivityTracker.addActivity(
         t("dashboard_activity_business_created").replace("{name}", newBusiness.name),
@@ -532,65 +494,13 @@ export default function DashboardPage() {
 
       // Force reload of activity and alerts
       setTimeout(() => {
-        calculateCurrentStats().then(setStats)
+        if (!live.current) return
+        void calculateCurrentStats().then(result => { if (live.current) setStats(result) })
         loadUserActivity()
         loadSystemAlerts()
       }, 100)
     },
-    [toast, t],
-  )
-
-  const handleDeleteBusiness = useCallback(
-    (businessId: string) => {
-      const prevBusinesses = businesses
-      setBusinesses((prev) => {
-        const updated = prev.filter((b) => b.id !== businessId)
-        localStorage.setItem("businesses", JSON.stringify(updated))
-        window.dispatchEvent(new CustomEvent("businessUpdated", { detail: { action: "deleted", businessId } }))
-        return updated
-      })
-
-      // Track activity with more details
-      const businessToDelete = prevBusinesses.find((b) => b.id === businessId)
-      if (businessToDelete) {
-        ActivityTracker.addActivity(
-          t("dashboard_activity_business_deleted").replace("{name}", businessToDelete.name),
-          "business",
-          undefined,
-          {
-            deletedBusinessId: businessToDelete.id,
-            hadFinancialData: businessToDelete.hasFinancialData,
-          },
-        )
-
-        ActivityTracker.addAlert(
-          "warning",
-          t("dashboard_business_deleted_title"),
-          t("dashboard_alert_business_deleted_desc").replace("{name}", businessToDelete.name),
-          undefined,
-        )
-
-        // business_id null a propósito: el negocio ya se está borrando, y activity_log
-        // tiene "on delete cascade" en esa columna — si se guardara con el id del
-        // negocio que se acaba de eliminar, este mismo registro se autoborraría.
-        if (user) {
-          logActivity({ user, businessId: null, module: "negocios", action: "deleted", entityLabel: businessToDelete.name })
-        }
-      }
-
-      toast({
-        title: t("dashboard_business_deleted_title"),
-        description: t("dashboard_business_deleted_desc"),
-      })
-
-      // Force reload of activity and alerts
-      setTimeout(() => {
-        calculateCurrentStats().then(setStats)
-        loadUserActivity()
-        loadSystemAlerts()
-      }, 100)
-    },
-    [toast, businesses, t],
+    [toast, t, user, calculateCurrentStats],
   )
 
   // Acciones Rápidas = los mismos módulos del menú lateral, en el mismo orden, con el mismo
@@ -628,48 +538,6 @@ export default function DashboardPage() {
     if (hour < 18) return t("greeting_afternoon")
     return t("greeting_evening")
   }
-
-  const handleRecipesUpdate = useCallback(
-    (event: CustomEvent) => {
-      calculateCurrentStats().then(setStats)
-      setTimeout(() => {
-        loadUserActivity()
-        loadSystemAlerts()
-      }, 100)
-    },
-    [calculateCurrentStats],
-  )
-
-  const handleBusinessUpdate = useCallback(
-    (event: CustomEvent) => {
-      const storedBusinesses = JSON.parse(localStorage.getItem("businesses") || "[]")
-      setBusinesses(storedBusinesses)
-      calculateCurrentStats().then(setStats)
-      setTimeout(() => {
-        loadUserActivity()
-        loadSystemAlerts()
-      }, 100)
-    },
-    [calculateCurrentStats],
-  )
-
-  const handleIngredientsUpdate = useCallback(
-    (event: CustomEvent) => {
-      calculateCurrentStats().then(setStats)
-      setTimeout(() => {
-        loadUserActivity()
-        loadSystemAlerts()
-      }, 100)
-    },
-    [calculateCurrentStats],
-  )
-
-  const handleDataReset = useCallback(() => {
-    setBusinesses([])
-    calculateCurrentStats().then(setStats)
-    loadUserActivity()
-    loadSystemAlerts()
-  }, [calculateCurrentStats])
 
   if (!isLoggedIn) {
     return null

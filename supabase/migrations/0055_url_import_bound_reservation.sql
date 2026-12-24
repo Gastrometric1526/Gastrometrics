@@ -138,3 +138,101 @@ revoke all on function public.url_import_release_v2(uuid, uuid, uuid) from publi
 grant execute on function public.url_import_reserve_v2(uuid, uuid, uuid, text, text, uuid, integer) to service_role;
 grant execute on function public.url_import_commit_v2(uuid, uuid, uuid, jsonb) to service_role;
 grant execute on function public.url_import_release_v2(uuid, uuid, uuid) to service_role;
+
+-- Rolling deploy / app rollback: the previous Vercel deployment can still call v1.
+-- Keep legacy, unbound reservations functional, but never let v1 mutate a v2-bound
+-- reservation or reveal its state. Serialize both APIs using v2's lock order (key,
+-- then billing account). No reservation/counter is rewritten during installation.
+create or replace function public.url_import_reserve(
+  p_key uuid, p_account uuid, p_month text, p_limit integer
+) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare
+  existing public.url_import_reservations%rowtype;
+  exists_key boolean;
+  used integer;
+  pending integer;
+begin
+  if p_key is null or p_account is null or p_month is null then
+    return jsonb_build_object('ok', false, 'reason', 'conflict');
+  end if;
+  perform pg_advisory_xact_lock(5512, hashtext(p_key::text));
+  perform pg_advisory_xact_lock(hashtext('url_import:' || p_account::text));
+
+  select * into existing from public.url_import_reservations where id = p_key;
+  exists_key := found;
+  if exists_key then
+    if existing.account_id is distinct from p_account or existing.month is distinct from p_month
+       or existing.requester_id is not null or existing.request_fingerprint is not null
+       or existing.claim_token is not null or existing.cached_result is not null then
+      return jsonb_build_object('ok', false, 'reason', 'conflict');
+    end if;
+    if existing.status = 'committed' then
+      return jsonb_build_object('ok', false, 'reason', 'done');
+    end if;
+    if existing.status = 'reserved' then
+      return jsonb_build_object('ok', true, 'reason', null);
+    end if;
+  end if;
+
+  select count(*) into used from public.url_import_reservations
+    where account_id = p_account and month = p_month and status = 'committed';
+  select count(*) into pending from public.url_import_reservations
+    where account_id = p_account and status = 'reserved' and created_at > now() - interval '2 minutes';
+  if pending > 0 then return jsonb_build_object('ok', false, 'used', used, 'reason', 'busy'); end if;
+  if p_limit is not null and used >= p_limit then return jsonb_build_object('ok', false, 'used', used, 'reason', 'limit'); end if;
+
+  if exists_key then
+    -- Preserve old same-account/month released reservations; never reassign their owner.
+    update public.url_import_reservations set status = 'reserved', created_at = now(), committed_at = null
+      where id = p_key and requester_id is null and request_fingerprint is null and claim_token is null and cached_result is null;
+    if not found then return jsonb_build_object('ok', false, 'reason', 'conflict'); end if;
+  else
+    insert into public.url_import_reservations (id, account_id, month, status)
+      values (p_key, p_account, p_month, 'reserved');
+  end if;
+  return jsonb_build_object('ok', true, 'used', used, 'reason', null);
+end;
+$$;
+
+create or replace function public.url_import_commit(p_key uuid) returns integer
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare
+  r public.url_import_reservations%rowtype;
+  used integer;
+begin
+  if p_key is null then return null; end if;
+  perform pg_advisory_xact_lock(5512, hashtext(p_key::text));
+  select * into r from public.url_import_reservations where id = p_key;
+  if not found or r.requester_id is not null or r.request_fingerprint is not null
+     or r.claim_token is not null or r.cached_result is not null then return null; end if;
+  perform pg_advisory_xact_lock(hashtext('url_import:' || r.account_id::text));
+  update public.url_import_reservations set status = 'committed', committed_at = now()
+    where id = p_key and status = 'reserved' and requester_id is null and request_fingerprint is null and claim_token is null and cached_result is null;
+  select count(*) into used from public.url_import_reservations
+    where account_id = r.account_id and month = r.month and status = 'committed';
+  return used;
+end;
+$$;
+
+create or replace function public.url_import_release(p_key uuid) returns void
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare r public.url_import_reservations%rowtype;
+begin
+  if p_key is null then return; end if;
+  perform pg_advisory_xact_lock(5512, hashtext(p_key::text));
+  select * into r from public.url_import_reservations where id = p_key;
+  if not found or r.requester_id is not null or r.request_fingerprint is not null
+     or r.claim_token is not null or r.cached_result is not null then return; end if;
+  perform pg_advisory_xact_lock(hashtext('url_import:' || r.account_id::text));
+  update public.url_import_reservations set status = 'released'
+    where id = p_key and status = 'reserved' and requester_id is null and request_fingerprint is null and claim_token is null and cached_result is null;
+end;
+$$;
+
+-- Explicitly retain the same restricted execution grants (no client-callable RPCs).
+revoke all on function public.url_import_reserve(uuid, uuid, text, integer),public.url_import_commit(uuid),public.url_import_release(uuid) from public, anon, authenticated;
+grant execute on function public.url_import_reserve(uuid, uuid, text, integer),public.url_import_commit(uuid),public.url_import_release(uuid) to service_role;

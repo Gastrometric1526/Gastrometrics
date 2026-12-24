@@ -12,14 +12,14 @@ import { canonicalSiteUrl } from "@/lib/site-url"
 // del lado del cliente (no hay señal de idioma en el servidor), así que estos
 // metadatos solo pueden estar en español — es lo mismo que ve cualquier buscador.
 export const metadata: Metadata = {
-  title: "Gastrometrics — Gestión para restaurantes: costeo, inventario, compras, ventas y finanzas",
+  title: "GastroMetrics — Costeo de recetas y gestión de cocinas",
   description:
-    "Recetas, ingredientes, compras, inventario, ventas y finanzas conectados en un solo lugar. Importa lo que ya tienes (Excel, PDF, foto o texto) y empieza gratis, sin tarjeta.",
+    "Calculá costos por porción y precios sugeridos. Conectá ingredientes, menús, compras, inventario, ventas y reportes PDF según tu plan. Empezá gratis, sin tarjeta.",
   alternates: { canonical: "/" },
   openGraph: {
-    title: "Gastrometrics — Gestión para restaurantes: costeo, inventario, compras, ventas y finanzas",
+    title: "GastroMetrics — Costeo de recetas y gestión de cocinas",
     description:
-      "Recetas, ingredientes, compras, inventario, ventas y finanzas conectados en un solo lugar. Importa lo que ya tienes (Excel, PDF, foto o texto) y empieza gratis, sin tarjeta.",
+      "Calculá costos por porción y precios sugeridos. Conectá ingredientes, menús, compras, inventario, ventas y reportes PDF según tu plan. Empezá gratis, sin tarjeta.",
   },
 }
 
@@ -48,7 +48,7 @@ function structuredData() {
       url: siteUrl,
       inLanguage: ["es", "en", "da", "fr", "pt", "zh"],
       description:
-        "Costeo de recetas, fichas técnicas, precio de venta sugerido, inventario con stock teórico, menús y órdenes de compra para restaurantes.",
+        "Costeo de recetas y fichas técnicas, sugerencias de precio, menús y mise en place, inventario, compras, ventas y reportes PDF según plan.",
       offers: plans
         .filter((plan) => !plan.comingSoon)
         .map((plan) => ({

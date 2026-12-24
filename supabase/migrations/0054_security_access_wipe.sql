@@ -1,4 +1,5 @@
--- Account content deletion: one service-only transaction. Main POS content is included.
+-- Prepared atomic account-content deletion (includes main POS). Execution disabled
+-- until the complete backup/restore contract is verified; the self-service API is paused.
 create or replace function public.wipe_account_content(p_account uuid)
 returns void language plpgsql security definer set search_path = public, pg_temp
 as $$
@@ -13,8 +14,8 @@ begin
   end loop;
 end;
 $$;
-revoke all on function public.wipe_account_content(uuid) from public, anon, authenticated;
-grant execute on function public.wipe_account_content(uuid) to service_role;
+-- No client or service-role execution until a future reviewed migration explicitly enables it.
+revoke all on function public.wipe_account_content(uuid) from public, anon, authenticated, service_role;
 
 -- Respect explicit granular parts and preserve defaults for older invitations.
 create or replace function public.pos_member_has_part(b text, p text)

@@ -23,6 +23,13 @@ describe("tabla para comparar planes", () => {
     expect(row("finance").value(bySlug("sous-chef"))).toBe(true)
   })
 
+  it("nuevas herramientas respetan las funciones existentes", () => {
+    expect(plans.map((p) => row("ingredient_usage").value(p))).toEqual([true, true, true, true, true])
+    for (const id of ["count_sheet", "service_card", "report_pdf"]) {
+      expect(plans.map((p) => row(id).value(p))).toEqual([false, false, true, true, true])
+    }
+  })
+
   it("PDFs de marca exclusiva desde Sous Chef", () => {
     expect(plans.map((p) => row("pdf_branding").value(p))).toEqual([false, false, false, true, true])
   })

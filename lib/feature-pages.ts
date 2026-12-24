@@ -92,6 +92,8 @@ export const featurePages: FeaturePageDef[] = [
       { titleKey: "feat_ingredientes_step1_title", descKey: "feat_ingredientes_step1_desc" },
       { titleKey: "feat_ingredientes_step2_title", descKey: "feat_ingredientes_step2_desc" },
       { titleKey: "feat_ingredientes_step3_title", descKey: "feat_ingredientes_step3_desc" },
+      { titleKey: "public_release_usage_title", descKey: "public_release_usage_desc" },
+      { titleKey: "public_release_count_title", descKey: "public_release_count_feature_desc" },
     ],
     highlightKeys: [
       "feat_ingredientes_highlight1",
@@ -99,6 +101,7 @@ export const featurePages: FeaturePageDef[] = [
       "feat_ingredientes_highlight3",
       "feat_ingredientes_highlight4",
       "feat_ingredientes_highlight5",
+      "public_release_count_feature_desc",
     ],
     screenshots: [
       { screen: "ingredientes", route: "/ingredientes", altKey: "feat_ingredientes_shot1_alt", captionKey: "feat_ingredientes_shot1_caption" },
@@ -114,6 +117,7 @@ export const featurePages: FeaturePageDef[] = [
       { titleKey: "feat_menus_step1_title", descKey: "feat_menus_step1_desc" },
       { titleKey: "feat_menus_step2_title", descKey: "feat_menus_step2_desc" },
       { titleKey: "feat_menus_step3_title", descKey: "feat_menus_step3_desc" },
+      { titleKey: "public_release_service_title", descKey: "public_release_service_feature_desc" },
     ],
     highlightKeys: [
       "feat_menus_highlight1",
@@ -179,6 +183,7 @@ export const featurePages: FeaturePageDef[] = [
       { titleKey: "feat_estadisticas_step4_title", descKey: "feat_estadisticas_step4_desc" },
       // Planear y Personal (docs/322).
       { titleKey: "feat_estadisticas_step5_title", descKey: "feat_estadisticas_step5_desc" },
+      { titleKey: "public_release_reports_title", descKey: "public_release_reports_feature_desc" },
     ],
     highlightKeys: [
       "feat_estadisticas_highlight1",
@@ -187,6 +192,7 @@ export const featurePages: FeaturePageDef[] = [
       "feat_estadisticas_highlight4",
       "feat_estadisticas_highlight5",
       "feat_estadisticas_highlight6",
+      "public_release_reports_feature_desc",
     ],
     screenshots: [
       { screen: "reportes", route: "/estadisticas", altKey: "feat_estadisticas_shot1_alt", captionKey: "feat_estadisticas_shot1_caption" },

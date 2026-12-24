@@ -33,8 +33,9 @@ const CHROME = process.env.CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Ap
 const LANGS = (process.argv[2] || "es,en,da,fr,pt,zh").split(",")
 const CSS = readFileSync(path.join(ROOT, "theme", "manual.css"), "utf-8")
 const LOGO = `data:image/png;base64,${readFileSync(path.join(ROOT, "theme", "logo.png")).toString("base64")}`
-const FONTS =
-  '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
+const FONTS = process.env.MANUAL_FONTS_CSS
+  ? `<style>${readFileSync(process.env.MANUAL_FONTS_CSS, "utf8")}</style>`
+  : '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
   '<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;0,9..40,800&family=Noto+Sans+SC:wght@400;600;700;800&display=block" rel="stylesheet">'
 
 // ───────────────────────── validación de estructura ─────────────────────────
@@ -292,15 +293,39 @@ function footerTemplate(content) {
 async function findChapterPages(pdfBuffer, chapters) {
   const doc = await pdfjs.getDocument({ data: new Uint8Array(pdfBuffer), disableFontFace: true }).promise
   const pages = {}
-  for (let p = 1; p <= doc.numPages; p++) {
-    const text = (await (await doc.getPage(p)).getTextContent()).items.map((i) => i.str).join("")
-    for (const ch of chapters) {
-      if (!pages[ch.id] && text.includes(`@@CH-${ch.id}@@`)) pages[ch.id] = p
+  // Newer Chromium can omit the tiny white marker entirely from its print
+  // text layer. The approved template's chapter number is uniquely rendered
+  // at 58 pt (TOC numbers at 13 pt). Verify that exact number and position as
+  // a fallback, without putting visible debug text into the user's manual.
+  const codes = new Map(chapters.map((ch, index) => [ch.appendix || String(index + 1).padStart(2, "0"), ch.id]))
+  const numbered = {}
+  try {
+    for (let p = 1; p <= doc.numPages; p++) {
+      const items = (await (await doc.getPage(p)).getTextContent()).items
+      const text = items.map(i => i.str || "").join("")
+      for (const ch of chapters) {
+        if (!pages[ch.id] && text.includes(`@@CH-${ch.id}@@`)) pages[ch.id] = p
+      }
+      for (const item of items) {
+        if (!(item.height > 40) || typeof item.str !== "string") continue
+        const chapter = codes.get(item.str.replace(/\s/g, ""))
+        if (!chapter) continue
+        if (numbered[chapter] !== undefined && numbered[chapter] !== p) throw new Error(`Número de capítulo duplicado: ${chapter}`)
+        numbered[chapter] = p
+      }
     }
-  }
-  const missing = chapters.filter((c) => !pages[c.id]).map((c) => c.id)
-  if (missing.length) throw new Error(`No se encontró la página de: ${missing.join(", ")}`)
-  return { pages, total: doc.numPages }
+    const ordered = {}
+    let previous = 0
+    for (const chapter of chapters) {
+      const marker = pages[chapter.id], number = numbered[chapter.id]
+      if (marker && number && marker !== number) throw new Error(`Marcador y número en páginas distintas: ${chapter.id}`)
+      const page = marker || number
+      if (!page || page < previous) throw new Error(`No se verificó la página de: ${chapter.id}`)
+      ordered[chapter.id] = page
+      previous = page
+    }
+    return { pages: ordered, total: doc.numPages }
+  } finally { await doc.destroy() }
 }
 
 async function renderPdf(browser, html, options) {

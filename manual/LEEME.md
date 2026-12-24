@@ -31,7 +31,7 @@ node scripts/build.mjs           # o: node scripts/build.mjs es,en
 ```
 
 Requiere Google Chrome instalado (`CHROME_PATH` para otra ruta) e internet (fuentes DM Sans /
-Noto Sans SC de Google Fonts). El build escribe directo en `../lib/assets/` y deja una copia de
+Noto Sans SC de Google Fonts). Para una compilación aislada sin acceso a Google Fonts, se puede indicar `MANUAL_FONTS_CSS` con las reglas @font-face de las mismas familias y fuentes locales embebidas. No cambia el diseño. El build escribe directo en `../lib/assets/` y deja una copia de
 revisión (PDF + HTML) en `out/` (ignorada por git). El índice se pagina solo: el build renderiza
 dos veces y ubica cada capítulo con un marcador invisible leído con pdf.js.
 

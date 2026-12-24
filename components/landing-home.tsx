@@ -171,6 +171,39 @@ const ECO_NODES = [
   { n: 5, icon: ChartNoAxesCombined, href: "/caracteristicas/estadisticas", plan: "eco_node5_plan" },
 ] as const
 
+const RELEASE_TOOLS = [
+  { href: "/caracteristicas/ingredientes-inventario", title: "public_release_usage_title", desc: "public_release_usage_desc", plan: "eco_node1_plan" },
+  { href: "/caracteristicas/menus", title: "public_release_service_title", desc: "public_release_service_desc", plan: "hp_workflow_plan2" },
+  { href: "/caracteristicas/ingredientes-inventario", title: "public_release_count_title", desc: "public_release_count_desc", plan: "public_release_count_plan" },
+  { href: "/caracteristicas/estadisticas", title: "public_release_reports_title", desc: "public_release_reports_desc", plan: "eco_node5_plan" },
+] as const
+
+/** Compact proof of the connected workflow; no new module or speculative future feature. */
+export function LandingWorkflowUpdates() {
+  const { t } = useLanguage()
+  return (
+    <div className="space-y-4 rounded-2xl border border-hairline bg-card p-4 sm:p-6" data-testid="landing-release-tools">
+      <div className="space-y-1">
+        <h3 className="text-xl font-semibold text-foreground">{t("public_release_title")}</h3>
+        <p className="text-sm text-text-3">{t("public_release_intro")}</p>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {RELEASE_TOOLS.map((tool) => (
+          <li key={tool.title} className="min-w-0">
+            <Link href={tool.href} className="group flex h-full flex-col gap-1.5 rounded-lg border border-hairline p-3 hover:border-primary/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+              <span className="flex items-start justify-between gap-2 font-semibold text-foreground">
+                <span className="min-w-0 break-words">{t(tool.title)}</span><ArrowRight className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              </span>
+              <span className="flex-1 text-sm text-text-3 break-words">{t(tool.desc)}</span>
+              <span className="text-xs font-medium text-text-3 break-words">{t(tool.plan)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 /** Visual workflow: the data entered once becomes useful throughout the kitchen. */
 export function LandingEcosystemFlow() {
   const { t } = useLanguage()
@@ -210,6 +243,7 @@ export function LandingEcosystemFlow() {
             </li>
           ))}
         </ol>
+        <LandingWorkflowUpdates />
       </div>
     </section>
   )

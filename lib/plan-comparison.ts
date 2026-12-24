@@ -31,6 +31,7 @@ export const PLAN_COMPARISON: ComparisonGroup[] = [
     rows: [
       { id: "recipe_sheets", href: "/caracteristicas/fichas-tecnicas", value: always },
       { id: "costing", href: "/caracteristicas/costeo", value: always },
+      { id: "ingredient_usage", href: "/caracteristicas/ingredientes-inventario", value: always },
       { id: "subrecipes", href: "/caracteristicas/costeo", value: always },
       { id: "beverages", href: "/caracteristicas/fichas-tecnicas", value: always },
       { id: "allergens", href: "/caracteristicas/fichas-tecnicas", value: always },
@@ -48,7 +49,9 @@ export const PLAN_COMPARISON: ComparisonGroup[] = [
       { id: "orders", href: "/caracteristicas/ordenes-compra", value: has("purchase_orders_manual") },
       { id: "orders_auto", href: "/caracteristicas/ordenes-compra", value: has("purchase_orders_auto") },
       { id: "inventory", href: "/caracteristicas/ingredientes-inventario", value: has("inventory") },
+      { id: "count_sheet", href: "/caracteristicas/ingredientes-inventario", value: has("inventory") },
       { id: "menus", href: "/caracteristicas/menus", value: has("menus") },
+      { id: "service_card", href: "/caracteristicas/menus", value: has("menus") },
     ],
   },
   {
@@ -58,6 +61,7 @@ export const PLAN_COMPARISON: ComparisonGroup[] = [
       { id: "manual_sales", href: "/caracteristicas/ventas-pos", value: has("manual_sales") },
       { id: "quotes", value: has("bookings") },
       { id: "reports", href: "/caracteristicas/estadisticas", value: has("stats_panorama") },
+      { id: "report_pdf", href: "/caracteristicas/estadisticas", value: (plan) => has("stats_panorama")(plan) && has("pdf_admin")(plan) },
       { id: "finance", href: "/caracteristicas/finanzas", value: has("stats_finance") },
       { id: "pos", href: "/caracteristicas/ventas-pos", value: has("pos") },
       { id: "pos_pro", href: "/caracteristicas/ventas-pos", value: has("pos_pro") },

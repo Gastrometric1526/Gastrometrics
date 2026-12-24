@@ -3,14 +3,14 @@
 /**
  * «Borrar todo el contenido» y «Eliminar cuenta» (self-service). Antes vivían solo dentro
  * de Configuración; desde docs/182 también en Mi Plan, así que se comparten aquí.
- * - Borrar contenido: app/api/account/wipe-content/route.ts (deja la cuenta).
+ * - Borrar contenido: temporalmente suspendido; contactar soporte conserva la cuenta.
  * - Eliminar cuenta: app/api/account/delete/route.ts (cancela Stripe, 30 días de gracia
  *   para reactivar, después borrado definitivo por el cron).
- * Las dos piden escribir el correo exacto de la cuenta para confirmar.
+ * El cierre de cuenta pide escribir el correo exacto para confirmar.
  */
 
 import { useState } from "react"
-import { AlertTriangle, Eraser, Loader2, Trash2 } from "lucide-react"
+import { AlertTriangle, Loader2, Trash2 } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -91,12 +91,6 @@ export function AccountDangerZone() {
   const [deleteError, setDeleteError] = useState("")
   const [isDeleting, setIsDeleting] = useState(false)
 
-  const [showWipe, setShowWipe] = useState(false)
-  const [wipeEmail, setWipeEmail] = useState("")
-  const [wipeError, setWipeError] = useState("")
-  const [isWiping, setIsWiping] = useState(false)
-  const [wipeDone, setWipeDone] = useState(false)
-
   const matches = (value: string) => Boolean(user?.email) && value.trim().toLowerCase() === user!.email!.toLowerCase()
 
   const handleDelete = async () => {
@@ -127,34 +121,6 @@ export function AccountDangerZone() {
     }
   }
 
-  const handleWipe = async () => {
-    if (!matches(wipeEmail)) {
-      setWipeError(t("settings_delete_account_error_mismatch"))
-      return
-    }
-    setWipeError("")
-    setIsWiping(true)
-    try {
-      const res = await fetch("/api/account/wipe-content", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirmEmail: wipeEmail.trim() }),
-      })
-      if (!res.ok) {
-        setWipeError(t("settings_delete_account_generic_error"))
-        setIsWiping(false)
-        return
-      }
-      setWipeDone(true)
-      // Navegación dura: las cachés en memoria apuntan a datos que ya no existen.
-      window.location.href = "/dashboard"
-    } catch (error) {
-      console.error("Error borrando el contenido de la cuenta:", error)
-      setWipeError(t("settings_delete_account_generic_error"))
-      setIsWiping(false)
-    }
-  }
-
   return (
     <>
       <Card>
@@ -162,41 +128,14 @@ export function AccountDangerZone() {
           <CardTitle className="flex items-center gap-2">
             {t("settings_wipe_content_title")}
           </CardTitle>
-          <CardDescription>{t("settings_wipe_content_desc")}</CardDescription>
+          <CardDescription>{t("settings_wipe_content_paused")}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          {wipeDone ? (
-            <p className="text-sm text-foreground">{t("settings_wipe_content_done")}</p>
-          ) : !showWipe ? (
-            <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">{t("settings_wipe_content_body")}</p>
-              <Button
-                variant="destructive"
-                onClick={() => {
-                  setWipeError("")
-                  setWipeEmail("")
-                  setShowWipe(true)
-                }}
-                className="gap-2"
-              >
-                <Eraser className="h-4 w-4" />
-                {t("settings_wipe_content_button")}
-              </Button>
-            </div>
-          ) : (
-            <ConfirmByEmail
-              id="wipe-content-email"
-              intro={t("settings_wipe_content_confirm_intro")}
-              value={wipeEmail}
-              onChange={setWipeEmail}
-              error={wipeError}
-              busy={isWiping}
-              busyLabel={t("settings_wipe_content_wiping")}
-              confirmLabel={t("settings_wipe_content_confirm_button")}
-              onCancel={() => setShowWipe(false)}
-              onConfirm={handleWipe}
-            />
-          )}
+        <CardContent className="space-y-4" data-testid="wipe-content-paused">
+          <Badge variant="outline">{t("settings_wipe_content_unavailable")}</Badge>
+          <p className="text-sm text-muted-foreground">{t("settings_wipe_content_scope_warning")}</p>
+          <Button variant="outline" asChild>
+            <a href="/contacto">{t("settings_wipe_content_support")}</a>
+          </Button>
         </CardContent>
       </Card>
 

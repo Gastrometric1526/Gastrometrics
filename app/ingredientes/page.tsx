@@ -6,7 +6,7 @@ import { InfoHint } from "@/components/info-hint"
 import { ingredientsMissingPrice } from "@/lib/ingredient-completeness"
 import { AuthGuard } from "@/components/auth-guard"
 import type React from "react"
-import { useState, useEffect, useMemo, useCallback, useRef } from "react"
+import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react"
 import dynamic from "next/dynamic"
 import { hasFeatureAccess, useFeatureAccess, useTeamPreview } from "@/lib/plan-access"
 import { AdminRestrictedPage } from "@/components/admin-restricted"
@@ -74,7 +74,7 @@ import type { Ingredient } from "@/types/ingredient"
 import { categories, units, presentations } from "@/types/ingredient"
 import { getCategoryLabel, getUnitLabel, getUnitLabelFor, getPresentationLabel } from "@/lib/ingredient-labels"
 import { getIngredients, saveIngredientRows, ensureIngredientsLoaded, useIngredients, useIngredientsLoaded, deleteIngredientsBatch } from "@/lib/storage/ingredients"
-import { ensureRecipesLoaded, useRecipes, useRecipesLoaded, refreshRecipesForIngredientDeletion } from "@/lib/storage/recipes"
+import { useRecipes, useRecipesLoaded, refreshRecipesForIngredientDeletion } from "@/lib/storage/recipes"
 import { findIngredientRecipeUsage, recipesUsingAnyIngredient } from "@/lib/ingredient-recipe-usage"
 import { IngredientUsageList, type IngredientRecipeUsageStatus } from "@/components/ingredients/ingredient-recipe-usage"
 // Excel (xlsx + exceljs, ~370 KB comprimidos) se carga al importar o exportar, no al abrir la pantalla (docs/359).
@@ -183,16 +183,32 @@ function isIngredientDraftMeaningful(d: IngredientDraft): boolean {
 }
 
 export default function IngredientesPage() {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const businessId = searchParams.get("business")
+  const { isLoggedIn, authChecked, user } = useAuth()
+  const canAccessIngredients = useFeatureAccess("ingredients")
+  const { t } = useLanguage()
+
+  // Wait for the authenticated account BEFORE mounting catalog consumers.
+  // Never start a catalog fetch with an unconfirmed session, or retain local
+  // form/list state from a different account or business.
+  if (!authChecked || !isLoggedIn || !user) return <AuthGuard>{null}</AuthGuard>
+  if (canAccessIngredients === null) return null
+  if (!canAccessIngredients) return <AdminRestrictedPage sectionName={t("nav_ingredientes")} />
+  return <IngredientesPageContent key={JSON.stringify([user.id, businessId || "main"])} businessId={businessId} />
+}
+
+function IngredientesPageContent({ businessId }: { businessId: string | null }) {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const mounted=useRef(false)
+  useLayoutEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[])
   const activeBusinessRef = useRef(businessId || "main")
   activeBusinessRef.current = businessId || "main"
-  const { isLoggedIn, authChecked, user } = useAuth()
+  const { user } = useAuth()
   const activeAccountRef = useRef(user?.id)
   activeAccountRef.current = user?.id
   const canAccessMerma = useFeatureAccess("merma")
-  const canAccessIngredients = useFeatureAccess("ingredients")
   const canAccessRecipes = useFeatureAccess("recipes")
   const { showSuccess, showError, showInfo } = useNotification()
   const { t, language } = useLanguage()
@@ -204,14 +220,18 @@ export default function IngredientesPage() {
   const sortOptions = useMemo(() => getSortOptions(t), [t])
   const FORM_STEPS = useMemo(() => getFormSteps(t), [t])
 
-  // State management
-  const [ingredients, setIngredients] = useState<Ingredient[]>([])
-  // Una sola caché del negocio para el aviso al borrar y los vínculos del panel.
+  // Una sola fuente reactiva del catálogo confirmado. Un segundo estado local
+  // copiaba la primera lectura fría ([]) y quedaba obsoleto tras el reset/reintento
+  // de la caché; el ingrediente existía en el servidor pero no se veía al recargar.
   const recipes = useRecipes(businessId)
   const recipesLoaded = useRecipesLoaded(businessId)
-  const scopedIngredients = useIngredients(businessId)
+  const ingredients = useIngredients(businessId)
   const ingredientsLoaded = useIngredientsLoaded(businessId)
-  const [isLoading, setIsLoading] = useState(true)
+  const isLoading = !ingredientsLoaded
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const [loadTimedOut, setLoadTimedOut] = useState(false)
+  const [convertingSystem, setConvertingSystem] = useState(false)
+  const conversionRunning=useRef(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedCategory, setSelectedCategory] = useState("Todas")
   // Solo los ingredientes sin precio (docs/421); ?revisar=sin-precio lo abre desde el Dashboard.
@@ -283,7 +303,7 @@ export default function IngredientesPage() {
   // Panel de acciones del ingrediente (docs/219).
   const [detailSelection, setDetailSelection] = useState<{ id: string; businessId: string } | null>(null)
   const detailIngredient = detailSelection?.businessId === (businessId || "main")
-    ? scopedIngredients.find(ingredient => ingredient.id === detailSelection.id) ?? null
+    ? ingredients.find(ingredient => ingredient.id === detailSelection.id) ?? null
     : null
   const setDetailIngredient = (ingredient: Ingredient | null) =>
     setDetailSelection(ingredient ? { id: ingredient.id, businessId: businessId || "main" } : null)
@@ -295,16 +315,16 @@ export default function IngredientesPage() {
   const usageCanList = usageStatus === "ready"
   const ingredientUsages = useMemo(
     () => detailIngredient && usageCanList
-      ? findIngredientRecipeUsage(detailIngredient.id, scopedIngredients, recipes)
+      ? findIngredientRecipeUsage(detailIngredient.id, ingredients, recipes)
       : [],
-    [detailIngredient, usageCanList, scopedIngredients, recipes],
+    [detailIngredient, usageCanList, ingredients, recipes],
   )
   const deletionDataVerified = usageStatus === "ready"
   const deletionUsages = useMemo(
     () => ingredientToDelete && usageCanList
-      ? findIngredientRecipeUsage(ingredientToDelete.id, scopedIngredients, recipes)
+      ? findIngredientRecipeUsage(ingredientToDelete.id, ingredients, recipes)
       : [],
-    [ingredientToDelete, usageCanList, scopedIngredients, recipes],
+    [ingredientToDelete, usageCanList, ingredients, recipes],
   )
   const deleteBlocked = !ingredientToDelete || !deletionDataVerified || deletionUsages.length > 0
 
@@ -398,37 +418,18 @@ export default function IngredientesPage() {
 
   const [activeSystem, setActiveSystem] = useState<"metric" | "imperial" | "mixed" | null>(null)
 
-  // Load ingredients
-  useEffect(() => {
-    const loadIngredients = async () => {
-      try {
-        setIsLoading(true)
-        await ensureIngredientsLoaded(businessId)
-        const savedIngredients = getIngredients(businessId)
-        setIngredients(savedIngredients)
-        // La caché comparte la carga con los hooks y reintenta si hay un fallo.
-        // Usamos su estado real para no confundir un error con una lista vacía.
-        await ensureRecipesLoaded(businessId)
-      } catch (error) {
-        console.error("Error loading ingredients:", error)
-        showError(t("ingredientes_toast_load_error_title"), t("ingredientes_toast_load_error_desc"))
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    loadIngredients()
-
-    // Listen for ingredient updates
-    const handleIngredientsUpdate = (event: CustomEvent) => {
-      if (event.detail.businessId === (businessId || "main")) {
-        loadIngredients()
-      }
-    }
-
-    window.addEventListener("ingredientsUpdated", handleIngredientsUpdate as EventListener)
-    return () => window.removeEventListener("ingredientsUpdated", handleIngredientsUpdate as EventListener)
-  }, [businessId, showError, t])
+  // The cache itself handles retries and publishes each accepted snapshot.
+  // Distinguish an unavailable catalog from a genuinely empty one.
+  useEffect(()=>{
+    setLoadTimedOut(false)
+    if(ingredientsLoaded)return
+    const timeout=setTimeout(()=>setLoadTimedOut(true),12000)
+    return()=>clearTimeout(timeout)
+  },[ingredientsLoaded,loadAttempt])
+  const retryCatalog=()=>{
+    setLoadAttempt(n=>n+1)
+    void ensureIngredientsLoaded(businessId)
+  }
 
   const detectActiveSystem = useCallback(() => {
     if (ingredients.length === 0) {
@@ -623,6 +624,7 @@ export default function IngredientesPage() {
 
   // Handle form submission
   const handleSubmit = async () => {
+    if (!ingredientsLoaded || !mounted.current) return
     if (!isStepValid()) {
       showError(t("ingredientes_toast_incomplete_title"), t("ingredientes_toast_incomplete_desc"))
       return
@@ -711,7 +713,6 @@ export default function IngredientesPage() {
         }
 
         if (!savedByCascade) await saveIngredientRows([replacement], businessId, user?.id)
-        setIngredients(getIngredients(businessId))
         window.dispatchEvent(
           new CustomEvent("ingredientsUpdated", {
             detail: {
@@ -759,7 +760,6 @@ export default function IngredientesPage() {
         }
 
         await saveIngredientRows([newIngredient], businessId, user?.id)
-        setIngredients(getIngredients(businessId))
 
         window.dispatchEvent(
           new CustomEvent("ingredientsUpdated", {
@@ -882,7 +882,7 @@ export default function IngredientesPage() {
     const accountId = activeAccountRef.current
     if (!accountId || !hasFeatureAccess("recipes") || !hasFeatureAccess("ingredients")) return false
     const fresh = await refreshRecipesForIngredientDeletion(scope)
-    return activeBusinessRef.current === (scope || "main") && activeAccountRef.current === accountId
+    return mounted.current && activeBusinessRef.current === (scope || "main") && activeAccountRef.current === accountId
       && hasFeatureAccess("recipes") && hasFeatureAccess("ingredients")
       && fresh !== null
       && recipesUsingAnyIngredient(fresh, ids).length === 0
@@ -895,8 +895,7 @@ export default function IngredientesPage() {
     const selectedIds = [...bulk.ids]
     const accountId = activeAccountRef.current
     const deleted = await deleteIngredientsBatch(selectedIds, businessId)
-    if (activeBusinessRef.current !== (businessId || "main") || activeAccountRef.current !== accountId) return
-    setIngredients(getIngredients(businessId))
+    if (!mounted.current || activeBusinessRef.current !== (businessId || "main") || activeAccountRef.current !== accountId) return
     const count = deleted.length
     const failed = count !== selectedIds.length
     if (user && count > 0) {
@@ -927,9 +926,8 @@ export default function IngredientesPage() {
       }
       const accountId = activeAccountRef.current
       const deleted = await deleteIngredientsBatch([ingredientToDelete.id], businessId)
-      if (activeBusinessRef.current !== (businessId || "main") || activeAccountRef.current !== accountId) return
+      if (!mounted.current || activeBusinessRef.current !== (businessId || "main") || activeAccountRef.current !== accountId) return
       if (!deleted.includes(ingredientToDelete.id)) throw new Error("Ingredient deletion failed")
-      setIngredients(getIngredients(businessId))
 
       window.dispatchEvent(
         new CustomEvent("ingredientsUpdated", {
@@ -1012,36 +1010,12 @@ export default function IngredientesPage() {
   }
 
   const handleMermaSave = async (updatedIngredients: Ingredient[]) => {
+    if(!ingredientsLoaded || !mounted.current) throw new Error("ingredient-catalog-unavailable")
     const current = new Map(getIngredients(businessId).map(i => [i.id, i]))
     const changed = updatedIngredients.filter(i => JSON.stringify(current.get(i.id)) !== JSON.stringify(i))
     await saveIngredientRows(changed, businessId, user?.id)
-    setIngredients(getIngredients(businessId))
     // The merma dialog announces success only after dependent recipe costs are confirmed.
   }
-
-  useEffect(() => {
-    const handleIngredientsUpdate = (event: CustomEvent) => {
-      if (event.detail.businessId === (businessId || "main") && event.detail.action === "merma-update") {
-        // Actualizar con los datos del evento
-        if (event.detail.data) {
-          setIngredients([...event.detail.data])
-        } else {
-          const currentData = getIngredients(businessId)
-          if (currentData) {
-            setIngredients([...currentData])
-          }
-        }
-      }
-    }
-
-    if (typeof window !== "undefined") {
-      window.addEventListener("ingredientsUpdated", handleIngredientsUpdate as EventListener)
-
-      return () => {
-        window.removeEventListener("ingredientsUpdated", handleIngredientsUpdate as EventListener)
-      }
-    }
-  }, [businessId])
 
   // Convierte todo el catálogo a un sistema sin cambiar costos (docs/187): la unidad nueva
   // la decide convertAllIngredientsToSystem; aquí se convierten contenido, precio por
@@ -1068,13 +1042,13 @@ export default function IngredientesPage() {
   // quedaba sin manejar — la pantalla mostraba todo convertido aunque la base no.
   const applySystemConversion = useCallback(
     async (targetSystem: "metric" | "imperial", successToast: (count: number) => void) => {
-      const previous = ingredients
-      const previousSystem = activeSystem
-      const { updatedIngredients, changes } = convertCatalogToSystem(targetSystem)
-      setIngredients([...updatedIngredients])
-      setActiveSystem(targetSystem)
+      if (!ingredientsLoaded || conversionRunning.current) return
+      conversionRunning.current=true
+      setConvertingSystem(true)
       try {
-        await saveIngredientRows(updatedIngredients.filter(i => changes.some(c => c.ingredientId === i.id)), businessId)
+        const { updatedIngredients, changes } = convertCatalogToSystem(targetSystem)
+        const changedIds=new Set(changes.map(c=>c.ingredientId))
+        await saveIngredientRows(updatedIngredients.filter(i => changedIds.has(i.id)), businessId, user?.id)
         await persistUnitChangeSideEffects(changes, businessId)
         successToast(updatedIngredients.length)
         window.dispatchEvent(
@@ -1082,15 +1056,15 @@ export default function IngredientesPage() {
             detail: { businessId: businessId || "main", data: updatedIngredients, action: "unit-conversion", targetSystem },
           }),
         )
-        setIngredients([...getIngredients(businessId)])
       } catch (error) {
         console.error("[ingredientes] Error al convertir el sistema de unidades:", error)
-        setIngredients(previous)
-        setActiveSystem(previousSystem)
         showError(targetSystem === "metric" ? t("ingredientes_toast_convert_metric_error") : t("ingredientes_toast_convert_imperial_error"))
+      } finally {
+        conversionRunning.current=false
+        if(mounted.current)setConvertingSystem(false)
       }
     },
-    [ingredients, activeSystem, convertCatalogToSystem, businessId, showError, t],
+    [ingredientsLoaded, convertCatalogToSystem, businessId, user?.id, showError, t],
   )
 
   const convertToMetric = useCallback(
@@ -1115,22 +1089,6 @@ export default function IngredientesPage() {
       }),
     [applySystemConversion, showSuccess, t],
   )
-
-  if (!authChecked) {
-    return null
-  }
-
-  // Sin sesión: AuthGuard espera a saber si la hay y, si no, manda a /login (antes: un texto
-  // sin botón, que además se veía un instante con la sesión abierta mientras cargaba).
-  if (!isLoggedIn) return <AuthGuard>{null}</AuthGuard>
-
-  if (canAccessIngredients === null) {
-    return null
-  }
-
-  if (!canAccessIngredients) {
-    return <AdminRestrictedPage sectionName={t("nav_ingredientes")} />
-  }
 
   return (
     <div
@@ -1223,6 +1181,7 @@ export default function IngredientesPage() {
                 <Button
                   data-tour="ing-new"
                   onClick={() => setShowAddDialog(true)}
+                  disabled={isLoading}
                   className="col-span-2 gap-2 sm:col-span-1"
                 >
                   <Plus className="h-4 w-4" />
@@ -1232,6 +1191,7 @@ export default function IngredientesPage() {
                   data-tour="ing-import"
                   variant="outline"
                   onClick={() => setShowImportDialog(true)}
+                  disabled={isLoading}
                   className="gap-2"
                 >
                   <Upload className="h-4 w-4" />
@@ -1388,7 +1348,7 @@ export default function IngredientesPage() {
                     <SwitchPrimitives.Root
                       checked={activeSystem === "imperial"}
                       onCheckedChange={(checked) => (checked ? convertToImperial() : convertToMetric())}
-                      disabled={ingredients.length === 0}
+                      disabled={isLoading || convertingSystem || ingredients.length === 0}
                       aria-label={t("ingredientes_unit_switch_aria")}
                       className="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=unchecked]:bg-input"
                     >
@@ -1423,8 +1383,17 @@ export default function IngredientesPage() {
             <AllergenReviewBanner ingredients={ingredients} onOpen={() => setShowAllergenReview(true)} className="mb-4" />
           )}
           <AllergenReviewDialog open={showAllergenReview} onOpenChange={setShowAllergenReview} ingredients={ingredients} businessId={businessId} />
-          {isLoading ? (
-            <div className="flex items-center justify-center py-16">
+          {isLoading && loadTimedOut ? (
+            <Card className="border-border bg-card" role="alert" data-testid="ingredients-load-error">
+              <CardContent className="flex flex-col items-center justify-center gap-3 py-12">
+                <AlertCircle className="h-8 w-8 text-muted-foreground" aria-hidden />
+                <h3 className="text-lg font-semibold">{t("ingredientes_toast_load_error_title")}</h3>
+                <p className="text-sm text-muted-foreground">{t("ingredientes_toast_load_error_desc")}</p>
+                <Button variant="outline" onClick={retryCatalog}>{t("admin_ui_retry")}</Button>
+              </CardContent>
+            </Card>
+          ) : isLoading ? (
+            <div className="flex items-center justify-center py-16" role="status" aria-busy="true">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
             </div>
           ) : filteredAndSortedIngredients.length === 0 ? (
@@ -1490,8 +1459,7 @@ export default function IngredientesPage() {
                   onChange={(updated) => {
                     const previous = new Map(ingredients.map(i => [i.id, i]))
                     const changed = updated.filter(i => previous.get(i.id) !== i)
-                    void saveIngredientRows(changed, businessId, user?.id).then(
-                      () => setIngredients(getIngredients(businessId)),
+                    void saveIngredientRows(changed, businessId, user?.id).catch(
                       () => showError(t("ingredientes_toast_save_error_title"), t("ingredientes_toast_save_error_desc")),
                     )
                   }}
@@ -1969,7 +1937,7 @@ export default function IngredientesPage() {
               ) : (
                 <Button
                   onClick={handleSubmit}
-                  disabled={!isStepValid()}
+                  disabled={isLoading || !isStepValid()}
                   data-journey="ing-submit"
                 >
                   {ingredientToEdit ? <Edit className="h-4 w-4 mr-2" /> : <Plus className="h-4 w-4 mr-2" />}
@@ -1983,7 +1951,7 @@ export default function IngredientesPage() {
 
       {/* Importar ingredientes: su propio componente desde docs/412 (también se abre en la bienvenida). */}
       {(showImportDialog || importMounted) && <IngredientImportDialog
-        open={showImportDialog}
+        open={showImportDialog && ingredientsLoaded}
         onOpenChange={(open) => {
           setShowImportDialog(open)
           if (!open) setImportInitialFile(null)
@@ -2190,7 +2158,7 @@ export default function IngredientesPage() {
       />
 
       {(showMermaDialog || mermaMounted) && <MermaManagementDialog
-        open={showMermaDialog}
+        open={showMermaDialog && ingredientsLoaded}
         onOpenChange={setShowMermaDialog}
         businessId={businessId}
         ingredients={ingredients}

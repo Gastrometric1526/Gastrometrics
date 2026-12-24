@@ -25,7 +25,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       price: "Gratis",
       tagline: "Para empezar a organizar tus recetas",
       description: "Base de datos, fichas técnicas ilimitadas de comida y bebidas, merma por categoría, importación de recetas e ingredientes y PDF de cocina.",
-      features: [
+      features: ["¿Dónde se usa cada ingrediente?",
         "Base de datos de ingredientes",
         "Fichas técnicas ilimitadas de comida y de bebidas, con subrecetas, costo y precio de venta",
         "Importa tus recetas e ingredientes desde donde ya los tienes: Excel, PDF, texto, fotos y tickets",
@@ -70,7 +70,9 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Todo lo del plan Home Cook",
         "Inventario completo (stock y alertas)",
-        "Cuenta tu inventario con una foto, un PDF o un Excel",
+        "Inventario y hojas de conteo",
+        "Tarjetas de servicio imprimibles",
+        "Reportes PDF a tu medida",
         "Órdenes de compra automáticas (desde menús y stock bajo)",
         "Menús completos (con escalado por PAX) y MEP por menú o por área de cocina",
         "1 negocio",
@@ -84,7 +86,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
     "sous-chef": {
       price: "$70/mes",
       tagline: "El control total de tu negocio",
-      description: "Todo lo anterior, más el POS profesional, tu equipo con permisos y finanzas completas: P&L real, ventas de tu POS, Menu Engineering y varianza de precios de proveedores.",
+      description: "Todo lo anterior, más el POS profesional, tu equipo con permisos y finanzas completas: P&L según los datos registrados, ventas de tu POS, Menu Engineering y varianza de precios de proveedores.",
       features: [
         "Todo lo del plan Chef de Partie",
         "Finanzas completas: P&L e importación del reporte de ventas de tu POS (Excel o CSV)",
@@ -121,7 +123,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       price: "Free",
       tagline: "To start organizing your recipes",
       description: "Ingredient database, unlimited food and drink recipe sheets, waste by category, recipe and ingredient import and kitchen PDF.",
-      features: [
+      features: ["Where is each ingredient used?",
         "Ingredient database",
         "Unlimited recipe sheets for food and drinks, with sub-recipes, cost and sale price",
         "Import your recipes and ingredients from wherever they already are: Excel, PDF, text, photos and receipts",
@@ -166,7 +168,9 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Everything in the Home Cook plan",
         "Full inventory (stock and alerts)",
-        "Count your inventory from a photo, a PDF or an Excel file",
+        "Inventory and count sheets",
+        "Printable service cards",
+        "PDF reports tailored to you",
         "Automatic purchase orders (from menus and low stock)",
         "Full menus (with per-diner scaling) and MEP by menu or kitchen area",
         "1 business",
@@ -180,7 +184,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
     "sous-chef": {
       price: "$70/mo",
       tagline: "Total control of your business",
-      description: "Everything above, plus the professional POS, your team with permissions and full finance: real P&L, sales from your POS, Menu Engineering and supplier price variance.",
+      description: "Everything above, plus the professional POS, your team with permissions and full finance: P&L based on recorded data, sales from your POS, Menu Engineering and supplier price variance.",
       features: [
         "Everything in the Chef de Partie plan",
         "Full finance: P&L and import of your POS sales report (Excel or CSV)",
@@ -217,7 +221,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       price: "Gratis",
       tagline: "Til at begynde at organisere dine opskrifter",
       description: "Ingrediensdatabase, ubegrænsede opskriftsark til mad og drikke, svind pr. kategori, import af opskrifter og ingredienser og køkken-PDF.",
-      features: [
+      features: ["Hvor bruges hver ingrediens?",
         "Ingrediensdatabase",
         "Ubegrænsede opskriftsark til mad og drikke, med underopskrifter, omkostning og salgspris",
         "Importér dine opskrifter og ingredienser, hvor de end ligger i dag: Excel, PDF, tekst, fotos og kvitteringer",
@@ -262,7 +266,9 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Alt fra Home Cook-planen",
         "Fuldt lager (beholdning og advarsler)",
-        "Optæl dit lager fra et foto, en PDF eller en Excel-fil",
+        "Lager og optællingsark",
+        "Servicekort til udskrift",
+        "PDF-rapporter efter dit behov",
         "Automatiske indkøbsordrer (fra menuer og lav beholdning)",
         "Fulde menuer (med skalering pr. kuvert) og MEP pr. menu eller køkkenområde",
         "1 virksomhed",
@@ -276,7 +282,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
     "sous-chef": {
       price: "$70/md",
       tagline: "Fuld kontrol over din virksomhed",
-      description: "Alt ovenstående, plus det professionelle POS, dit team med rettigheder og komplet økonomi: reel P&L, salg fra dit POS, Menu Engineering og leverandørprisvarians.",
+      description: "Alt ovenstående, plus det professionelle POS, dit team med rettigheder og komplet økonomi: P&L ud fra registrerede data, salg fra dit POS, Menu Engineering og leverandørprisvarians.",
       features: [
         "Alt fra Chef de Partie-planen",
         "Komplet økonomi: P&L og import af salgsrapporten fra dit POS (Excel eller CSV)",
@@ -313,7 +319,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       price: "Gratuit",
       tagline: "Pour commencer à organiser vos recettes",
       description: "Base de données d'ingrédients, fiches techniques illimitées pour les plats et les boissons, pertes par catégorie, import de recettes et d'ingrédients et PDF pour la cuisine.",
-      features: [
+      features: ["Où chaque ingrédient est-il utilisé ?",
         "Base de données d'ingrédients",
         "Fiches techniques illimitées pour les plats et les boissons, avec sous-recettes, coût et prix de vente",
         "Importez vos recettes et ingrédients là où ils se trouvent déjà : Excel, PDF, texte, photos et tickets",
@@ -358,7 +364,9 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Tout ce qu'offre le plan Home Cook",
         "Inventaire complet (stock et alertes)",
-        "Comptez votre inventaire depuis une photo, un PDF ou un fichier Excel",
+        "Inventaire et feuilles de comptage",
+        "Fiches de service imprimables",
+        "Rapports PDF personnalisés",
         "Bons de commande automatiques (depuis les menus et le stock bas)",
         "Menus complets (avec mise à l'échelle par couvert) et MEP par menu ou par poste",
         "1 établissement",
@@ -372,7 +380,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
     "sous-chef": {
       price: "70 $/mois",
       tagline: "Le contrôle total de votre établissement",
-      description: "Tout ce qui précède, plus le POS professionnel, votre équipe avec permissions et les finances complètes : P&L réel, ventes de votre POS, Menu Engineering et variance des prix fournisseurs.",
+      description: "Tout ce qui précède, plus le POS professionnel, votre équipe avec permissions et les finances complètes : P&L à partir des données saisies, ventes de votre POS, Menu Engineering et variance des prix fournisseurs.",
       features: [
         "Tout ce qu'offre le plan Chef de Partie",
         "Finances complètes : P&L et import du rapport de ventes de votre caisse (Excel ou CSV)",
@@ -409,7 +417,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       price: "Grátis",
       tagline: "Para começar a organizar suas receitas",
       description: "Banco de dados de ingredientes, fichas técnicas ilimitadas de comida e bebidas, perdas por categoria, importação de receitas e ingredientes e PDF de cozinha.",
-      features: [
+      features: ["Onde cada ingrediente é utilizado?",
         "Banco de dados de ingredientes",
         "Fichas técnicas ilimitadas de comida e de bebidas, com subreceitas, custo e preço de venda",
         "Importe suas receitas e ingredientes de onde eles já estão: Excel, PDF, texto, fotos e cupons",
@@ -454,7 +462,9 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Tudo do plano Home Cook",
         "Estoque completo (níveis e alertas)",
-        "Conte seu estoque a partir de uma foto, um PDF ou um Excel",
+        "Estoque e folhas de contagem",
+        "Cartões de serviço imprimíveis",
+        "Relatórios PDF personalizados",
         "Pedidos de compra automáticos (a partir de cardápios e estoque baixo)",
         "Cardápios completos (com escalonamento por pessoa) e MEP por cardápio ou área da cozinha",
         "1 negócio",
@@ -468,7 +478,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
     "sous-chef": {
       price: "US$70/mês",
       tagline: "O controle total do seu negócio",
-      description: "Tudo o anterior, mais o POS profissional, sua equipe com permissões e finanças completas: P&L real, vendas do seu POS, Menu Engineering e variação de preços de fornecedores.",
+      description: "Tudo o anterior, mais o POS profissional, sua equipe com permissões e finanças completas: P&L com base nos dados registrados, vendas do seu POS, Menu Engineering e variação de preços de fornecedores.",
       features: [
         "Tudo do plano Chef de Partie",
         "Finanças completas: P&L e importação do relatório de vendas do seu PDV (Excel ou CSV)",
@@ -505,7 +515,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       price: "免费",
       tagline: "开始整理你的配方",
       description: "食材数据库、无限配方卡（菜品和饮品）、按类别损耗、配方和食材导入以及厨房版PDF。",
-      features: ["食材数据库", "无限配方卡（菜品和饮品，含子配方、成本和售价）", "从你现有的资料直接导入配方和食材：Excel、PDF、文本、照片和小票", "按类别计算损耗，并重新计算配方", "导出厨房版PDF（食材和步骤，不含成本）", "过敏原与菜品类型（纯素、无麸质、含牛肉……），在配方表和菜单上以图标显示"],
+      features: ["食材用在哪些配方中？", "食材数据库", "无限配方卡（菜品和饮品，含子配方、成本和售价）", "从你现有的资料直接导入配方和食材：Excel、PDF、文本、照片和小票", "按类别计算损耗，并重新计算配方", "导出厨房版PDF（食材和步骤，不含成本）", "过敏原与菜品类型（纯素、无麸质、含牛肉……），在配方表和菜单上以图标显示"],
       locked: ["通过小票或价目表更新价格", "按食材自定义损耗", "管理版PDF（含成本和利润率）", "客户开票", "采购订单", "库存", "菜单", "统计与财务"],
     },
     "home-cook": {
@@ -522,7 +532,9 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Home Cook套餐的全部功能",
         "完整库存（库存量与预警）",
-        "用照片、PDF 或 Excel 盘点库存",
+        "库存与盘点表",
+        "可打印的服务卡",
+        "自定义 PDF 报表",
         "自动采购订单（根据菜单和低库存生成）",
         "完整菜单（按用餐人数换算）和按菜单或厨房区域的备料清单",
         "1个商家",
@@ -536,7 +548,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
     "sous-chef": {
       price: "$70/月",
       tagline: "全面掌控你的生意",
-      description: "包含以上全部，另加专业 POS、按权限管理的团队，以及完整财务：真实P&L、POS销售数据、菜单工程分析和供应商价格波动分析。",
+      description: "包含以上全部，另加专业 POS、按权限管理的团队，以及完整财务：根据已记录数据计算的P&L、POS销售数据、菜单工程分析和供应商价格波动分析。",
       features: [
         "Chef de Partie套餐的全部功能",
         "完整财务：P&L 和 POS 销售报表导入（Excel 或 CSV）",

@@ -65,3 +65,23 @@ test("Production booking preserves authorized label and protects kitchen-only cu
     if (ownerId) await admin.auth.admin.deleteUser(ownerId)
   }
 })
+
+test("unverified content wipe RPC remains disabled for the service role", async () => {
+  const env = localEnv()
+  const admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+  const nonce = randomUUID()
+  const user = await admin.auth.admin.createUser({ email: `wipe-guard-${nonce}@gastrometrics.test`, password: `Test-${nonce}-1`, email_confirm: true })
+  expect(user.error).toBeNull()
+  const account = user.data.user!.id
+  try {
+    expect((await admin.from("businesses").insert({ id: nonce, owner_id: account, name: "Synthetic retained business" })).error).toBeNull()
+    const result = await admin.rpc("wipe_account_content", { p_account: account })
+    expect(result.error).not.toBeNull()
+    const business = await admin.from("businesses").select("id").eq("id", nonce).single()
+    expect(business.error).toBeNull()
+    expect(business.data?.id).toBe(nonce)
+  } finally {
+    await admin.from("businesses").delete().eq("id", nonce)
+    await admin.auth.admin.deleteUser(account)
+  }
+})

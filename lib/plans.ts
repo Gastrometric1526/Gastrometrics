@@ -97,7 +97,7 @@ export const plans: Plan[] = [
     tagline: "Para empezar a organizar tus recetas",
     description: "Base de datos, fichas técnicas ilimitadas de comida y bebidas, merma por categoría y PDF de cocina.",
     features: [
-      "Base de datos de ingredientes",
+      "Base de datos de ingredientes: consulta dónde se usa cada ingrediente",
       "Fichas técnicas ilimitadas de comida y de bebidas, con subrecetas, costo y precio de venta",
       "Importa tus recetas e ingredientes desde donde ya los tienes: Excel, PDF, texto, fotos y tickets",
       "Merma por categoría, con recálculo de tus recetas",
@@ -153,7 +153,9 @@ export const plans: Plan[] = [
     features: [
       "Todo lo del plan Home Cook",
       "Inventario completo (stock y alertas)",
-      "Cuenta tu inventario con una foto, un PDF o un Excel",
+      "Hojas de conteo imprimibles y revisión de propuestas de lectura de archivos y fotos",
+      "Tarjetas de servicio imprimibles",
+      "Reportes PDF completos o personalizados",
       "Órdenes de compra automáticas (desde menús y stock bajo)",
       "Menús completos (con escalado por PAX) y MEP por menú o por área de cocina",
       "1 negocio",
@@ -174,7 +176,7 @@ export const plans: Plan[] = [
     priceUsdCents: 7000,
     tagline: "El control total de tu negocio",
     description:
-      "Todo lo anterior, más el POS profesional, tu equipo con permisos y finanzas completas: P&L real, ventas de tu POS, Menu Engineering y varianza de precios de proveedores.",
+      "Todo lo anterior, más el POS profesional, tu equipo con permisos y finanzas completas: P&L según los datos registrados, ventas de tu POS, Menu Engineering y varianza de precios de proveedores.",
     features: [
       "Todo lo del plan Chef de Partie",
       "Finanzas completas: P&L e importación del reporte de ventas de tu POS (Excel o CSV)",
