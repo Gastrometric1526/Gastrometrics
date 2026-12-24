@@ -30,6 +30,8 @@ function createQueryBuilder(): any {
     is: () => builder,
     in: () => builder,
     order: () => builder,
+    gt: () => builder,
+    limit: () => builder,
     maybeSingle: () => Promise.resolve({ data: null, error: null }),
     upsert: () => Promise.resolve({ data: null, error: null }),
     insert: () => Promise.resolve({ data: null, error: null }),

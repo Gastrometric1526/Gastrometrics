@@ -1,7 +1,26 @@
 import { describe, it, expect, vi, afterEach } from "vitest"
+import { act, createElement } from "react"
+import { createRoot } from "react-dom/client"
+;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+function renderCacheHook<P, T>(hook: (props: P) => T, initialProps: P) {
+  const node = document.createElement("div")
+  document.body.appendChild(node)
+  const root = createRoot(node)
+  const result = { current: undefined as T | undefined }
+  function Probe(props: { values: P }) { result.current = hook(props.values); return null }
+  act(() => root.render(createElement(Probe, { values: initialProps })))
+  return { result, rerender: (props: P) => act(() => root.render(createElement(Probe, { values: props }))), unmount: () => { act(() => root.unmount()); node.remove() } }
+}
 import { createBusinessScopedCache, resetAllStorageCaches } from "./supabase-cache"
 
-// docs/229: «entró y la app estaba vacía; al recargar ya funcionaba».
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (error: Error) => void
+  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej })
+  return { promise, resolve, reject }
+}
+
 describe("supabase-cache: carga que falla y cambio de cuenta", () => {
   afterEach(() => vi.useRealTimers())
 
@@ -17,36 +36,151 @@ describe("supabase-cache: carga que falla y cambio de cuenta", () => {
     expect(cache.getSnapshot("main")).toEqual([1, 2])
   })
 
-  it("al cambiar de cuenta se vacía y vuelve a cargar lo que estaba en uso", async () => {
+  it("reset sin consumidores no recarga nunca negocios históricos; carga de nuevo al pedirlos", async () => {
     const cache = createBusinessScopedCache<string>()
-    let account = "sin sesión"
-    const fetcher = vi.fn(async () => (account === "sin sesión" ? [] : [account]))
+    let account = "cuenta-a"
+    const fetcher = vi.fn(async () => [account])
     await cache.ensureLoaded("main", fetcher)
-    expect(cache.getSnapshot("main")).toEqual([])
-    account = "cuenta-a"
+    await cache.ensureLoaded("old-business", fetcher)
+    account = "cuenta-b"
     resetAllStorageCaches()
-    await vi.waitFor(() => expect(cache.getSnapshot("main")).toEqual(["cuenta-a"]))
+    expect(cache.getSnapshot("main")).toEqual([])
+    expect(cache.isLoaded("old-business")).toBe(false)
+    await Promise.resolve()
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    await cache.ensureLoaded("main", fetcher)
+    expect(cache.getSnapshot("main")).toEqual(["cuenta-b"])
+    expect(cache.getSnapshot("old-business")).toEqual([])
+  })
+
+  it("reset con consumidores recarga solo sus scopes actuales, no un hook desmontado", async () => {
+    const cache = createBusinessScopedCache<string>()
+    let account = "a"
+    const calls: string[] = []
+    const hook = renderCacheHook(({ business }: { business: string }) => cache.useCached(business, async () => {
+      calls.push(`${account}:${business}`)
+      return [`${account}:${business}`]
+    }), { business: "old" })
+    await act(async () => { await Promise.resolve() })
+    expect(hook.result.current).toEqual(["a:old"])
+    hook.rerender({ business: "current" })
+    await act(async () => { await Promise.resolve() })
+    expect(hook.result.current).toEqual(["a:current"])
+    account = "b"
+    act(() => resetAllStorageCaches())
+    expect(hook.result.current).toEqual([])
+    await act(async () => { await Promise.resolve() })
+    expect(hook.result.current).toEqual(["b:current"])
+    expect(calls).toEqual(["a:old", "a:current", "b:current"])
+    hook.unmount()
+    resetAllStorageCaches()
+    await Promise.resolve()
+    expect(calls).toHaveLength(3)
+  })
+
+  it("logout borra datos activos sin hacer peticiones anónimas", async () => {
+    const cache = createBusinessScopedCache<string>()
+    const fetcher = vi.fn(async () => ["private"])
+    const hook = renderCacheHook(() => cache.useCached("main", fetcher), null)
+    await act(async () => { await Promise.resolve() })
+    expect(hook.result.current).toEqual(["private"])
+    act(() => resetAllStorageCaches(false))
+    expect(hook.result.current).toEqual([])
+    await Promise.resolve()
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    hook.unmount()
   })
 
   it("una carga vieja que termina después del reinicio no pisa la nueva", async () => {
     const cache = createBusinessScopedCache<string>()
-    // Primera carga (con la sesión vieja) queda colgada; después del reinicio, el mismo
-    // fetcher ya responde con la sesión nueva.
-    let resolveOld: (v: string[]) => void = () => {}
-    let calls = 0
-    const fetcher = () => (++calls === 1 ? new Promise<string[]>((r) => (resolveOld = r)) : Promise.resolve(["nuevo"]))
-    void cache.ensureLoaded("biz", fetcher)
-    const firstResolve = resolveOld
+    const old = deferred<string[]>()
+    const first = cache.ensureLoaded("biz", () => old.promise)
+    await Promise.resolve() // confirm the first network request actually started
     resetAllStorageCaches()
-    await vi.waitFor(() => expect(cache.getSnapshot("biz")).toEqual(["nuevo"]))
-    firstResolve(["viejo"])
-    await new Promise((r) => setTimeout(r, 0))
-    expect(cache.getSnapshot("biz")).toEqual(["nuevo"])
+    await cache.ensureLoaded("biz", async () => ["new-account"])
+    old.resolve(["old-account"])
+    await first
+    expect(cache.getSnapshot("biz")).toEqual(["new-account"])
+  })
+
+  it("invalidate starts a genuinely newer request; inverted completion cannot overwrite it", async () => {
+    const cache = createBusinessScopedCache<string>()
+    const old = deferred<string[]>(), fresh = deferred<string[]>()
+    const first = cache.ensureLoaded("biz", () => old.promise)
+    await Promise.resolve()
+    cache.invalidate("biz")
+    const second = cache.ensureLoaded("biz", () => fresh.promise)
+    expect(second).not.toBe(first)
+    fresh.resolve(["correct"])
+    await second
+    old.resolve(["stale"])
+    await first
+    expect(cache.getSnapshot("biz")).toEqual(["correct"])
+  })
+
+  it("late network reads cannot overwrite local optimistic snapshots or mutations", async () => {
+    const cache = createBusinessScopedCache<string>()
+    for (const mutate of [() => cache.setSnapshot("biz", ["local"]), () => cache.mutateSnapshot("biz", () => ["local"])]) {
+      cache.invalidate("biz")
+      const old = deferred<string[]>()
+      const first = cache.ensureLoaded("biz", () => old.promise)
+      await Promise.resolve()
+      mutate()
+      old.resolve(["stale"])
+      await first
+      expect(cache.getSnapshot("biz")).toEqual(["local"])
+      expect(cache.isLoaded("biz")).toBe(true)
+    }
+  })
+
+  it("changed scope cancels stale retries; a different business remains independent", async () => {
+    vi.useFakeTimers()
+    const cache = createBusinessScopedCache<string>()
+    const rejected = vi.fn().mockRejectedValue(new Error("offline"))
+    await cache.ensureLoaded("a", rejected)
+    const stable = cache.getSnapshot("b")
+    cache.invalidate("a")
+    await cache.ensureLoaded("a", async () => ["new"])
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(rejected).toHaveBeenCalledTimes(1)
+    expect(cache.getSnapshot("b")).toBe(stable)
+    expect(cache.isLoaded("b")).toBe(false)
+  })
+
+  it("superseded failure doesn't alter loading state or schedule retries; failed refresh preserves accepted data", async () => {
+    vi.useFakeTimers()
+    const cache = createBusinessScopedCache<string>()
+    const old = deferred<string[]>()
+    const staleFetch = vi.fn(() => old.promise)
+    const first = cache.ensureLoaded("main", staleFetch)
+    await Promise.resolve()
+    resetAllStorageCaches()
+    await cache.ensureLoaded("main", async () => ["fresh"])
+    old.reject(new Error("old JWT"))
+    await first
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(staleFetch).toHaveBeenCalledTimes(1)
+    expect(cache.isLoaded("main")).toBe(true)
+    cache.invalidate("main")
+    await cache.ensureLoaded("main", async () => { throw new Error("offline") })
+    expect(cache.getSnapshot("main")).toEqual(["fresh"])
+    expect(cache.isLoaded("main")).toBe(false)
+    resetAllStorageCaches(false)
+  })
+
+  it("refresh coalesces current requests without reviving an explicitly invalidated one", async () => {
+    const cache = createBusinessScopedCache<string>()
+    const pending = deferred<string[]>()
+    const fetcher = vi.fn(() => pending.promise)
+    const first = cache.refresh("main", fetcher)
+    const second = cache.refresh("main", fetcher)
+    expect(first).toBe(second)
+    pending.resolve(["result"])
+    await second
+    expect(fetcher).toHaveBeenCalledTimes(1)
   })
 })
 
-// docs/387: un guardado rechazado (permisos, negocio bloqueado, merma) dejaba la pantalla con
-// los datos «guardados» hasta recargar.
 describe("supabase-cache: guardado que falla", () => {
   it("vuelve a lo que de verdad hay en la base y avisa con gm:save-failed", async () => {
     const cache = createBusinessScopedCache<string>()

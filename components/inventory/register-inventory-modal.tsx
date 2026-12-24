@@ -1,10 +1,11 @@
 "use client"
 
 import { documentKind } from "@/lib/file-text"
+import { abortOcrWait } from "@/lib/recipe-import/ocr-cancel"
 import { packageContentLabel } from "@/lib/presentation-label"
 import type React from "react"
 
-import { useState, useEffect, useRef, useMemo } from "react"
+import { useState, useEffect, useRef, useMemo, useCallback, useDeferredValue } from "react"
 import { Input } from "@/components/ui/input"
 import {
   Dialog,
@@ -35,12 +36,12 @@ import { ActivityTracker } from "@/lib/activity-tracker"
 import { v4 as uuidv4 } from "uuid"
 import { Badge } from "@/components/ui/badge"
 
-import { saveInventory, getInventory, addInventorySnapshot, getInventoryHistory } from "@/lib/storage/inventory"
-import { getIngredients, saveIngredients } from "@/lib/storage/ingredients"
+import { saveInventoryRows, getInventory, saveInventorySnapshotConfirmed, getInventoryHistory } from "@/lib/storage/inventory"
+import { getIngredients, saveIngredientRows } from "@/lib/storage/ingredients"
 import { presentations } from "@/types/ingredient"
 import { getCategoryLabel, getPresentationLabel, getUnitLabel, getUnitLabelFor } from "@/lib/ingredient-labels"
 import type { InventoryItem, InventorySnapshot } from "@/types/inventory"
-import { updateIngredientPriceAndRecalculate, requestSubRecipePricePrompt } from "@/lib/recalculate"
+import { updateIngredientPricesAndRecalculate, requestSubRecipePricePrompt } from "@/lib/recalculate"
 import { computeWeightedAverageCost } from "@/lib/utils/weighted-average-cost"
 import { landedCost, taxToCostShare } from "@/lib/purchase-tax"
 import { useTaxProfile } from "@/lib/storage/tax-profile"
@@ -51,27 +52,17 @@ import { getPackageContent, isBeverageCategory, type BottleWeights } from "@/lib
 import { lossesByReason } from "@/lib/stock-losses"
 import { stockValue } from "@/lib/inventory-value"
 import { formatDate, toDate } from "@/lib/date-format"
-import { useFormDraft } from "@/hooks/use-form-draft"
+import { useInventoryCountDraft } from "@/hooks/use-inventory-count-draft"
+import { sparseCountEntries, editedLegacyEntries, inventoryDraftScope, countPage, type InventoryDraftEntry } from "@/lib/inventory-count-view"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { saveFormDraft, loadFormDraft } from "@/lib/storage/form-draft"
 import { DraftRestoredNotice } from "@/components/draft-restored-notice"
 import { unitCostsFor } from "@/lib/inventory-valuation"
 import type { Station } from "@/lib/stations"
 
 // Borrador del registro de inventario (docs/171): lo que la persona cambia por producto,
 // más el tipo, la fecha, las notas y el paso. Vale la pena desde que empezó a contar (paso 2).
-type InventoryDraftEntry = {
-  quantity: number
-  /** Contado en este registro (docs/423): vacío = sin contar, 0 = agotado. */
-  counted?: boolean
-  countTouched?: boolean
-  calculatedQuantity?: number
-  price: number
-  taxPercent?: number
-  presentation?: string
-  bottleWeights?: unknown
-}
 type InventoryDraft = {
+  version?: 2
   step: number
   inventoryType: "inicial" | "final" | "nueva compra"
   period: "diario" | "semanal" | "mensual"
@@ -154,6 +145,9 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
     Limpieza: t("inventario_division_cleaning"),
   }
   const [step, setStep] = useState(1)
+  const [isSavingCount, setIsSavingCount] = useState(false)
+  const [countSaveUncertain, setCountSaveUncertain] = useState(false)
+  const savingCountRef = useRef(false)
   const [inventoryType, setInventoryType] = useState<"inicial" | "final" | "nueva compra">("inicial")
   const [period, setPeriod] = useState<"diario" | "semanal" | "mensual">("diario")
   const [date, setDate] = useState<Date | undefined>(new Date())
@@ -179,6 +173,19 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   const { toast } = useToast()
   const { user } = useAuth()
   const [ingredientsWithQuantity, setIngredientsWithQuantity] = useState<IngredientWithQuantity[]>([])
+  const [editedIds, setEditedIds] = useState<ReadonlySet<string>>(() => new Set())
+  const markEdited = (ids: Iterable<string>) => {
+    const keys = [...ids]
+    setEditedIds(prev => {
+      const next = new Set(prev)
+      for (const id of keys) next.add(id)
+      return next.size === prev.size ? prev : next
+    })
+  }
+  const catalogueScope = JSON.stringify([user?.id, businessId || "main"])
+  const rowScopeRef = useRef(catalogueScope)
+  const [countPageNumber, setCountPageNumber] = useState(0)
+  const [summaryPageNumber, setSummaryPageNumber] = useState(0)
   const [availablePresentations, setAvailablePresentations] = useState<string[]>([...(presentations || [])])
 
   // Primero, agregar el estado para el modo de inventario
@@ -198,20 +205,30 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   const [countProgress, setCountProgress] = useState<number | null>(null)
   const [countResult, setCountResult] = useState<CountResult | null>(null)
   const [countApplied, setCountApplied] = useState(false)
+  const [ocrMatchPage, setOcrMatchPage] = useState(0)
+  const [ocrIssuePage, setOcrIssuePage] = useState(0)
   const [countSource, setCountSource] = useState<{ name: string; format: ReturnType<typeof importFormat> } | null>(null)
   // Reading is asynchronous: discard stale results after switching business,
   // station, step or dialog. A deleted station must never fall back to global.
-  const countScopeKey = JSON.stringify([open, step, businessId || "main", division, countedStation?.productIds])
+  const countScopeKey = useMemo(() => JSON.stringify([open, step, user?.id, businessId || "main", division, countedStation?.productIds]), [open, step, user?.id, businessId, division, countedStation?.productIds])
   const scopeRef = useRef(countScopeKey)
   scopeRef.current = countScopeKey
+  const catalogRef = useRef(ingredients)
+  catalogRef.current = ingredients
   const readSequence = useRef(0)
+  const readController = useRef<AbortController | null>(null)
   useEffect(() => {
     readSequence.current++
+    readController.current?.abort()
+    readController.current = null
     setCountProgress(null)
     setCountResult(null)
     setCountApplied(false)
     setCountSource(null)
-  }, [countScopeKey])
+    setOcrMatchPage(0)
+    setOcrIssuePage(0)
+    return () => readController.current?.abort()
+  }, [countScopeKey, ingredients])
   // El conteo con foto/PDF/Excel viene con Inventario; solo se registra el uso del OCR (docs/153)
   const logOcrRead = useOcrUsage()
   const [purchaseOrderData, setPurchaseOrderData] = useState([])
@@ -227,19 +244,26 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       const currentInventory = getInventory(businessId)
 
       // Guardar el estado actual de ingredientsWithQuantity para preservar valores importantes
-      const currentIngredients = [...ingredientsWithQuantity]
+      const currentIngredients = rowScopeRef.current === catalogueScope ? ingredientsWithQuantity : []
+      rowScopeRef.current = catalogueScope
+      const previousById = new Map(currentIngredients.map(i => [i.id, i]))
+      const catalogueById = new Map(allIngredients.map(i => [i.id, i]))
+      const stockById = new Map(currentInventory.map(i => [i.id, i]))
+      // Legacy inventory rows may have a separate id; retain the first matching name.
+      const stockByName = new Map<string, typeof currentInventory[number]>()
+      for (const item of currentInventory) if (!stockByName.has(item.name)) stockByName.set(item.name, item)
 
       const newIngredientsWithQuantity = ingredients.map((ingredient): IngredientWithQuantity => {
         const ing = ingredient as LegacyIngredient
         // Buscar el ingrediente en el estado actual para preservar valores importantes
-        const currentIngredient = currentIngredients.find((curr) => curr.id === ing.id)
+        const currentIngredient = previousById.get(ing.id)
 
         // Buscar el ingrediente en la base de datos para obtener la información más actualizada
-        const matchingIngredient = allIngredients.find((dbIng: any) => dbIng.id === ing.id) as
+        const matchingIngredient = catalogueById.get(ing.id) as
           LegacyIngredient | undefined
 
         // Buscar el ingrediente en el inventario actual para obtener el stock existente
-        const inventoryItem = currentInventory.find((item: any) => item.id === ing.id || item.name === ing.name)
+        const inventoryItem = stockById.get(ing.id) ?? stockByName.get(ing.name)
 
         // Determinar el contenido neto correcto SIEMPRE desde la base de datos
         let netContent = 0
@@ -284,7 +308,8 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
           countTouched: currentIngredient?.countTouched ?? false,
           calculatedQuantity: currentStock, // Nuevo campo para almacenar la cantidad calculada
           presentation: presentation,
-          price: purchasePrice,
+          price: currentIngredient && editedIds.has(ing.id) ? currentIngredient.price : purchasePrice,
+          taxPercent: currentIngredient?.taxPercent,
           supplier: supplier, // Añadir el proveedor
           // Contenido físico del envase (sin la merma) y pesos de botella para contar por
           // peso — siempre desde Ingredientes (docs/136).
@@ -312,7 +337,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
     } else {
       setIngredientsWithQuantity([])
     }
-  }, [ingredients]) // Quitar ingredientsWithQuantity de las dependencias para evitar bucles
+  }, [ingredients, catalogueScope]) // on catalogue refresh and account/business switch
 
   // Update window height on resize and initial load
   useEffect(() => {
@@ -348,79 +373,78 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
 
   // Borrador automático (docs/171): si se cierra o se sale a mitad del conteo, al volver a
   // abrir «Registrar inventario» (hasta 3 días después) se recupera.
-  const inventoryDraftValue = useMemo<InventoryDraft>(() => {
-    const entries: Record<string, InventoryDraftEntry> = {}
-    for (const ing of ingredientsWithQuantity) {
-      entries[ing.id] = {
-        quantity: ing.quantity,
-        counted: ing.counted,
-        countTouched: ing.countTouched,
-        calculatedQuantity: ing.calculatedQuantity,
-        price: ing.price,
-        taxPercent: ing.taxPercent,
-        presentation: ing.presentation,
-        bottleWeights: ing.bottleWeights,
-      }
-    }
-    return {
-      step,
-      inventoryType,
-      period,
-      date: date ? date.toISOString() : null,
-      division,
-      notes,
-      inventoryMode,
-      presentationDrafts,
-      entries,
-    }
-  }, [ingredientsWithQuantity, step, inventoryType, period, date, division, notes, inventoryMode, presentationDrafts])
-  // Every new opening begins uncounted. A verified draft (restored below)
-  // may then reapply only its explicit edits. This avoids carrying a prior
-  // completed count into another save without the chef touching it.
+  // Construct a sparse snapshot only when the debounce/close actually saves.
+  // Catalogue and row objects are not serialized on each input event.
+  const getInventoryDraft = useCallback((): InventoryDraft => ({
+    version: 2,
+    step, inventoryType, period, date: date ? date.toISOString() : null,
+    division, notes, inventoryMode, presentationDrafts,
+    entries: sparseCountEntries(ingredientsWithQuantity, editedIds),
+  }), [ingredientsWithQuantity, editedIds, step, inventoryType, period, date, division, notes, inventoryMode, presentationDrafts])
+  const meaningfulDraft = step >= 2 || notes.trim() !== "" || editedIds.size > 0
   useEffect(() => {
     if (!open) return
     setStep(1)
+    setCountSaveUncertain(false)
+    setInventoryType("inicial")
     setSearchTerm("")
     setPendingOnly(false)
     setNotes("")
     setPresentationDrafts({})
+    setEditedIds(new Set())
+    pendingDraftEntriesRef.current = null
+    setCountPageNumber(0)
+    setSummaryPageNumber(0)
     const stock = getInventory(businessId)
+    const stockById = new Map(stock.map(i => [i.id, i]))
+    const stockByName = new Map<string, typeof stock[number]>()
+    for (const item of stock) if (!stockByName.has(item.name)) stockByName.set(item.name, item)
+    const catalog = new Map(getIngredients(businessId).map(i => [i.id, i]))
     setIngredientsWithQuantity(prev => prev.map(ing => {
-      const current = stock.find(i => i.id === ing.id || i.name === ing.name)?.currentStock ?? 0
-      return { ...ing, quantity: current, calculatedQuantity: current, counted: false, countTouched: false }
+      const current = (stockById.get(ing.id) ?? stockByName.get(ing.name))?.currentStock ?? 0
+      return { ...ing, quantity: current, calculatedQuantity: current, counted: false, countTouched: false,
+        price: catalog.get(ing.id)?.pricing?.purchasePrice ?? ing.pricing?.purchasePrice ?? 0, taxPercent: undefined }
     }))
-  }, [open, businessId])
-  // Lo restaurado por producto se aplica cuando la lista de productos ya está cargada.
-  const pendingDraftEntriesRef = useRef<Record<string, InventoryDraftEntry> | null>(null)
-  const inventoryDraft = useFormDraft<InventoryDraft>({
-    kind: "inventory",
-    businessId,
+  }, [open, catalogueScope, initialStationId])
+  const pendingDraftEntriesRef = useRef<InventoryDraft | null>(null)
+  const draftScope = inventoryDraftScope(businessId, initialStationId)
+  const inventoryDraft = useInventoryCountDraft<InventoryDraft>({
+    userId: user?.id,
+    scope: draftScope,
     active: open,
-    value: inventoryDraftValue,
+    meaningful: meaningfulDraft,
+    getSnapshot: getInventoryDraft,
     isMeaningful: isInventoryDraftMeaningful,
-    onRestore: (d) => {
+    onRestore: d => {
       setStep(d.step || 1)
       setInventoryType(d.inventoryType)
       setPeriod(d.period)
       setDate(toDate(d.date) ?? new Date())
-      setDivision(initialStationId ? `${STATION_DIVISION}${initialStationId}` : d.division)
+      setDivision(d.division)
       setNotes(d.notes || "")
       setInventoryMode(d.inventoryMode || "metric")
       setPresentationDrafts(d.presentationDrafts || {})
-      pendingDraftEntriesRef.current = d.entries || {}
+      pendingDraftEntriesRef.current = d
     },
   })
   useEffect(() => {
-    const entries = pendingDraftEntriesRef.current
-    if (!entries || ingredientsWithQuantity.length === 0) return
+    const draft = pendingDraftEntriesRef.current
+    if (!draft || !ingredientsWithQuantity.length || !open || ingredients.length !== ingredientsWithQuantity.length || ingredients.some((i,index) => i.id !== ingredientsWithQuantity[index]?.id)) return
     pendingDraftEntriesRef.current = null
-    setIngredientsWithQuantity((prev) =>
-      prev.map((ing) => {
-        const e = entries[ing.id]
-        return e ? ({ ...ing, ...e, bottleWeights: (e.bottleWeights as typeof ing.bottleWeights) ?? ing.bottleWeights } as typeof ing) : ing
-      }),
-    )
-  }, [open, businessId, ingredientsWithQuantity.length])
+    const entries = draft.version === 2 ? draft.entries || {} :
+      editedLegacyEntries(draft.entries || {}, ingredientsWithQuantity, draft.presentationDrafts || {}, draft.inventoryType === "nueva compra")
+    setEditedIds(new Set(Object.keys(entries)))
+    setIngredientsWithQuantity(prev => prev.map(ing => {
+      const e = entries[ing.id]
+      return e ? { ...ing, ...e, bottleWeights: (e.bottleWeights as typeof ing.bottleWeights) ?? ing.bottleWeights } as typeof ing : ing
+    }))
+  }, [open, catalogueScope, draftScope, ingredientsWithQuantity, ingredients])
+
+  const handleDialogOpenChange = (next: boolean) => {
+    if (savingCountRef.current) return
+    if (!next && meaningfulDraft && !inventoryDraft.saveNow()) return
+    onOpenChange(next)
+  }
 
   const handleNext = () => {
     setStep(step + 1)
@@ -438,6 +462,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   const purchaseCostOf = (ing: IngredientWithQuantity) =>
     inventoryType === "nueva compra" && ing.taxPercent ? landedCost(ing.price, (ing.price * ing.taxPercent) / 100, taxShare) : ing.price
   const handleSave = async () => {
+    if (savingCountRef.current || countSaveUncertain) return
     // Create inventory snapshot with only ingredients that have quantities > 0
     // En una compra con impuesto, el precio que se guarda es lo que cuesta (docs/439).
     const ingredientsWithValues = scopedIngredients.filter((ing) => ing.counted).map((ing) => ({ ...ing, price: purchaseCostOf(ing) }))
@@ -451,6 +476,9 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       return
     }
 
+    savingCountRef.current = true
+    setIsSavingCount(true)
+    try {
     // Recepciones de órdenes de compra desde el último conteo, por producto (docs/134).
     const receivedById = new Map(
       getInventory(businessId).map((inv) => [inv.id, (inv.stockReceipts ?? []).reduce((sum, r) => sum + r.quantity, 0)]),
@@ -501,7 +529,6 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       createdBy: user?.email || undefined,
     }
 
-    addInventorySnapshot(newInventorySnapshot, businessId)
 
     // Update current inventory with new quantities
     // Get current inventory from the database
@@ -547,7 +574,6 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       return item
     })
 
-    saveInventory(updatedInventory, businessId)
 
     // Also update ingredients with the new data from the database
     const allIngredients = getIngredients(businessId)
@@ -610,9 +636,28 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       return ing
     })
 
-    saveIngredients(updatedIngredients, businessId)
+    const originals = new Map(allIngredients.map(i => [i.id, i]))
+    const touched = updatedIngredients.filter(i => originals.get(i.id) !== i)
+    const priceChanges = touched.filter(i => i.pricing?.purchasePrice !== originals.get(i.id)?.pricing?.purchasePrice)
+    const changedIds = new Set(priceChanges.map(i => i.id))
 
-    // Show success message
+    // One cascade for all changed prices. Include the complete touched ingredient's new
+    // stock/weighted-cost values in the confirmed batch, not a second stale overwrite.
+    if (priceChanges.length) {
+      const result = await updateIngredientPricesAndRecalculate(businessId || "main", priceChanges.map(i => ({
+        id: i.id,
+        price: i.pricing.purchasePrice,
+        replacement: { ...i, pricing: { ...i.pricing, pricePerUnit: i.pricing.purchasePrice / (i.pricing.netContent || 1) } },
+      })), user?.id)
+      logPriceRuleChanges(result.priceChanges, user, businessId || null)
+      requestSubRecipePricePrompt(businessId || "main", [result])
+    }
+    await saveIngredientRows(touched.filter(i => !changedIds.has(i.id)), businessId, user?.id)
+    const oldStock = new Map(currentInventory.map(i => [i.id, i]))
+    await saveInventoryRows(updatedInventory.filter(i => oldStock.get(i.id) !== i), businessId, user?.id)
+    await saveInventorySnapshotConfirmed(newInventorySnapshot, businessId, user?.id)
+
+    // Show success only after all persistence steps confirm.
     toast({
       title: t("inventario_toast_registered_title"),
       description: t("inventario_toast_registered_desc").replace("{count}", String(ingredientsWithValues.length)),
@@ -647,67 +692,17 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
     inventoryDraft.clear()
     onOpenChange(false)
 
-    // Cascada de precios: cualquier ingrediente cuyo precio cambió en esta compra dispara
-    // el recálculo automático del costo de todas las recetas y subrecetas que lo usan
-    // (updateIngredientPriceAndRecalculate, ya usado también en la edición de Ingredientes).
-    // Es el flujo principal por el que deberían entrar los precios: el usuario solo compra,
-    // el sistema propaga el cambio solo. Se corre después de cerrar el diálogo para no
-    // bloquear el flujo principal con la espera.
-    const priceChanges = ingredientsWithValues
-      .map((item) => {
-        const original = allIngredients.find((ing) => ing.id === item.id)
-        const oldPrice = original?.pricing?.purchasePrice || 0
-        const newPrice = item.price || 0
-        return oldPrice !== newPrice ? { id: item.id, name: item.name, oldPrice, newPrice } : null
-      })
-      .filter((change): change is { id: string; name: string; oldPrice: number; newPrice: number } => change !== null)
-
-    if (priceChanges.length > 0) {
-      Promise.all(
-        priceChanges.map((change) =>
-          updateIngredientPriceAndRecalculate(businessId || "main", change.id, change.newPrice),
-        ),
-      )
-        .then((results) => {
-          // Regla de precio (docs/162): avisos de precios que subieron o que ganan margen.
-          logPriceRuleChanges(results.flatMap((r) => r.priceChanges), user, businessId || null)
-          // Subrecetas con precio de venta propio cuyo costo subió (docs/164): se pregunta.
-          requestSubRecipePricePrompt(businessId || "main", results)
-          const totalRecipes = results.reduce((sum, r) => sum + r.affectedRecipes.length, 0)
-          const totalSubRecipes = results.reduce((sum, r) => sum + r.affectedSubRecipes.length, 0)
-          if (totalRecipes > 0) {
-            const subRecipesSuffix =
-              totalSubRecipes > 0
-                ? t("inventario_toast_costs_updated_subrecipes").replace("{count}", String(totalSubRecipes))
-                : ""
-            toast({
-              title: t("inventario_toast_costs_updated_title"),
-              description:
-                priceChanges.length === 1
-                  ? t("inventario_toast_costs_updated_single")
-                      .replace("{name}", priceChanges[0].name)
-                      .replace("{count}", String(totalRecipes))
-                      .replace("{subrecipes}", subRecipesSuffix)
-                  : t("inventario_toast_costs_updated_multiple")
-                      .replace("{priceCount}", String(priceChanges.length))
-                      .replace("{count}", String(totalRecipes))
-                      .replace("{subrecipes}", subRecipesSuffix),
-            })
-          }
-        })
-        .catch((error) => {
-          // BUG CORREGIDO: esta vía nunca avisaba si el recálculo fallaba — el precio del
-          // ingrediente ya había quedado guardado (arriba), pero el costo de las recetas
-          // afectadas podía quedar desactualizado en silencio. Mismas claves de traducción
-          // que ya usa app/ingredientes/page.tsx para el mismo error.
-          console.error("Error al recalcular recetas afectadas por cambio de precio:", error)
-          toast({
-            title: t("ingredientes_toast_recalc_error_title"),
-            description: t("ingredientes_toast_recalc_error_desc"),
-            variant: "destructive",
-          })
-        })
+    } catch (error) {
+      // These are still separate server transactions, so retrying the whole purchase could
+      // double history/valuation. Preserve the draft and require a review before another save.
+      console.error("Inventory save not fully confirmed:", error)
+      setCountSaveUncertain(true)
+      toast({ title: t("inventario_count_save_uncertain"), variant: "destructive", duration: 15000 })
+    } finally {
+      savingCountRef.current = false
+      setIsSavingCount(false)
     }
+
   }
 
   // Modificar la función handleQuantityChange para manejar el cálculo automático
@@ -728,14 +723,31 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
    * ingrediente y llena su cantidad (en la unidad del ingrediente). Lo no reconocido se
    * lista para cargarlo a mano (docs/152).
    */
+  const cancelCountRead = () => {
+    readSequence.current++
+    readController.current?.abort()
+    readController.current = null
+    setCountProgress(null)
+    setCountResult(null)
+    setCountSource(null)
+    toast({ title: t("inventario_count_read_cancelled") })
+  }
   const handleCountFile = async (file: File) => {
+    readController.current?.abort()
+    const controller = new AbortController()
+    readController.current = controller
+    const signal = controller.signal
     const scope = countScopeKey
     const readId = ++readSequence.current
-    const active = () => scopeRef.current === scope && readSequence.current === readId
-    const progress = (p: number) => { if (active()) setCountProgress(p) }
+    const active = () => !signal.aborted && scopeRef.current === scope && catalogRef.current === ingredients && readSequence.current === readId
+    const progress = (p: number) => {
+      if (active() && Number.isFinite(p)) setCountProgress(previous => Math.max(previous ?? 0, Math.min(0.99, Math.max(0, p))))
+    }
     setCountProgress(0)
     setCountResult(null)
     setCountApplied(false)
+    setOcrMatchPage(0)
+    setOcrIssuePage(0)
     setCountSource({ name: file.name, format: importFormat(file) })
     try {
       const OCR_LANG: Record<string, string> = { es: "spa", en: "eng", pt: "por", fr: "fra", da: "dan", zh: "chi_sim" }
@@ -746,25 +758,47 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       if (kind === "spreadsheet" && !/\.(csv|tsv)$/i.test(file.name)) {
         const { parseWorkbookSheets } = await import("@/lib/excel-utils")
         const { pickIngredientSheet } = await import("@/lib/ingredient-import")
-        const sheets = await parseWorkbookSheets(file)
+        if (!active()) return
+        const sheets = await abortOcrWait(parseWorkbookSheets(file), signal)
         text = sheetRowsToLines(sheets[pickIngredientSheet(sheets)]?.rows ?? [])
       } else if (kind === "pdf") {
         const { openRecipePdf, ocrPdfPage } = await import("@/lib/recipe-import/pdf")
-        const info = await openRecipePdf(file, (p) => progress(p * 0.3))
-        text = info.pages.map((pg) => pg.text ?? "").join("\n").trim()
-        if (!text) {
-          logOcrRead("inventory")
-          text = (await ocrPdfPage(file, 1, lang, latin, (p) => progress(0.3 + p * 0.7), { layout: "receipt" })).text
+        if (!active()) return
+        const info = await openRecipePdf(file, p => progress(p * 0.25), signal)
+        if (!active()) return
+        // Never present a partially-read PDF as a complete count; split beyond
+        // the reader's existing text page limit before trying again.
+        if (info.pages.length !== info.totalPages) {
+          toast({ title: t("inventario_count_none_title"), description: t("inventario_count_pdf_limit"), variant: "destructive" })
+          return
         }
+        const scans = info.pages.filter(pg => !pg.text)
+        if (scans.length) logOcrRead("inventory")
+        let scanIndex = 0
+        const pages: string[] = []
+        for (const pg of info.pages) {
+          if (!active()) return
+          if (pg.text) pages.push(pg.text)
+          else {
+            const index = scanIndex++
+            const result = await ocrPdfPage(file, pg.number, lang, latin,
+              p => progress(0.25 + 0.73 * (index + p) / scans.length),
+              { layout: "receipt", signal })
+            pages.push(result.text)
+          }
+        }
+        text = pages.join("\n").trim()
       } else if (kind === "image") {
         logOcrRead("inventory")
         const { recognizeWithLanguageCheck } = await import("@/lib/recipe-import/ocr")
         // Fila por fila, como un ticket: nombre y cantidad quedan en la misma línea
-        text = (await recognizeWithLanguageCheck(file, lang, latin, progress, { layout: "receipt" })).text
+        if (!active()) return
+        text = (await recognizeWithLanguageCheck(file, lang, latin, progress, { layout: "receipt", signal })).text
       } else {
         // Word, RTF, HTML, texto… (docs/345)
         const { documentText } = await import("@/lib/file-text")
-        text = await documentText(file)
+        if (!active()) return
+        text = await abortOcrWait(documentText(file), signal)
       }
       if (!active()) return
       // Match against this business; scope validation also prevents ambiguous
@@ -779,12 +813,15 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       console.error("[inventario] Conteo desde archivo:", error)
       toast({ title: t("inventario_count_none_title"), description: t("inventario_count_error_desc"), variant: "destructive" })
     } finally {
-      if (active()) setCountProgress(null)
+      if (active()) {
+        readController.current = null
+        setCountProgress(null)
+      }
     }
   }
 
-  const currentIngredientIds = new Set(ingredients.map(i => i.id))
-  const scopedIngredients = scopeCountIngredients(ingredientsWithQuantity.filter(i => currentIngredientIds.has(i.id)), businessId, division, stations)
+  const currentIngredientIds = useMemo(() => new Set(ingredients.map(i => i.id)), [ingredients])
+  const scopedIngredients = useMemo(() => scopeCountIngredients(ingredientsWithQuantity.filter(i => currentIngredientIds.has(i.id)), businessId, division, stations), [ingredientsWithQuantity, currentIngredientIds, businessId, division, stations])
   const countReview = countResult && !countApplied
     ? reviewCountMatches(countResult, scopedIngredients, Object.keys(presentationDrafts))
     : countResult
@@ -792,6 +829,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
     if (!countResult || countApplied) return
     const review = reviewCountMatches(countResult, scopedIngredients, Object.keys(presentationDrafts))
     const matched = new Map(review.matched.map(m => [m.ingredientId, m]))
+    markEdited(matched.keys())
     // Both metric and presentation modes keep the base amount internally.
     setIngredientsWithQuantity(prev => prev.map(ing => {
       const match = matched.get(ing.id)
@@ -813,55 +851,44 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
     }
   }
 
+  const rowIndexById = useMemo(() => new Map(ingredients.map((ing, i) => [ing.id, i])), [ingredients])
+  const updateCountRow = (id: string, update: (row: IngredientWithQuantity) => IngredientWithQuantity) => {
+    setIngredientsWithQuantity(prev => {
+      const guessed = rowIndexById.get(id)
+      const index = guessed !== undefined && prev[guessed]?.id === id ? guessed : prev.findIndex(row => row.id === id)
+      if (index < 0) return prev
+      const next = prev.slice()
+      next[index] = update(prev[index])
+      return next
+    })
+  }
   const handleQuantityChange = (id: string, value: number) => {
-    setIngredientsWithQuantity((prev) =>
-      prev.map((ing) => {
-        if (ing.id === id) {
-          // Envases físicos: el contenido SIN merma (docs/136). pricing.netContent ya viene
-          // reducido por la merma — contar 2 botellas de 750 ml con 5 % de merma daba 1,425 ml.
-          const netContent = getPackageContent(ing)
-          if (inventoryMode === "presentation" && ing.presentation && netContent > 0) {
-            const baseQuantity = value * netContent
-            return {
-              ...ing,
-              quantity: baseQuantity,
-              calculatedQuantity: baseQuantity,
-              counted: true,
-              countTouched: true,
-            }
-          }
-          // En modo métrico, la cantidad ingresada ya es la cantidad real
-          return {
-            ...ing,
-            quantity: value,
-            calculatedQuantity: value,
-            counted: true,
-            countTouched: true,
-          }
-        }
-        return ing
-      }),
-    )
+    markEdited([id])
+    updateCountRow(id, ing => {
+      const netContent = getPackageContent(ing)
+      const quantity = inventoryMode === "presentation" && ing.presentation && netContent > 0 ? value * netContent : value
+      return { ...ing, quantity, calculatedQuantity: quantity, counted: true, countTouched: true }
+    })
   }
 
   /** Borrar el campo deja el producto sin contar (docs/423): no es un 0. */
   const clearQuantity = (id: string) => {
-    setIngredientsWithQuantity((prev) => prev.map((ing) => (ing.id === id ? { ...ing, counted: false, countTouched: true } : ing)))
+    markEdited([id])
+    updateCountRow(id, ing => ({ ...ing, counted: false, countTouched: true }))
   }
 
   // Conteo por peso (docs/136, Fase 4): llega en envases con decimales. Se traduce a la
   // unidad que espera handleQuantityChange según el modo, y los pesos de calibración de
   // la botella quedan en la fila para guardarse con el ingrediente al registrar.
   const applyWeighCount = (id: string, packages: number, packageContent: number, weights: BottleWeights) => {
+    markEdited([id])
     setPresentationDrafts((prev) => {
       const next = { ...prev }
       delete next[id]
       return next
     })
     const quantity = packages * packageContent
-    setIngredientsWithQuantity(prev => prev.map(ing => ing.id === id
-      ? { ...ing, bottleWeights: weights, quantity, calculatedQuantity: quantity, counted: true, countTouched: true }
-      : ing))
+    updateCountRow(id, ing => ({ ...ing, bottleWeights: weights, quantity, calculatedQuantity: quantity, counted: true, countTouched: true }))
   }
 
   const handleCountInput = (id: string, value: string) => {
@@ -883,14 +910,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   // Existing draft only lives on this browser for 3 days. Verify it was really
   // written before closing, rather than promising a server or offline backup.
   const saveDraftAndClose = () => {
-    if (user?.id) {
-      const savedAt = saveFormDraft("inventory", user.id, businessId, inventoryDraftValue)
-      if (loadFormDraft<InventoryDraft>("inventory", user.id, businessId)?.savedAt === savedAt) {
-        onOpenChange(false)
-        return
-      }
-    }
-    toast({ title: t("inventario_count_draft_error"), variant: "destructive" })
+    if (inventoryDraft.saveNow()) onOpenChange(false)
   }
 
   // Precio pagado en ESTA compra — el único lugar del sistema donde se espera que el
@@ -898,18 +918,21 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   // que el ingrediente ya tenía y, si cambió, dispara la cascada de recálculo automático
   // sobre todas las recetas y subrecetas que lo usan (ver updateIngredientPriceAndRecalculate).
   const handlePriceFieldChange = (id: string, value: number) => {
-    setIngredientsWithQuantity((prev) => prev.map((ing) => (ing.id === id ? { ...ing, price: value } : ing)))
+    markEdited([id])
+    updateCountRow(id, ing => ({ ...ing, price: value }))
   }
 
   const handleTaxFieldChange = (id: string, value: number) => {
+    markEdited([id])
     const taxPercent = Math.min(100, Math.max(0, value)) || undefined
-    setIngredientsWithQuantity((prev) => prev.map((ing) => (ing.id === id ? { ...ing, taxPercent } : ing)))
+    updateCountRow(id, ing => ({ ...ing, taxPercent }))
   }
 
   // Mejorar la función handlePresentationChange para obtener correctamente el contenido neto de la base de datos
   // y asegurar que se actualice correctamente en la base de datos
 
-  const handlePresentationChange = (ingredientId: string, presentation: string) => {
+  const handlePresentationChange = async (ingredientId: string, presentation: string) => {
+    markEdited([ingredientId])
     // Buscar en la base de datos el ingrediente y toda su información relevante
     const allIngredients = getIngredients(businessId)
     if (!allIngredients) return
@@ -1002,9 +1025,6 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       return ing
     })
 
-    // Guardar los cambios en la base de datos de ingredientes
-    saveIngredients(updatedIngredients, businessId)
-
     // Actualizar también el inventario actual en la base de datos
     const updatedInventory = currentInventory.map((item: any) => {
       if (item.id === ingredientId) {
@@ -1018,32 +1038,49 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       return item
     })
 
-    // Guardar los cambios en el inventario actual
-    saveInventory(updatedInventory, businessId)
+    try {
+      await saveIngredientRows(updatedIngredients.filter(i => i.id === ingredientId), businessId, user?.id)
+      await saveInventoryRows(updatedInventory.filter(i => i.id === ingredientId), businessId, user?.id)
+      toast({
+        title: t("inventario_toast_presentation_updated_title"),
+        description: t("inventario_toast_presentation_updated_desc_register"),
+        variant: "default",
+      })
+    } catch (error) {
+      console.error("Ingredient presentation update failed", error)
+      toast({ title: t("ingredientes_toast_save_error_title"), variant: "destructive" })
+    }
 
-    // Mostrar mensaje de éxito
-    toast({
-      title: t("inventario_toast_presentation_updated_title"),
-      description: t("inventario_toast_presentation_updated_desc_register"),
-      variant: "default",
-    })
   }
 
-  // Filter ingredients based on search term
-  const filteredIngredients = scopedIngredients.filter(
-    (ingredient) =>
-      (!isMobile || !pendingOnly || !ingredient.counted || Object.hasOwn(presentationDrafts, ingredient.id)) &&
-      (ingredient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      ingredient.category.toLowerCase().includes(searchTerm.toLowerCase())),
+  // Search all products in scope, not only the current page; large lists mount at most 40 rows.
+  const deferredSearch = useDeferredValue(searchTerm)
+  const search = deferredSearch.trim().toLowerCase()
+  const matchingIds = useMemo(() => new Set(ingredients.filter(i =>
+    i.name.toLowerCase().includes(search) || i.category.toLowerCase().includes(search),
+  ).map(i => i.id)), [ingredients, search])
+  const filteredIngredients = scopedIngredients.filter(ingredient =>
+    matchingIds.has(ingredient.id) && (!isMobile || !pendingOnly || !ingredient.counted || Object.hasOwn(presentationDrafts, ingredient.id)),
   )
-
-  // Lo contado en este registro (docs/423), también los 0.
-  const ingredientsWithValues = scopedIngredients.filter((ing) => ing.counted)
+  const ingredientsWithValues = scopedIngredients.filter(ing => ing.counted)
   const countPercent = scopedIngredients.length ? Math.round(100 * ingredientsWithValues.length / scopedIngredients.length) : 0
   const canReview = countProgress === null && !(countResult && !countApplied && countReview?.matched.length)
+  const listPage = countPage(filteredIngredients, countPageNumber, 40)
+  const summaryPage = countPage(ingredientsWithValues, summaryPageNumber, 40)
+  const matchPage = countPage(countReview?.matched ?? [], ocrMatchPage, 40)
+  const issuePage = countPage(countReview?.issues ?? [], ocrIssuePage, 40)
+  useEffect(() => { setCountPageNumber(0) }, [division, deferredSearch, pendingOnly])
+  useEffect(() => { if (step === 3) setSummaryPageNumber(0) }, [step])
+  const pagination = (p: Pick<ReturnType<typeof countPage<unknown>>, "page"|"pages"|"start"|"end"|"total">, navigate: (page: number) => void) => p.pages > 1 && (
+    <div className="flex items-center justify-between gap-2 p-2 text-xs" data-testid="inventory-count-pagination">
+      <Button type="button" variant="outline" className="min-h-11 px-2" disabled={!p.page} onClick={() => navigate(p.page - 1)} aria-label={t("inventario_count_page_previous")}><ChevronLeft className="h-4 w-4" /></Button>
+      <span className="text-center tabular-nums">{t("inventario_count_page_range").replace("{start}",String(p.start)).replace("{end}",String(p.end)).replace("{total}",String(p.total))}</span>
+      <Button type="button" variant="outline" className="min-h-11 px-2" disabled={p.page >= p.pages - 1} onClick={() => navigate(p.page + 1)} aria-label={t("inventario_count_page_next")}><ChevronRight className="h-4 w-4" /></Button>
+    </div>
+  )
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent
         className={`w-[95vw] sm:w-[90vw] ${inventoryType === "nueva compra" ? "max-w-4xl" : "max-w-3xl"} mx-auto my-1 p-3 sm:p-4 flex flex-col`}
         style={{
@@ -1075,6 +1112,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
             setStep(1)
             setNotes("")
             setPresentationDrafts({})
+            setEditedIds(new Set())
             setDate(new Date())
             // Cantidades y precios vuelven a lo guardado (stock actual y precio del ingrediente).
             const inv = getInventory(businessId)
@@ -1091,6 +1129,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
           onDismiss={inventoryDraft.dismissNotice}
         />
 
+        {inventoryDraft.error && <p role="alert" className="rounded-md border border-destructive/50 text-destructive text-xs p-2">{t("inventario_count_draft_error")}</p>}
         {/* Step Indicator */}
         <div className={isMobile && step === 2 ? "hidden" : "flex justify-center py-2 overflow-x-auto flex-shrink-0"}>
           <div className="flex items-center min-w-max px-2">
@@ -1213,7 +1252,10 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                         label={t("inventario_register_division_label")}
                         tooltip={t("inventario_register_division_tooltip")}
                       >
-                        <Select value={division} onValueChange={(value) => setDivision(value)}>
+                        <Select value={division} onValueChange={value => {
+                          if (value !== division && editedIds.size) { toast({ title: t("inventario_count_switch_scope"), variant: "destructive" }); return }
+                          setDivision(value)
+                        }}>
                           <SelectTrigger id="division" className="w-full h-9">
                             <SelectValue placeholder={t("inventario_register_division_global")} />
                           </SelectTrigger>
@@ -1330,10 +1372,13 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                   <ScanText className="h-4 w-4 text-primary shrink-0" />
                   <span className="text-xs text-muted-foreground flex-1 min-w-[180px]">{t("inventario_count_hint")}</span>
                   {countProgress !== null ? (
-                    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      {t("inventario_count_reading").replace("{p}", String(Math.round(countProgress * 100)))}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        {t("inventario_count_reading").replace("{p}", String(Math.floor(countProgress * 100)))}
+                      </span>
+                      <Button type="button" size="sm" variant="outline" className="min-h-11 text-xs" onClick={cancelCountRead}>{t("inventario_count_cancel_read")}</Button>
+                    </div>
                   ) : (
                     <>
                       <Button type="button" size="sm" variant="outline" className={isMobile ? "min-h-11 flex-1 text-xs" : "h-7 text-xs"} onClick={() => countCameraRef.current?.click()}>
@@ -1359,21 +1404,22 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                     {!countApplied && countReview.matched.length > 0 && (
                       <>
                         <ul className="max-h-36 overflow-auto space-y-1">
-                          {countReview.matched.map(m => (
+                          {matchPage.items.map(m => (
                             <li key={m.ingredientId} className="break-words">
                               <span className="text-muted-foreground">{m.line} → </span>
                               <strong>{m.ingredientName}: {m.quantity} {getUnitLabelFor(m.unit, language, m.quantity)}</strong>
                             </li>
                           ))}
                         </ul>
-                        <Button type="button" size="sm" onClick={applyCountReview}>{t("inventario_count_apply_review")}</Button>
+                        {pagination(matchPage, setOcrMatchPage)}
+                        <Button type="button" size="sm" onClick={applyCountReview}>{t("inventario_count_apply_review")} ({countReview.matched.length})</Button>
                       </>
                     )}
                     {countReview.issues.length > 0 && (
                       <div className="text-warning">
                         <p>{t("inventario_count_unmatched").replace("{count}", String(countReview.issues.length))}</p>
                         <ul className="max-h-36 overflow-auto space-y-1 mt-1">
-                          {countReview.issues.map((issue, index) => (
+                          {issuePage.items.map((issue, index) => (
                             <li key={index} className="break-words">
                               <span className="text-muted-foreground">{issue.line}</span>{" — "}
                               {t(`inventario_count_issue_${issue.reason}`)}
@@ -1381,6 +1427,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                             </li>
                           ))}
                         </ul>
+                        {pagination(issuePage, setOcrIssuePage)}
                       </div>
                     )}
                   </div>
@@ -1428,12 +1475,13 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                   </div>
                 </div>
                 )}
+                {pagination(listPage, setCountPageNumber)}
               </CardHeader>
 
               <CardContent className="p-0">
                 {isMobile ? (
                   <div className="space-y-2 pb-2" data-testid="inventory-count-mobile-list">
-                    {filteredIngredients.map(ingredient => {
+                    {listPage.items.map(ingredient => {
                       const content = getPackageContent(ingredient)
                       const byPackage = inventoryMode === "presentation" && !!ingredient.presentation && content > 0
                       const shown = byPackage ? Math.round(ingredient.quantity / content * 10000) / 10000 : ingredient.quantity
@@ -1541,7 +1589,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                         {/* Modificar el TableBody para mostrar la presentación y manejar el cálculo automático
  Buscar la sección de TableBody en el Step 2 (alrededor de la línea 320) y reemplazar: */}
                         <TableBody>
-                          {filteredIngredients.map((ingredient) => {
+                          {listPage.items.map((ingredient) => {
                             // Verificar si el ingrediente tiene presentación y contenido neto
                             const hasPresentation = !!ingredient.presentation
                             const netContent = getPackageContent(ingredient)
@@ -1716,6 +1764,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                   )}
                 </div>
                 )}
+                {pagination(listPage, setCountPageNumber)}
               </CardContent>
             </Card>
           )}
@@ -1807,7 +1856,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {ingredientsWithValues.map((ingredient) => (
+                          {summaryPage.items.map((ingredient) => (
                             <TableRow key={ingredient.id}>
                               <TableCell className="max-w-[200px] truncate py-1.5">{ingredient.name}</TableCell>
                               <TableCell className="max-w-[120px] truncate py-1.5">
@@ -1828,14 +1877,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                           ))}
                         </TableBody>
                       </Table>
-                      {ingredientsWithValues.length > 10 && (
-                        <div className="p-1.5 text-center text-xs text-muted-foreground border-t">
-                          {t("inventario_register_more_ingredients").replace(
-                            "{count}",
-                            String(ingredientsWithValues.length - 10),
-                          )}
-                        </div>
-                      )}
+                      {pagination(summaryPage, setSummaryPageNumber)}
                     </div>
                   ) : (
                     <div className="flex flex-col items-center justify-center p-6 border rounded-md bg-warning-soft">
@@ -1860,6 +1902,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
           )}
         </div>
 
+        {countSaveUncertain && <p role="alert" className="text-sm text-destructive px-3">{t("inventario_count_save_uncertain")}</p>}
         {step !== 2 && (
           <DialogFooter className="border-t pt-3 mt-2 px-2 sm:px-4 pb-2 flex-shrink-0">
             <div className="flex w-full justify-between">
@@ -1883,8 +1926,8 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                     <ChevronRight className="h-4 w-4" />
                   </Button>
                 ) : (
-                  <Button type="button" onClick={handleSave} disabled={ingredientsWithValues.length === 0}>
-                    {t("common_save")}
+                  <Button type="button" onClick={handleSave} disabled={ingredientsWithValues.length === 0 || isSavingCount || countSaveUncertain}>
+                    {isSavingCount && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}{t("common_save")}
                   </Button>
                 )}
               </div>

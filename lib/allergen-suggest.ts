@@ -72,10 +72,14 @@ const EXCEPTIONS: { words: string[]; removes: AllergenKey[]; adds?: AllergenKey[
   { words: ["mantequilla de mani", "peanut butter", "manteiga de amendoim", "beurre de cacahuete"], removes: ["milk"], adds: ["peanuts"] },
 ]
 
-const hasWord = (name: string, word: string) => {
-  if (/[一-鿿]/.test(word)) return name.includes(word)
-  return new RegExp(`(^|[^a-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(name)
+const compileWord = (original: string) => {
+  const word = norm(original)
+  if (/[一-鿿]/.test(word)) return { original, matches: (name: string) => name.includes(word) }
+  const matcher = new RegExp(`(^|[^a-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`)
+  return { original, matches: (name: string) => matcher.test(name) }
 }
+const compiledExceptions = EXCEPTIONS.map((ex) => ({...ex, words: ex.words.map(compileWord)}))
+const compiledNames = NAME_RULES.map(([key, words]) => ({key, words: words.map(compileWord)}))
 
 /** Alérgenos sugeridos para un ingrediente, con el porqué de cada uno. Sin repetir. */
 export function suggestAllergens(ingredient: { name: string; category?: string }): AllergenSuggestion[] {
@@ -83,16 +87,16 @@ export function suggestAllergens(ingredient: { name: string; category?: string }
   const category = ingredient.category || ""
   const removed = new Set<AllergenKey>()
   const out = new Map<AllergenKey, AllergenSuggestion>()
-  for (const ex of EXCEPTIONS) {
-    const word = ex.words.find((w) => hasWord(name, norm(w)))
+  for (const ex of compiledExceptions) {
+    const word = ex.words.find((w) => w.matches(name))?.original
     if (!word) continue
     for (const k of ex.removes) removed.add(k)
     for (const k of ex.adds ?? []) out.set(k, { key: k, reason: { kind: "name", word } })
   }
   for (const k of CATEGORY_RULES[category] ?? []) if (!removed.has(k) && !out.has(k)) out.set(k, { key: k, reason: { kind: "category", category } })
-  for (const [k, words] of NAME_RULES) {
+  for (const {key: k, words} of compiledNames) {
     if (removed.has(k) || out.has(k)) continue
-    const word = words.find((w) => hasWord(name, norm(w)))
+    const word = words.find((w) => w.matches(name))?.original
     if (word) out.set(k, { key: k, reason: { kind: "name", word } })
   }
   return [...out.values()]

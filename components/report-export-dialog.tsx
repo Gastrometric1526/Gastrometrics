@@ -90,9 +90,8 @@ export function ReportExportDialog({ businessId }: { businessId: string }) {
         wants("staff", "finance") ? fetchStaffScheduleForReport(businessId) : EMPTY_SCHEDULE,
         wants("stations") ? fetchStationsForReport(businessId) : EMPTY_STATIONS,
       ])
-      // Current REST reads can be limited to 1000 rows. Reject ambiguous
-      // completeness rather than exporting a misleading partial total.
-      if ([recipes, ingredients, menus, inventory, orders, products, inventoryHistory, sales].some((rows) => rows.length >= 1000)) throw new Error("report-dataset-limit")
+      // All scoped table readers now paginate to exhaustion and reject failed pages.
+      // A completed collection of 1000+ rows is valid; errors still abort Promise.all.
       const { data: sessionData, error: sessionError } = await getSupabaseBrowserClient().auth.getUser()
       if (sessionError || sessionData.user?.id !== ownerId || identity.current !== ownerId || activeLocale.current !== language || getCurrentCurrencyCode() !== cur) throw new Error("report-context-changed")
       const currentOptions = allowedReportOptions({

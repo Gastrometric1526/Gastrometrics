@@ -14,10 +14,24 @@ vi.mock("@/lib/supabase/client", () => ({
   getSupabaseBrowserClient: () => ({
     auth: { getUser: mocks.auth },
     from: (table: string) => ({
-      select: () => ({
-        eq: () => mocks.rows(),
-        is: () => mocks.rows(),
-      }),
+      select: () => {
+        let after: string | null = null
+        let scope: string | null = null
+        const q = {
+          eq: (_column: string, value: string) => { scope = value; return q },
+          is: (_column: string, value: null) => { scope = value; return q },
+          order: () => q,
+          gt: (_column: string, value: string) => { after = value; return q },
+          limit: async (count: number) => {
+            const result = await mocks.rows()
+            if (result.error) return result
+            const data = (result.data ?? []).filter((row: {id: string; business_id: string | null}) => row.business_id === scope && (after === null || row.id > after))
+              .sort((a: {id: string}, b: {id: string}) => a.id.localeCompare(b.id)).slice(0, count)
+            return { data, error: null }
+          },
+        }
+        return q
+      },
       delete: () => ({
         in: (_column: string, ids: string[]) => {
           mocks.deletedIds(table, ids)

@@ -13,7 +13,7 @@ import {
   Utensils,
   ArrowRightLeft,
 } from "lucide-react"
-import { formatCurrency } from "@/lib/utils/consolidated-utils"
+import { formatCurrency } from "@/lib/currency"
 import type { Recipe, Classification } from "@/types/recipe"
 import { useLanguage } from "@/contexts/language-context"
 import { getClassificationLabel } from "@/lib/classification-labels"
@@ -86,7 +86,7 @@ export function RecipeCard({
             {/* Foto solo si la receta la tiene (docs/371). */}
             {recipe.image && !imageError && (
               <div className="h-20 w-full flex-shrink-0 overflow-hidden rounded-lg bg-muted sm:h-24 sm:w-24">
-                <img src={recipe.image} alt={recipe.name} className="w-full h-full object-cover" onError={() => setImageError(true)} />
+                <img loading="lazy" decoding="async" src={recipe.image} alt={recipe.name} className="w-full h-full object-cover" onError={() => setImageError(true)} />
               </div>
             )}
 
@@ -200,6 +200,7 @@ export function RecipeCard({
         {recipe.image && !imageError && (
           <div className="mb-4 h-48 w-full overflow-hidden rounded-lg bg-muted">
             <img
+              loading="lazy" decoding="async"
               src={recipe.image}
               alt={recipe.name}
               className="w-full h-full object-cover"

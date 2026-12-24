@@ -63,7 +63,7 @@ export function AllergenReviewDialog({
   const { t } = useLanguage()
   const { toast } = useToast()
   const reason = useSuggestionReason()
-  const liveRows = useMemo(() => ingredientsWithSuggestions(ingredients), [ingredients])
+  const liveRows = useMemo(() => open ? ingredientsWithSuggestions(ingredients) : [], [open, ingredients])
   // La lista queda fija mientras la ventana está abierta (docs/421): antes se rehacía con cada
   // guardado y la pantalla parpadeaba.
   const [frozen, setFrozen] = useState<typeof liveRows | null>(null)

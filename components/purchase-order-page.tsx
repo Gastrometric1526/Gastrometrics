@@ -43,7 +43,7 @@ import { getInventory, ensureInventoryLoaded, receivePurchaseOrderIntoInventory 
 import { getRecipes, ensureRecipesLoaded } from "@/lib/storage/recipes"
 import { getMenuById, ensureMenusLoaded } from "@/lib/menus"
 import type { PurchaseOrderComputationResult } from "@/lib/purchase-orders"
-import { fetchBookings } from "@/lib/storage/bookings"
+import { fetchBookingsForProduction } from "@/lib/storage/bookings"
 import { generateMenuIngredientList, generateRecipeIngredientList, generateForecastIngredientList, generateBookingsIngredientList } from "@/lib/menus"
 import { getSalesImports, ensureSalesImportsLoaded } from "@/lib/storage/sales-imports"
 import { sortPurchaseOrderItemsBySupplier, sortPurchaseOrderItemsByCategory } from "@/lib/purchase-orders"
@@ -275,7 +275,7 @@ export function PurchaseOrderPage() {
         toast({ title: t("ordenes_toast_plan_locked_title"), description: t("ordenes_toast_plan_locked_auto_menu_desc"), variant: "destructive" })
         return
       }
-      fetchBookings(businessId)
+      fetchBookingsForProduction(businessId)
         .then(({ bookings }) => {
           const result = generateBookingsIngredientList(businessId, bookings, searchParams.get("day"))
           if (result.items.length === 0) toast({ title: t("ordenes_toast_nothing_to_buy_title"), description: t("bk_order_nothing") })

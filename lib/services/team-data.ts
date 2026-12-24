@@ -15,6 +15,7 @@ import type { Menu } from "@/lib/types/menus"
 import type { Recipe } from "@/types/recipe"
 import type { SalesImport } from "@/types/sales-import"
 import { CostlessWriteError, isCostlessTable, mergeCostlessWrite, redactCostData, type CostlessTable } from "@/lib/team-costs"
+import { normalizeChannelProfile } from "@/lib/sales-channels"
 import { fillSaleCosts } from "@/lib/sale-costs"
 import { withProducts } from "@/lib/products"
 import type { Ingredient } from "@/types/ingredient"
@@ -113,13 +114,14 @@ export async function handleTeamData(
   if (!allowed) return fail(403, "no_feature")
 
   const recipesAndMenus = async () => {
-    const [recipeRows, menus, productRows] = await Promise.all([store.select("recipes", businessId), loadMenus(businessId), store.select("products", businessId)])
+    const [recipeRows, menus, productRows, businessRows] = await Promise.all([store.select("recipes", businessId), loadMenus(businessId), store.select("products", businessId), store.select("businesses", businessId)])
     const recipes = recipeRows.map(rowRecipe)
-    if (!productRows.length) return { recipes, menus }
+    const profile = normalizeChannelProfile(businessRows[0]?.data?.channelProfile)
+    if (!productRows.length) return { recipes, menus, profile }
     // Productos sin receta (docs/438): su costo también lo pone el servidor.
     const ingredients = (await store.select("ingredients", businessId)).map((r) => ({ ...r.data, id: r.id }) as unknown as Ingredient)
     const products = productRows.map((r) => ({ ...r.data, id: r.id, name: r.name }) as unknown as Product)
-    return { recipes: withProducts(recipes, products, ingredients), menus }
+    return { recipes: withProducts(recipes, products, ingredients), menus, profile }
   }
 
   if (req.op === "delete") {
@@ -137,15 +139,15 @@ export async function handleTeamData(
     if (table !== "sales_imports" || !req.row?.id) return fail(400, "bad_request")
     const [existing] = await store.byIds(table, [req.row.id])
     if (existing && existing.business_id !== businessId) return fail(403, "other_business")
-    const { recipes, menus } = await recipesAndMenus()
+    const { recipes, menus, profile } = await recipesAndMenus()
     if (req.op === "insert") {
       if (existing) return { status: 200, body: { conflict: true } }
-      const filled = fillSaleCosts(asImport(req.row), null, recipes, menus)
+      const filled = fillSaleCosts(asImport(req.row), null, recipes, menus, profile)
       const ok = await store.insert(table, { id: req.row.id, business_id: businessId, owner_id: userId, data: importData(filled) })
       return { status: 200, body: ok ? { ok: true } : { conflict: true } }
     }
     if (!existing) return { status: 200, body: { applied: false } }
-    const filled = fillSaleCosts(asImport(req.row), asImport(existing), recipes, menus)
+    const filled = fillSaleCosts(asImport(req.row), asImport(existing), recipes, menus, profile)
     const applied = await store.updateIfRev(table, req.row.id, importData(filled), req.expectedRev ?? null)
     return { status: 200, body: { applied } }
   }
@@ -163,7 +165,7 @@ export async function handleTeamData(
       const before = old.get(row.id) ?? null
       const next = (row.data ?? {}) as Record<string, unknown>
       let data: Record<string, unknown>
-      if (sale) data = importData(fillSaleCosts(asImport(row), before ? asImport(before) : null, sale.recipes, sale.menus))
+      if (sale) data = importData(fillSaleCosts(asImport(row), before ? asImport(before) : null, sale.recipes, sale.menus, sale.profile))
       else data = mergeCostlessWrite(table as "recipes" | "ingredients", before ? before.data : null, next)
 
       const columns: Record<string, unknown> = {}

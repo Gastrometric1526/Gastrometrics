@@ -5,6 +5,7 @@
 
 import type { Ingredient } from "@/types/ingredient"
 import type { Recipe } from "@/types/recipe"
+import { createRecipeCatalogIndex, type RecipeCatalogIndex } from "@/lib/recipe-catalog-index"
 
 export const ALLERGENS = [
   "gluten",
@@ -46,18 +47,26 @@ export function getRecipeAllergens(
   recipes: Recipe[],
   visited: Set<string> = new Set(),
 ): AllergenKey[] {
+  return getRecipeAllergensFromIndex(recipe, createRecipeCatalogIndex(ingredients, recipes), visited)
+}
+
+/** Reuse the same catalogue indices during recursive traversal and across dishes. */
+export function getRecipeAllergensFromIndex(
+  recipe: Pick<Recipe, "id" | "ingredients">,
+  catalog: RecipeCatalogIndex,
+  visited = new Set<string>(),
+): AllergenKey[] {
   if (visited.has(recipe.id)) return []
   visited.add(recipe.id)
-  const byId = new Map(ingredients.map((ingredient) => [ingredient.id, ingredient]))
   const found = new Set<AllergenKey>()
   for (const line of recipe.ingredients || []) {
     if (!line.ingredientId) continue
-    const ingredient = byId.get(line.ingredientId)
+    const ingredient = catalog.ingredientsById.get(line.ingredientId)
     if (!ingredient) continue
     for (const key of ingredient.allergens || []) if (isAllergenKey(key)) found.add(key)
     const subRecipeId = ingredient.recipeId || ingredient.recipeData?.originalRecipeId
-    const subRecipe = subRecipeId ? recipes.find((r) => r.id === subRecipeId) : undefined
-    if (subRecipe) for (const key of getRecipeAllergens(subRecipe, ingredients, recipes, visited)) found.add(key)
+    const subRecipe = subRecipeId ? catalog.recipesById.get(subRecipeId) : undefined
+    if (subRecipe) for (const key of getRecipeAllergensFromIndex(subRecipe, catalog, visited)) found.add(key)
   }
   return ALLERGENS.filter((key) => found.has(key))
 }

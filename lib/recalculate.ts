@@ -1,8 +1,8 @@
-import { getRecipes, saveRecipes, getRecipeById } from "./storage/recipes"
+import { getRecipes, saveRecipeRows, getRecipeById, ensureRecipesLoaded, recipesLoaded } from "./storage/recipes"
 import { linesProductionCost, repriceRecipeLines } from "@/lib/recipe-lines"
 import { scaleBaseYield } from "@/lib/yield-units"
-import { getIngredients, updateIngredient, getIngredientByRecipeId } from "./storage/ingredients"
-import { syncSubRecipeToIngredient } from "./subrecipe/core"
+import { getIngredients, saveIngredientRows, getIngredientByRecipeId, ensureIngredientsLoaded, ingredientsLoaded } from "./storage/ingredients"
+import { linkedIngredientFromRecipe } from "./subrecipe/core"
 import { getFromStorage, saveToStorage, STORAGE_KEYS } from "./storage/core"
 import { SUBRECIPE_CLASSIFICATION, type Recipe } from "@/types/recipe"
 import type { Ingredient } from "@/types/ingredient"
@@ -10,6 +10,8 @@ import { applyPriceRule, type PricingContext } from "./recipe-pricing"
 import { getBusinessById, getEffectivePricingDefaults } from "./storage/businesses"
 import { calculateTotalMonthlyExpenses, fixedCostPerPlateOf } from "@/types/business"
 import { getCurrentCurrencyCode } from "./currency"
+import { costCascadeOrder } from "./cost-cascade-order"
+import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 
 /** Cambio de precio de venta de una receta por la regla de docs/162. */
 export type RecipePriceChange =
@@ -92,7 +94,34 @@ export function pricingContextFor(businessId: string): PricingContext {
   }
 }
 
-const MAX_CASCADE_STEPS = 500
+// Serialize mutations for the same account/space in this browser. Server-side concurrent
+// device edits still need a transactional/versioned mutation (not implied by this queue).
+const running = new Map<string, Promise<unknown>>()
+async function withCostLock<T>(businessId: string, work: (assertSession: () => Promise<void>, userId: string) => Promise<T>): Promise<T> {
+  const supabase = getSupabaseBrowserClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error("no-session")
+  const assertSession = async () => {
+    const current = await supabase.auth.getUser()
+    if (current.data.user?.id !== user.id) throw new Error("session-changed")
+  }
+  const key = `${user.id}:${businessId}`
+  const previous = running.get(key) ?? Promise.resolve()
+  const task = previous.catch(() => undefined).then(async () => {
+    await assertSession()
+    await Promise.all([ensureIngredientsLoaded(businessId), ensureRecipesLoaded(businessId)])
+    await assertSession()
+    if (!ingredientsLoaded(businessId) || !recipesLoaded(businessId)) throw new Error("cost-catalog-not-loaded")
+    return work(assertSession, user.id)
+  })
+  running.set(key, task)
+  try { return await task } finally { if (running.get(key) === task) running.delete(key) }
+}
+
+function copyRecipes(businessId: string): Recipe[] {
+  return JSON.parse(JSON.stringify(getRecipes(businessId)))
+}
+
 
 /**
  * Cascada completa de costos (docs/164). Parte de ingredientes cuyo precio por unidad ya
@@ -115,49 +144,31 @@ function runCostCascade(
   ingredientsById: Map<string, Ingredient>,
   startIngredientIds: string[],
   result: RecalculationResult,
-  // Cómo se actualiza el ingrediente vinculado de una subreceta. Por defecto se guarda
-  // (syncSubRecipeToIngredient); la vista previa (docs/228) lo calcula sin guardar.
-  syncLinked: (recipe: Recipe) => Ingredient | null = (recipe) => syncSubRecipeToIngredient(recipe, businessId),
-): void {
+  preview = false,
+): { linked: Ingredient[]; affectedFor: (id: string) => Set<string> } {
   const pricingCtx = pricingContextFor(businessId)
   const before = new Map<string, { cost: number; unitCost: number }>()
-  const worklist = [...startIngredientIds]
-  let steps = 0
+  const changedLinked = new Map<string, Ingredient>()
+  const graph = costCascadeOrder(recipes, ingredientsById, startIngredientIds, isSubRecipeRecipe)
+  const activeChanges = new Set(startIngredientIds)
 
-  while (worklist.length > 0 && steps < MAX_CASCADE_STEPS) {
-    steps++
-    const changedId = worklist.shift() as string
-    for (const recipe of recipes) {
-      if (!recipe.ingredients?.some((item) => item.ingredientId === changedId)) continue
-
-      if (!before.has(recipe.id)) {
-        const cost = recipe.totalCost || 0
-        before.set(recipe.id, {
-          cost,
-          unitCost: recipe.costPerServing ?? cost / scaleBaseYield(recipe),
-        })
-      }
-
-      // BUG CORREGIDO (sesiones anteriores): el costo es Σ cantidad × precio por unidad
-      // (purchasePrice ÷ contenido neto), nunca × el precio del paquete completo.
-      // Las líneas también (docs/384): la Ficha y el PDF suman su extensión. Antes solo se
-      // cambiaba el total y la Ficha seguía mostrando el costo y el precio viejos. El total es
-      // la suma de esas mismas líneas (docs/386): una línea con el insumo borrado la sigue
-      // sumando la Ficha, así que también aquí. Rendimiento vacío = lo que pesan (docs/326).
-      recipe.ingredients = repriceRecipeLines(recipe.ingredients ?? [], ingredientsById)
-      const newCost = linesProductionCost(recipe.ingredients)
-      recipe.totalCost = newCost
-      recipe.costPerServing = newCost / scaleBaseYield(recipe)
-
-      if (isSubRecipeRecipe(recipe)) {
-        const linked = syncLinked(recipe)
-        if (linked) {
-          const previous = ingredientsById.get(linked.id)
-          ingredientsById.set(linked.id, linked)
-          const changed =
-            !previous || Math.abs((previous.pricing?.pricePerUnit || 0) - (linked.pricing?.pricePerUnit || 0)) > 1e-9
-          if (changed && !worklist.includes(linked.id)) worklist.push(linked.id)
-        }
+  // Detect cycles before changing anything. With a DAG, each recipe is priced once, after
+  // all affected linked ingredients feeding it have their final unit costs.
+  for (const recipe of graph.order) {
+    if (!recipe.ingredients?.some(line => line.ingredientId && activeChanges.has(line.ingredientId))) continue
+    const cost = recipe.totalCost || 0
+    before.set(recipe.id, { cost, unitCost: recipe.costPerServing ?? cost / scaleBaseYield(recipe) })
+    recipe.ingredients = repriceRecipeLines(recipe.ingredients ?? [], ingredientsById)
+    recipe.totalCost = linesProductionCost(recipe.ingredients)
+    recipe.costPerServing = recipe.totalCost / scaleBaseYield(recipe)
+    if (isSubRecipeRecipe(recipe)) {
+      const links = graph.linkedByRecipe.get(recipe.id) ?? []
+      for (const existing of links.length ? links : preview ? [] : [null]) {
+        const linked = linkedIngredientFromRecipe(recipe, existing, businessId)
+        const previous = ingredientsById.get(linked.id)
+        ingredientsById.set(linked.id, linked)
+        changedLinked.set(linked.id, linked)
+        if (!previous || Math.abs((previous.pricing?.pricePerUnit || 0) - (linked.pricing?.pricePerUnit || 0)) > 1e-9) activeChanges.add(linked.id)
       }
     }
   }
@@ -187,7 +198,7 @@ function runCostCascade(
       continue
     }
 
-    const linked = getIngredientByRecipeId(recipe.id, businessId)
+    const linked = [...changedLinked.values()].find(i => i.recipeId === recipe.id)
     if (linked) {
       result.affectedSubRecipes.push({
         recipeId: recipe.id,
@@ -216,6 +227,7 @@ function runCostCascade(
       })
     }
   }
+  return { linked: [...changedLinked.values()], affectedFor: graph.affectedFor }
 }
 
 /**
@@ -256,53 +268,65 @@ export async function updateIngredientPriceAndRecalculate(
   ingredientId: string,
   newPrice: number,
 ): Promise<RecalculationResult> {
-  const ingredients = getIngredients(businessId)
-  const recipes = getRecipes(businessId)
+  return updateIngredientPricesAndRecalculate(businessId, [{ id: ingredientId, price: newPrice }])
+}
 
-  const ingredient = ingredients.find((i) => i.id === ingredientId)
-  if (!ingredient) {
-    throw new Error(`Ingredient not found: ${ingredientId}`)
-  }
-
-  const oldPrice = ingredient.pricing?.purchasePrice || 0
-  const netContent = ingredient.pricing?.netContent || 1
-
-  // BUG CORREGIDO: pricePerUnit se guardaba igual a newPrice (el precio del paquete
-  // completo), en vez de newPrice ÷ contenido neto.
-  const newPricing = {
-    ...ingredient.pricing,
-    purchasePrice: newPrice,
-    pricePerUnit: newPrice / netContent,
-    lastUpdated: new Date().toISOString(),
-  }
-  updateIngredient(ingredientId, { pricing: newPricing }, businessId)
-
-  const ingredientsById = new Map(ingredients.map((i) => [i.id, i]))
-  ingredientsById.set(ingredientId, { ...ingredient, pricing: newPricing })
-
-  const result = emptyResult(ingredient.id, ingredient.name, oldPrice, newPrice)
-  runCostCascade(businessId, recipes, ingredientsById, [ingredientId], result)
-  saveRecipes(recipes, businessId)
-
-  // Bitácora de precios del ingrediente (historial y tendencia de 90 días).
-  const notification: PriceChangeNotification = {
-    id: `notif_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-    businessId,
-    ingredientId: ingredient.id,
-    ingredientName: ingredient.name,
-    oldPrice,
-    newPrice,
-    affectedRecipesCount: result.affectedRecipes.length,
-    affectedRecipes: result.affectedRecipes.map((r) => r.recipeName),
-    timestamp: new Date().toISOString(),
-    read: false,
-  }
-  const notifications = getFromStorage<PriceChangeNotification[]>(STORAGE_KEYS.NOTIFICATIONS, businessId) || []
-  notifications.push(notification)
-  saveToStorage(STORAGE_KEYS.NOTIFICATIONS, notifications, businessId)
-
-  dispatchRecalculated(result)
-  return result
+/** One cascade and confirmed targeted batch for a supplier's changed prices. */
+export async function updateIngredientPricesAndRecalculate(
+  businessId: string,
+  changes: { id: string; price: number; replacement?: Ingredient }[],
+  expectedUserId?: string,
+): Promise<RecalculationResult> {
+  return withCostLock(businessId, async (assertSession, userId) => {
+    if (expectedUserId !== undefined && expectedUserId !== userId) throw new Error("session-changed")
+    const requested = new Map(changes.map(c => [c.id, c]))
+    const ingredientsById = new Map(getIngredients(businessId).map(i => [i.id, i]))
+    const records: { before: Ingredient; after: Ingredient }[] = []
+    for (const [id, change] of requested) {
+      const { price, replacement } = change
+      const ingredient = ingredientsById.get(id)
+      if (!ingredient) throw new Error(`Ingredient not found: ${id}`)
+      if (!Number.isFinite(price) || price < 0) throw new Error("invalid-price")
+      const now = new Date().toISOString()
+      const after: Ingredient = {
+        ...ingredient,
+        ...replacement,
+        id,
+        pricing: { ...(replacement?.pricing ?? ingredient.pricing), purchasePrice: price, pricePerUnit: replacement?.pricing.pricePerUnit ?? price / (ingredient.pricing?.netContent || 1), lastUpdated: now },
+        metadata: { ...ingredient.metadata, ...replacement?.metadata, updatedAt: now, version: (ingredient.metadata?.version || 1) + 1 },
+      }
+      ingredientsById.set(id, after)
+      records.push({ before: ingredient, after })
+    }
+    const first = records[0]
+    const result = emptyResult(first?.before.id ?? "", first?.before.name ?? "", first?.before.pricing?.purchasePrice ?? 0, first?.after.pricing.purchasePrice ?? 0)
+    if (!records.length) return result
+    const recipes = copyRecipes(businessId)
+    const cascade = runCostCascade(businessId, recipes, ingredientsById, [...requested.keys()], result)
+    const ingredientWrites = new Map(records.map(({ after }) => [after.id, after]))
+    for (const linked of cascade.linked) ingredientWrites.set(linked.id, linked)
+    const ids = new Set(result.affectedRecipes.map(r => r.recipeId))
+    await assertSession()
+    await saveIngredientRows([...ingredientWrites.values()], businessId, userId)
+    await assertSession()
+    await saveRecipeRows(recipes.filter(r => ids.has(r.id)), businessId, userId)
+    await assertSession()
+    // History is appended only after both writes confirm. No false successful result.
+    const notifications = getFromStorage<PriceChangeNotification[]>(STORAGE_KEYS.NOTIFICATIONS, businessId) || []
+    for (const { before, after } of records) {
+      const affected = cascade.affectedFor(before.id)
+      const names = result.affectedRecipes.filter(r => affected.has(r.recipeId)).map(r => r.recipeName)
+      notifications.push({
+        id: `notif_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
+        businessId, ingredientId: before.id, ingredientName: before.name,
+        oldPrice: before.pricing?.purchasePrice || 0, newPrice: after.pricing.purchasePrice,
+        affectedRecipesCount: names.length, affectedRecipes: names, timestamp: result.timestamp, read: false,
+      })
+    }
+    saveToStorage(STORAGE_KEYS.NOTIFICATIONS, notifications, businessId)
+    dispatchRecalculated(result)
+    return result
+  })
 }
 
 /**
@@ -315,23 +339,25 @@ export async function recalculateDependentsOfSubRecipe(
   businessId: string,
   subRecipeId: string,
 ): Promise<RecalculationResult | null> {
-  const linked = getIngredientByRecipeId(subRecipeId, businessId)
-  const subRecipe = getRecipeById(subRecipeId, businessId)
-  if (!linked || !subRecipe) return null
-  const recipes = getRecipes(businessId)
-  const usedSomewhere = recipes.some(
-    (r) => r.id !== subRecipeId && r.ingredients?.some((item) => item.ingredientId === linked.id),
-  )
-  if (!usedSomewhere) return null
-
-  const ingredientsById = new Map(getIngredients(businessId).map((i) => [i.id, i]))
-  ingredientsById.set(linked.id, linked)
-  const unit = linked.pricing?.pricePerUnit || 0
-  const result = emptyResult(linked.id, subRecipe.name, unit, unit)
-  runCostCascade(businessId, recipes, ingredientsById, [linked.id], result)
-  saveRecipes(recipes, businessId)
-  dispatchRecalculated(result)
-  return result
+  return withCostLock(businessId, async (assertSession, userId) => {
+    const linked = getIngredientByRecipeId(subRecipeId, businessId)
+    const subRecipe = getRecipeById(subRecipeId, businessId)
+    if (!linked || !subRecipe) return null
+    const recipes = copyRecipes(businessId)
+    if (!recipes.some(r => r.ingredients?.some(item => item.ingredientId === linked.id))) return null
+    const ingredientsById = new Map(getIngredients(businessId).map(i => [i.id, i]))
+    const unit = linked.pricing?.pricePerUnit || 0
+    const result = emptyResult(linked.id, subRecipe.name, unit, unit)
+    const cascade = runCostCascade(businessId, recipes, ingredientsById, [linked.id], result)
+    const ids = new Set(result.affectedRecipes.map(r => r.recipeId))
+    await assertSession()
+    await saveIngredientRows(cascade.linked, businessId, userId)
+    await assertSession()
+    await saveRecipeRows(recipes.filter(r => ids.has(r.id)), businessId, userId)
+    await assertSession()
+    dispatchRecalculated(result)
+    return result
+  })
 }
 
 /**
@@ -357,14 +383,7 @@ export function previewIngredientCostChanges(businessId: string, nextIngredients
   const recipes: Recipe[] = JSON.parse(JSON.stringify(getRecipes(businessId)))
   const ingredientsById = new Map(getIngredients(businessId).map((i) => [i.id, i]))
   for (const ing of nextIngredients) ingredientsById.set(ing.id, ing)
-  // Subreceta: su ingrediente vinculado toma el nuevo costo unitario, solo en memoria.
-  const previewLinked = (recipe: Recipe): Ingredient | null => {
-    const linked = [...ingredientsById.values()].find((i) => i.recipeId === recipe.id)
-    if (!linked) return null
-    const unitCost = recipe.totalCost / scaleBaseYield(recipe)
-    return { ...linked, pricing: { ...linked.pricing, purchasePrice: unitCost, pricePerUnit: unitCost } }
-  }
-  runCostCascade(businessId, recipes, ingredientsById, startIds, result, previewLinked)
+  runCostCascade(businessId, recipes, ingredientsById, startIds, result, true)
   result.affectedRecipes = result.affectedRecipes.filter((r) => Math.abs(r.costDifference) > 0.005)
   return result
 }
@@ -380,16 +399,26 @@ export async function recalculateAfterIngredientChanges(
   previousIngredients: Ingredient[],
   nextIngredients: Ingredient[],
 ): Promise<RecalculationResult> {
-  const result = emptyResult("", "", 0, 0)
-  const startIds = changedCostIds(previousIngredients, nextIngredients)
-  if (startIds.length === 0) return result
-  const recipes = getRecipes(businessId)
-  const ingredientsById = new Map(getIngredients(businessId).map((i) => [i.id, i]))
-  for (const ing of nextIngredients) ingredientsById.set(ing.id, ing)
-  runCostCascade(businessId, recipes, ingredientsById, startIds, result)
-  await saveRecipes(recipes, businessId)
-  dispatchRecalculated(result)
-  return result
+  return withCostLock(businessId, async (assertSession, userId) => {
+    const result = emptyResult("", "", 0, 0)
+    const startIds = changedCostIds(previousIngredients, nextIngredients)
+    if (!startIds.length) return result
+    const recipes = copyRecipes(businessId)
+    const ingredientsById = new Map(getIngredients(businessId).map(i => [i.id, i]))
+    // Caller has already confirmed the changed ingredients; only overlay the actual changes,
+    // not unrelated entries from a stale spreadsheet snapshot.
+    const changed = new Set(startIds)
+    for (const ing of nextIngredients) if (changed.has(ing.id)) ingredientsById.set(ing.id, ing)
+    const cascade = runCostCascade(businessId, recipes, ingredientsById, startIds, result)
+    const ids = new Set(result.affectedRecipes.map(r => r.recipeId))
+    await assertSession()
+    await saveIngredientRows(cascade.linked, businessId, userId)
+    await assertSession()
+    await saveRecipeRows(recipes.filter(r => ids.has(r.id)), businessId, userId)
+    await assertSession()
+    dispatchRecalculated(result)
+    return result
+  })
 }
 
 /**
@@ -404,9 +433,9 @@ export async function applySubRecipePriceDecisions(
   acceptedIds: string[],
   remember: boolean,
 ): Promise<RecipePriceChange[]> {
-  const recipes = getRecipes(businessId)
+  const recipes = copyRecipes(businessId)
   const changes: RecipePriceChange[] = []
-  let touched = false
+  const touched = new Set<string>()
   for (const item of items) {
     const recipe = recipes.find((r) => r.id === item.recipeId)
     if (!recipe) continue
@@ -414,14 +443,14 @@ export async function applySubRecipePriceDecisions(
     if (accepted) {
       Object.assign(recipe, subRecipePricePatch(recipe, item.suggestedPrice))
       changes.push({ kind: "raised", recipeId: recipe.id, recipeName: recipe.name, oldPrice: item.currentPrice, newPrice: item.suggestedPrice })
-      touched = true
+      touched.add(recipe.id)
     }
     if (remember) {
       recipe.subRecipePriceUpdate = accepted ? "always" : "never"
-      touched = true
+      touched.add(recipe.id)
     }
   }
-  if (touched) await saveRecipes(recipes, businessId)
+  if (touched.size) await saveRecipeRows(recipes.filter(r => touched.has(r.id)), businessId)
   return changes
 }
 

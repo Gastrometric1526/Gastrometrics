@@ -5,6 +5,7 @@
  */
 
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { selectAllById } from "@/lib/supabase/select-all-by-id"
 import { emitValueMoment } from "@/lib/feedback/ask-store"
 import { spaceKey } from "@/lib/pos-rows"
 import { createBusinessScopedCache } from "./supabase-cache"
@@ -71,14 +72,17 @@ async function fetchImports(businessId: string): Promise<SalesImport[]> {
     return rows.sort((a, b) => (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : 0)).map((r) => rowToImport(r as unknown as SalesImportRow))
   }
   const supabase = getSupabaseBrowserClient()
-  let query = supabase.from("sales_imports").select("*").order("created_at", { ascending: false })
-  query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
-  const { data, error } = await query
-  if (error) {
+  try {
+    const rows = await selectAllById<SalesImportRow>(() => {
+      const query = supabase.from("sales_imports").select("*")
+      return dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
+    })
+    rows.sort((a, b) => a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0)
+    return rows.map(rowToImport)
+  } catch (error) {
     console.error("[SalesImports] Error cargando importaciones:", error)
     throw error
   }
-  return (data ?? []).map(rowToImport)
 }
 
 export function ensureSalesImportsLoaded(businessId?: string | null): Promise<void> {
@@ -153,14 +157,16 @@ export async function deleteSalesImport(id: string, businessId?: string | null):
 async function fetchColumnMappings(businessId: string): Promise<POSColumnMapping[]> {
   const supabase = getSupabaseBrowserClient()
   const dbBusinessId = toDbBusinessId(businessId)
-  let query = supabase.from("pos_column_mappings").select("*")
-  query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
-  const { data, error } = await query
-  if (error) {
+  try {
+    const rows = await selectAllById<POSColumnMappingRow>(() => {
+      const query = supabase.from("pos_column_mappings").select("*")
+      return dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
+    })
+    return rows.map(rowToMapping)
+  } catch (error) {
     console.error("[SalesImports] Error cargando las plantillas de mapeo:", error)
     throw error
   }
-  return (data ?? []).map(rowToMapping)
 }
 
 export function ensurePOSColumnMappingLoaded(businessId?: string | null): Promise<void> {
@@ -205,16 +211,18 @@ export async function deletePOSColumnMapping(id: string, businessId?: string | n
 async function fetchDishMappings(businessId: string): Promise<DishNameMapping[]> {
   const supabase = getSupabaseBrowserClient()
   const dbBusinessId = toDbBusinessId(businessId)
-  let query = supabase.from("dish_name_mappings").select("*")
-  query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
-  const { data, error } = await query
-  if (error) {
+  try {
+    const rows = await selectAllById<DishNameMappingRow>(() => {
+      const query = supabase.from("dish_name_mappings").select("*")
+      return dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
+    })
+    // Lo guardado antes con «main::» va primero: si el mismo plato se volvió a guardar, gana lo nuevo (docs/445).
+    rows.sort((a, b) => Number(b.id.startsWith("main::")) - Number(a.id.startsWith("main::")))
+    return [...new Map(rows.map(rowToDishMapping).map((m) => [m.normalizedPosName, m])).values()]
+  } catch (error) {
     console.error("[SalesImports] Error cargando emparejamientos de plato:", error)
     throw error
   }
-  // Lo guardado antes con «main::» va primero: si el mismo plato se volvió a guardar, gana lo nuevo (docs/445).
-  const rows = [...(data ?? [])].sort((a, b) => Number(b.id.startsWith("main::")) - Number(a.id.startsWith("main::")))
-  return [...new Map(rows.map(rowToDishMapping).map((m) => [m.normalizedPosName, m])).values()]
 }
 
 export function ensureDishNameMappingsLoaded(businessId?: string | null): Promise<void> {

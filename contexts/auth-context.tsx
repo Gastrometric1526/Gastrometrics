@@ -5,6 +5,7 @@ import { isEmailConfirmed } from "@/lib/email-confirmation"
 import { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react"
 import type { Session } from "@supabase/supabase-js"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { createAuthBootstrapGate } from "@/lib/supabase/auth-bootstrap"
 import { consumeAuthHashFromUrl } from "@/lib/supabase/consume-auth-hash"
 import type { Database } from "@/types/database"
 import type { UserProfile } from "@/lib/types/user"
@@ -114,9 +115,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // con la sesión nueva (docs/229: la app aparecía vacía hasta recargar).
     let appliedUserId: string | null | undefined
     let sessionGeneration = 0
+    const bootstrap = createAuthBootstrapGate<Session | null>()
+    let pendingApplication: { token: string | null; promise: Promise<void> } | null = null
 
-    const applySession = async (session: Session | null) => {
-      const generation = ++sessionGeneration
+    const applySessionData = async (session: Session | null, generation: number) => {
       let sessionUser = session?.user
       // Sin el correo confirmado no se usa la cuenta (docs/421), aunque Supabase haya dado sesión.
       if (sessionUser && !isEmailConfirmed(sessionUser)) {
@@ -124,7 +126,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         sessionUser = undefined
       }
       const nextUserId = sessionUser?.id ?? null
-      if (appliedUserId !== undefined && appliedUserId !== nextUserId) resetAllStorageCaches()
+      if (appliedUserId !== nextUserId) {
+        // Clear synchronously, including the first load (legacy localStorage may belong
+        // to an earlier browser account). Never leave old profile/plan visible during hydration.
+        setAuthChecked(false)
+        setIsLoggedIn(false)
+        setUser(null)
+        setUserProfile(null)
+        setCurrentPlanSlug("foodie")
+        setCurrentPlanOverrides({ extraBusinesses: 0, extraTeamSeats: 0 })
+        resetAllStorageCaches(Boolean(sessionUser))
+      }
       appliedUserId = nextUserId
       setMainPdfBranding(sessionUser?.user_metadata?.pdf_branding, nextUserId)
       setMainTaxProfile(sessionUser?.user_metadata?.tax_profile)
@@ -236,10 +248,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ensureMyMembershipsLoaded(true)
     }
 
+    const applySession = (session: Session | null, force = false): Promise<void> => {
+      const token = session?.access_token ?? null
+      // Only coalesce identical applications while in flight. A later token refresh or
+      // USER_UPDATED must still revalidate profile/plan/permissions.
+      if (!force && pendingApplication?.token === token) return pendingApplication.promise
+      const generation = ++sessionGeneration
+      const promise = applySessionData(session, generation)
+        .catch(error => {
+          if (cancelled || generation !== sessionGeneration) return
+          console.error("[auth] Session bootstrap failed", error)
+          setIsLoggedIn(false)
+          setUser(null)
+          setUserProfile(null)
+          setCurrentPlanSlug("foodie")
+          setCurrentPlanOverrides({ extraBusinesses: 0, extraTeamSeats: 0 })
+          resetAllStorageCaches(false)
+          appliedUserId = undefined
+        })
+        .finally(() => {
+          if (pendingApplication?.promise === promise) pendingApplication = null
+          if (!cancelled && generation === sessionGeneration) setAuthChecked(true)
+        })
+      pendingApplication = { token, promise }
+      return promise
+    }
+
     // Antes de preguntar por la sesión, procesa un posible link de confirmación de
     // registro o recuperación de contraseña (ver lib/supabase/consume-auth-hash.ts) —
     // si no se hace esto primero, getSession() nunca ve la sesión que ese link trae.
-    consumeAuthHashFromUrl().finally(async () => {
+    consumeAuthHashFromUrl().catch(() => undefined).then(async () => {
       if (cancelled) return
       // "Recuérdame" desmarcado y el navegador se cerró desde entonces: se cierra la
       // sesión antes de leerla (docs/145, lib/remember-me.ts).
@@ -247,11 +285,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         clearRememberChoice()
         await supabase.auth.signOut().catch(() => null)
       }
-      supabase.auth.getSession().then(({ data }) => {
-        applySession(data.session).finally(() => {
-          if (!cancelled) setAuthChecked(true)
-        })
-      })
+      const mark = bootstrap.beginRead()
+      let session: Session | null = null
+      try {
+        const { data, error } = await supabase.auth.getSession()
+        if (!error) session = data.session
+      } catch { /* fail closed; auth event racing the read still wins below */ }
+      if (!cancelled) void applySession(bootstrap.finishRead(session, mark))
     })
 
     // Cubre login/logout/refresh de token en cualquier pestaña — mantiene el estado de
@@ -259,8 +299,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // volver a consultarla.
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      applySession(session)
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (bootstrap.observe(event, session)) void applySession(session, event === "USER_UPDATED")
     })
 
     return () => {

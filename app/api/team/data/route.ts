@@ -11,6 +11,7 @@ import { handleTeamData, type TeamDataRequest, type TeamRow } from "@/lib/servic
 // lib/menus.ts no: arrastra la caché del navegador (hooks de React) al servidor.
 import { menuForCost } from "@/lib/menu-cost"
 import { isMissingTable } from "@/lib/supabase/missing-table"
+import { selectAllById, selectByIds } from "@/lib/supabase/select-all-by-id"
 
 export const dynamic = "force-dynamic"
 
@@ -53,12 +54,15 @@ export async function POST(request: Request) {
       },
       {
         select: async (table, b) => {
-          const res = await db.from(table).select("*").eq(table === "businesses" ? "id" : "business_id", b)
-          // Productos (docs/438): sin la migración 0051 todavía no hay tabla, y no hay productos.
-          if (table === "products" && isMissingTable(res.error)) return []
-          return check(res) ?? []
+          try {
+            return await selectAllById<TeamRow>(() => db.from(table).select("*").eq(table === "businesses" ? "id" : "business_id", b))
+          } catch (error) {
+            // Productos (docs/438): sin la migración 0051 todavía no hay tabla, y no hay productos.
+            if (table === "products" && isMissingTable(error)) return []
+            throw error
+          }
         },
-        byIds: async (table, ids) => check(await db.from(table).select("*").in("id", ids)) ?? [],
+        byIds: async (table, ids) => selectByIds<TeamRow>(ids, (chunk) => db.from(table).select("*").in("id", chunk)),
         upsert: async (table, rows) => {
           check(await db.from(table).upsert(rows))
         },
@@ -79,7 +83,7 @@ export async function POST(request: Request) {
         },
       },
       async (b) => {
-        const rows = (check(await db.from("menus").select("*").eq("business_id", b)) ?? []) as TeamRow[]
+        const rows = await selectAllById<TeamRow>(() => db.from("menus").select("*").eq("business_id", b))
         return rows.map((r) => menuForCost({ ...r.data, id: r.id, name: r.name as string }))
       },
     )

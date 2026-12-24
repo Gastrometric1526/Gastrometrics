@@ -391,7 +391,7 @@ export async function migrateCompleteRecipe(
     // destino apuntando al nuevo id — para que quien la migró como parte de otra receta la
     // encuentre correctamente enlazada (ver migrateSubRecipeChain).
     if (isSubRecipe(migratedRecipe)) {
-      syncSubRecipeToIngredient(migratedRecipe, targetBusinessId)
+      await syncSubRecipeToIngredient(migratedRecipe, targetBusinessId)
     }
 
     if (typeof window !== "undefined") {

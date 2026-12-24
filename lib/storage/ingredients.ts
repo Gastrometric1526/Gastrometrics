@@ -10,6 +10,7 @@
 import { useSyncExternalStore } from "react"
 import type { Ingredient } from "@/types/ingredient"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { selectAllById } from "@/lib/supabase/select-all-by-id"
 import { createBusinessScopedCache } from "./supabase-cache"
 import { teamDelete, teamRead, teamUpsert, usesTeamRoute, type TeamRouteRow } from "./team-data"
 import type { Database } from "@/types/database"
@@ -48,14 +49,16 @@ async function fetchIngredients(businessId?: string | null): Promise<Ingredient[
   // Invitado sin «Ver costos» (docs/381): por el servidor, sin precios.
   if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) return (await teamRead("ingredients", dbBusinessId)).map((r) => rowToIngredient(r as unknown as IngredientRow))
   const supabase = getSupabaseBrowserClient()
-  let query = supabase.from("ingredients").select("*")
-  query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
-  const { data, error } = await query
-  if (error) {
+  try {
+    const rows = await selectAllById<IngredientRow>(() => {
+      const query = supabase.from("ingredients").select("*")
+      return dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
+    })
+    return rows.map(rowToIngredient)
+  } catch (error) {
     console.error("[Ingredients] Error cargando ingredientes:", error)
     throw error
   }
-  return (data ?? []).map(rowToIngredient)
 }
 
 /** Hook reactivo — usar en vez de getIngredients(businessId) dentro de useMemo. */
@@ -72,6 +75,8 @@ export function getIngredients(businessId?: string | null): Ingredient[] {
 }
 
 /** Distingue la lista vacía cargada de una caché aún sin datos o con error. */
+export function ingredientsLoaded(businessId?: string | null): boolean { return cache.isLoaded(businessId) }
+
 export function useIngredientsLoaded(businessId?: string | null): boolean {
   return useSyncExternalStore(cache.subscribe, () => cache.isLoaded(businessId), () => false)
 }
@@ -139,6 +144,32 @@ export async function saveIngredients(ingredients: Ingredient[], businessId?: st
     const { error } = await supabase.from("ingredients").delete().in("id", removedIds)
     if (error) { await cache.saveFailed(businessId, "ingredients", error); dispatchIngredientsUpdated(businessId) }
   }
+}
+
+/** Confirmed upsert of explicitly changed records only. Never infers deletions from a snapshot. */
+export async function saveIngredientRows(ingredients: Ingredient[], businessId?: string | null, expectedUserId?: string): Promise<void> {
+  if (!ingredients.length) return
+  const supabase = getSupabaseBrowserClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error("Debes iniciar sesión.")
+  if (expectedUserId !== undefined && user.id !== expectedUserId) throw new Error("session-changed")
+  const bid = toDbBusinessId(businessId)
+  const rows = ingredients.map(({ id, name, category, businessId: _bid, ...rest }) => ({
+    id, business_id: bid, owner_id: user.id, name, category, data: rest,
+  }))
+  if (bid && await usesTeamRoute(bid)) await teamUpsert("ingredients", bid, rows as unknown as TeamRouteRow[])
+  else {
+    const { error } = await supabase.from("ingredients").upsert(rows)
+    if (error) throw error
+  }
+  const latest = await supabase.auth.getUser()
+  if (latest.data.user?.id !== user.id) throw new Error("session-changed")
+  const changes = new Map(ingredients.map(i => [i.id, i]))
+  cache.mutateSnapshot(businessId, list => {
+    const currentIds = new Set(list.map(i => i.id))
+    return [...list.map(i => changes.get(i.id) ?? i), ...ingredients.filter(i => !currentIds.has(i.id))]
+  })
+  dispatchIngredientsUpdated(businessId)
 }
 
 /**

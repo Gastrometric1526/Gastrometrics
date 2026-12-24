@@ -48,6 +48,11 @@ function mirrorToLocalStorage(businesses: Business[]): void {
   }
 }
 
+// Only accepted cache snapshots may touch the legacy localStorage mirror. A stale network
+// response rejected after invalidation/account change cannot repopulate the prior account.
+// This also clears the mirror synchronously on reset, even with no mounted subscribers.
+cache.subscribe(() => mirrorToLocalStorage(cache.getSnapshot(CACHE_KEY)))
+
 async function fetchAllBusinesses(): Promise<Business[]> {
   const supabase = getSupabaseBrowserClient()
   const { data, error } = await supabase.from("businesses").select("*").order("created_at", { ascending: true })
@@ -69,14 +74,12 @@ async function fetchAllBusinesses(): Promise<Business[]> {
     }
   }
   businesses.sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
-  mirrorToLocalStorage(businesses)
   return businesses
 }
 
 /** Dispara (o refresca) la carga real desde Supabase — llamado desde auth-context.tsx. */
 export function refreshBusinesses(): Promise<void> {
-  cache.invalidate(CACHE_KEY)
-  return cache.ensureLoaded(CACHE_KEY, fetchAllBusinesses)
+  return cache.refresh(CACHE_KEY, fetchAllBusinesses)
 }
 
 /** Hook reactivo — usar en vez de getAllBusinesses() dentro de useMemo en componentes. */
@@ -134,7 +137,6 @@ export async function addBusiness(business: Business): Promise<Business> {
   const created: Business = { ...business, ownerId: user.id }
   cache.mutateSnapshot(CACHE_KEY, (list) => {
     const next = [...list, created]
-    mirrorToLocalStorage(next)
     return next
   })
   return created
@@ -158,7 +160,6 @@ export async function updateBusiness(businessId: string, updates: Partial<Busine
 
   cache.mutateSnapshot(CACHE_KEY, (list) => {
     const next = list.map((b) => (b.id === businessId ? merged : b))
-    mirrorToLocalStorage(next)
     return next
   })
   return true
@@ -177,7 +178,6 @@ export async function deleteBusiness(businessId: string): Promise<boolean> {
 
   cache.mutateSnapshot(CACHE_KEY, (list) => {
     const next = list.filter((b) => b.id !== businessId)
-    mirrorToLocalStorage(next)
     return next
   })
   return true

@@ -36,6 +36,23 @@ export async function fetchBookings(businessId?: string | null): Promise<{ booki
   return { bookings, customers: customers.sort((a, b) => a.name.localeCompare(b.name)) }
 }
 
+// The production view supplies only preparation data, not the full customer record.
+type ProductionRpc = { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> }
+
+export async function fetchBookingsForProduction(businessId?: string | null): Promise<{ bookings: Booking[] }> {
+  const db = getSupabaseBrowserClient() as unknown as ProductionRpc
+  const { data, error } = await db.rpc("pos_bookings_for_production", { p_business: toDbBusinessId(businessId) })
+  if (error) throw error
+  return { bookings: data as Booking[] }
+}
+
+export async function markBookingReadyForProduction(id: string, businessId?: string | null): Promise<boolean> {
+  const db = getSupabaseBrowserClient() as unknown as ProductionRpc
+  const { data, error } = await db.rpc("pos_mark_booking_ready", { p_business: toDbBusinessId(businessId), p_booking_id: id })
+  if (error) throw error
+  return data === true
+}
+
 async function userId(): Promise<string> {
   const { data } = await getSupabaseBrowserClient().auth.getUser()
   if (!data.user) throw new Error("no-session")

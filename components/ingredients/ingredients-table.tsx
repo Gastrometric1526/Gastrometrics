@@ -2,7 +2,7 @@
 
 import { useCanSeeCosts } from "@/components/cost-gate"
 
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -13,10 +13,11 @@ import { units, presentations, unitAbbreviations } from "@/types/ingredient"
 import { convertIngredientUnit, crossesMassVolume, unitFactor } from "@/lib/unit-change"
 import { persistUnitChangeSideEffects } from "@/lib/storage/unit-change"
 import { useToast } from "@/hooks/use-toast"
-import { formatCurrency } from "@/lib/utils/consolidated-utils"
+import { formatCurrency } from "@/lib/currency"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { getCategoryMermaPercentage } from "@/lib/merma-categories"
 import { getPriceChangeHistory } from "@/lib/recalculate"
+import { priceTrends90d } from "@/lib/ingredient-price-trends"
 import { useLanguage } from "@/contexts/language-context"
 import { getCategoryLabel, getUnitLabel, getUnitLabelFor, getPresentationLabel } from "@/lib/ingredient-labels"
 import { openOnActivate } from "@/components/detail-panel"
@@ -33,22 +34,13 @@ import { allergenLabelKey, type AllergenKey } from "@/lib/allergens"
 // lib/recalculate.ts) — no es un dato inventado, es el mismo historial que ya se
 // muestra como gráfica en /estadisticas, solo acotado a los últimos 90 días y resumido
 // en un porcentaje por ingrediente en vez de una gráfica completa.
-function getPriceTrend90d(businessId: string | null | undefined, ingredientId: string) {
-  const history = getPriceChangeHistory(businessId || "main", ingredientId)
-  const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000
-  const recent = history.filter((entry) => new Date(entry.timestamp).getTime() >= cutoff)
-  if (recent.length === 0) return null
-  const first = recent[0].oldPrice
-  const last = recent[recent.length - 1].newPrice
-  if (first <= 0) return null
-  return { pct: ((last - first) / first) * 100, count: recent.length }
-}
-
 type Props = {
   // Items to display (already filtered/sorted in the parent)
   items: Ingredient[]
   // Full source array for persistence updates
   allItems: Ingredient[]
+  /** Full filtered selection scope, not only the currently visible page. */
+  selectionScope?: readonly string[]
   businessId?: string | null
   onEdit: (ingredient: Ingredient) => void
   onDelete: (ingredient: Ingredient) => void
@@ -68,6 +60,7 @@ type Props = {
 export function IngredientsTable({
   items,
   allItems,
+  selectionScope,
   businessId,
   onEdit,
   onDelete,
@@ -84,6 +77,16 @@ export function IngredientsTable({
   const [wacInfoIngredientId, setWacInfoIngredientId] = useState<string | null>(null)
   // "Vender por copa / botella" (docs/136) — solo en ingredientes con categoría de barra.
   const [sellIngredient, setSellIngredient] = useState<Ingredient | null>(null)
+  const [historyTick, setHistoryTick] = useState(0)
+  useEffect(() => {
+    const refresh = () => setHistoryTick((n) => n + 1)
+    window.addEventListener("priceRecalculated", refresh)
+    window.addEventListener("storage", refresh)
+    return () => { window.removeEventListener("priceRecalculated", refresh); window.removeEventListener("storage", refresh) }
+  }, [])
+  const minute = Math.floor(Date.now()/60_000)
+  const trends = useMemo(() => seeCosts ? priceTrends90d(getPriceChangeHistory(businessId || "main")) : new Map(), [businessId, allItems, seeCosts, historyTick, minute])
+  const scopeIds = useMemo(() => selectionScope ?? items.map((i) => i.id), [selectionScope, items])
   const wacInfoIngredient = wacInfoIngredientId ? allItems.find((i) => i.id === wacInfoIngredientId) || null : null
   const persist = useCallback(
     (updated: Ingredient[]) => {
@@ -217,7 +220,7 @@ export function IngredientsTable({
 
   return (
     <TooltipProvider>
-      <div className="overflow-x-auto">
+      <div className="max-w-full overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring" role="region" aria-label={t("ingredientes_page_title")} tabIndex={0}>
         {mermaSystemEnabled && (
           // Una línea discreta (docs/371): el estado ya se ve arriba; aquí solo qué significan G y P.
           <p className="px-4 pb-2 pt-3 text-xs text-muted-foreground">
@@ -227,16 +230,22 @@ export function IngredientsTable({
           </p>
         )}
 
-        <table className="w-full min-w-[1200px]">
-          <thead className="border-b border-border">
+        {selection && (
+          <label className="flex items-center gap-3 p-3 border-b border-border md:hidden">
+            <Checkbox className="h-5 w-5" aria-label={t("bulk_select_all")} checked={scopeIds.length>0&&scopeIds.every((id)=>selection.ids.has(id))} onCheckedChange={(v)=>v===true?selection.setAll([...scopeIds]):selection.clear()} />
+            <span className="text-sm">{t("bulk_select_all")}</span>
+          </label>
+        )}
+        <table className={`block md:table w-full ${seeCosts ? "md:min-w-[1200px]" : "md:min-w-[940px]"}`}>
+          <thead className="hidden md:table-header-group border-b border-border">
             <tr>
               {selection && (
                 <th className="w-14 pl-4 pr-2 py-2 text-center">
                   <Checkbox
                     className="h-5 w-5"
                     aria-label={t("bulk_select_all")}
-                    checked={items.length > 0 && items.every((i) => selection.ids.has(i.id))}
-                    onCheckedChange={(v) => (v === true ? selection.setAll(items.map((i) => i.id)) : selection.clear())}
+                    checked={scopeIds.length > 0 && scopeIds.every((id) => selection.ids.has(id))}
+                    onCheckedChange={(v) => (v === true ? selection.setAll([...scopeIds]) : selection.clear())}
                   />
                 </th>
               )}
@@ -273,7 +282,7 @@ export function IngredientsTable({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="block divide-y divide-border md:table-row-group">
             {items.map((ingredient) => {
               const purchasePrice = ingredient.pricing?.purchasePrice || 0
               const netContent = ingredient.pricing?.netContent || 0
@@ -296,12 +305,12 @@ export function IngredientsTable({
                       ? openOnActivate(() => onOpenDetails(ingredient))
                       : {})}
                   aria-selected={selection ? selection.ids.has(ingredient.id) : undefined}
-                  className={`transition-colors hover:bg-accent/60 ${onOpenDetails || selection ? "cursor-pointer" : ""} ${
+                  className={`grid grid-cols-2 gap-2 min-w-0 p-3 md:table-row md:p-0 transition-colors hover:bg-accent/60 ${onOpenDetails || selection ? "cursor-pointer" : ""} ${
                     selection?.ids.has(ingredient.id) ? "bg-primary-soft" : ""
                   }`}
                 >
                   {selection && (
-                    <td className="w-14 pl-4 pr-2 py-3 text-center" onClick={(e) => e.stopPropagation()}>
+                    <td className="min-w-0 py-1 text-left md:w-14 md:pl-4 md:pr-2 md:py-3 md:text-center" onClick={(e) => e.stopPropagation()}>
                       <Checkbox
                         className="h-5 w-5"
                         aria-label={t("bulk_select_item").replace("{name}", ingredient.name)}
@@ -311,10 +320,10 @@ export function IngredientsTable({
                     </td>
                   )}
                   {/* Categoría */}
-                  <td className="px-4 py-3">
+                  <td className="min-w-0 px-1 py-1 md:px-4 md:py-3">
                     <div className="flex items-center gap-2">
                       <span
-                        className={`text-sm ${
+                        className={`min-w-0 break-words text-sm ${
                           ingredient.category === "Sub Receta / produccion (Mise en place)" ? "font-semibold text-foreground" : "text-muted-foreground"
                         }`}
                       >
@@ -324,8 +333,8 @@ export function IngredientsTable({
                     </div>
                   </td>
 
-                  <td className="px-4 py-3">
-                    <span className="font-medium text-foreground text-sm leading-tight">{ingredient.name}</span>
+                  <td className="col-span-2 min-w-0 px-1 py-1 md:px-4 md:py-3">
+                    <span className="font-medium text-foreground text-sm leading-tight break-words">{ingredient.name}</span>
                     {/* Alérgenos marcados (docs/421): se ven en la lista, con su nombre al pasar el mouse. */}
                     {(ingredient.allergens?.length ?? 0) > 0 && (
                       <span className="mt-1 flex flex-wrap items-center gap-1" data-testid="ingredient-row-allergens">
@@ -340,13 +349,14 @@ export function IngredientsTable({
                   </td>
 
                   {/* Presentación (dropdown con bloqueo) */}
-                  <td className="px-4 py-3 text-center">
+                  <td className="min-w-0 px-1 py-1 text-left md:px-4 md:py-3 md:text-center">
+                    <span className="mb-1 block text-xs text-muted-foreground md:hidden">{t("ingredientes_field_presentation_label")}</span>
                     {isPresentationLocked ? (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-md border border-border w-[120px] justify-center mx-auto cursor-help">
+                          <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-md border border-border w-full min-w-0 md:w-[120px] justify-center mx-auto cursor-help">
                             <Lock className="h-3 w-3 text-muted-foreground" />
-                            <span className="text-sm font-medium text-foreground">
+                            <span className="min-w-0 break-words text-sm font-medium text-foreground">
                               {getPresentationLabel(ingredient.presentation || "", language)}
                             </span>
                           </div>
@@ -363,7 +373,7 @@ export function IngredientsTable({
                         value={ingredient.presentation || ""}
                         onValueChange={(val) => handlePresentationChange(ingredient, val as Presentation)}
                       >
-                        <SelectTrigger className="w-auto min-w-[120px] mx-auto h-9 whitespace-nowrap">
+                        <SelectTrigger className="w-full min-w-0 md:w-auto md:min-w-[120px] mx-auto min-h-11 sm:min-h-9 h-9 whitespace-nowrap">
                           <SelectValue placeholder={t("ingredientes_select_placeholder")} />
                         </SelectTrigger>
                         <SelectContent>
@@ -378,11 +388,12 @@ export function IngredientsTable({
                   </td>
 
                   {/* Unidad (dropdown con bloqueo especial para"unidad") */}
-                  <td className="px-4 py-3 text-center">
+                  <td className="min-w-0 px-1 py-1 text-left md:px-4 md:py-3 md:text-center">
+                    <span className="mb-1 block text-xs text-muted-foreground md:hidden">{t("ingredientes_col_unit")}</span>
                     {isUnitLocked ? (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-md border border-border w-[100px] justify-center mx-auto cursor-help">
+                          <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-md border border-border w-full min-w-0 md:w-[100px] justify-center mx-auto cursor-help">
                             <Lock className="h-3 w-3 text-muted-foreground" />
                             <span className="text-sm font-medium text-foreground">{getUnitLabel(ingredient.unit, language)}</span>
                           </div>
@@ -402,7 +413,7 @@ export function IngredientsTable({
                         value={ingredient.unit}
                         onValueChange={(val) => handleUnitChange(ingredient, val as Unit)}
                       >
-                        <SelectTrigger className="w-auto min-w-[140px] mx-auto h-9 whitespace-nowrap">
+                        <SelectTrigger className="w-full min-w-0 md:w-auto md:min-w-[140px] mx-auto min-h-11 sm:min-h-9 h-9 whitespace-nowrap">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -416,8 +427,9 @@ export function IngredientsTable({
                     )}
                   </td>
 
-                  <td className="px-4 py-3 text-center">
-                    <div className="flex flex-col items-center">
+                  {seeCosts && <td className="min-w-0 px-1 py-1 text-left md:px-4 md:py-3 md:text-center">
+                    <span className="mb-1 block text-xs text-muted-foreground md:hidden">{t("ingredientes_col_purchase_price")}</span>
+                    <div className="flex flex-col items-start md:items-center">
                       {seeCosts && (
                         <span className="font-semibold text-foreground text-sm">
                           {formatCurrency(Number(purchasePrice.toFixed(2)))}
@@ -429,10 +441,11 @@ export function IngredientsTable({
                           : t("ingredientes_no_presentation_label")}
                       </span>
                     </div>
-                  </td>
+                  </td>}
 
-                  <td className="px-4 py-3 text-center">
-                    <div className="flex flex-col items-center">
+                  <td className="min-w-0 px-1 py-1 text-left md:px-4 md:py-3 md:text-center">
+                    <span className="mb-1 block text-xs text-muted-foreground md:hidden">{t("ingredientes_col_net_content")}</span>
+                    <div className="flex flex-col items-start md:items-center">
                       <span className="font-medium text-sm text-foreground">
                         {ingredient.unit === "unidad"
                           ? Math.round(netContent)
@@ -447,14 +460,15 @@ export function IngredientsTable({
                             ? netContent.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")
                             : Number(netContent.toFixed(2))}
                       </span>
-                      <span className="text-xs text-muted-foreground">{getUnitLabelFor(ingredient.unit, language, netContent)}</span>
+                      <span className="text-xs text-muted-foreground break-words">{getUnitLabelFor(ingredient.unit, language, netContent)}</span>
                     </div>
                   </td>
 
                   {seeCosts && (
-                  <td className="px-4 py-3 text-center">
-                    <div className="flex flex-col items-center">
-                      <span className="font-bold text-foreground text-sm">
+                  <td className="min-w-0 px-1 py-1 text-left md:px-4 md:py-3 md:text-center">
+                    <span className="mb-1 block text-xs text-muted-foreground md:hidden">{t("ingredientes_col_price_per_unit")}</span>
+                    <div className="flex flex-col items-start md:items-center">
+                      <span className="font-bold text-foreground text-sm break-words">
                         {formatUnitPrice(pricePerUnit)}
                       </span>
                       <span className="text-xs text-muted-foreground">
@@ -466,7 +480,7 @@ export function IngredientsTable({
                             <button
                               type="button"
                               onClick={() => setWacInfoIngredientId(ingredient.id)}
-                              className="inline-flex items-center gap-1 text-xs text-warning font-medium cursor-pointer mt-0.5 hover:underline"
+                              className="inline-flex max-w-full flex-wrap items-center gap-1 text-left break-words text-xs text-warning font-medium cursor-pointer mt-0.5 hover:underline"
                             >
                               {t("ingredientes_weighted_avg_label")}:{" "}
                               {formatCurrency(Number(weightedAverageCost.toFixed(2)))}
@@ -479,7 +493,7 @@ export function IngredientsTable({
                         </Tooltip>
                       )}
                       {(() => {
-                        const trend = getPriceTrend90d(businessId, ingredient.id)
+                        const trend = trends.get(ingredient.id)
                         if (!trend) return null
                         const isUp = trend.pct > 0
                         const barWidth = Math.min(100, Math.abs(trend.pct) * 2)
@@ -512,9 +526,10 @@ export function IngredientsTable({
                   )}
 
                   {/* Proveedor */}
-                  <td className="px-4 py-3 text-center">
-                    <div className="flex flex-col items-center">
-                      <span className="text-sm text-foreground font-medium">
+                  <td className="min-w-0 px-1 py-1 text-left md:px-4 md:py-3 md:text-center">
+                    <span className="mb-1 block text-xs text-muted-foreground md:hidden">{t("ingredientes_col_supplier")}</span>
+                    <div className="flex flex-col items-start md:items-center">
+                      <span className="min-w-0 break-words text-sm text-foreground font-medium">
                         {ingredient.supplier || t("ingredientes_no_supplier")}
                       </span>
                       {ingredient.metadata?.updatedAt && (
@@ -527,15 +542,16 @@ export function IngredientsTable({
                   </td>
 
                   {/* Acciones - TODOS LOS INGREDIENTES PUEDEN SER ELIMINADOS */}
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-center gap-1">
+                  <td className="col-span-2 min-w-0 px-1 py-1 md:px-4 md:py-3">
+                    <div className="flex flex-wrap items-center justify-end gap-1 md:justify-center">
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => onEdit(ingredient)}
-                            className="h-8 w-8 p-0 hover:bg-info-soft/70 hover:text-info"
+                            aria-label={t("ingredientes_tooltip_edit_ingredient")}
+                            className="h-11 w-11 sm:h-8 sm:w-8 p-0 hover:bg-info-soft/70 hover:text-info"
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -558,7 +574,7 @@ export function IngredientsTable({
                               size="sm"
                               onClick={() => setSellIngredient(ingredient)}
                               aria-label={t("bebidas_sell_button_tooltip")}
-                              className="h-8 w-8 p-0"
+                              className="h-11 w-11 sm:h-8 sm:w-8 p-0"
                             >
                               <Wine className="h-4 w-4" />
                             </Button>
@@ -576,7 +592,8 @@ export function IngredientsTable({
                             variant="ghost"
                             size="sm"
                             onClick={() => onDelete(ingredient)}
-                            className="h-8 w-8 p-0 hover:bg-danger-soft hover:text-destructive"
+                            aria-label={t("ingredientes_tooltip_delete_ingredient")}
+                            className="h-11 w-11 sm:h-8 sm:w-8 p-0 hover:bg-danger-soft hover:text-destructive"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>

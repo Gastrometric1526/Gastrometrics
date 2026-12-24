@@ -4,6 +4,7 @@ import { NextStepCard } from "@/components/next-step-card"
 import { MIGRATION_PRICE_EVENT } from "@/lib/migration-price"
 import { AuthGuard } from "@/components/auth-guard"
 import { useState, useEffect, useMemo } from "react"
+import dynamic from "next/dynamic"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -27,7 +28,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { DetailPanel } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
 import { ChannelPricesDialog } from "@/components/channel-prices-dialog"
-import { RecipePDFExportDialog } from "@/components/recipe-pdf-export-dialog"
+
 import {
   ArrowLeft,
   Search,
@@ -52,13 +53,13 @@ import {
   X,
   FileDown,
 } from "lucide-react"
-import { RecipeImportDialog } from "@/components/recipe-import-dialog"
+
 import { usePageFileDrop } from "@/components/global-file-drop"
 import { takePendingFile } from "@/lib/pending-file"
 import { Sidebar } from "@/components/sidebar"
 import { MisRecetasTour } from "@/components/page-tours"
 import { RecipeCard } from "@/components/recipe-card"
-import { dishLabels, type DishLabels } from "@/lib/diet"
+import { createDishLabelResolver, type DishLabels } from "@/lib/diet"
 import { dishTags as buildDishTags, proteinLabelKey } from "@/lib/dish-tags"
 import { DIET_FILTERS, matchesDietFilter, type DietFilter } from "@/lib/diet-filter"
 import { allergenLabelKey } from "@/lib/allergens"
@@ -70,7 +71,7 @@ import { BulkDeleteDialog, BulkMigrateDialog, BulkSelectBar, useBulkSelection } 
 import { runBulkMigration } from "@/lib/subrecipe/bulk-migration"
 import { AdminRestrictedPage } from "@/components/admin-restricted"
 import { useNotification } from "@/hooks/use-notification"
-import { formatCurrency } from "@/lib/utils/consolidated-utils"
+import { formatCurrency } from "@/lib/currency"
 import {
   getRecipes,
   updateRecipe,
@@ -104,6 +105,10 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Checkbox } from "@/components/ui/checkbox"
 import { formatDate } from "@/lib/date-format"
 import type { TranslationKey } from "@/lib/i18n/translations"
+
+const RecipePDFExportDialog = dynamic(() => import("@/components/recipe-pdf-export-dialog").then((m) => m.RecipePDFExportDialog), { ssr: false })
+const RecipeImportDialog = dynamic(() => import("@/components/recipe-import-dialog").then((m) => m.RecipeImportDialog), { ssr: false })
+const RECIPE_PAGE_SIZE = 80
 
 /** Formas de importar con nombre traducido (docs/398). */
 const IMPORT_METHODS = new Set(["enlace", "excel", "csv", "pdf", "foto", "texto"])
@@ -161,6 +166,8 @@ export default function MisRecetasPage() {
   // Papelera de recetas (ver documento de continuidad) — retención de 30 días
   const [showTrashDialog, setShowTrashDialog] = useState(false)
   const [showRecipeImport, setShowRecipeImport] = useState(false)
+  const [recipeImportMounted, setRecipeImportMounted] = useState(false)
+  useEffect(() => { if (showRecipeImport) setRecipeImportMounted(true) }, [showRecipeImport])
   // ?imported=1: se acaba de guardar una receta importada → ofrecer la siguiente.
   const [justImported, setJustImported] = useState(false)
   useEffect(() => {
@@ -301,17 +308,6 @@ export default function MisRecetasPage() {
   // ?saved=<id>: se acaba de guardar esa receta en la Ficha Técnica (docs/219): se resalta
   // su tarjeta, sale un aviso y, la primera vez, una pista que invita a tocarla.
   const [savedRecipeId, setSavedRecipeId] = useState<string | null>(null)
-  // Resalta y centra la tarjeta de la receta recién guardada unos segundos (docs/219).
-  useEffect(() => {
-    if (!savedRecipeId || isLoading) return
-    const el = document.querySelector(`[data-recipe-card="${savedRecipeId}"]`)
-    if (!el) return
-    el.scrollIntoView({ block: "center", behavior: "smooth" })
-    el.classList.add("ring-2", "ring-primary", "ring-offset-2")
-    const timer = setTimeout(() => el.classList.remove("ring-2", "ring-primary", "ring-offset-2"), 5000)
-    return () => clearTimeout(timer)
-  }, [savedRecipeId, isLoading])
-
   // Detectar si es móvil
   useEffect(() => {
     const checkMobile = () => {
@@ -359,31 +355,29 @@ export default function MisRecetasPage() {
     window.addEventListener("ingredientsUpdated", onUpd)
     return () => window.removeEventListener("ingredientsUpdated", onUpd)
   }, [businessId])
-  const labelsById = useMemo(() => {
-    const ings = getIngredients(businessId) || []
-    const map = new Map<string, DishLabels>()
-    for (const r of recipes) map.set(r.id, dishLabels(r, ings, recipes))
-    return map
+  const resolveLabels = useMemo(() => {
+    const resolve = createDishLabelResolver(getIngredients(businessId) || [], recipes)
+    const cache = new WeakMap<Recipe, DishLabels>()
+    return (recipe: Recipe) => {
+      let label = cache.get(recipe)
+      if (!label) { label = resolve(recipe); cache.set(recipe, label) }
+      return label
+    }
+    // Snapshot-scoped; the ingredient update tick invalidates the resolver as before.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recipes, businessId, ingredientsTick])
 
   // Filtrar y ordenar recetas
   const filteredAndSortedRecipes = useMemo(() => {
     let filtered = recipes
-    if (dietFilter !== "all") {
-      filtered = filtered.filter((recipe) => {
-        const l = labelsById.get(recipe.id)
-        return !!l && matchesDietFilter(l, dietFilter)
-      })
-    }
-
+    const query = searchQuery.toLowerCase()
     // Aplicar filtro de búsqueda
     if (searchQuery.length >= 2) {
       filtered = filtered.filter(
         (recipe) =>
-          recipe.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          recipe.classification?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          recipe.plate?.toLowerCase().includes(searchQuery.toLowerCase()),
+          recipe.name.toLowerCase().includes(query) ||
+          recipe.classification?.toLowerCase().includes(query) ||
+          recipe.plate?.toLowerCase().includes(query),
       )
     }
 
@@ -396,8 +390,18 @@ export default function MisRecetasPage() {
       filtered = filtered.filter((recipe) => recipe.classification === selectedClassification)
     }
 
+    if (dietFilter !== "all") {
+      filtered = filtered.filter((recipe) => {
+        return matchesDietFilter(resolveLabels(recipe), dietFilter)
+      })
+    }
+
     // Aplicar ordenamiento
-    filtered.sort((a, b) => {
+    // Sorting the source state/cache in place invalidates memoized indices and alters
+    // subsequent stable sort ties. Always sort a copy.
+    const margins = /margin/.test(sortBy) ? new Map(filtered.map((r) => [r, marginOf(r)])) : undefined
+    const dates = sortBy === "recent" || sortBy === "oldest" ? new Map(filtered.map((r) => [r, new Date(r.metadata?.updatedAt || 0).getTime()])) : undefined
+    return [...filtered].sort((a, b) => {
       switch (sortBy) {
         case "name-asc":
           return a.name.localeCompare(b.name)
@@ -411,14 +415,14 @@ export default function MisRecetasPage() {
         // los dos lados), lo que no es un orden válido — el resultado era inestable en
         // cuanto una receta editada tenía updatedAt distinto de createdAt.
         case "recent":
-          return new Date(b.metadata?.updatedAt || 0).getTime() - new Date(a.metadata?.updatedAt || 0).getTime()
+          return dates!.get(b)! - dates!.get(a)!
         case "oldest":
-          return new Date(a.metadata?.updatedAt || 0).getTime() - new Date(b.metadata?.updatedAt || 0).getTime()
+          return dates!.get(a)! - dates!.get(b)!
         // Las recetas sin precio van siempre al final.
         case "margin-desc":
-          return marginOf(b) - marginOf(a) || 0
+          return margins!.get(b)! - margins!.get(a)! || 0
         case "margin-asc": {
-          const ma = marginOf(a), mb = marginOf(b)
+          const ma = margins!.get(a)!, mb = margins!.get(b)!
           if (ma === -Infinity || mb === -Infinity) return ma === mb ? 0 : ma === -Infinity ? 1 : -1
           return ma - mb
         }
@@ -427,8 +431,29 @@ export default function MisRecetasPage() {
       }
     })
 
-    return filtered
-  }, [recipes, searchQuery, selectedClassification, selectedKind, sortBy, dietFilter, labelsById])
+  }, [recipes, searchQuery, selectedClassification, selectedKind, sortBy, dietFilter, resolveLabels])
+  const [visibleLimit, setVisibleLimit] = useState(RECIPE_PAGE_SIZE)
+  useEffect(() => { setVisibleLimit(RECIPE_PAGE_SIZE) }, [businessId, searchQuery, selectedClassification, selectedKind, dietFilter, sortBy])
+  const savedIndex = savedRecipeId ? filteredAndSortedRecipes.findIndex((r) => r.id === savedRecipeId) : -1
+  const shownRecipes = useMemo(() => {
+    const visible = filteredAndSortedRecipes.slice(0, visibleLimit)
+    // Keep the freshly saved card reachable even if a different sort puts it
+    // far down the list, without mounting thousands of intervening cards.
+    if (savedIndex >= visibleLimit) visible.push(filteredAndSortedRecipes[savedIndex])
+    return visible
+  }, [filteredAndSortedRecipes, visibleLimit, savedIndex])
+  const dishTagsById = useMemo(() => new Map(shownRecipes.map((r) => [r.id, buildDishTags(resolveLabels(r), t)])), [shownRecipes, resolveLabels, t])
+  // Resalta y centra la tarjeta de la receta recién guardada unos segundos (docs/219).
+  useEffect(() => {
+    if (!savedRecipeId || isLoading) return
+    const el = document.querySelector(`[data-recipe-card="${savedRecipeId}"]`)
+    if (!el) return
+    el.scrollIntoView({ block: "center", behavior: "smooth" })
+    el.classList.add("ring-2", "ring-primary", "ring-offset-2")
+    const timer = setTimeout(() => el.classList.remove("ring-2", "ring-primary", "ring-offset-2"), 5000)
+    return () => clearTimeout(timer)
+  }, [savedRecipeId, isLoading, savedIndex])
+
   const keepSelected = bulk.keepOnly
   useEffect(() => keepSelected(filteredAndSortedRecipes.map((r) => r.id)), [filteredAndSortedRecipes, keepSelected])
 
@@ -710,10 +735,10 @@ export default function MisRecetasPage() {
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
-      <div className="flex-1 p-2 md:p-6 lg:p-8">
+      <div className="flex-1 min-w-0 p-2 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
           <MisRecetasTour onOpenImport={() => setShowRecipeImport(true)} hasRecipes={!isLoading && recipes.length > 0} />
-          <RecipeImportDialog
+          {(showRecipeImport || recipeImportMounted) && <RecipeImportDialog
             open={showRecipeImport}
             onOpenChange={(o) => {
               setShowRecipeImport(o)
@@ -721,7 +746,7 @@ export default function MisRecetasPage() {
             }}
             businessId={businessId}
             initialFile={recipeImportFile}
-          />
+          />}
           {justImported && (
             <div className="mb-4 rounded-lg border border-primary/40 bg-primary-soft/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -995,7 +1020,7 @@ export default function MisRecetasPage() {
                 {isMobile
                   ? t("misrecetas_mobile_results_count").replace("{count}", String(filteredAndSortedRecipes.length))
                   : t("misrecetas_showing_count")
-                      .replace("{shown}", String(filteredAndSortedRecipes.length))
+                      .replace("{shown}", String(shownRecipes.length))
                       .replace("{total}", String(recipes.length))}
               </div>
             </div>
@@ -1070,8 +1095,8 @@ export default function MisRecetasPage() {
                 viewMode === "grid" ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" : "grid-cols-1"
               } ${bulk.active ? "pb-28" : ""}`}
             >
-              {filteredAndSortedRecipes.map((recipe) => (
-                <div key={recipe.id} className={`relative${bulk.active ? " pl-10" : ""}`}>
+              {shownRecipes.map((recipe) => (
+                <div key={recipe.id} className={`relative min-w-0${bulk.active ? " pl-10" : ""}`}>
                 <RecipeCard
                   recipe={recipe}
                   businessId={businessId}
@@ -1082,7 +1107,7 @@ export default function MisRecetasPage() {
                   onView={handleView}
                   onMigrate={canMigrateAnywhere ? handleMigrateFromCard : undefined}
                   onOpenDetails={setDetailsRecipe}
-                  dishTags={labelsById.has(recipe.id) ? buildDishTags(labelsById.get(recipe.id)!, t) : undefined}
+                  dishTags={dishTagsById.get(recipe.id)}
                 />
                 {bulk.active && (
                   <button
@@ -1108,6 +1133,13 @@ export default function MisRecetasPage() {
                 </div>
               ))}
             </div>
+            {shownRecipes.length < filteredAndSortedRecipes.length && (
+              <div className="flex justify-center mt-4">
+                <Button variant="outline" className="min-h-11 whitespace-normal" onClick={() => setVisibleLimit((n) => n + RECIPE_PAGE_SIZE)} data-testid="recipes-show-more">
+                  {t("catalog_show_more").replace("{shown}", String(shownRecipes.length)).replace("{total}", String(filteredAndSortedRecipes.length))}
+                </Button>
+              </div>
+            )}
             </>
           )}
         </div>

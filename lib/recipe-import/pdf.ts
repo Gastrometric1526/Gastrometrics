@@ -11,6 +11,7 @@
  *     OCR de las fotos, con detección de idioma, solo cuando se elige.
  */
 
+import { abortOcrWait, throwIfOcrCancelled } from "./ocr-cancel"
 import { recognizeWithLanguageCheck } from "./ocr"
 import type { OcrLine, OcrOptions } from "./ocr-constants"
 import { parseRecipeText } from "./parse-recipe"
@@ -55,10 +56,13 @@ function loadPdfJs(): Promise<PdfJs> {
   return pdfjsPromise
 }
 
-async function openTask(file: File) {
-  const pdfjs = await loadPdfJs()
+async function openTask(file: File, signal?: AbortSignal) {
+  throwIfOcrCancelled(signal)
+  const pdfjs = await abortOcrWait(loadPdfJs(), signal)
+  const data = await abortOcrWait(file.arrayBuffer(), signal)
+  throwIfOcrCancelled(signal)
   return pdfjs.getDocument({
-    data: new Uint8Array(await file.arrayBuffer()),
+    data: new Uint8Array(data),
     cMapUrl: `${BASE}/cmaps/`,
     cMapPacked: true,
     wasmUrl: `${BASE}/wasm/`,
@@ -82,16 +86,19 @@ function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 }
 
 /** Lee el texto de todas las páginas y sugiere la primera con una receta. */
-export async function openRecipePdf(file: File, onProgress?: (p: number) => void): Promise<PdfDocumentInfo> {
-  const task = await openTask(file)
+export async function openRecipePdf(file: File, onProgress?: (p: number) => void, signal?: AbortSignal): Promise<PdfDocumentInfo> {
+  const task = await openTask(file, signal)
   try {
-    const doc = await task.promise
+    const doc = await abortOcrWait(task.promise, signal)
     const count = Math.min(doc.numPages, MAX_TEXT_PAGES)
     const pages: PdfPageInfo[] = []
     for (let n = 1; n <= count; n++) {
-      const page = await doc.getPage(n)
-      const text = pageText((await page.getTextContent()).items as Array<{ str?: string; hasEOL?: boolean }>)
-      page.cleanup()
+      throwIfOcrCancelled(signal)
+      const page = await abortOcrWait(doc.getPage(n), signal)
+      let text: string
+      try {
+        text = pageText((await abortOcrWait(page.getTextContent(), signal)).items as Array<{ str?: string; hasEOL?: boolean }>)
+      } finally { page.cleanup() }
       if (text.replace(/\s/g, "").length < 20) {
         pages.push({ number: n, text: null, title: "", ingredientCount: 0 })
       } else {
@@ -108,7 +115,7 @@ export async function openRecipePdf(file: File, onProgress?: (p: number) => void
     const withText = pages.find((p) => p.text)
     return { pages, totalPages: doc.numPages, suggested: (withRecipe ?? withText ?? pages[0])?.number ?? 1 }
   } finally {
-    await task.destroy()
+    try { await task.destroy() } catch (error) { if (!signal?.aborted) throw error }
   }
 }
 
@@ -121,10 +128,11 @@ export async function ocrPdfPage(
   onProgress?: (p: number) => void,
   options: OcrOptions = {},
 ): Promise<PdfOcrPage> {
-  const task = await openTask(file)
+  const signal = options.signal
+  const task = await openTask(file, signal)
   try {
-    const doc = await task.promise
-    const page = await doc.getPage(number)
+    const doc = await abortOcrWait(task.promise, signal)
+    const page = await abortOcrWait(doc.getPage(number), signal)
     const base = page.getViewport({ scale: 1 })
     const scale = Math.min(4, 2400 / Math.max(base.width, base.height))
     const viewport = page.getViewport({ scale })
@@ -133,13 +141,18 @@ export async function ocrPdfPage(
     canvas.height = Math.round(viewport.height)
     const ctx = canvas.getContext("2d")
     if (!ctx) throw new Error("Canvas no disponible")
-    await page.render({ canvas, canvasContext: ctx, viewport }).promise
-    page.cleanup()
-    const preview = await canvasToBlob(canvas)
+    throwIfOcrCancelled(signal)
+    const render = page.render({ canvas, canvasContext: ctx, viewport })
+    const cancelRender = () => render.cancel()
+    signal?.addEventListener("abort", cancelRender, { once: true })
+    try { await abortOcrWait(render.promise, signal) }
+    finally { signal?.removeEventListener("abort", cancelRender); page.cleanup() }
+    const preview = await abortOcrWait(canvasToBlob(canvas), signal)
+    throwIfOcrCancelled(signal)
     const image = new File([preview], `page-${number}.png`, { type: "image/png" })
     const result = await recognizeWithLanguageCheck(image, ocrLang, fallbackLatin, onProgress, options)
     return { text: result.text, lines: result.lines, confidence: result.confidence, lang: result.lang, preview }
   } finally {
-    await task.destroy()
+    try { await task.destroy() } catch (error) { if (!signal?.aborted) throw error }
   }
 }

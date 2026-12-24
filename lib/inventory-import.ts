@@ -155,12 +155,19 @@ function convert(parsed: ParsedCount, ingredient: Ingredient, language: string):
 export function matchCountLines(text: string, ingredients: Ingredient[], language = "es"): CountResult {
   const issues: CountIssue[] = []
   const rowsById = new Map<string, { line: string; ingredient: Ingredient; quantity: number | null }[]>()
+  const exactIndex = new Map<string, Ingredient[]>()
+  for (const ingredient of ingredients) {
+    const name = exactName(ingredient.name)
+    const bucket = exactIndex.get(name)
+    if (bucket) bucket.push(ingredient)
+    else exactIndex.set(name, [ingredient])
+  }
   for (const raw of text.replace(/\r/g, "").split("\n")) {
     const line = raw.trim()
     if (!line || !/\d/.test(line) || SKIP.test(line)) continue
     const parsed = parseCount(line, language)
     if (!parsed.length) { issues.push({ line, reason: "invalid_quantity" }); continue }
-    const exact = parsed.flatMap((p) => ingredients.filter((i) => exactName(i.name) === exactName(p.name)).map(ingredient => ({ ingredient, p })))
+    const exact = parsed.flatMap((p) => (exactIndex.get(exactName(p.name)) ?? []).map(ingredient => ({ ingredient, p })))
     let choices = exact
     if (!choices.length) {
       // Only a unique, strong candidate. Prefix-only names in quantity-first

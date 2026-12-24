@@ -7,7 +7,7 @@
 import type { Recipe } from "@/types/recipe"
 import type { Ingredient } from "@/types/ingredient"
 import { units } from "@/types/ingredient"
-import { getIngredients, saveIngredients, getIngredientByRecipeId } from "../storage/ingredients"
+import { getIngredients, saveIngredientRows, getIngredientByRecipeId, deleteIngredientsBatch } from "../storage/ingredients"
 import { isSubRecipe } from "../storage/recipes"
 import { formatDateTime } from "@/lib/date-format"
 import { scaleBaseYield } from "@/lib/yield-units"
@@ -37,27 +37,14 @@ function toIngredientUnit(yieldUnit: string): Ingredient["unit"] {
   return match || "unidad"
 }
 
-/**
- * Create or update ingredient from sub-recipe
- * This is called automatically when saving a sub-recipe
- */
-export function syncSubRecipeToIngredient(recipe: Recipe, businessId?: string | null): Ingredient | null {
-  if (!isSubRecipe(recipe)) {
-    console.log(`[SubRecipe] Recipe "${recipe.name}" is not a sub-recipe, skipping sync`)
-    return null
-  }
-
-  console.log(`[SubRecipe] Syncing sub-recipe "${recipe.name}" to ingredient`)
-
-  const ingredients = getIngredients(businessId)
-  const existingIngredient = getIngredientByRecipeId(recipe.id, businessId)
-
+/** Calcula el ingrediente vinculado sin tocar la caché ni la base de datos. */
+export function linkedIngredientFromRecipe(recipe: Recipe, existingIngredient?: Ingredient | null, businessId?: string | null): Ingredient {
   // Calculate unit cost from recipe
   // Rendimiento vacío = lo que pesan los ingredientes, como la Ficha (docs/326, docs/386).
   const baseYield = scaleBaseYield(recipe)
   const unitCost = recipe.totalCost / baseYield
 
-  const ingredientData: Ingredient = {
+  return {
     id: existingIngredient?.id || `subrecipe_${recipe.id}_${Date.now()}`,
     name: recipe.name,
     category: "Sub Receta / produccion (Mise en place)",
@@ -94,45 +81,27 @@ export function syncSubRecipeToIngredient(recipe: Recipe, businessId?: string | 
     notes: `Ingrediente auto-generado desde receta "${recipe.name}". Última sincronización: ${formatDateTime(new Date())}`,
   }
 
-  if (existingIngredient) {
-    // Update existing ingredient
-    const index = ingredients.findIndex((i) => i.id === existingIngredient.id)
-    if (index !== -1) {
-      ingredients[index] = ingredientData
-      console.log(`[SubRecipe] Updated ingredient for sub-recipe "${recipe.name}"`)
-    }
-  } else {
-    // Create new ingredient
-    ingredients.push(ingredientData)
-    console.log(`[SubRecipe] Created new ingredient for sub-recipe "${recipe.name}"`)
-  }
+}
 
-  saveIngredients(ingredients, businessId)
-
-  // Dispatch event for UI updates
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(
-      new CustomEvent("ingredientsUpdated", {
-        detail: { businessId: businessId || "main", action: "subrecipe-sync", recipeId: recipe.id },
-      }),
-    )
-  }
-
+/**
+ * Create or update ingredient from sub-recipe
+ * This is called automatically when saving a sub-recipe
+ */
+export async function syncSubRecipeToIngredient(recipe: Recipe, businessId?: string | null): Promise<Ingredient | null> {
+  if (!isSubRecipe(recipe)) return null
+  const existing = getIngredientByRecipeId(recipe.id, businessId)
+  const ingredientData = linkedIngredientFromRecipe(recipe, existing, businessId)
+  await saveIngredientRows([ingredientData], businessId)
   return ingredientData
 }
 
 /**
  * Delete ingredient when sub-recipe is deleted
  */
-export function deleteSubRecipeIngredient(recipeId: string, businessId?: string | null): boolean {
-  const ingredients = getIngredients(businessId)
-  const filtered = ingredients.filter((i) => i.recipeId !== recipeId && i.recipeData?.originalRecipeId !== recipeId)
-
-  if (filtered.length === ingredients.length) {
-    return false // No ingredient was linked to this recipe
-  }
-
-  saveIngredients(filtered, businessId)
-  console.log(`[SubRecipe] Deleted ingredient linked to recipe ${recipeId}`)
+export async function deleteSubRecipeIngredient(recipeId: string, businessId?: string | null): Promise<boolean> {
+  const ids = getIngredients(businessId).filter(i => i.recipeId === recipeId || i.recipeData?.originalRecipeId === recipeId).map(i => i.id)
+  if (!ids.length) return false
+  const deleted = await deleteIngredientsBatch(ids, businessId)
+  if (deleted.length !== ids.length) throw new Error("subrecipe-ingredient-delete-incomplete")
   return true
 }

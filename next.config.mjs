@@ -13,6 +13,17 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  // ExcelJS usa unzipper para archivos ZIP locales. unzipper incluye un método
+  // opcional para AWS S3 que importa un SDK no instalado; GastroMetrics no usa
+  // ese método. Excluimos únicamente esa importación desde ese módulo, sin
+  // desactivar otras resoluciones ni agregar un SDK de red al cliente.
+  webpack(config, { webpack }) {
+    config.plugins.push(new webpack.IgnorePlugin({
+      resourceRegExp: /^@aws-sdk\/client-s3$/,
+      contextRegExp: /[\\/]unzipper[\\/]lib[\\/]Open$/,
+    }))
+    return config
+  },
   images: {
     unoptimized: true,
   },

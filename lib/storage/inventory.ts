@@ -4,9 +4,10 @@
  */
 
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { selectAllById } from "@/lib/supabase/select-all-by-id"
 import { emitValueMoment } from "@/lib/feedback/ask-store"
 import { createBusinessScopedCache } from "./supabase-cache"
-import { teamRead, usesTeamRoute } from "./team-data"
+import { teamRead, teamUpsert, usesTeamRoute, type TeamRouteRow } from "./team-data"
 import type { Database } from "@/types/database"
 import { applyStockLoss } from "@/lib/stock-losses"
 import type { StockLossReason } from "@/types/inventory"
@@ -39,14 +40,16 @@ async function fetchInventory(businessId?: string | null): Promise<InventoryItem
   // Invitado sin «Ver costos» (docs/381): por el servidor, sin precios.
   if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) return (await teamRead("inventory_items", dbBusinessId)).map((r) => rowToItem(r as unknown as InventoryItemRow))
   const supabase = getSupabaseBrowserClient()
-  let query = supabase.from("inventory_items").select("*")
-  query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
-  const { data, error } = await query
-  if (error) {
+  try {
+    const rows = await selectAllById<InventoryItemRow>(() => {
+      const query = supabase.from("inventory_items").select("*")
+      return dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
+    })
+    return rows.map(rowToItem)
+  } catch (error) {
     console.error("[Inventory] Error cargando inventario:", error)
     throw error
   }
-  return (data ?? []).map(rowToItem)
 }
 
 async function fetchHistory(businessId?: string | null): Promise<InventorySnapshot[]> {
@@ -56,14 +59,17 @@ async function fetchHistory(businessId?: string | null): Promise<InventorySnapsh
     return rows.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
   }
   const supabase = getSupabaseBrowserClient()
-  let query = supabase.from("inventory_snapshots").select("*").order("date", { ascending: false })
-  query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
-  const { data, error } = await query
-  if (error) {
+  try {
+    const rows = await selectAllById<InventorySnapshotRow>(() => {
+      const query = supabase.from("inventory_snapshots").select("*")
+      return dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
+    })
+    rows.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0)
+    return rows.map(rowToSnapshot)
+  } catch (error) {
     console.error("[Inventory] Error cargando historial:", error)
     throw error
   }
-  return (data ?? []).map(rowToSnapshot)
 }
 
 /** Hook reactivo — usar en vez de getInventory(businessId) dentro de useMemo. */
@@ -128,6 +134,29 @@ export async function saveInventory(items: InventoryItem[], businessId?: string 
     if (error) await itemsCache.saveFailed(businessId, "inventory", error)
   }
   console.log(`[Storage] Saved ${items.length} inventory items`)
+}
+
+/** Confirm only explicitly changed stock rows; never delete from a stale list. */
+export async function saveInventoryRows(items: InventoryItem[], businessId?: string | null, expectedUserId?: string): Promise<void> {
+  if (!items.length) return
+  const supabase = getSupabaseBrowserClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error("Debes iniciar sesión.")
+  if (expectedUserId !== undefined && user.id !== expectedUserId) throw new Error("session-changed")
+  const bid = toDbBusinessId(businessId)
+  const rows = items.map(item => ({ id: item.id, business_id: bid, owner_id: user.id, data: item as unknown as Record<string, unknown> }))
+  if (bid && await usesTeamRoute(bid)) await teamUpsert("inventory_items", bid, rows as unknown as TeamRouteRow[])
+  else {
+    const { error } = await supabase.from("inventory_items").upsert(rows)
+    if (error) throw error
+  }
+  const latest = await supabase.auth.getUser()
+  if (latest.data.user?.id !== user.id) throw new Error("session-changed")
+  const changes = new Map(items.map(item => [item.id, item]))
+  itemsCache.mutateSnapshot(businessId, list => {
+    const ids = new Set(list.map(item => item.id))
+    return [...list.map(item => changes.get(item.id) ?? item), ...items.filter(item => !ids.has(item.id))]
+  })
 }
 
 /**
@@ -281,6 +310,26 @@ export async function addInventorySnapshot(snapshot: InventorySnapshot, business
     .insert({ id, business_id: toDbBusinessId(businessId), owner_id: user.id, date, data: rest })
   if (error) await historyCache.saveFailed(businessId, "inventory_history", error)
   else emitValueMoment("first_inventory_count") // pregunta corta «¿cada cuánto cuentas tu inventario?» (docs/230)
+}
+
+/** Save a single immutable count and wait for confirmation before announcing success. */
+export async function saveInventorySnapshotConfirmed(snapshot: InventorySnapshot, businessId?: string | null, expectedUserId?: string): Promise<void> {
+  const supabase = getSupabaseBrowserClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error("Debes iniciar sesión.")
+  if (expectedUserId !== undefined && user.id !== expectedUserId) throw new Error("session-changed")
+  const { id, date, ...rest } = snapshot
+  const bid = toDbBusinessId(businessId)
+  const row = { id, business_id: bid, owner_id: user.id, date, data: rest }
+  if (bid && await usesTeamRoute(bid)) await teamUpsert("inventory_snapshots", bid, [row as unknown as TeamRouteRow])
+  else {
+    const { error } = await supabase.from("inventory_snapshots").insert(row)
+    if (error) throw error
+  }
+  const latest = await supabase.auth.getUser()
+  if (latest.data.user?.id !== user.id) throw new Error("session-changed")
+  historyCache.mutateSnapshot(businessId, list => [snapshot, ...list.filter(r => r.id !== id)])
+  emitValueMoment("first_inventory_count")
 }
 
 /**

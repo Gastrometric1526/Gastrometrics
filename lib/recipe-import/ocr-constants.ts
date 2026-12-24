@@ -24,6 +24,8 @@ export interface OcrResult {
 export const LOW_CONFIDENCE = 70
 
 export interface OcrOptions {
+  /** Optional cancellation for a single file read. No shared worker. */
+  signal?: AbortSignal
   /**
    * "receipt": tickets, hojas de conteo y cierres de caja, que se leen por filas. Desde
    * docs/374 se lee primero con PSM 6 (un bloque de texto parejo), que deja cada fila

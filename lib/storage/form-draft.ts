@@ -53,6 +53,17 @@ export function loadFormDraft<T>(kind: FormDraftKind, userId: string, businessId
   return null
 }
 
+/** Unlike the legacy helper, never reports a saved time if localStorage threw. */
+export function trySaveFormDraft<T>(kind: FormDraftKind, userId: string, businessId: string | null | undefined, data: T): string | null {
+  const savedAt = new Date().toISOString()
+  try {
+    window.localStorage.setItem(key(kind, userId, businessId), JSON.stringify({ data, savedAt }))
+    return savedAt
+  } catch {
+    return null
+  }
+}
+
 export function saveFormDraft<T>(kind: FormDraftKind, userId: string, businessId: string | null | undefined, data: T): string {
   const savedAt = new Date().toISOString()
   try {

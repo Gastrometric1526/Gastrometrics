@@ -75,7 +75,7 @@ import { matchCategoryLabel } from "@/lib/ingredient-labels"
 import type { Ingredient } from "@/types/ingredient"
 import { categories, units, presentations } from "@/types/ingredient"
 import { getCategoryLabel, getUnitLabel, getUnitLabelFor, getPresentationLabel } from "@/lib/ingredient-labels"
-import { getIngredients, saveIngredients, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
+import { getIngredients, saveIngredientRows, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
 import { getRecipes, ensureRecipesLoaded } from "@/lib/storage/recipes"
 import type { Recipe } from "@/types/recipe"
 // Excel (xlsx + exceljs, ~370 KB comprimidos) se carga al importar o exportar, no al abrir la pantalla (docs/359).
@@ -85,7 +85,6 @@ import { setPendingFile, takePendingFile } from "@/lib/pending-file"
 import { guessCategory } from "@/lib/recipe-import/guess-category"
 import { getCurrentCurrencyCode } from "@/lib/currency"
 import { parseReceiptText } from "@/lib/receipt-import"
-import { saveImported } from "@/lib/ingredient-import-save"
 import { detectReceiptSupplier, matchImportRow, supplierKey, withReceiptAlias, type MatchResult } from "@/lib/ingredient-match"
 import { SUPPORTED_LANGUAGES } from "@/lib/i18n/translations"
 import { DEFAULT_SUPPLIER_NAMES } from "@/lib/i18n/default-supplier"
@@ -97,7 +96,7 @@ import { convertAllIngredientsToSystem } from "@/lib/utils/calculations"
 import { convertIngredientUnit, unitFactor } from "@/lib/unit-change"
 import { usableContentAfterMerma } from "@/lib/merma-categories"
 import { persistUnitChangeSideEffects, type UnitChange } from "@/lib/storage/unit-change"
-import { updateIngredientPriceAndRecalculate, requestSubRecipePricePrompt, type RecalculationResult } from "@/lib/recalculate"
+import { updateIngredientPricesAndRecalculate, requestSubRecipePricePrompt, type RecalculationResult } from "@/lib/recalculate"
 import { ActivityTracker } from "@/lib/activity-tracker"
 import { trackEvent } from "@/lib/analytics/track-event"
 import { logActivity, logPriceRuleChanges, importFormat, notifyAdminActivity } from "@/lib/services/activity-log"
@@ -218,6 +217,8 @@ export function IngredientImportDialog({
   const receiptFileRef = useRef<HTMLInputElement>(null)
   const [importProgress, setImportProgress] = useState(0)
   const [isImporting, setIsImporting] = useState(false)
+  const [importUnconfirmed, setImportUnconfirmed] = useState(false)
+  useEffect(() => { if (!open) setImportUnconfirmed(false) }, [open])
   // docs/222: proveedor del ticket (uno para todo el ticket) y, por línea, a qué ingrediente
   // corresponde: id de uno existente, "new" (crearlo) o "skip". Sin elección, se usa lo que
   // propone lib/ingredient-match.ts; si hay duda, la línea espera a que la persona elija.
@@ -432,8 +433,9 @@ export function IngredientImportDialog({
 
   // Enhanced import function with better column mapping
   const handleImport = async () => {
-    if (!importFile) return
+    if (!importFile || importUnconfirmed || isImporting) return
 
+    let persistenceStarted = false
     setIsImporting(true)
     setImportProgress(0)
 
@@ -509,40 +511,29 @@ export function IngredientImportDialog({
 
       setImportProgress(100)
 
-      // Update state immediately
-      const updatedIngredients = [...ingredients.map((ing) => aliased.get(ing.id) ?? ing), ...newIngredients]
-      setIngredients(updatedIngredients)
-
-      // Sin precios que recalcular no se espera al servidor (docs/414): la lista ya está en pantalla.
-      await saveImported(() => saveIngredients(updatedIngredients, businessId), priceUpdates.length)
-
-      // Precios actualizados desde el ticket: misma función que al editar un precio a mano,
-      // que recalcula en cascada las recetas que usan ese ingrediente.
+      // Confirm only new rows/aliases, then one cascade for the whole supplier price batch.
+      // Keep the existing import form until the backend confirms; no snapshot-driven deletes.
+      persistenceStarted = true
+      await saveIngredientRows([...aliased.values(), ...newIngredients], businessId, user?.id)
       let updatedPrices = 0
       const priceRule = { raised: 0, kept: 0 }
       const recalcResults: RecalculationResult[] = []
-      for (const update of priceUpdates) {
-        try {
-          const recalc = await updateIngredientPriceAndRecalculate(businessId || "main", update.id, update.price)
-          recalcResults.push(recalc)
-          const counts = logPriceRuleChanges(recalc.priceChanges, user, businessId || null)
-          priceRule.raised += counts.raised
-          priceRule.kept += counts.kept
-          updatedPrices++
-        } catch (error) {
-          console.error("[ingredientes] No se pudo actualizar el precio:", error)
-        }
-      }
-      if (updatedPrices > 0) {
+      if (priceUpdates.length) {
+        const recalc = await updateIngredientPricesAndRecalculate(businessId || "main", priceUpdates, user?.id)
+        recalcResults.push(recalc)
+        const counts = logPriceRuleChanges(recalc.priceChanges, user, businessId || null)
+        priceRule.raised += counts.raised
+        priceRule.kept += counts.kept
+        updatedPrices = priceUpdates.length
         showSuccess(t("ingredientes_receipt_updated_title"), t("ingredientes_receipt_updated_desc").replace("{count}", String(updatedPrices)))
       }
+      setIngredients(getIngredients(businessId))
       if (priceRule.raised + priceRule.kept > 0) {
         showSuccess(
           t("price_rule_toast_title"),
           t("price_rule_toast_desc").replace("{raised}", String(priceRule.raised)).replace("{kept}", String(priceRule.kept)),
         )
       }
-      // Subrecetas con precio de venta propio cuyo costo subió (docs/164): se pregunta.
       requestSubRecipePricePrompt(businessId || "main", recalcResults)
 
       // Importación masiva en el registro real (docs/208, docs/211): la ve /admin con su origen,
@@ -617,7 +608,8 @@ export function IngredientImportDialog({
       setImportSheets([])
     } catch (error) {
       console.error("Error importing:", error)
-      const errorMessage = error instanceof Error ? error.message : String(error)
+      if (persistenceStarted) setImportUnconfirmed(true)
+      const errorMessage = persistenceStarted ? t("cost_recalc_unconfirmed") : error instanceof Error ? error.message : String(error)
       showError(
         t("ingredientes_toast_import_error_title"),
         t("ingredientes_toast_import_error_desc").replace("{message}", errorMessage),
@@ -1061,7 +1053,7 @@ export function IngredientImportDialog({
             </Button>
             <Button
               onClick={handleImport}
-              disabled={!importFile || isImporting}
+              disabled={!importFile || isImporting || importUnconfirmed}
             >
               {isImporting ? (
                 <>

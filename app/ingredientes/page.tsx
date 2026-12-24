@@ -7,6 +7,7 @@ import { ingredientsMissingPrice } from "@/lib/ingredient-completeness"
 import { AuthGuard } from "@/components/auth-guard"
 import type React from "react"
 import { useState, useEffect, useMemo, useCallback, useRef } from "react"
+import dynamic from "next/dynamic"
 import { hasFeatureAccess, useFeatureAccess, useTeamPreview } from "@/lib/plan-access"
 import { AdminRestrictedPage } from "@/components/admin-restricted"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -64,16 +65,15 @@ import {
 import { Sidebar } from "@/components/sidebar"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
-import { IngredientImportDialog } from "@/components/ingredients/ingredient-import-dialog"
+
 import { useNotification } from "@/hooks/use-notification"
-import { formatCurrency } from "@/lib/utils/consolidated-utils"
-import { FileUpload } from "@/components/file-upload"
-import { MermaManagementDialog } from "@/components/merma-management-dialog"
+import { formatCurrency } from "@/lib/currency"
+
 import { matchCategoryLabel } from "@/lib/ingredient-labels"
 import type { Ingredient } from "@/types/ingredient"
 import { categories, units, presentations } from "@/types/ingredient"
 import { getCategoryLabel, getUnitLabel, getUnitLabelFor, getPresentationLabel } from "@/lib/ingredient-labels"
-import { getIngredients, saveIngredients, ensureIngredientsLoaded, useIngredients, useIngredientsLoaded, deleteIngredientsBatch } from "@/lib/storage/ingredients"
+import { getIngredients, saveIngredientRows, ensureIngredientsLoaded, useIngredients, useIngredientsLoaded, deleteIngredientsBatch } from "@/lib/storage/ingredients"
 import { ensureRecipesLoaded, useRecipes, useRecipesLoaded, refreshRecipesForIngredientDeletion } from "@/lib/storage/recipes"
 import { findIngredientRecipeUsage, recipesUsingAnyIngredient } from "@/lib/ingredient-recipe-usage"
 import { IngredientUsageList, type IngredientRecipeUsageStatus } from "@/components/ingredients/ingredient-recipe-usage"
@@ -95,7 +95,7 @@ import { convertAllIngredientsToSystem } from "@/lib/utils/calculations"
 import { convertIngredientUnit, unitFactor } from "@/lib/unit-change"
 import { usableContentAfterMerma } from "@/lib/merma-categories"
 import { persistUnitChangeSideEffects, type UnitChange } from "@/lib/storage/unit-change"
-import { updateIngredientPriceAndRecalculate, requestSubRecipePricePrompt, type RecalculationResult } from "@/lib/recalculate"
+import { updateIngredientPricesAndRecalculate, requestSubRecipePricePrompt, type RecalculationResult } from "@/lib/recalculate"
 import { ActivityTracker } from "@/lib/activity-tracker"
 import { trackEvent } from "@/lib/analytics/track-event"
 import { logActivity, logPriceRuleChanges, importFormat, notifyAdminActivity } from "@/lib/services/activity-log"
@@ -115,6 +115,10 @@ import { documentKind, documentText } from "@/lib/file-text"
 import { BulkDeleteDialog, BulkMigrateDialog, BulkSelectBar, useBulkSelection } from "@/components/bulk-actions"
 import { copyIngredientsToBusiness } from "@/lib/subrecipe/bulk-migration"
 import { useAllBusinesses } from "@/lib/storage/businesses"
+
+const IngredientImportDialog = dynamic(() => import("@/components/ingredients/ingredient-import-dialog").then((m) => m.IngredientImportDialog), { ssr: false })
+const MermaManagementDialog = dynamic(() => import("@/components/merma-management-dialog").then((m) => m.MermaManagementDialog), { ssr: false })
+const INGREDIENT_PAGE_SIZE = 100
 
 // Helper function for generating unique IDs
 const generateUniqueId = () => Date.now().toString(36) + Math.random().toString(36).substring(2, 9)
@@ -219,6 +223,8 @@ export default function IngredientesPage() {
   const [showEditDialog, setShowEditDialog] = useState(false)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [showImportDialog, setShowImportDialog] = useState(false)
+  const [importMounted, setImportMounted] = useState(false)
+  useEffect(() => { if (showImportDialog) setImportMounted(true) }, [showImportDialog])
   // Tras importar ingredientes, se sugiere el siguiente paso: traer las recetas (docs/148).
   const [importedCount, setImportedCount] = useState(0)
   // ?continuar=1 («Continúa donde lo dejaste», docs/407): abre el formulario con el borrador.
@@ -265,6 +271,8 @@ export default function IngredientesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams])
   const [showMermaDialog, setShowMermaDialog] = useState(false)
+  const [mermaMounted, setMermaMounted] = useState(false)
+  useEffect(() => { if (showMermaDialog) setMermaMounted(true) }, [showMermaDialog])
   const [ingredientToEdit, setIngredientToEdit] = useState<Ingredient | null>(null)
   // Sin permiso de costos: el precio se escribe al crear un ingrediente, pero el de uno que ya
   // existe no se muestra ni se cambia (docs/304).
@@ -282,10 +290,9 @@ export default function IngredientesPage() {
   const usageStatus: IngredientRecipeUsageStatus = canAccessRecipes !== true
     ? "restricted"
     : !recipesLoaded || !ingredientsLoaded ? "unavailable"
-    // Esta versión del storage consulta hasta 1000 filas por defecto. No mostrar
-    // un cero definitivo cuando se podría estar viendo un catálogo recortado.
-    : recipes.length === 1000 || scopedIngredients.length === 1000 ? "partial" : "ready"
-  const usageCanList = usageStatus === "ready" || usageStatus === "partial"
+    // El storage pagina hasta el final y no publica una lista parcial ante error.
+    : "ready"
+  const usageCanList = usageStatus === "ready"
   const ingredientUsages = useMemo(
     () => detailIngredient && usageCanList
       ? findIngredientRecipeUsage(detailIngredient.id, scopedIngredients, recipes)
@@ -463,21 +470,24 @@ export default function IngredientesPage() {
     detectActiveSystem()
   }, [ingredients, detectActiveSystem])
 
+  const missingPrice = useMemo(() => ingredientsMissingPrice(ingredients), [ingredients])
+  const missingItems = useMemo(() => new Set(missingPrice), [missingPrice])
   // Filter and sort ingredients
   const filteredAndSortedIngredients = useMemo(() => {
     let filtered = ingredients
+    const query = searchQuery.toLowerCase()
 
     // Apply search filter
     if (searchQuery.length >= 2) {
       filtered = filtered.filter(
         (ingredient) =>
-          ingredient.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          ingredient.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          ingredient.supplier?.toLowerCase().includes(searchQuery.toLowerCase()),
+          ingredient.name.toLowerCase().includes(query) ||
+          ingredient.category.toLowerCase().includes(query) ||
+          ingredient.supplier?.toLowerCase().includes(query),
       )
     }
 
-    if (onlyMissingPrice) filtered = ingredientsMissingPrice(filtered)
+    if (onlyMissingPrice) filtered = filtered.filter((i) => missingItems.has(i))
 
     // Apply category filter
     if (selectedCategory !== "Todas") {
@@ -485,7 +495,8 @@ export default function IngredientesPage() {
     }
 
     // Apply sorting
-    filtered.sort((a, b) => {
+    const dates = sortBy === "recent" ? new Map(filtered.map((i) => [i, new Date(i.metadata?.updatedAt || 0).getTime()])) : undefined
+    return [...filtered].sort((a, b) => {
       switch (sortBy) {
         case "name":
           return a.name.localeCompare(b.name)
@@ -500,15 +511,27 @@ export default function IngredientesPage() {
         case "supplier":
           return (a.supplier || "").localeCompare(b.supplier || "")
         case "recent":
-          return new Date(b.metadata?.updatedAt || 0).getTime() - new Date(a.metadata?.updatedAt || 0).getTime()
+          return dates!.get(b)! - dates!.get(a)!
         default:
           return 0
       }
     })
 
-    return filtered
-  }, [ingredients, searchQuery, selectedCategory, sortBy, onlyMissingPrice])
-  const missingPrice = useMemo(() => ingredientsMissingPrice(ingredients), [ingredients])
+  }, [ingredients, searchQuery, selectedCategory, sortBy, onlyMissingPrice, missingItems])
+  const [visibleLimit, setVisibleLimit] = useState(INGREDIENT_PAGE_SIZE)
+  useEffect(() => { setVisibleLimit(INGREDIENT_PAGE_SIZE) }, [businessId, searchQuery, selectedCategory, sortBy, onlyMissingPrice])
+  const shownIngredients = useMemo(() => filteredAndSortedIngredients.slice(0, visibleLimit), [filteredAndSortedIngredients,visibleLimit])
+  const filteredIds = useMemo(() => filteredAndSortedIngredients.map((i) => i.id), [filteredAndSortedIngredients])
+  const filteredSummary = useMemo(() => {
+    let value = 0, cost = 0
+    const categories = new Set<string>()
+    for (const i of filteredAndSortedIngredients) {
+      value += i.pricing?.purchasePrice || 0
+      cost += i.pricing?.pricePerUnit || 0
+      categories.add(i.category)
+    }
+    return { value, avgCost: filteredAndSortedIngredients.length ? cost / filteredAndSortedIngredients.length : 0, categories: categories.size }
+  }, [filteredAndSortedIngredients])
   // Sin ingredientes sin precio, el filtro no tiene nada que mostrar (docs/423): se quita solo
   // en vez de dejar «0 ingredientes encontrados». Espera a que la lista esté cargada.
   useEffect(() => {
@@ -644,12 +667,8 @@ export default function IngredientesPage() {
         const priceChanged = oldPurchasePrice !== newPurchasePrice || contentOnlyChanged
 
         // Update existing ingredient
-        const updatedIngredients = ingredients.map((ing) =>
-          ing.id === ingredientToEdit.id ? { ...ingredientData, id: ingredientToEdit.id } : ing,
-        )
-
-        setIngredients(updatedIngredients)
-        saveIngredients(updatedIngredients, businessId)
+        const replacement = { ...ingredientData, id: ingredientToEdit.id }
+        let savedByCascade = false
 
         if (priceChanged) {
           const confirmRecalculate = await askConfirm(
@@ -661,11 +680,11 @@ export default function IngredientesPage() {
 
           if (confirmRecalculate) {
             try {
-              const result = await updateIngredientPriceAndRecalculate(
+              const result = await updateIngredientPricesAndRecalculate(
                 businessId || "main",
-                ingredientToEdit.id,
-                newPurchasePrice,
+                [{ id: ingredientToEdit.id, price: newPurchasePrice, replacement }], user?.id,
               )
+              savedByCascade = true
               if (result.affectedRecipes.length > 0) {
                 showSuccess(
                   t("ingredientes_toast_recipes_recalculated_title"),
@@ -685,11 +704,14 @@ export default function IngredientesPage() {
               requestSubRecipePricePrompt(businessId || "main", [result], ingredientData.name)
             } catch (error) {
               console.error("Error al recalcular recetas afectadas:", error)
-              showError(t("ingredientes_toast_recalc_error_title"), t("ingredientes_toast_recalc_error_desc"))
+              showError(t("ingredientes_toast_recalc_error_title"), t("cost_recalc_unconfirmed"))
+              return
             }
           }
         }
 
+        if (!savedByCascade) await saveIngredientRows([replacement], businessId, user?.id)
+        setIngredients(getIngredients(businessId))
         window.dispatchEvent(
           new CustomEvent("ingredientsUpdated", {
             detail: {
@@ -736,9 +758,8 @@ export default function IngredientesPage() {
           },
         }
 
-        const updatedIngredients = [...ingredients, newIngredient]
-        setIngredients(updatedIngredients)
-        saveIngredients(updatedIngredients, businessId)
+        await saveIngredientRows([newIngredient], businessId, user?.id)
+        setIngredients(getIngredients(businessId))
 
         window.dispatchEvent(
           new CustomEvent("ingredientsUpdated", {
@@ -863,7 +884,7 @@ export default function IngredientesPage() {
     const fresh = await refreshRecipesForIngredientDeletion(scope)
     return activeBusinessRef.current === (scope || "main") && activeAccountRef.current === accountId
       && hasFeatureAccess("recipes") && hasFeatureAccess("ingredients")
-      && fresh !== null && fresh.length !== 1000
+      && fresh !== null
       && recipesUsingAnyIngredient(fresh, ids).length === 0
   }
   const confirmBulkDelete = async () => {
@@ -991,22 +1012,11 @@ export default function IngredientesPage() {
   }
 
   const handleMermaSave = async (updatedIngredients: Ingredient[]) => {
-    // Actualizar el estado local inmediatamente
-    setIngredients(updatedIngredients)
-
-    // Se espera al guardado: después la ventana de merma recalcula las recetas (docs/228).
-    await saveIngredients(updatedIngredients, businessId)
-
-    // Mostrar confirmación
-    showSuccess(t("ingredientes_toast_merma_updated_title"), t("ingredientes_toast_merma_updated_desc"))
-
-    setTimeout(() => {
-      // Trigger a re-render by updating the state again
-      const currentData = getIngredients(businessId)
-      if (currentData) {
-        setIngredients([...currentData])
-      }
-    }, 100)
+    const current = new Map(getIngredients(businessId).map(i => [i.id, i]))
+    const changed = updatedIngredients.filter(i => JSON.stringify(current.get(i.id)) !== JSON.stringify(i))
+    await saveIngredientRows(changed, businessId, user?.id)
+    setIngredients(getIngredients(businessId))
+    // The merma dialog announces success only after dependent recipe costs are confirmed.
   }
 
   useEffect(() => {
@@ -1064,7 +1074,7 @@ export default function IngredientesPage() {
       setIngredients([...updatedIngredients])
       setActiveSystem(targetSystem)
       try {
-        await saveIngredients(updatedIngredients, businessId)
+        await saveIngredientRows(updatedIngredients.filter(i => changes.some(c => c.ingredientId === i.id)), businessId)
         await persistUnitChangeSideEffects(changes, businessId)
         successToast(updatedIngredients.length)
         window.dispatchEvent(
@@ -1471,20 +1481,32 @@ export default function IngredientesPage() {
             <Card className="border-border bg-card" data-tour="ing-table">
               <CardContent className="p-0">
                 <IngredientsTable
-                  items={filteredAndSortedIngredients}
+                  items={shownIngredients}
+                  selectionScope={filteredIds}
                   allItems={ingredients}
                   businessId={businessId}
                   onEdit={handleEdit}
                   onDelete={handleDelete}
                   onChange={(updated) => {
-                    setIngredients(updated)
-                    saveIngredients(updated, businessId)
+                    const previous = new Map(ingredients.map(i => [i.id, i]))
+                    const changed = updated.filter(i => previous.get(i.id) !== i)
+                    void saveIngredientRows(changed, businessId, user?.id).then(
+                      () => setIngredients(getIngredients(businessId)),
+                      () => showError(t("ingredientes_toast_save_error_title"), t("ingredientes_toast_save_error_desc")),
+                    )
                   }}
                   onUnitChange={() => setActiveSystem(null)}
                   mermaSystemEnabled={ingredients.some((ing) => ing.merma?.enabled)}
                   onOpenDetails={setDetailIngredient}
                   selection={bulk.active ? bulk : undefined}
                 />
+                {shownIngredients.length < filteredAndSortedIngredients.length && (
+                  <div className="flex justify-center p-4 border-t border-border">
+                    <Button variant="outline" className="min-h-11 whitespace-normal" onClick={() => setVisibleLimit((n) => n + INGREDIENT_PAGE_SIZE)} data-testid="ingredients-show-more">
+                      {t("catalog_show_more").replace("{shown}", String(shownIngredients.length)).replace("{total}", String(filteredAndSortedIngredients.length))}
+                    </Button>
+                  </div>
+                )}
                 {bulk.active && <div className="h-24" aria-hidden />}
 
                 {/* Tabla Resumen al Final (preservada) */}
@@ -1501,7 +1523,7 @@ export default function IngredientesPage() {
                       </span>
                       <p className="text-xl font-bold text-success">
                         {formatCurrency(
-                          filteredAndSortedIngredients.reduce((sum, ing) => sum + (ing.pricing?.purchasePrice || 0), 0),
+                          filteredSummary.value,
                         )}
                       </p>
                     </div>
@@ -1511,12 +1533,7 @@ export default function IngredientesPage() {
                       <span className="font-semibold text-foreground">{t("ingredientes_summary_avg_cost_label")}</span>
                       <p className="text-xl font-bold text-warning">
                         {formatCurrency(
-                          filteredAndSortedIngredients.length > 0
-                            ? filteredAndSortedIngredients.reduce(
-                                (sum, ing) => sum + (ing.pricing?.pricePerUnit || 0),
-                                0,
-                              ) / filteredAndSortedIngredients.length
-                            : 0,
+                          filteredSummary.avgCost,
                         )}
                       </p>
                     </div>
@@ -1526,7 +1543,7 @@ export default function IngredientesPage() {
                         {t("ingredientes_summary_unique_categories_label")}
                       </span>
                       <p className="text-xl font-bold text-primary">
-                        {[...new Set(filteredAndSortedIngredients.map((ing) => ing.category))].length}
+                        {filteredSummary.categories}
                       </p>
                     </div>
                   </div>
@@ -1965,7 +1982,7 @@ export default function IngredientesPage() {
       </Dialog>
 
       {/* Importar ingredientes: su propio componente desde docs/412 (también se abre en la bienvenida). */}
-      <IngredientImportDialog
+      {(showImportDialog || importMounted) && <IngredientImportDialog
         open={showImportDialog}
         onOpenChange={(open) => {
           setShowImportDialog(open)
@@ -1977,7 +1994,7 @@ export default function IngredientesPage() {
           if (count > 0) setImportedCount(count)
           setRecipeFileAfter(recipeFile)
         }}
-      />
+      />}
 
       {/* Selección múltiple (docs/345) */}
       {bulk.active && (
@@ -2172,13 +2189,13 @@ export default function IngredientesPage() {
         delay={900}
       />
 
-      <MermaManagementDialog
+      {(showMermaDialog || mermaMounted) && <MermaManagementDialog
         open={showMermaDialog}
         onOpenChange={setShowMermaDialog}
         businessId={businessId}
         ingredients={ingredients}
         onSave={handleMermaSave}
-      />
+      />}
     </div>
   )
 }

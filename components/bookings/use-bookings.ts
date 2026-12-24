@@ -2,7 +2,7 @@
 
 /** Encargos de un negocio para la cocina y la MEP (docs/448): se leen al abrir y cada 20 segundos. */
 import { useCallback, useEffect, useRef, useState } from "react"
-import { fetchBookings, saveBooking } from "@/lib/storage/bookings"
+import { fetchBookingsForProduction, markBookingReadyForProduction } from "@/lib/storage/bookings"
 import type { Booking } from "@/types/booking"
 
 const REFRESH_MS = 20000
@@ -13,7 +13,7 @@ export function useBookings(businessId: string, enabled: boolean, live = false) 
   const load = useCallback(async () => {
     if (busy.current) return
     try {
-      const data = await fetchBookings(businessId)
+      const data = await fetchBookingsForProduction(businessId)
       if (!busy.current) setBookings(data.bookings)
     } catch (error) {
       console.error("[encargos] No se pudo leer:", error)
@@ -31,8 +31,8 @@ export function useBookings(businessId: string, enabled: boolean, live = false) 
   const markReady = useCallback(async (b: Booking) => {
     busy.current = true
     try {
-      const saved = await saveBooking(b, { ...b, status: "ready", updatedAt: new Date().toISOString() }, businessId)
-      setBookings((prev) => prev.map((x) => (x.id === saved.id ? saved : x)))
+      await markBookingReadyForProduction(b.id, businessId)
+      setBookings((prev) => prev.filter((x) => x.id !== b.id))
     } finally {
       busy.current = false
     }

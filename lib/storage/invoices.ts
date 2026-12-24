@@ -6,6 +6,7 @@
  */
 
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { selectAllById } from "@/lib/supabase/select-all-by-id"
 import { createBusinessScopedCache } from "./supabase-cache"
 import type { Database } from "@/types/database"
 import type { Invoice } from "@/types/invoice"
@@ -26,14 +27,16 @@ function rowToInvoice(row: InvoiceRow): Invoice {
 async function fetchInvoices(businessId: string): Promise<Invoice[]> {
   const supabase = getSupabaseBrowserClient()
   const dbBusinessId = toDbBusinessId(businessId)
-  let query = supabase.from("invoices").select("*")
-  query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
-  const { data, error } = await query
-  if (error) {
+  try {
+    const rows = await selectAllById<InvoiceRow>(() => {
+      const query = supabase.from("invoices").select("*")
+      return dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
+    })
+    return rows.map(rowToInvoice)
+  } catch (error) {
     console.error("[Invoices] Error cargando facturas:", error)
     throw error
   }
-  return (data ?? []).map(rowToInvoice)
 }
 
 /** Hook reactivo — usar en vez de getInvoices(businessId) dentro de useMemo. */

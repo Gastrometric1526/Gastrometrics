@@ -300,7 +300,7 @@ describe("lib/recalculate: cascada por sub-recetas y precio de sub-recetas (docs
     seed()
     const salsa = { ...recipe("salsa"), totalCost: 30, costPerServing: 3 }
     saveRecipes(getRecipes(businessId).map((r) => (r.id === "salsa" ? salsa : r)), businessId)
-    syncSubRecipeToIngredient(salsa, businessId)
+    await syncSubRecipeToIngredient(salsa, businessId)
     const result = await recalculateDependentsOfSubRecipe(businessId, "salsa")
     expect(result).not.toBeNull()
     expect(recipe("pasta").totalCost).toBeCloseTo(6, 5) // 2 × 3

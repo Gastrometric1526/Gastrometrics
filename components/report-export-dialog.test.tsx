@@ -17,7 +17,8 @@ vi.mock("@/contexts/language-context", () => ({
   useLanguage: () => ({ language: "es", t: (key: string) => (translations.es as Record<string, string>)[key] ?? key }),
 }))
 vi.mock("@/contexts/auth-context", () => ({ useAuth: () => ({ user: { id: "test-owner" } }) }))
-const io = vi.hoisted(() => ({ showError: vi.fn(), download: vi.fn(), fetch: vi.fn(() => Promise.reject(new Error("network error"))) }))
+const io = vi.hoisted(() => ({ showError: vi.fn(), download: vi.fn(), fetch: vi.fn<(_business?: string | null) => Promise<unknown[]>>(() => Promise.reject(new Error("network error"))), account: "test-owner" }))
+vi.mock("@/lib/supabase/client", () => ({ getSupabaseBrowserClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: io.account } }, error: null }) } }) }))
 vi.mock("@/hooks/use-notification", () => ({ useNotification: () => ({ showError: io.showError }) }))
 vi.mock("@/lib/storage/recipes", () => ({ fetchRecipesForReport: io.fetch }))
 vi.mock("@/lib/storage/ingredients", () => ({ fetchIngredientsForReport: () => Promise.resolve([]) }))
@@ -43,6 +44,7 @@ afterEach(() => {
   container?.remove()
   root = undefined
   permissions.pdf = true; permissions.costs = true; permissions.finance = false
+  io.account = "test-owner"; io.fetch.mockReset().mockRejectedValue(new Error("network error")); io.download.mockClear(); io.showError.mockClear()
 })
 
 describe("report export UI selection and error handling", () => {
@@ -91,6 +93,26 @@ describe("report export UI selection and error handling", () => {
     expect(io.showError).toHaveBeenCalled()
     expect(io.download).not.toHaveBeenCalled()
     expect(document.querySelector('[data-testid="report-export-dialog"]')).toBeTruthy()
+  })
+  it.each([1000, 1634])("exports all %s verified rows from the paginated reader", async count => {
+    io.fetch.mockResolvedValueOnce(Array.from({length: count}, (_, i) => ({ id: "r"+i, name: "Recipe "+i, businessId: "main", ingredients: [], totalCost: 1, costPerServing: 1, unitPrice: 3, classification: "Platos fuertes" })))
+    mount()
+    act(() => document.querySelector<HTMLElement>('[data-testid="report-export-button"]')!.click())
+    const dialog = document.querySelector<HTMLElement>('[data-testid="report-export-dialog"]')!
+    await act(async () => button("Exportar PDF", dialog).click())
+    expect(io.showError).not.toHaveBeenCalled()
+    expect(io.download).toHaveBeenCalledTimes(1)
+    expect(io.download.mock.calls[0][0][0].rows).toContainEqual(["Recetas", String(count)])
+  })
+  it("does not export paginated results if authenticated account changed", async () => {
+    io.fetch.mockResolvedValueOnce([])
+    io.account = "different-account"
+    mount()
+    act(() => document.querySelector<HTMLElement>('[data-testid="report-export-button"]')!.click())
+    const dialog = document.querySelector<HTMLElement>('[data-testid="report-export-dialog"]')!
+    await act(async () => button("Exportar PDF", dialog).click())
+    expect(io.showError).toHaveBeenCalled()
+    expect(io.download).not.toHaveBeenCalled()
   })
   it("does not render a download entry point without the dedicated PDF or cost permission", () => {
     permissions.pdf = false

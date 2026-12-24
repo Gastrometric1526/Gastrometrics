@@ -40,7 +40,8 @@ export async function pruneStripeEvents(db: { from: (table: string) => { delete:
 
 export async function releaseStripeEvent(db: EventsDb, eventId: string): Promise<void> {
   try {
-    await db.from("stripe_events").delete().eq("id", eventId)
+    const { error } = await db.from("stripe_events").delete().eq("id", eventId)
+    if (error) console.error("[stripe/event-dedupe] No se pudo liberar el aviso:", error)
   } catch (error) {
     console.error("[stripe/event-dedupe] No se pudo liberar el aviso:", error)
   }

@@ -303,7 +303,13 @@ export function MermaManagementDialog({
   // Guardar: si la merma cambia el costo de alguna receta, primero se muestra cuáles y
   // cómo (costo y precio) y se guarda solo al confirmar (docs/228).
   const saveChanges = () => {
-    const preview = previewIngredientCostChanges(businessId || "main", ingredients)
+    let preview: RecalculationResult
+    try { preview = previewIngredientCostChanges(businessId || "main", ingredients) }
+    catch (error) {
+      console.error("Cascada de costo incompleta:", error)
+      toast({ title: t("ingredientes_toast_recalc_error_title"), description: t("ingredientes_toast_save_error_desc"), variant: "destructive" })
+      return
+    }
     if (preview.affectedRecipes.length > 0) {
       setRecalcPreview(preview)
       return

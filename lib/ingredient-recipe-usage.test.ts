@@ -63,6 +63,13 @@ describe("ingredient recipe usage", () => {
     expect(recipesUsingAnyIngredient(recipes, new Set(["other"]))).toEqual([])
   })
 
+  it.each([1000,1634])("detects a deletion-blocking reference in the last of %s recipes", count => {
+    const recipes = Array.from({length: count}, (_, i) => rec("recipe-"+i, [i===count-1 ? "target" : "other"]))
+    const ingredients = [ing("target"), ing("other")]
+    expect(findIngredientRecipeUsage("target", ingredients, recipes).map(x=>x.id)).toEqual(["recipe-"+(count-1)])
+    expect(recipesUsingAnyIngredient(recipes,new Set(["target"])).map(x=>x.id)).toEqual(["recipe-"+(count-1)])
+  })
+
   it("does not return cost data and tolerates missing recipe references", () => {
     const recipes = [rec("meal", ["x"], { totalCost: 123, unitPrice: 456 }), rec("unrelated", ["missing"])]
     const result = findIngredientRecipeUsage("x", [ing("missing", "deleted")], recipes)

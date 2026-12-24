@@ -8,9 +8,10 @@
  * vale si los ingredientes no dicen lo contrario (`validClaims`). Las proteínas se muestran solas.
  */
 
-import { getRecipeAllergens, type AllergenKey } from "@/lib/allergens"
+import { getRecipeAllergensFromIndex, type AllergenKey } from "@/lib/allergens"
 import type { Ingredient } from "@/types/ingredient"
 import type { Recipe } from "@/types/recipe"
+import { createRecipeCatalogIndex, type RecipeCatalogIndex } from "@/lib/recipe-catalog-index"
 
 export const PROTEINS = ["beef", "pork", "poultry", "fish", "seafood", "game", "cured"] as const
 export type Protein = (typeof PROTEINS)[number]
@@ -89,20 +90,23 @@ export interface RecipeDiet {
 }
 
 export function recipeDiet(recipe: Pick<Recipe, "id" | "ingredients">, ingredients: Ingredient[], recipes: Recipe[], visited = new Set<string>()): RecipeDiet {
+  return recipeDietFromIndex(recipe, createRecipeCatalogIndex(ingredients, recipes), new Map(), visited)
+}
+
+function recipeDietFromIndex(recipe: Pick<Recipe, "id" | "ingredients">, catalog: RecipeCatalogIndex, ingredientCache: Map<string, IngredientDiet>, visited = new Set<string>()): RecipeDiet {
   const out: RecipeDiet = { proteins: [], vegetarian: true, vegan: true, meatFrom: [], animalFrom: [] }
   if (visited.has(recipe.id)) return out
   visited.add(recipe.id)
-  const byId = new Map(ingredients.map((i) => [i.id, i]))
   const proteins = new Set<Protein>()
   let known = 0
   for (const line of recipe.ingredients || []) {
     if (!line.ingredientId) continue
-    const ing = byId.get(line.ingredientId)
+    const ing = catalog.ingredientsById.get(line.ingredientId)
     if (!ing) continue
     const subId = ing.recipeId || ing.recipeData?.originalRecipeId
-    const sub = subId ? recipes.find((r) => r.id === subId) : undefined
+    const sub = subId ? catalog.recipesById.get(subId) : undefined
     if (sub) {
-      const d = recipeDiet(sub, ingredients, recipes, visited)
+      const d = recipeDietFromIndex(sub, catalog, ingredientCache, visited)
       if (!d.unknown) known++
       d.proteins.forEach((p) => proteins.add(p))
       out.meatFrom.push(...d.meatFrom)
@@ -110,7 +114,8 @@ export function recipeDiet(recipe: Pick<Recipe, "id" | "ingredients">, ingredien
       continue
     }
     known++
-    const d = ingredientDiet(ing as Ingredient & { dietOverride?: DietOverride })
+    let d = ingredientCache.get(ing.id)
+    if (!d) { d = ingredientDiet(ing); ingredientCache.set(ing.id, d) }
     if (d.protein) {
       proteins.add(d.protein)
       out.meatFrom.push(ing.name)
@@ -175,18 +180,25 @@ export interface DishLabels {
   claims: ClaimCheck
 }
 
-export function dishLabels(recipe: Recipe, ingredients: Ingredient[], recipes: Recipe[]): DishLabels {
-  const allergens = getRecipeAllergens(recipe, ingredients, recipes)
-  const diet = recipeDiet(recipe, ingredients, recipes)
-  const claims = recipe.dietClaims
-  const byId = new Map(ingredients.map((i) => [i.id, i]))
-  const sources = (key: AllergenKey) =>
-    (recipe.ingredients || []).map((l) => (l.ingredientId ? byId.get(l.ingredientId) : undefined)).filter((i): i is Ingredient => !!i && (i.allergens || []).includes(key)).map((i) => i.name)
-  return {
-    allergens,
-    mayContain: (claims?.mayContain ?? []).filter((k) => !allergens.includes(k)),
-    proteins: diet.proteins,
-    diet,
-    claims: validClaims(claims, diet, allergens, sources),
+export function createDishLabelResolver(ingredients: Ingredient[], recipes: Recipe[]): (recipe: Recipe) => DishLabels {
+  const catalog = createRecipeCatalogIndex(ingredients, recipes)
+  const ingredientCache = new Map<string, IngredientDiet>()
+  return (recipe) => {
+    const allergens = getRecipeAllergensFromIndex(recipe, catalog)
+    const diet = recipeDietFromIndex(recipe, catalog, ingredientCache)
+    const claims = recipe.dietClaims
+    const sources = (key: AllergenKey) =>
+      (recipe.ingredients || []).map((l) => (l.ingredientId ? catalog.ingredientsById.get(l.ingredientId) : undefined)).filter((i): i is Ingredient => !!i && (i.allergens || []).includes(key)).map((i) => i.name)
+    return {
+      allergens,
+      mayContain: (claims?.mayContain ?? []).filter((k) => !allergens.includes(k)),
+      proteins: diet.proteins,
+      diet,
+      claims: validClaims(claims, diet, allergens, sources),
+    }
   }
+}
+
+export function dishLabels(recipe: Recipe, ingredients: Ingredient[], recipes: Recipe[]): DishLabels {
+  return createDishLabelResolver(ingredients, recipes)(recipe)
 }

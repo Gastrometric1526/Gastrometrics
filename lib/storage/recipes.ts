@@ -9,6 +9,7 @@ import { useSyncExternalStore } from "react"
 import type { Recipe } from "@/types/recipe"
 import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { selectAllById } from "@/lib/supabase/select-all-by-id"
 import { createBusinessScopedCache } from "./supabase-cache"
 import { teamDelete, teamRead, teamUpsert, usesTeamRoute, type TeamRouteRow } from "./team-data"
 import type { Database } from "@/types/database"
@@ -44,14 +45,16 @@ async function fetchRecipes(businessId?: string | null): Promise<Recipe[]> {
   // Invitado sin «Ver costos» (docs/381): por el servidor, sin costos.
   if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) return (await teamRead("recipes", dbBusinessId)).map((r) => rowToRecipe(r as unknown as RecipeRow))
   const supabase = getSupabaseBrowserClient()
-  let query = supabase.from("recipes").select("*")
-  query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
-  const { data, error } = await query
-  if (error) {
+  try {
+    const rows = await selectAllById<RecipeRow>(() => {
+      const query = supabase.from("recipes").select("*")
+      return dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
+    })
+    return rows.map(rowToRecipe)
+  } catch (error) {
     console.error("[Recipes] Error cargando recetas:", error)
     throw error
   }
-  return (data ?? []).map(rowToRecipe)
 }
 
 /**
@@ -86,6 +89,8 @@ export function useRecipes(businessId?: string | null): Recipe[] {
 }
 
 /** Distingue la lista vacía cargada de una caché aún sin datos o con error. */
+export function recipesLoaded(businessId?: string | null): boolean { return cache.isLoaded(businessId) }
+
 export function useRecipesLoaded(businessId?: string | null): boolean {
   return useSyncExternalStore(cache.subscribe, () => cache.isLoaded(businessId), () => false)
 }
@@ -264,6 +269,35 @@ export async function saveRecipes(recipes: Recipe[], businessId?: string | null)
   }
 }
 
+/** Confirmed upsert of affected recipes only; no snapshot-driven deletes. */
+export async function saveRecipeRows(recipes: Recipe[], businessId?: string | null, expectedUserId?: string): Promise<void> {
+  if (!recipes.length) return
+  const supabase = getSupabaseBrowserClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error("Debes iniciar sesión.")
+  if (expectedUserId !== undefined && user.id !== expectedUserId) throw new Error("session-changed")
+  const bid = toDbBusinessId(businessId)
+  const rows = recipes.map(({ id, name, classification, isSubRecipe, businessId: _bid, ...rest }) => ({
+    id, business_id: bid, owner_id: user.id, name, classification, is_sub_recipe: !!isSubRecipe, data: rest,
+  }))
+  if (bid && await usesTeamRoute(bid)) await teamUpsert("recipes", bid, rows as unknown as TeamRouteRow[])
+  else {
+    const { error } = await supabase.from("recipes").upsert(rows)
+    if (error) throw error
+  }
+  const latest = await supabase.auth.getUser()
+  if (latest.data.user?.id !== user.id) throw new Error("session-changed")
+  const changes = new Map(recipes.map(r => [r.id, r]))
+  cache.mutateSnapshot(businessId, list => {
+    const currentIds = new Set(list.map(r => r.id))
+    return [...list.map(r => changes.get(r.id) ?? r), ...recipes.filter(r => !currentIds.has(r.id))]
+  })
+  if (bid && await usesTeamRoute(bid)) await reloadAfterTeamSave(businessId)
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("recipesUpdated", {
+    detail: { businessId: businessId || "main", action: "batch-update" },
+  }))
+}
+
 /**
  * Get a single recipe by ID
  */
@@ -413,14 +447,16 @@ function rowToTrashedRecipe(row: RecipeTrashRow): TrashedRecipe {
 async function fetchTrash(businessId?: string | null): Promise<TrashedRecipe[]> {
   const supabase = getSupabaseBrowserClient()
   const dbBusinessId = toDbBusinessId(businessId)
-  let query = supabase.from("recipes_trash").select("*")
-  query = dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
-  const { data, error } = await query
-  if (error) {
+  try {
+    const rows = await selectAllById<RecipeTrashRow>(() => {
+      const query = supabase.from("recipes_trash").select("*")
+      return dbBusinessId === null ? query.is("business_id", null) : query.eq("business_id", dbBusinessId)
+    })
+    return rows.map(rowToTrashedRecipe)
+  } catch (error) {
     console.error("[Recipes] Error cargando papelera:", error)
     throw error
   }
-  return (data ?? []).map(rowToTrashedRecipe)
 }
 
 function getTrash(businessId?: string | null): TrashedRecipe[] {

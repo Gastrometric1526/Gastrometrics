@@ -42,7 +42,8 @@ const FREE_PLAN_SLUG = "foodie"
 
 async function getCurrentPlanSlug(accountId: string): Promise<string> {
   const admin = getSupabaseAdminClient()
-  const { data } = await admin.from("account_plans").select("plan_slug").eq("account_id", accountId).maybeSingle()
+  const { data, error } = await admin.from("account_plans").select("plan_slug").eq("account_id", accountId).maybeSingle()
+  if (error) throw new Error("No se pudo leer el plan de la cuenta", { cause: error })
   return data?.plan_slug || FREE_PLAN_SLUG
 }
 
@@ -85,7 +86,8 @@ async function setPlanForAccount(accountId: string, planSlug: string, extra: Rec
 }
 
 async function getAccountSubscriptionId(accountId: string): Promise<string | null> {
-  const { data } = await getSupabaseAdminClient().from("account_plans").select("stripe_subscription_id").eq("account_id", accountId).maybeSingle()
+  const { data, error } = await getSupabaseAdminClient().from("account_plans").select("stripe_subscription_id").eq("account_id", accountId).maybeSingle()
+  if (error) throw new Error("No se pudo leer la suscripción de la cuenta", { cause: error })
   return data?.stripe_subscription_id ?? null
 }
 
@@ -97,8 +99,8 @@ async function findAccountIdByStripeCustomer(customerId: string): Promise<string
     .eq("stripe_customer_id", customerId)
     .maybeSingle()
   if (error) {
-    console.error("[api/webhooks/stripe] Error buscando cuenta por stripe_customer_id:", error)
-    return null
+    // Sin fila es un cliente desconocido; un error de base no lo es. Stripe debe reintentar.
+    throw new Error("No se pudo buscar la cuenta de Stripe", { cause: error })
   }
   return data?.account_id ?? null
 }
@@ -310,7 +312,11 @@ export async function POST(request: Request) {
         const resolvedPlanSlug = LIVE_SUBSCRIPTION_STATUSES.includes(subscription.status) ? planSlug : FREE_PLAN_SLUG
         const previousPlanSlug = await getCurrentPlanSlug(accountId)
         // Cancelación programada antes de este evento, para el historial (docs/301).
-        const { data: cancelBefore } = await getSupabaseAdminClient().from("account_plans").select("cancel_at_period_end").eq("account_id", accountId).maybeSingle()
+        const { data: cancelBefore, error: cancelReadError } = await getSupabaseAdminClient().from("account_plans").select("cancel_at_period_end").eq("account_id", accountId).maybeSingle()
+        // Tolera solo una columna aún no migrada, no un fallo transitorio de la base.
+        if (cancelReadError && !["42703", "PGRST204"].includes(cancelReadError.code)) {
+          throw new Error("No se pudo leer la cancelación de la cuenta", { cause: cancelReadError })
+        }
         const nextChargeUnixSeconds = subscription.items?.data?.[0]?.current_period_end ?? null
         const amountCents = subscription.items?.data?.[0]?.price?.unit_amount ?? null
         // "Cancelando, termina el [fecha]" — pedido explícito del dueño del proyecto:

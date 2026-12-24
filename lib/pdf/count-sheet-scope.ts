@@ -1,4 +1,5 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { selectAllById } from "@/lib/supabase/select-all-by-id"
 import { teamRead } from "@/lib/storage/team-data"
 import { normalizeStations, type Station } from "@/lib/stations"
 import type { Ingredient } from "@/types/ingredient"
@@ -31,21 +32,18 @@ export async function loadCountSheetScope(userId: string, businessId: string | n
       businessLogo = typeof business.data.logo === "string" ? business.data.logo : undefined
     } else {
       const [products, business] = await Promise.all([
-        supabase.from("ingredients").select("id,name,category,data").eq("business_id", scope),
+        selectAllById(() => supabase.from("ingredients").select("id,name,category,data").eq("business_id", scope)),
         supabase.from("businesses").select("name,data").eq("id", scope).single(),
       ])
-      if (products.error || business.error || !business.data) throw products.error || business.error || new Error("Count sheet business unavailable")
-      records = products.data ?? []
+      if (business.error || !business.data) throw business.error || new Error("Count sheet business unavailable")
+      records = products
       businessName = business.data.name
       const details = business.data.data as { logo?: string } | null
       businessLogo = details?.logo
     }
   } else {
-    const { data, error } = await supabase.from("ingredients").select("id,name,category,data").is("business_id", null).eq("owner_id", userId)
-    if (error) throw error
-    records = data ?? []
+    records = await selectAllById(() => supabase.from("ingredients").select("id,name,category,data").is("business_id", null).eq("owner_id", userId))
   }
-  if (records.length === 1000) throw new Error("Count sheet may be incomplete")
   const stationQuery = supabase.from("pos_data").select("data").eq("id", scope ? `${scope}::stations` : `main:${userId}::stations`)
   const stationResult = await (scope ? stationQuery.eq("business_id", scope) : stationQuery.is("business_id", null).eq("owner_id", userId)).maybeSingle()
   if (stationResult.error || !(await countSheetSessionMatches(userId))) throw stationResult.error || new Error("Count sheet session changed")

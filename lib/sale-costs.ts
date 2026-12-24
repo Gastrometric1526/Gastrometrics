@@ -17,6 +17,7 @@ import type { Menu } from "@/lib/types/menus"
 import type { Recipe } from "@/types/recipe"
 import type { SalesImport, SalesImportLine, SalesTicket, SalesTicketVoid } from "@/types/sales-import"
 import { getMenuUnitPriceAndCost, recipeServingCost } from "./menu-cost"
+import { ruleFor, type ChannelProfile } from "./sales-channels"
 import { modifiersUnitCost } from "./pos-modifiers"
 
 const round2 = (n: number) => Math.round(n * 100) / 100
@@ -52,7 +53,7 @@ function freshVoidCost(v: SalesTicketVoid, recipes: Recipe[], menus: Menu[]): nu
  * El registro de ventas con los costos puestos por el servidor. `prev` = lo que había en la
  * base (null si es nuevo). Lo que mandó el navegador como costo no cuenta: llega en 0.
  */
-export function fillSaleCosts(next: SalesImport, prev: SalesImport | null, recipes: Recipe[], menus: Menu[]): SalesImport {
+export function fillSaleCosts(next: SalesImport, prev: SalesImport | null, recipes: Recipe[], menus: Menu[], profile?: ChannelProfile | null): SalesImport {
   const prevLines = new Map((prev?.lines ?? []).map((l) => [l.id, l]))
   const lines = (next.lines ?? []).map((line) => {
     const before = prevLines.get(line.id)
@@ -65,14 +66,16 @@ export function fillSaleCosts(next: SalesImport, prev: SalesImport | null, recip
 
   const prevTickets = new Map((prev?.tickets ?? []).map((t) => [t.id, t]))
   const tickets = next.tickets?.map((ticket): SalesTicket => {
-    if (!ticket.voids?.length) return ticket
     const before = prevTickets.get(ticket.id)
+    const packagingCost = before?.channel === ticket.channel ? before?.packagingCost : profile !== undefined && ticket.channel ? ruleFor(profile, ticket.channel)?.packagingCost : undefined
+    const restored = { ...ticket, packagingCost }
+    if (!ticket.voids?.length) return restored
     const voids = ticket.voids.map((v, i) => {
       const old = before?.voids?.[i]
       if (old && old.name === v.name && old.quantity === v.quantity && old.reason === v.reason) return { ...v, cost: old.cost }
       return { ...v, cost: freshVoidCost(v, recipes, menus) }
     })
-    return { ...ticket, voids }
+    return { ...restored, voids }
   })
 
   return {

@@ -17,7 +17,7 @@
  * "la UI no espera a la red" que ya tenía localStorage, ahora con persistencia real.
  */
 
-import { useEffect, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useSyncExternalStore } from "react"
 
 // BUG REAL CORREGIDO (docs/229, «entró y la app estaba vacía; al recargar ya funcionaba»):
 // 1. Si la primera carga fallaba (token vencido al volver tras horas, corte de red), el
@@ -27,11 +27,11 @@ import { useEffect, useSyncExternalStore } from "react"
 //    (RLS devuelve [] sin error) o con otra cuenta en la misma pestaña se quedaba. Ahora
 //    auth-context llama a resetAllStorageCaches() cuando cambia la cuenta, y cada caché
 //    vuelve a cargar lo que las pantallas montadas estaban mirando.
-const registry = new Set<{ reset: () => void }>()
+const registry = new Set<{ reset: (reloadActive?: boolean) => void }>()
 
 /** Vacía todas las cachés y recarga lo que estaba en uso (cambio de cuenta o de sesión). */
-export function resetAllStorageCaches(): void {
-  registry.forEach((c) => c.reset())
+export function resetAllStorageCaches(reloadActive = true): void {
+  registry.forEach((c) => c.reset(reloadActive))
 }
 
 /** Algo más que se limpia al cambiar de cuenta (p. ej. quién ve costos, lib/storage/team-data.ts). */
@@ -49,6 +49,9 @@ export function createBusinessScopedCache<T>() {
   const loaded = new Set<string>()
   const inFlight = new Map<string, Promise<void>>()
   const listeners = new Set<() => void>()
+  const scopedListeners = new Map<string, Set<() => void>>()
+  const activeScopes = new Map<string, number>()
+  const revisions = new Map<string, number>()
   // Último fetcher pedido por cada key: para recargar después de un reset o un error.
   const fetchers = new Map<string, () => Promise<T[]>>()
   const retryTimers = new Map<string, ReturnType<typeof setTimeout>>()
@@ -72,13 +75,25 @@ export function createBusinessScopedCache<T>() {
     return businessId || "main"
   }
 
-  function notify(): void {
-    listeners.forEach((listener) => listener())
+  function notify(key?: string): void {
+    listeners.forEach(listener => listener())
+    if (key === undefined) scopedListeners.forEach(set => set.forEach(listener => listener()))
+    else scopedListeners.get(key)?.forEach(listener => listener())
   }
 
   function subscribe(listener: () => void): () => void {
     listeners.add(listener)
     return () => listeners.delete(listener)
+  }
+
+  function subscribeScope(key: string, listener: () => void): () => void {
+    const set = scopedListeners.get(key) ?? new Set<() => void>()
+    scopedListeners.set(key, set)
+    set.add(listener)
+    return () => {
+      set.delete(listener)
+      if (!set.size && scopedListeners.get(key) === set) scopedListeners.delete(key)
+    }
   }
 
   function getSnapshot(businessId?: string | null): T[] {
@@ -89,19 +104,36 @@ export function createBusinessScopedCache<T>() {
     return loaded.has(keyFor(businessId))
   }
 
+  function clearRetry(key: string) {
+    clearTimeout(retryTimers.get(key))
+    retryTimers.delete(key)
+  }
+
+  /** A mutation or explicit invalidation supersedes any read already in flight for this key. */
+  function supersede(key: string) {
+    revisions.set(key, (revisions.get(key) ?? 0) + 1)
+    inFlight.delete(key)
+    clearRetry(key)
+  }
+
+  function commit(key: string, items: T[]): void {
+    cache.set(key, items)
+    loaded.add(key)
+    notify(key)
+  }
+
   function setSnapshot(businessId: string | null | undefined, items: T[]): void {
-    cache.set(keyFor(businessId), items)
-    loaded.add(keyFor(businessId))
-    notify()
+    const key = keyFor(businessId)
+    supersede(key)
+    commit(key, items)
   }
 
   /** Actualización optimista: cambia la caché al instante, sin esperar a Supabase. */
   function mutateSnapshot(businessId: string | null | undefined, updater: (current: T[]) => T[]): T[] {
     const key = keyFor(businessId)
     const next = updater(cache.get(key) ?? [])
-    cache.set(key, next)
-    loaded.add(key)
-    notify()
+    supersede(key)
+    commit(key, next)
     return next
   }
 
@@ -115,28 +147,30 @@ export function createBusinessScopedCache<T>() {
     if (loaded.has(key)) return Promise.resolve()
     const existing = inFlight.get(key)
     if (existing) return existing
+    clearRetry(key)
 
     const startedAt = generation
+    const revision = revisions.get(key) ?? 0
+    const valid = () => startedAt === generation && revision === (revisions.get(key) ?? 0)
     const promise = Promise.resolve()
-      .then(fetcher)
-      .then((items) => {
-        if (startedAt !== generation) return
-        setSnapshot(businessId, items)
+      .then(async () => {
+        // If a reset/invalidation happened before the microtask started, don't make a
+        // request at all; the old session may already have been replaced.
+        if (!valid()) return
+        const items = await fetcher()
+        if (!valid()) return
+        commit(key, items)
       })
       .catch((error) => {
+        if (!valid()) return
         console.error("[storage] Error cargando datos de Supabase:", error)
-        if (startedAt !== generation || attempt >= RETRY_DELAYS_MS.length) return
-        // No se marca como cargado: se reintenta solo y, si no, la próxima pantalla que
-        // lo pida vuelve a intentarlo.
-        clearTimeout(retryTimers.get(key))
-        retryTimers.set(
-          key,
-          setTimeout(() => {
-            retryTimers.delete(key)
-            const latest = fetchers.get(key)
-            if (latest && !loaded.has(key)) void ensureLoaded(businessId, latest, attempt + 1)
-          }, RETRY_DELAYS_MS[attempt]),
-        )
+        if (attempt >= RETRY_DELAYS_MS.length) return
+        // Preserve the last accepted snapshot (if any), but never mark a failed read loaded.
+        retryTimers.set(key, setTimeout(() => {
+          retryTimers.delete(key)
+          const latest = fetchers.get(key)
+          if (valid() && latest && !loaded.has(key)) void ensureLoaded(businessId, latest, attempt + 1)
+        }, RETRY_DELAYS_MS[attempt]))
       })
       .finally(() => {
         if (inFlight.get(key) === promise) inFlight.delete(key)
@@ -146,9 +180,20 @@ export function createBusinessScopedCache<T>() {
     return promise
   }
 
-  /** Fuerza una recarga real desde Supabase, ignorando lo que ya haya en caché. */
+  /** Fuerza una recarga real; no comparte una lectura que acaba de declararse obsoleta. */
   function invalidate(businessId: string | null | undefined): void {
-    loaded.delete(keyFor(businessId))
+    const key = keyFor(businessId)
+    supersede(key)
+    loaded.delete(key)
+    notify(key)
+  }
+
+  /** Refresh coalesces only an already-running, still-valid request for this scope. */
+  function refresh(businessId: string | null | undefined, fetcher: () => Promise<T[]>): Promise<void> {
+    const existing = inFlight.get(keyFor(businessId))
+    if (existing) return existing
+    invalidate(businessId)
+    return ensureLoaded(businessId, fetcher)
   }
 
   /**
@@ -162,38 +207,47 @@ export function createBusinessScopedCache<T>() {
     const key = keyFor(businessId)
     const fetcher = fetchers.get(key)
     if (!fetcher) return
-    loaded.delete(key)
+    invalidate(businessId)
     await ensureLoaded(businessId, fetcher).catch(() => undefined)
   }
 
-  function reset(): void {
+  function reset(reloadActive = true): void {
     generation++
-    retryTimers.forEach((t) => clearTimeout(t))
+    retryTimers.forEach(t => clearTimeout(t))
     retryTimers.clear()
     inFlight.clear()
     cache.clear()
     loaded.clear()
+    revisions.clear()
+    // Never replay historical/prewarmed business scopes from an earlier account. Only
+    // mounted consumers need reloading; ordinary imperative callers load on demand.
+    for (const key of fetchers.keys()) if (!activeScopes.has(key)) fetchers.delete(key)
     notify()
-    // Lo que alguna pantalla ya pidió se vuelve a cargar con la sesión nueva.
-    fetchers.forEach((fetcher, key) => void ensureLoaded(key === "main" ? null : key, fetcher))
+    if (reloadActive) {
+      for (const [key, fetcher] of fetchers) {
+        if (activeScopes.has(key)) void ensureLoaded(key === "main" ? null : key, fetcher)
+      }
+    }
   }
   registry.add({ reset })
 
   function useCached(businessId: string | null | undefined, fetcher: () => Promise<T[]>): T[] {
     const key = keyFor(businessId)
     useEffect(() => {
-      ensureLoaded(businessId, fetcher)
-      // Solo depende de la key real del negocio — pasar `fetcher` en deps causaría un
-      // loop si el llamador no lo memoiza; es una función pura de `businessId` en todos
-      // los usos reales, así que omitirla es seguro.
+      activeScopes.set(key, (activeScopes.get(key) ?? 0) + 1)
+      void ensureLoaded(businessId, fetcher)
+      return () => {
+        const remaining = (activeScopes.get(key) ?? 1) - 1
+        if (remaining > 0) activeScopes.set(key, remaining)
+        else activeScopes.delete(key)
+      }
+      // Solo depende de la key real del negocio — el fetcher es una función pura de
+      // businessId en los usos reales; no provocar cargas por funciones inline.
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [key])
-    return useSyncExternalStore(
-      subscribe,
-      () => getSnapshot(businessId),
-      () => EMPTY,
-    )
+    const subscribeKey = useCallback((listener: () => void) => subscribeScope(key, listener), [key])
+    return useSyncExternalStore(subscribeKey, () => getSnapshot(businessId), () => EMPTY)
   }
 
-  return { getSnapshot, setSnapshot, mutateSnapshot, ensureLoaded, invalidate, isLoaded, useCached, subscribe, saveFailed }
+  return { getSnapshot, setSnapshot, mutateSnapshot, ensureLoaded, refresh, invalidate, isLoaded, useCached, subscribe, saveFailed }
 }

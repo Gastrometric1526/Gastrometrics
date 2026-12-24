@@ -4,7 +4,7 @@
  * de Menús, así las dos exportan igual.
  */
 
-import { dishLabels } from "@/lib/diet"
+import { createDishLabelResolver } from "@/lib/diet"
 import { dishTags, type DishLabelMode, type DishTag } from "@/lib/dish-tags"
 import { dietIconPngs } from "@/lib/diet-icons"
 import { pdfColors } from "./pdf-colors"
@@ -22,7 +22,8 @@ export async function pdfDishData(
   businessId?: string,
 ): Promise<{ tagsByRecipeId: Record<string, DishTag[]>; icons: IconPngs }> {
   const tagsByRecipeId: Record<string, DishTag[]> = {}
-  for (const r of targets) tagsByRecipeId[r.id] = dishTags(dishLabels(r, ingredients, allRecipes), t)
+  const resolveLabels = createDishLabelResolver(ingredients, allRecipes)
+  for (const r of targets) tagsByRecipeId[r.id] = dishTags(resolveLabels(r), t)
   let icons: IconPngs = {}
   if (mode === "icons" || mode === "both") {
     const keys = Object.values(tagsByRecipeId).flatMap((tags) => tags.map((x) => x.key))

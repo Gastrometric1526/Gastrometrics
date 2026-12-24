@@ -54,9 +54,9 @@ test("counting on a phone preserves presentations, blank/zero, draft and OCR rev
     // Import cannot overwrite the user's bottle or zero. The blank salt stays
     // blank until the user applies the reviewed proposal.
     await dialog.locator('input[type="file"]').first().setInputFiles({name:"count.txt",mimeType:"text/plain",buffer:Buffer.from("Vino de prueba 1 botella\nCebolla prueba 2 kg\nSal prueba 0 g")})
-    await expect(dialog.getByRole("button",{name:"Aplicar cantidades revisadas"})).toBeVisible()
+    await expect(dialog.getByRole("button",{name:/Aplicar cantidades revisadas/})).toBeVisible()
     await expect(s.locator("input").first()).toHaveValue("")
-    await dialog.getByRole("button",{name:"Aplicar cantidades revisadas"}).click()
+    await dialog.getByRole("button",{name:/Aplicar cantidades revisadas/}).click()
     await expect(s.locator("input").first()).toHaveValue("0")
     await expect(b.locator("input").first()).toHaveValue("2")
     await expect(o.locator("input").first()).toHaveValue("0")

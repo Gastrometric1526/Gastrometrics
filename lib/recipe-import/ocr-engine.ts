@@ -13,6 +13,7 @@
  * Nunca se reemplaza una lectura por otra peor: cada intento compite con la mejor.
  */
 
+import { abortOcrWait, throwIfOcrCancelled } from "./ocr-cancel"
 import type { OcrLine, OcrOptions, OcrResult } from "./ocr-constants"
 import { estimateSkew, flattenLight, inkCoverage, padGray, rotateGray, scaleGray, stretchContrast, usefulRowCount, type GrayImage } from "./ocr-image"
 
@@ -113,18 +114,25 @@ export async function readGray(
   encode: EncodeGray,
   options: OcrOptions = {},
 ): Promise<OcrResult> {
+  const signal = options.signal
+  throwIfOcrCancelled(signal)
   const receipt = options.layout === "receipt"
   const tuning: Tuning = { pad: true, rescale: true, variants: true, flatten: true, deskew: true, receiptRows: true, coverage: true, ...options.tuning }
   const rowsFirst = receipt && tuning.receiptRows
 
   const read = async (image: GrayImage, psm: string, thresholding = "0"): Promise<Reading> => {
-    await worker.setParameters({
+    throwIfOcrCancelled(signal)
+    await abortOcrWait(worker.setParameters({
       tessedit_pageseg_mode: psm,
       preserve_interword_spaces: "1",
       user_defined_dpi: "300",
       thresholding_method: thresholding,
-    })
-    const { data } = await worker.recognize((await encode(image)) as never, {}, { text: true, blocks: true })
+    }), signal)
+    throwIfOcrCancelled(signal)
+    const encoded = await abortOcrWait(Promise.resolve(encode(image)), signal)
+    throwIfOcrCancelled(signal)
+    const { data } = await abortOcrWait(worker.recognize(encoded as never, {}, { text: true, blocks: true }), signal)
+    throwIfOcrCancelled(signal)
     const lines: OcrLine[] = []
     const ranges: Array<[number, number]> = []
     const heights: number[] = []

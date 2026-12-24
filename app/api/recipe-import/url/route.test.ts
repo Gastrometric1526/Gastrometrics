@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const state = vi.hoisted(() => ({
   user: null as null | { id: string },
   fetch: vi.fn(),
-  billing: { accountId: "owner", planSlug: "foodie" },
+  billing: { accountId: "owner", planSlug: "foodie" } as null | { accountId: string; planSlug: string },
   reserve: vi.fn(),
   commit: vi.fn(),
   release: vi.fn(),
@@ -72,8 +72,8 @@ describe("POST /api/recipe-import/url", () => {
     expect(data.url).toBe("https://recetas.example/arroz")
     expect(data.quota).toEqual({ used: 1, limit: 3 })
     expect(state.fetch).toHaveBeenCalledWith("https://recetas.example/arroz") // sin esquema: https
-    expect(state.reserve).toHaveBeenCalledWith({ key: KEY, accountId: "owner", month: expect.stringMatching(/^\d{4}-\d{2}$/), limit: 3 })
-    expect(state.commit).toHaveBeenCalledWith(KEY)
+    expect(state.reserve).toHaveBeenCalledWith(expect.objectContaining({ key: KEY, accountId: "owner", requesterId: "u-ok", month: expect.stringMatching(/^\d{4}-\d{2}$/), fingerprint: expect.stringMatching(/^[0-9a-f]{64}$/), claimId: expect.any(String), limit: 3 }))
+    expect(state.commit).toHaveBeenCalledWith(expect.objectContaining({ key: KEY, accountId: "owner" }), expect.objectContaining({ recipes: expect.any(Array) }))
   })
 
   it("un enlace http se lee como https", async () => {
@@ -122,20 +122,64 @@ describe("POST /api/recipe-import/url", () => {
 
   it("la misma llave ya confirmada no vuelve a contar", async () => {
     state.user = { id: "u-again" }
-    state.reserve.mockResolvedValue({ state: "done", used: 2 })
+    state.reserve.mockResolvedValue({ state: "done", used: 2, result: { source: "jsonld", recipes: [{ name: "Arroz", text: "cached" }], text: "cached" } })
     state.fetch.mockResolvedValue({ url: "x", html: RECIPE_PAGE })
     const res = await send({ url: "https://recetas.example/a", key: KEY })
     expect(res.status).toBe(200)
+    expect((await res.json()).text).toBe("cached")
+    expect(state.fetch).not.toHaveBeenCalled()
     expect(state.commit).not.toHaveBeenCalled()
   })
 
-  it("sin la migración 0049 deja importar sin cuota", async () => {
+  it("sin la migración 0055 no importa sin cuota", async () => {
     state.user = { id: "u-nomig" }
     state.reserve.mockResolvedValue({ state: "unavailable", used: null })
     state.fetch.mockResolvedValue({ url: "x", html: RECIPE_PAGE })
     const res = await send({ url: "https://recetas.example/a" })
-    expect(res.status).toBe(200)
-    expect((await res.json()).quota).toEqual({ used: null, limit: 3 })
+    expect(res.status).toBe(503)
+    expect((await res.json()).code).toBe("quota_unavailable")
+    expect(state.fetch).not.toHaveBeenCalled()
+  })
+
+  it("rechaza reutilizar llave para otra lectura sin descargar", async () => {
+    state.user = { id: "u-conflict" }
+    state.reserve.mockResolvedValue({ state: "conflict", used: null })
+    const res = await send({ url: "https://recetas.example/a", key: KEY })
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ code: "request_conflict" })
+    expect(state.fetch).not.toHaveBeenCalled()
+  })
+
+  it("sin acceso vigente no reserva ni descarga", async () => {
+    state.user = { id: "u-denied" }
+    state.billing = null
+    const res = await send({ url: "https://recetas.example/a", businessId: "b-locked" })
+    expect(res.status).toBe(403)
+    expect(state.reserve).not.toHaveBeenCalled()
+    expect(state.fetch).not.toHaveBeenCalled()
+  })
+
+  it("si falla la confirmación no entrega ni afirma que no cobró", async () => {
+    state.user = { id: "u-unconfirmed" }
+    state.fetch.mockResolvedValue({ url: "x", html: RECIPE_PAGE })
+    state.commit.mockResolvedValue(null)
+    const res = await send({ url: "https://recetas.example/a", key: KEY })
+    expect(res.status).toBe(503)
+    expect(await res.json()).toEqual({ code: "quota_unavailable", charged: null })
+    expect(state.release).toHaveBeenCalled()
+  })
+
+  it("vincula URL canónica e idioma al identificador de lectura", async () => {
+    state.user = { id: "u-fingerprint" }
+    state.reserve.mockResolvedValue({ state: "conflict", used: null })
+    await send({ url: "http://recetas.example/a#first", language: "es", key: KEY })
+    await send({ url: "https://recetas.example/a#second", language: "es", key: KEY })
+    await send({ url: "https://recetas.example/b", language: "es", key: KEY })
+    await send({ url: "https://recetas.example/a", language: "en", key: KEY })
+    const hashes = state.reserve.mock.calls.map(([r]) => r.fingerprint)
+    expect(hashes[0]).toBe(hashes[1])
+    expect(hashes[0]).not.toBe(hashes[2])
+    expect(hashes[0]).not.toBe(hashes[3])
   })
 
   it("topes técnicos por cuenta (5 por minuto, 30 por hora) guardados en la base", async () => {
@@ -163,7 +207,7 @@ describe("POST /api/recipe-import/url", () => {
     const res = await send({ url: "https://recetas.example/a", key: KEY })
     expect(res.status).toBe(status)
     expect(await res.json()).toEqual({ code, charged: false })
-    expect(state.release).toHaveBeenCalledWith(KEY)
+    expect(state.release).toHaveBeenCalledWith(expect.objectContaining({ key: KEY, accountId: "owner" }))
     expect(state.commit).not.toHaveBeenCalled()
   })
 

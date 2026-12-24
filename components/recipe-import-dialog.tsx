@@ -51,6 +51,7 @@ type MultiRecipe = { text: string; parsed: ParsedRecipe; selected: boolean }
 type UrlRecipeChoice = { name: string; yield: string; author: string; image: string; text: string }
 type UrlImportResponse = {
   code?: string
+  charged?: boolean | null
   recipes?: UrlRecipeChoice[]
   url?: string
   quota?: { used: number | null; limit: number | null }
@@ -169,6 +170,7 @@ export function RecipeImportDialog({
   const [urlChoices, setUrlChoices] = useState<UrlRecipeChoice[]>([])
   const [urlQuota, setUrlQuota] = useState<{ used: number | null; limit: number | null } | null>(null)
   const urlOrigin = useRef<{ url: string; author: string } | null>(null)
+  const urlAttempt = useRef<{ target: string; key: string } | null>(null)
   const [ocrProgress, setOcrProgress] = useState(0)
   const [ocrLang, setOcrLang] = useState(OCR_LANG[language] || "spa")
   const [ocr, setOcr] = useState<OcrState | null>(null)
@@ -213,6 +215,7 @@ export function RecipeImportDialog({
     setUrl("")
     setUrlChoices([])
     urlOrigin.current = null
+    urlAttempt.current = null
     setWorkbookList(null)
     setMulti(null)
     setBulkProgress(null)
@@ -522,11 +525,15 @@ export function RecipeImportDialog({
     setBusy("url")
     setUrlChoices([])
     const notCharged = t("recipe_url_not_charged")
+    // Reutiliza la llave si la respuesta se perdió o la cuota no se pudo comprobar.
+    const target = JSON.stringify([link, language, businessId ?? null])
+    if (urlAttempt.current?.target !== target) urlAttempt.current = { target, key: newImportKey() }
+    const key = urlAttempt.current.key
     try {
       const res = await fetch("/api/recipe-import/url", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url: link, language, businessId: businessId ?? null, key: newImportKey() }),
+        body: JSON.stringify({ url: link, language, businessId: businessId ?? null, key }),
       })
       const data = (await res.json().catch(() => ({}))) as UrlImportResponse
       if (!res.ok || !data.recipes?.length) {
@@ -538,9 +545,12 @@ export function RecipeImportDialog({
             .replace("{date}", data.resetsAt ? formatDate(data.resetsAt) : "")
           setUrlQuota({ used: data.used ?? data.limit ?? null, limit: data.limit ?? null })
         }
-        toast({ title: t("recipe_url_error_title"), description: `${description} ${notCharged}`, variant: "destructive" })
+        // El conflicto pide una llave nueva; un fallo de transporte o una lectura en curso no.
+        if (code !== "quota_unavailable" && code !== "unreachable" && code !== "busy" && code !== "rate_limited") urlAttempt.current = null
+        toast({ title: t("recipe_url_error_title"), description: data.charged === false ? `${description} ${notCharged}` : description, variant: "destructive" })
         return
       }
+      urlAttempt.current = null
       logOcrRead("url")
       if (data.quota) setUrlQuota(data.quota)
       let host = link
@@ -558,7 +568,7 @@ export function RecipeImportDialog({
       }
       pickUrlRecipe(data.recipes[0])
     } catch {
-      toast({ title: t("recipe_url_error_title"), description: `${t("recipe_url_error_unreachable")} ${notCharged}`, variant: "destructive" })
+      toast({ title: t("recipe_url_error_title"), description: t("recipe_url_error_unreachable"), variant: "destructive" })
     } finally {
       setBusy(null)
     }

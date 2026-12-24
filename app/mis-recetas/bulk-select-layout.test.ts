@@ -8,7 +8,7 @@ const page = readFileSync(path.join(__dirname, "page.tsx"), "utf8")
 
 describe("selección de varias recetas", () => {
   it("la tarjeta deja sitio a la casilla mientras se elige", () => {
-    expect(page).toMatch(/className=\{`relative\$\{bulk\.active \? " pl-10" : ""\}`\}/)
+    expect(page).toMatch(/className=\{`relative(?: min-w-0)?\$\{bulk\.active \? " pl-10" : ""\}`\}/)
   })
   it("la casilla va en esa columna, no encima del contenido", () => {
     expect(page).toContain('data-bulk-check=""')

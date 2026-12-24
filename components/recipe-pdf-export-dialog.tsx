@@ -15,7 +15,6 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { FileDown, FileText, Users, CheckCircle, Lock, ShieldAlert } from "lucide-react"
 import type { Recipe, PDFExportType } from "@/types/recipe"
-import { downloadRecipePDF } from "@/lib/pdf/recipe-pdf-generator"
 import { allergenLabelKey, getRecipeAllergens } from "@/lib/allergens"
 import { getIngredients } from "@/lib/storage/ingredients"
 import { getRecipes } from "@/lib/storage/recipes"
@@ -92,6 +91,8 @@ export function RecipePDFExportDialog({
         dishIcons: dish.icons,
       }
 
+      const { downloadRecipePDF } = await import("@/lib/pdf/recipe-pdf-generator")
+      if (!hasPdfAccess("recipe", selectedType === "administrative" ? "admin" : "export")) return
       downloadRecipePDF(recipe, options)
 
       onOpenChange(false)

@@ -27,7 +27,7 @@
  */
 
 import dynamic from "next/dynamic"
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, Building2, ChefHat, ClipboardList, Lock, LayoutGrid, Map as MapIcon, Plus, RefreshCw, Rows3, Settings2, ShoppingBag, WifiOff } from "lucide-react"
@@ -87,9 +87,10 @@ import {
   deletePosOrder,
   isConnectionError,
   PosConflictError,
+  PosScopeError,
   type PosData,
 } from "@/lib/storage/pos"
-import { dequeueOrder, enqueueOrder, overlayQueued, readQueue } from "@/lib/pos-queue"
+import { acknowledgeQueueAttempt, blockQueueOrder, clearQueueAttempt, decideQueueReplay, enqueueOrder, mergeQueuedEdit, overlayQueued, posQueueKey, prepareQueueAttempt, protectVolatilePosQueue, readQueue, volatilePosQueue, withQueueReplayLock, PosQueueStorageError, type PosQueue, type QueuedAttempt, type QueuedOrder } from "@/lib/pos-queue"
 import { savePosSaleToDay } from "@/lib/storage/sales-imports"
 import { toIsoDate, formatDate } from "@/lib/date-format"
 import { formatCurrency, getCurrentCurrencyCode } from "@/lib/currency"
@@ -102,8 +103,8 @@ import {
   emptyConfig,
   mergeSaleIntoDay,
   kitchenQueue,
-  mergeOrderEdit,
   orderWithCurrentCosts,
+  orderWithoutCosts,
   posTicketId,
   voidItem,
   sendToKitchen,
@@ -123,6 +124,10 @@ import type { Menu } from "@/lib/types/menus"
 /** Encargos (docs/445): se descarga al abrir su pestaña. */
 const KitchenBookings = dynamic(() => import("@/components/bookings/kitchen-bookings").then((m) => m.KitchenBookings), { ssr: false })
 const BookingsBoard = dynamic(() => import("@/components/bookings/bookings-board"), { ssr: false })
+
+class UncertainWrite extends Error {
+  constructor(readonly attempt:QueuedAttempt){super("pos-uncertain-write")}
+}
 
 const POLL_MS = 5000
 
@@ -161,11 +166,13 @@ export default function SalonPage() {
  */
 function SalonRouter() {
   const searchParams = useSearchParams()
+  const { user, authChecked } = useAuth()
   const business = searchParams.get("business")
   const hasPos = useFeatureAccess("pos")
   const hasBookings = useFeatureAccess("bookings")
   const canAccess = hasPos === null || hasBookings === null ? null : hasPos || hasBookings
   const { t } = useLanguage()
+  if (!authChecked || !user) return <AuthGuard>{null}</AuthGuard>
   if (canAccess === null) return null
   if (!canAccess) {
     return getAccessBlockReason("pos") === "admin" ? (
@@ -182,10 +189,14 @@ function SalonRouter() {
     )
   }
   // Con clave: cambiar de negocio empieza de cero (cuentas, cola y guardados).
-  return <SalonPageInner key={business} businessId={business} />
+  return <SalonPageInner key={JSON.stringify([user.id,business])} userId={user.id} businessId={business} />
 }
 
-function SalonPageInner({ businessId }: { businessId: string }) {
+function SalonPageInner({ businessId, userId }: { businessId: string; userId: string }) {
+  const mounted=useRef(false)
+  const scope=useMemo(()=>({userId,businessId,active:()=>mounted.current && window.location.pathname.replace(/\/$/,"")==="/salon" && new URLSearchParams(window.location.search).get("business")===businessId}),[userId,businessId])
+  useLayoutEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[])
+
   const isMain = businessId === "main"
   const { t, language } = useLanguage()
   const businesses = useAllBusinesses()
@@ -195,10 +206,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   }, [businessId])
   // Plano y extras del espacio principal, para copiarlos a un negocio nuevo (docs/276).
   const [mainPos, setMainPos] = useState<PosData | null>(null)
-  useEffect(() => {
-    if (isMain) return
-    fetchPosData("main").then(setMainPos).catch(() => {})
-  }, [isMain])
+
   const { toast } = useToast()
   // docs/457: «pos» = POS Express (venta directa); «pos_pro» = mesas, cocina, cuentas divididas y
   // horario (Sous Chef); sin «pos», Home Cook entra solo a Encargos y cotizaciones.
@@ -225,6 +233,10 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   const canReceipts = usePart("pos.receipts") === true
   const canFloorDay = usePart("pos.floor_day") === true
   const canSettings = usePart("pos.settings") === true
+  useEffect(()=>{
+    if(isMain || !canSettings) return
+    void fetchPosData("main",{...scope,businessId:"main"},false).then(d=>{if(scope.active())setMainPos(d)}).catch(()=>{})
+  },[isMain,canSettings,scope])
   // Horario del personal (docs/323): lo arma el dueño o quien tenga esta parte en Equipo.
   const canSchedule = usePart("pos.schedule") === true && posPro
   const canSchedulePdf = usePdfAccess("schedule", "export") === true
@@ -282,8 +294,36 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const busy = useRef(0)
+  const generation=useRef(0)
+  const beginWork=()=>{generation.current++;busy.current++}
+  const polling=useRef(false)
+  const retryAfter=useRef(0)
+  const pollFailures=useRef(0)
   // Cambios que no se pudieron guardar por la conexión (docs/275).
   const [queued, setQueued] = useState(0)
+  const [queueBlocked,setQueueBlocked]=useState(0)
+  const [queueStorageError,setQueueStorageError]=useState(false)
+  const storageFailed=useRef(false)
+  // Keep failed durable writes in this mounted account/business only. Never
+  // report these as safely queued; the persistent warning forbids checkout.
+  const volatileQueue=useRef<PosQueue>(volatilePosQueue(scope))
+  const queuePermission=useRef(false)
+  queuePermission.current=posFull && (canOrder || canCharge || canKitchen)
+  const queueInFlight=useRef(new Set<string>())
+  const readPending=useCallback(()=>{
+    const q=readQueue(scope)
+    return Object.assign(Object.create(null),q,volatileQueue.current) as PosQueue
+  },[scope])
+  const showQueue=useCallback((q:PosQueue)=>{
+    if(!scope.active())return
+    setQueued(Object.keys(q).length)
+    setQueueBlocked(Object.values(q).filter(x=>x.blocked).length)
+    setQueueStorageError(storageFailed.current||Object.keys(volatileQueue.current).length>0)
+  },[scope])
+  const refreshQueue=useCallback(()=>{
+    try{const q=readPending();showQueue(q);return q}
+    catch{storageFailed.current=true;if(scope.active())setQueueStorageError(true);return null}
+  },[readPending,showQueue,scope])
   const flushing = useRef(false)
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({})
 
@@ -293,65 +333,73 @@ function SalonPageInner({ businessId }: { businessId: string }) {
     ensureSalesImportsLoaded(businessId).catch(() => {})
   }, [businessId])
 
-  const reload = useCallback(async () => {
-    if (busy.current > 0) return
+  const reload = useCallback(async (force=false) => {
+    if (!scope.active() || polling.current || busy.current > 0 || navigator.onLine===false
+      || document.visibilityState!=="visible" || (!force && Date.now()<retryAfter.current)) return
+    polling.current=true
+    const started=generation.current
     try {
-      const fresh = await fetchPosData(businessId)
-      if (busy.current > 0) return
+      const fresh = await fetchPosData(businessId,scope)
+      if (!scope.active() || busy.current>0 || started!==generation.current || document.visibilityState!=="visible") return
       setLoadError(false)
-      const queue = readQueue(businessId)
-      setQueued(Object.keys(queue).length)
-      setData({ ...fresh, orders: overlayQueued(fresh.orders, queue) })
+      pollFailures.current=0
+      retryAfter.current=0
+      // A damaged/unavailable outbox never silently becomes an empty one.
+      if(!queuePermission.current){setData(fresh);return}
+      const q=refreshQueue()
+      if(q) setData({...fresh,orders:overlayQueued(fresh.orders,q)})
+      else setData(d=>d??fresh)
     } catch (error) {
-      console.error("[salon] No se pudo leer:", error)
+      if(!scope.active() || started!==generation.current)return
+      pollFailures.current++
+      retryAfter.current=Date.now()+Math.min(60000,POLL_MS*2**Math.min(pollFailures.current,4))
       setLoadError(true)
-    }
-  }, [businessId])
+    } finally {polling.current=false}
+  }, [businessId,scope,refreshQueue])
 
   useEffect(() => {
     if (!canAccess) return
-    reload()
-    const id = setInterval(() => {
-      if (document.visibilityState === "visible") reload()
-    }, POLL_MS)
-    const onVis = () => document.visibilityState === "visible" && reload()
-    document.addEventListener("visibilitychange", onVis)
-    return () => {
-      clearInterval(id)
-      document.removeEventListener("visibilitychange", onVis)
-    }
-  }, [canAccess, reload])
+    void reload()
+    const id=setInterval(()=>void reload(),POLL_MS)
+    const onVis=()=>{if(document.visibilityState==="visible")void reload(true)}
+    const onOnline=()=>void reload(true)
+    document.addEventListener("visibilitychange",onVis)
+    window.addEventListener("online",onOnline)
+    return()=>{clearInterval(id);document.removeEventListener("visibilitychange",onVis);window.removeEventListener("online",onOnline)}
+  }, [canAccess,reload])
 
   // Primera vez: se guarda un plano de inicio para que todos los aparatos usen las mismas mesas.
   useEffect(() => {
     if (!data || data.missingTable || data.floor) return
     const plan = defaultFloorPlan(t("ventas_channel_dine_in"), uuidv4)
     setData({ ...data, floor: plan })
-    saveFloorPlan(plan, businessId).catch((e) => console.error("[salon] plano inicial:", e))
-  }, [data, businessId, t])
+    if (canSettings || canFloorDay) saveFloorPlan(plan, businessId).catch((e) => console.error("[salon] plano inicial:", e))
+  }, [data, businessId, t, canFloorDay, canSettings])
 
   // Vuelta automática al plano base, la primera vez que se abre el POS cada día (docs/303).
   const resetChecked = useRef(false)
   useEffect(() => {
-    if (!data?.floor || resetChecked.current) return
+    if (!data?.floor || resetChecked.current || !(canFloorDay || canSettings)) return
     resetChecked.current = true
     const busy = data.orders.filter((o) => o.tableId).map((o) => o.tableId as string)
     const next = dailyReset(data.floor, toIsoDate(new Date()), busy)
     if (!next) return
     setData((d) => (d ? { ...d, floor: next } : d))
     saveFloorPlan(next, businessId).catch((e) => console.error("[salon] vuelta al plano base:", e))
-  }, [data, businessId])
+  }, [data, businessId, canFloorDay, canSettings])
 
   // Pedidos pagados de otro día que nadie marcó como entregados (docs/443).
   const staleChecked = useRef(false)
   useEffect(() => {
-    if (!data || data.missingTable || staleChecked.current) return
+    if (!data || data.missingTable || staleChecked.current || !(canOrder || canCharge)) return
+    const pending=refreshQueue()
+    if(!pending)return
     staleChecked.current = true
-    const old = stalePaidOrders(data.orders, toIsoDate(new Date())).map((o) => o.id)
+    const old = stalePaidOrders(data.orders, toIsoDate(new Date())).filter(o=>!pending[o.id]).map((o) => o.id)
     if (!old.length) return
     setData((d) => (d ? { ...d, orders: d.orders.filter((o) => !old.includes(o.id)) } : d))
-    old.forEach((id) => deletePosOrder(id).catch((e) => console.error("[salon] limpiar pagados:", e)))
-  }, [data])
+    old.forEach((id) => deletePosOrder(id,scope).catch((e) => console.error("[salon] limpiar pagados:", e)))
+  }, [data, canOrder, canCharge, refreshQueue])
 
   const floor = data?.floor ?? null
   const config = data?.config ?? emptyConfig()
@@ -432,17 +480,22 @@ function SalonPageInner({ businessId }: { businessId: string }) {
    */
   const saveWithMerge = async (base: PosOrder | null, mine: PosOrder): Promise<SaveResult> => {
     let candidate = mine
-    let fromRev: number | null = base ? base.rev ?? null : null
+    let from = base
     let merged = false
     for (let attempt = 0; attempt < 4; attempt++) {
+      if(!scope.active() || !queuePermission.current)throw new PosScopeError()
+      if(navigator.onLine===false)throw new Error("network request failed: offline")
       try {
-        return { saved: await savePosOrderVersioned(candidate, businessId, fromRev), merged }
+        return { saved: await savePosOrderVersioned(candidate, businessId, from?.rev??null, scope), merged }
       } catch (error) {
-        if (!(error instanceof PosConflictError)) throw error
-        const theirs = await fetchPosOrder(mine.id)
+        if (!(error instanceof PosConflictError)) {
+          if(isConnectionError(error))throw new UncertainWrite({id:uuidv4(),base:from,mine:candidate,desired:mine})
+          throw error
+        }
+        const theirs = await fetchPosOrder(mine.id,scope)
         if (!theirs) return { saved: null, merged }
-        candidate = mergeOrderEdit(base, mine, theirs)
-        fromRev = theirs.rev ?? null
+        candidate = mergeQueuedEdit(base, mine, theirs)
+        from=theirs
         merged = true
       }
     }
@@ -459,23 +512,45 @@ function SalonPageInner({ businessId }: { businessId: string }) {
       return { ...d, orders: exists ? d.orders.map((o) => (o.id === order.id ? order : o)) : [...d.orders, order] }
     })
 
+  const storePending=async(base:PosOrder|null,mine:PosOrder,attempt:QueuedAttempt|null=null,blocked=false)=>{
+    try{
+      const volatile=volatileQueue.current[mine.id]
+      const entry=await enqueueOrder(scope,volatile?volatile.base:base,mine,volatile?.attempt??attempt)
+      if(blocked||volatile?.blocked)await blockQueueOrder(scope,entry)
+      delete volatileQueue.current[mine.id]
+      storageFailed.current=false
+    }catch{
+      storageFailed.current=true
+      const prev=volatileQueue.current[mine.id]
+      volatileQueue.current[mine.id]={base:prev?prev.base:base?orderWithoutCosts(base):null,mine:orderWithoutCosts(mine),version:uuidv4(),queuedAt:prev?.queuedAt??new Date().toISOString(),
+        attempt:prev?.attempt??(attempt?{...attempt,base:attempt.base?orderWithoutCosts(attempt.base):null,mine:orderWithoutCosts(attempt.mine),desired:orderWithoutCosts(attempt.desired)}:null),blocked:prev?.blocked||blocked}
+      if(scope.active())setQueueStorageError(true)
+    }
+    protectVolatilePosQueue()
+    refreshQueue()
+  }
+
   /** Guarda un pedido (optimista): con versión, juntando cambios y con cola sin conexión. */
   const persistOrder = async (next: PosOrder) => {
+    if(!scope.active()||!queuePermission.current)return
     const base = data?.orders.find((o) => o.id === next.id) ?? null
+    const pending=refreshQueue()
+    if(pending?.[next.id]?.blocked){
+      toast({title:t("pos_queue_blocked").replace("{n}","1"),variant:"destructive"})
+      return
+    }
+    beginWork()
     putOrderInState(next)
     lastTouched.current[next.id] = next
     setDraft(null)
-    if (readQueue(businessId)[next.id]) {
-      // Ya hay cambios sin guardar de esta mesa: este se suma a la cola y se guarda todo junto.
-      enqueueOrder(businessId, base, next)
-      void flushQueue()
-      return
-    }
-    busy.current++
-    try {
+    queueInFlight.current.add(next.id)
+    try{
+      if(!pending || pending[next.id] || navigator.onLine===false){
+        await storePending(base,next)
+        return
+      }
       const { saved, merged } = await saver.save(base, next)
-      // Varios toques seguidos salen en un solo guardado: solo el último pone el resultado.
-      if (lastTouched.current[next.id] !== next) return
+      if (!scope.active() || lastTouched.current[next.id] !== next) return
       if (!saved) {
         setData((d) => (d ? { ...d, orders: d.orders.filter((o) => o.id !== next.id) } : d))
         toast({ title: t("pos_order_gone_title"), description: t("pos_order_gone_desc") })
@@ -486,65 +561,107 @@ function SalonPageInner({ businessId }: { businessId: string }) {
         putOrderInState(saved)
         toast({ title: t("pos_merged_title"), description: t("pos_merged_desc") })
       }
-    } catch (error) {
-      const failed = error instanceof OrderSaveError ? error : null
-      if (isConnectionError(failed ? failed.cause : error)) {
-        enqueueOrder(businessId, failed ? failed.base : base, failed ? failed.mine : next)
-        setQueued(Object.keys(readQueue(businessId)).length)
-      } else {
-        console.error("[salon] No se pudo guardar el pedido:", error)
-        toast({ title: t("pos_save_error"), variant: "destructive" })
-      }
+    } catch(error) {
+      if(lastTouched.current[next.id]!==next)return
+      const failed=error instanceof OrderSaveError?error:null
+      const cause=failed?.cause??error
+      const uncertain=cause instanceof UncertainWrite?cause.attempt:null
+      const retry=!!uncertain||isConnectionError(cause)||cause instanceof PosScopeError
+      await storePending(failed?failed.base:base,failed?.mine??next,uncertain,!retry)
+      if(scope.active()&&!retry)toast({title:t("pos_save_error"),variant:"destructive"})
     } finally {
+      if(lastTouched.current[next.id]===next)queueInFlight.current.delete(next.id)
       busy.current--
     }
   }
 
-  /** Guarda lo que quedó en cola al volver la conexión (docs/275). */
-  const flushQueue = async () => {
-    if (flushing.current) return
-    flushing.current = true
-    busy.current++
-    try {
-      for (const q of Object.values(readQueue(businessId))) {
-        try {
-          const { saved } = await saveWithMerge(q.base, q.mine)
-          dequeueOrder(businessId, q.mine.id)
-          if (!saved) toast({ title: t("pos_order_gone_title"), description: t("pos_order_gone_desc") })
-        } catch (error) {
-          if (isConnectionError(error)) break
-          console.error("[salon] No se pudo guardar un cambio en cola:", error)
-          dequeueOrder(businessId, q.mine.id)
-          toast({ title: t("pos_save_error"), variant: "destructive" })
+  /** Durable write fence before sending: no silent deletion of a failed or
+   * ambiguous edit, no duplicate delta after a lost response. */
+  const flushQueue=async()=>{
+    if(flushing.current||!scope.active()||!queuePermission.current||busy.current>0||navigator.onLine===false||document.visibilityState!=="visible")return
+    const pending=refreshQueue()
+    if(pending&&Object.values(pending).every(q=>q.blocked)&&!storageFailed.current)return
+    flushing.current=true
+    beginWork()
+    try{
+      await withQueueReplayLock(scope,async()=>{
+        for(const q of Object.values(volatileQueue.current)){
+          if(!scope.active()||!queuePermission.current)return
+          await storePending(q.base,q.mine,q.attempt,!!q.blocked)
         }
-      }
-    } finally {
+        if(Object.keys(volatileQueue.current).length)return
+        for(const snapshot of Object.values(readQueue(scope))){
+          if(!scope.active()||!queuePermission.current||document.visibilityState!=="visible")break
+          const q=readQueue(scope)[snapshot.mine.id]
+          if(!q||q.blocked||queueInFlight.current.has(q.mine.id))continue
+          try{
+            const server=await fetchPosOrder(q.mine.id,scope)
+            if(!scope.active()||!queuePermission.current)break
+            const decision=decideQueueReplay(q,server)
+            if(decision.kind==="blocked"){await blockQueueOrder(scope,q);continue}
+            if(decision.kind==="ack"){
+              const finished=await acknowledgeQueueAttempt(scope,q,decision.saved)
+              if(finished&&scope.active())putOrderInState(decision.saved)
+              continue
+            }
+            const prepared=await prepareQueueAttempt(scope,q,decision.base,decision.mine)
+            if(!prepared||!scope.active()||!queuePermission.current)continue
+            try{
+              const saved=await savePosOrderVersioned(decision.mine,businessId,decision.base?.rev??null,scope)
+              const finished=await acknowledgeQueueAttempt(scope,prepared,saved)
+              if(finished&&scope.active())putOrderInState(saved)
+            }catch(error){
+              if(error instanceof PosConflictError){
+                // A definite version conflict is not an uncertain delivery.
+                await clearQueueAttempt(scope,prepared)
+                continue
+              }
+              if(isConnectionError(error)||error instanceof PosScopeError)break
+              await blockQueueOrder(scope,prepared)
+            }
+          }catch(error){
+            if(error instanceof PosQueueStorageError)throw error
+            if(isConnectionError(error)||error instanceof PosScopeError)break
+            await blockQueueOrder(scope,q)
+          }
+        }
+      })
+      if(!Object.keys(volatileQueue.current).length)storageFailed.current=false
+    }catch{storageFailed.current=true;if(scope.active())setQueueStorageError(true)}
+    finally{
       busy.current--
-      flushing.current = false
-      setQueued(Object.keys(readQueue(businessId)).length)
-      void reload()
+      flushing.current=false
+      if(scope.active()){refreshQueue();void reload()}
     }
   }
 
-  useEffect(() => {
-    const onOnline = () => void flushQueue()
-    window.addEventListener("online", onOnline)
-    const id = setInterval(() => {
-      if (Object.keys(readQueue(businessId)).length) void flushQueue()
-    }, 15000)
-    return () => {
-      window.removeEventListener("online", onOnline)
-      clearInterval(id)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [businessId])
+  const flushRef=useRef(flushQueue)
+  flushRef.current=flushQueue
+  useEffect(()=>{
+    const retry=()=>void flushRef.current()
+    const onStorage=(e:StorageEvent)=>{if(e.key===posQueueKey(scope)){refreshQueue();if(document.visibilityState==="visible")retry()}}
+    const onVis=()=>{if(document.visibilityState==="visible")retry()}
+    refreshQueue()
+    window.addEventListener("online",retry)
+    window.addEventListener("storage",onStorage)
+    document.addEventListener("visibilitychange",onVis)
+    const id=setInterval(()=>{if(document.visibilityState==="visible")retry()},15000)
+    return()=>{window.removeEventListener("online",retry);window.removeEventListener("storage",onStorage);document.removeEventListener("visibilitychange",onVis);clearInterval(id)}
+  },[scope,refreshQueue])
 
   const removeOrder = async (id: string) => {
-    busy.current++
+    if(!scope.active()||!queuePermission.current)return
+    const pending=refreshQueue()
+    if(flushing.current||!pending||pending[id]||queueInFlight.current.has(id)){
+      toast({title:t("pos_checkout_wait_sync_title"),description:t("pos_checkout_wait_sync_desc"),variant:"destructive"})
+      return
+    }
+    beginWork()
     setData((d) => (d ? { ...d, orders: d.orders.filter((o) => o.id !== id) } : d))
     try {
       await saver.settle(id)
-      await deletePosOrder(id)
+      if(!scope.active())return
+      await deletePosOrder(id,scope)
     } catch (error) {
       console.error("[salon] No se pudo liberar:", error)
       toast({ title: t("pos_save_error"), variant: "destructive" })
@@ -634,14 +751,15 @@ function SalonPageInner({ businessId }: { businessId: string }) {
       setCheckoutOpen(false)
       return
     }
-    if (readQueue(businessId)[openOrder.id]) {
+    const pending=refreshQueue()
+    if (!scope.active() || !canCharge || !queuePermission.current || flushing.current || !pending || pending[openOrder.id] || queueInFlight.current.has(openOrder.id)) {
       // Con cambios sin guardar, primero se guardan: se cobra lo que de verdad está en la mesa.
       toast({ title: t("pos_checkout_wait_sync_title"), description: t("pos_checkout_wait_sync_desc"), variant: "destructive" })
       void flushQueue()
       return
     }
     setSaving(true)
-    busy.current++
+    beginWork()
     try {
       const order = settled?.saved ?? openOrder
       const today = toIsoDate(new Date())
@@ -705,11 +823,11 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   // ---------- ajustes (se guardan medio segundo después del último cambio) ----------
   const debounced = (key: string, fn: () => Promise<void>) => {
     if (timers.current[key]) clearTimeout(timers.current[key])
-    else busy.current++
+    else beginWork()
     timers.current[key] = setTimeout(async () => {
       delete timers.current[key]
       try {
-        await fn()
+        if(scope.active())await fn()
       } catch (error) {
         console.error("[salon] No se pudieron guardar los ajustes:", error)
         toast({ title: t("pos_save_error"), variant: "destructive" })
@@ -718,6 +836,7 @@ function SalonPageInner({ businessId }: { businessId: string }) {
       }
     }, 600)
   }
+  useEffect(()=>()=>{Object.values(timers.current).forEach(clearTimeout)},[])
   // Mesas con cuenta abierta: nunca se quitan al volver a la base (docs/303).
   const busyTableIds = useMemo(() => orders.filter((o) => o.tableId).map((o) => o.tableId as string), [orders])
   const onRestoreBase = () => {
@@ -806,11 +925,13 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                 </div>
               )}
 
-              {queued > 0 && (
-                <div role="status" className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-warning sm:flex-row sm:items-center sm:justify-between">
+              {queuePermission.current && queueStorageError && <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive" data-testid="pos-queue-storage-error">{t("pos_queue_storage_error")}</div>}
+              {queuePermission.current && queueBlocked>0 && <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive" data-testid="pos-queue-blocked">{t("pos_queue_blocked").replace("{n}",String(queueBlocked))}</div>}
+              {queuePermission.current && (queued > 0 || queueStorageError) && (
+                <div data-testid="pos-queue-pending" role="status" className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-warning sm:flex-row sm:items-center sm:justify-between">
                   <span className="flex items-center gap-2">
                     <WifiOff className="h-4 w-4 shrink-0" />
-                    {t("pos_queue_banner").replace("{n}", String(queued))}
+                    {t("pos_queue_pending").replace("{n}", String(queued))}
                   </span>
                   <Button size="sm" variant="outline" className="gap-2 self-start sm:self-auto" onClick={() => void flushQueue()}>
                     <RefreshCw className="h-3.5 w-3.5" />
