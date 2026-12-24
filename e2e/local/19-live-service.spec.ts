@@ -8,7 +8,7 @@ test("service: 12 covers, explicit menu alternatives, timed service, station/pas
   const env=localEnv(),db=createClient(env.NEXT_PUBLIC_SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false}})
   const owner=env.E2E_OWNER_ID, prefix="e2e-live-service", orderId=prefix+"-order", menuId=prefix+"-menu"
   const must=(r:{error:unknown})=>{if(r.error)throw r.error}
-  const date=new Date().toISOString(),stamp=date.slice(0,10),label="Servicio doce cubiertos E2E"
+  const date=new Date().toISOString(),label="Servicio doce cubiertos E2E"
   const dishRows=[{id:prefix+"-starter",name:"Entrada de prueba"},{id:prefix+"-main-a",name:"Principal A de prueba"},{id:prefix+"-main-b",name:"Principal B de prueba"}]
   const order={tableId:null,tableLabel:label,areaName:null,channel:"takeaway",guests:12,waiter:null,openedAt:date,status:"open",items:[],updatedAt:date,rev:1}
   try {
@@ -19,7 +19,10 @@ test("service: 12 covers, explicit menu alternatives, timed service, station/pas
     const before=(await db.from("sales_imports").select("id,data").eq("owner_id",owner).is("business_id",null).order("id")).data
     await page.setViewportSize({width:360,height:780})
     await page.goto("/salon?business=main",{waitUntil:"networkidle"})
-    await page.locator("#salon-tab-servicio").click()
+    const serviceTab=page.getByRole("tab",{name:"Servicio en vivo",exact:true})
+    await expect(serviceTab).toHaveAttribute("id","salon-tab-servicio")
+    await serviceTab.click()
+    await expect(serviceTab).toHaveAttribute("aria-selected","true")
     const panel=page.getByTestId("live-service-panel"), editor=page.getByTestId("live-service-editor")
     await panel.getByRole("button",{name:"Nueva ficha",exact:true}).click()
     await editor.getByLabel("Vincular pedido existente (opcional)").selectOption(orderId)
@@ -52,7 +55,9 @@ test("service: 12 covers, explicit menu alternatives, timed service, station/pas
     const publicPagePromise=page.context().waitForEvent("page")
     await card.getByRole("button",{name:"Pantalla cliente",exact:true}).click()
     const publicPage=await publicPagePromise;await expect(publicPage.locator("#count")).toHaveText("100%",{timeout:10000});await expect(publicPage.locator("body")).not.toContainText(label);await expect(publicPage.locator("body")).not.toContainText(dishRows[2].name);await publicPage.close()
-    await card.getByTestId("live-service-time-departedAt").getByRole("button",{name:"Marcar"}).click()
+    const departure=card.getByTestId("live-service-time-departedAt")
+    await departure.getByRole("button",{name:"Marcar"}).click()
+    await expect(departure.getByRole("button",{name:"Marcar"})).toHaveCount(0)
     const {data:stored,error}=await db.from("live_service_cards").select("data,revision").eq("order_id",orderId).single();expect(error).toBeNull()
     expect(stored?.data.tickets).toHaveLength(24);expect(stored?.data.tickets.filter((t:{state:string})=>t.state==="delivered")).toHaveLength(24);expect(stored?.data.tickets.filter((t:{dish:string})=>t.dish===dishRows[2].name)).toHaveLength(12)
     expect(stored?.data.arrivedAt).toBeTruthy();expect(stored?.data.seatedAt).toBeTruthy();expect(stored?.data.departedAt).toBeTruthy();expect(String(stored?.data.arrivedAt)<=String(stored?.data.seatedAt)).toBe(true);expect(String(stored?.data.seatedAt)<=String(stored?.data.departedAt)).toBe(true)

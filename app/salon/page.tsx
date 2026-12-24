@@ -76,8 +76,8 @@ import { PosSettings } from "@/components/pos/pos-settings"
 import { useToast } from "@/hooks/use-toast"
 import { useLanguage } from "@/contexts/language-context"
 import { useFeatureAccess, getAccessBlockReason, getMinimumPlanForFeature } from "@/lib/plan-access"
-import { ensureSellablesLoaded, getSellableRecipes } from "@/lib/storage/products"
-import { getMenus, ensureMenusLoaded } from "@/lib/menus"
+import { useSellableRecipes } from "@/lib/storage/products"
+import { useMenus } from "@/lib/menus"
 import { ensureSalesImportsLoaded } from "@/lib/storage/sales-imports"
 import {
   fetchPosData,
@@ -120,8 +120,6 @@ import { kitchenBookings } from "@/lib/booking-production"
 import { useChannelProfile } from "@/lib/storage/sales-channels"
 import type { Booking } from "@/types/booking"
 import type { FloorPlan, PosConfig, PosOrder, PosOrderExtra, PosVoidReason } from "@/types/pos"
-import type { Recipe } from "@/types/recipe"
-import type { Menu } from "@/lib/types/menus"
 
 /** Encargos (docs/445): se descarga al abrir su pestaña. */
 const KitchenBookings = dynamic(() => import("@/components/bookings/kitchen-bookings").then((m) => m.KitchenBookings), { ssr: false })
@@ -279,7 +277,7 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
   }, [])
   const [receipt, setReceipt] = useState<{ receipt: PosReceipt; ticketId: string; customer?: Booking["customer"] } | null>(null)
 
-  const [recipes, setRecipes] = useState<Recipe[]>([])
+  const recipes = useSellableRecipes(businessId)
   const taxProfile = useTaxProfile(businessId)
   // Canales del negocio (docs/442). Sin mesas, el POS abre en las cuentas y no en el plano.
   // El POS Express no atiende mesas: vende directo (docs/457).
@@ -287,7 +285,7 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
   // Encargos y eventos se apagan en «Canales de venta» sin borrar lo anotado (docs/447).
   const showBookings = bookingsOnly || (showSalon && channels?.bookings !== false)
   const orderChannels = channelOptions(channels).filter((c) => !isTableChannel(c.id))
-  const [menus, setMenus] = useState<Menu[]>([])
+  const menus = useMenus(businessId)
   const [data, setData] = useState<PosData | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [areaId, setAreaId] = useState<string | null>(null)
@@ -331,8 +329,6 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({})
 
   useEffect(() => {
-    ensureSellablesLoaded(businessId).then(() => setRecipes(getSellableRecipes(businessId)))
-    ensureMenusLoaded(businessId).then(() => setMenus(getMenus(businessId)))
     ensureSalesImportsLoaded(businessId).catch(() => {})
   }, [businessId])
 
@@ -1010,6 +1006,12 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
                       {t("pos_tab_kitchen")}
                       {kitchenWaiting > 0 && <TabBadge tone="info" n={kitchenWaiting} label={t("pos_badge_kitchen").replace("{n}", String(kitchenWaiting))} />}
                     </TabsTrigger>
+                    )}
+                    {canLiveService && (
+                      <TabsTrigger id="salon-tab-servicio" value="servicio" className="gap-2">
+                        <ClipboardList className="h-4 w-4" />
+                        {t("live_service_title")}
+                      </TabsTrigger>
                     )}
                     {canSchedule && (
                       <TabsTrigger id="salon-tab-horario" value="horario" className="gap-2">

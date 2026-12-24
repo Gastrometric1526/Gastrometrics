@@ -355,8 +355,8 @@ export function IngredientsTable({
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-md border border-border w-full min-w-0 md:w-[120px] justify-center mx-auto cursor-help">
-                            <Lock className="h-3 w-3 text-muted-foreground" />
-                            <span className="min-w-0 break-words text-sm font-medium text-foreground">
+                            <Lock className="h-3 w-3 shrink-0 text-muted-foreground" />
+                            <span className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-foreground">
                               {getPresentationLabel(ingredient.presentation || "", language)}
                             </span>
                           </div>
@@ -373,7 +373,7 @@ export function IngredientsTable({
                         value={ingredient.presentation || ""}
                         onValueChange={(val) => handlePresentationChange(ingredient, val as Presentation)}
                       >
-                        <SelectTrigger className="w-full min-w-0 md:w-auto md:min-w-[120px] mx-auto min-h-11 sm:min-h-9 h-9 whitespace-nowrap">
+                        <SelectTrigger className="w-full min-w-0 md:w-auto md:min-w-[120px] mx-auto min-h-11 sm:min-h-9 whitespace-normal gap-1 px-2 sm:px-3 [&>span]:min-w-0 [&>span]:line-clamp-none [&>span]:[overflow-wrap:anywhere] [&>svg]:shrink-0">
                           <SelectValue placeholder={t("ingredientes_select_placeholder")} />
                         </SelectTrigger>
                         <SelectContent>
@@ -394,8 +394,8 @@ export function IngredientsTable({
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-md border border-border w-full min-w-0 md:w-[100px] justify-center mx-auto cursor-help">
-                            <Lock className="h-3 w-3 text-muted-foreground" />
-                            <span className="text-sm font-medium text-foreground">{getUnitLabel(ingredient.unit, language)}</span>
+                            <Lock className="h-3 w-3 shrink-0 text-muted-foreground" />
+                            <span className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-foreground">{getUnitLabel(ingredient.unit, language)}</span>
                           </div>
                         </TooltipTrigger>
                         <TooltipContent>
@@ -413,7 +413,7 @@ export function IngredientsTable({
                         value={ingredient.unit}
                         onValueChange={(val) => handleUnitChange(ingredient, val as Unit)}
                       >
-                        <SelectTrigger className="w-full min-w-0 md:w-auto md:min-w-[140px] mx-auto min-h-11 sm:min-h-9 h-9 whitespace-nowrap">
+                        <SelectTrigger className="w-full min-w-0 md:w-auto md:min-w-[140px] mx-auto min-h-11 sm:min-h-9 whitespace-normal gap-1 px-2 sm:px-3 [&>span]:min-w-0 [&>span]:line-clamp-none [&>span]:[overflow-wrap:anywhere] [&>svg]:shrink-0">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
