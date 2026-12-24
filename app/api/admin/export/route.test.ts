@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 let session = true
+let role:"owner"|"admin"="owner"
+let ready=true
+const selected:string[]=[]
+const sources:string[]=[]
 const events: unknown[] = []
 const push = vi.fn(async (_message: unknown) => 1)
 let tableRows: Record<string, unknown>[] = []
 
-vi.mock("@/lib/admin-auth", () => ({ hasAdminSession: async () => session }))
+vi.mock("@/lib/admin-auth", () => ({ getAdminIdentity: async () => session ? {kind:"account",email:"owner@example.test"} : null }))
+vi.mock("@/lib/admin/members-server",()=>({getAdminMember:async()=>({ready,member:{role,email:"owner@example.test"}})}))
 vi.mock("@/lib/stripe/client", () => ({ isStripeConfigured: () => false, getStripeClient: () => null }))
 vi.mock("@/lib/services/account-snapshots", () => ({ SNAPSHOT_BUCKET: "account-backups" }))
 vi.mock("@/lib/services/admin-push", () => ({
@@ -15,10 +20,12 @@ vi.mock("@/lib/services/admin-push", () => ({
 }))
 vi.mock("@/lib/supabase/admin", () => ({
   getSupabaseAdminClient: () => ({
-    from: () => {
+    from: (name:string) => {
+      sources.push(name)
       let head = false
       const query = {
         select: (_columns: string, options?: { head?: boolean }) => {
+          selected.push(_columns)
           head = Boolean(options?.head)
           return query
         },
@@ -54,6 +61,7 @@ const get = async (query: string) => {
 describe("/api/admin/export", () => {
   beforeEach(() => {
     session = true
+    role="owner";ready=true;selected.length=0;sources.length=0
     tableRows = []
     events.length = 0
     push.mockClear()
@@ -70,6 +78,32 @@ describe("/api/admin/export", () => {
     expect((await get("source=pg_user")).status).toBe(400)
   })
 
+  it("denies delegated administrators and unresolved owner verification before reading or logging",async()=>{
+    role="admin"
+    expect((await get("source=recipes")).status).toBe(403)
+    expect((await get("source=permission")).status).toBe(403)
+    expect((await POST()).status).toBe(403)
+    expect(sources).toEqual([])
+    role="owner";ready=false
+    expect((await get("source=inventory_count_sheets")).status).toBe(403)
+    expect(events).toEqual([])
+  })
+  it("owner permission succeeds, sensitive service-only sources are not queryable",async()=>{
+    expect((await get("source=permission")).body).toEqual({allowed:true})
+    for(const name of ["pos_sync_receipts","workspace_pos_epochs","workspace_recovery","refund_resolution_ledger"]){
+      expect((await get("source="+name)).status).toBe(400)
+    }
+    expect(sources).toEqual([])
+  })
+  it("selects safe operational fields and never returns anti-replay tokens",async()=>{
+    tableRows=[{id:"o",sync_epoch:"secret",sync_attempt_id:"secret"}]
+    expect((await get("source=pos_data")).body.rows).toEqual([{id:"o"}])
+    expect(selected[0]).not.toContain("sync_epoch")
+    expect(selected[0]).not.toContain("sync_attempt_id")
+    tableRows=[{id:"c",rows:[{code:"R00001"}]}]
+    expect((await get("source=inventory_count_sheets")).status).toBe(200)
+    expect((await get("source=live_service_cards")).status).toBe(200)
+  })
   it("pagina hasta traer todas las filas y da el total", async () => {
     tableRows = Array.from({ length: 450 }, (_, id) => ({ id }))
     const first = await get("source=recipes")

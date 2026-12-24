@@ -9,7 +9,7 @@
  * también el informe PDF completo (informe-admin.pdf), que antes era otro botón.
  */
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Download, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useConfirmDialog } from "@/components/confirm-dialog"
@@ -64,6 +64,8 @@ export function FullExportButton() {
   const { t } = useLanguage()
   const { toast } = useToast()
   const [confirm, confirmDialog] = useConfirmDialog()
+  const [allowed,setAllowed]=useState(false)
+  useEffect(()=>{let active=true;fetch("/api/admin/export?source=permission",{cache:"no-store"}).then(r=>{if(active)setAllowed(r.ok)}).catch(()=>{});return()=>{active=false}},[])
   const [progress, setProgress] = useState<string | null>(null)
 
   const run = async () => {
@@ -74,7 +76,8 @@ export function FullExportButton() {
       setProgress(t("admin_export_all_progress").replace("{n}", String(n)).replace("{total}", String(total)))
     step(0)
     try {
-      await fetch("/api/admin/export", { method: "POST" })
+      const auth=await fetch("/api/admin/export", { method: "POST" })
+      if(!auth.ok) throw new Error("Export authorization failed")
       const { default: JSZip } = await import("jszip")
       const zip = new JSZip()
       const results: ExportResult[] = []
@@ -124,6 +127,7 @@ export function FullExportButton() {
     }
   }
 
+  if(!allowed)return null
   return (
     <>
       <Button variant="outline" size="sm" className="gap-2" onClick={run} disabled={!!progress} title={t("admin_export_all_hint")}>

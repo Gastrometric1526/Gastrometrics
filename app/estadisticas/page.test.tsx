@@ -17,7 +17,14 @@ const emit = () => state.listeners.forEach(fn => fn())
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(`business=${state.business}&tab=finanzas`), useRouter: () => ({push:vi.fn(),replace:vi.fn()}), usePathname: () => "/estadisticas" }))
 vi.mock("@/contexts/auth-context", () => ({useAuth: () => state.auth}))
 vi.mock("@/contexts/language-context", () => ({useLanguage: () => ({t,language:"es"})}))
-vi.mock("@/lib/plan-access", () => ({useFeatureAccess: (name:string) => name !== "cash_up", getAccessBlockReason: () => null}))
+vi.mock("@/lib/plan-access", () => ({
+  // This fixture is the authorized account owner, except while auth is unresolved.
+  // Reports grants imply costs in the real team policy; the signed-out state grants nothing.
+  useFeatureAccess: (name:string) => !state.auth.authChecked ? null : state.auth.isLoggedIn && name !== "cash_up",
+  usePart: () => !state.auth.authChecked ? null : state.auth.isLoggedIn,
+  useActiveMembership: () => ({ active: false, member: null }),
+  getAccessBlockReason: () => null,
+}))
 vi.mock("@/components/auth-guard", () => ({AuthGuard: ({children}:{children:ReactNode}) => children}))
 vi.mock("@/components/sidebar", () => ({Sidebar: () => null}))
 vi.mock("@/components/page-tours", () => ({EstadisticasTour: () => null}))

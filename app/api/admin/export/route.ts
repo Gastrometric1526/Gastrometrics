@@ -5,7 +5,9 @@
  */
 
 import { NextResponse } from "next/server"
-import { hasAdminSession } from "@/lib/admin-auth"
+import { getAdminIdentity } from "@/lib/admin-auth"
+import { canManageAccess } from "@/lib/admin/members"
+import { getAdminMember } from "@/lib/admin/members-server"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { isMissingTable } from "@/lib/supabase/missing-table"
 import { getStripeClient, isStripeConfigured } from "@/lib/stripe/client"
@@ -15,6 +17,7 @@ import {
   AUTH_USER_FIELDS,
   EXPORT_SOURCES,
   EXPORT_TABLES,
+  SAFE_EXPORT_COLUMNS,
   pick,
   rowsThatFit,
   withoutHiddenColumns,
@@ -45,7 +48,7 @@ type LooseQuery = {
 async function tablePage(name: string, order: string[], cursor: string | null): Promise<Page> {
   const admin = getSupabaseAdminClient() as unknown as { from: (table: string) => LooseQuery }
   const offset = Number(cursor) || 0
-  let query = admin.from(name).select("*")
+  let query = admin.from(name).select(SAFE_EXPORT_COLUMNS[name] ?? "*")
   for (const column of order) query = query.order(column, { ascending: true })
   const { data, error } = await query.range(offset, offset + PAGE - 1)
   // Productos (docs/438): sin la migración 0051 la tabla no existe, así que no hay filas.
@@ -55,7 +58,7 @@ async function tablePage(name: string, order: string[], cursor: string | null): 
   const fit = rowsThatFit(rows, MAX_BYTES)
   let total: number | null | undefined
   if (offset === 0) {
-    const counted = await admin.from(name).select("*", { count: "exact", head: true })
+    const counted = await admin.from(name).select(SAFE_EXPORT_COLUMNS[name] ?? "*", { count: "exact", head: true })
     if (counted.error) throw new Error(counted.error.message)
     total = counted.count
   }
@@ -125,11 +128,23 @@ async function pushDevices(): Promise<Page> {
   return { rows, next: null }
 }
 
+/** Full data export only for the owner role (the existing emergency code is
+ * owner-level by the admin authentication contract). Check each request. */
+async function exportPermission(): Promise<401 | 403 | null> {
+  const identity=await getAdminIdentity()
+  if(!identity)return 401
+  if(identity.kind==="code")return null
+  const {ready,member}=await getAdminMember(identity.email)
+  return ready && member && canManageAccess(identity,[member]) ? null : 403
+}
+
 export async function GET(request: Request) {
-  if (!(await hasAdminSession())) return NextResponse.json({ error: "No autorizado." }, { status: 401 })
+  const denied=await exportPermission()
+  if(denied)return NextResponse.json({error:"No autorizado."},{status:denied})
   const params = new URL(request.url).searchParams
   const source = params.get("source") ?? ""
   const cursor = params.get("cursor")
+  if (source==="permission") return NextResponse.json({allowed:true})
   if (!EXPORT_SOURCES.includes(source)) return NextResponse.json({ error: "Fuente desconocida." }, { status: 400 })
 
   try {
@@ -146,7 +161,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST() {
-  if (!(await hasAdminSession())) return NextResponse.json({ error: "No autorizado." }, { status: 401 })
+  const denied=await exportPermission()
+  if(denied)return NextResponse.json({error:"No autorizado."},{status:denied})
   const { error } = await getSupabaseAdminClient().from("product_events").insert({ event_name: "admin_full_export" } as never)
   if (error) console.error("[api/admin/export] No se pudo registrar la descarga:", error)
   await sendAdminPush({ title: "Exportación completa", body: "Alguien descargó todos los datos desde /admin." })
