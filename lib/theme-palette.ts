@@ -1,20 +1,8 @@
-/**
- * Paleta completa de cada tema (docs/389, pedido del dueño): el color del tema ya no cambia solo
- * botones y acentos, también el fondo general, las tarjetas, el menú lateral, las superficies
- * secundarias, los bordes, los campos y lo seleccionado — con los MISMOS tokens de globals.css
- * (--background, --card, --sidebar…), sin otro sistema.
- *
- * - Naranja Brasa (el predeterminado) conserva el papel color hueso de docs/371: no se genera
- *   nada para él y manda :root / .dark de globals.css.
- * - Los demás temas toman el matiz de su --primary con poca saturación: fondos suaves, cálidos y
- *   profesionales, en claro y en oscuro.
- * - Los colores de estado (éxito, advertencia, error, info, inventario, finanzas) no se tocan.
- * - Cada texto llega a contraste AA (≥ 4.5) y cada borde de campo a ≥ 3 sobre su fondo: lo
- *   comprueba lib/theme-palette.test.ts para todos los temas en los dos modos.
- *
- * El CSS que lo aplica es app/theme-palettes.css, generado desde aquí:
- *   UPDATE_THEME_CSS=1 npx vitest run lib/theme-palette.test.ts
- * (la prueba falla si el archivo no coincide con esta función).
+/** Paletas de pantalla (docs/464, actualización de docs/389).
+ * Claro explícito: blanco y grises neutros; Sistema en claro: papel clásico;
+ * ambos conservan el acento elegido. Oscuro: paletas originales, sin cambios.
+ * Los colores semánticos y los datos de PDF no se modifican.
+ * Generación: UPDATE_THEME_CSS=1 npx vitest run lib/theme-palette.test.ts.
  */
 
 import { CURATED_THEMES, DEFAULT_THEME_SLUG, type CuratedTheme } from "./theme-colors"
@@ -75,69 +63,60 @@ function reach(h: number, s: number, l: number, backgrounds: string[], min: numb
   return hsl(h, s, mode === "light" ? 0 : 100)
 }
 
-/**
- * Mismo matiz y saturación, con la luminosidad que da la MISMA luminancia que `target`: el menú
- * lateral con tinte se ve igual de hondo que el café original (un verde a 19 % se ve más claro que
- * un café a 19 %), así la barra del módulo activo y los textos del menú no pierden contraste.
- */
-function sameLuminance(h: number, s: number, target: string): string {
-  const want = luminance(hslToRgb(parseHsl(target)))
-  let lo = 0
-  let hi = 60
-  for (let i = 0; i < 30; i++) {
-    const mid = (lo + hi) / 2
-    if (luminance(hslToRgb({ h, s, l: mid })) < want) lo = mid
-    else hi = mid
-  }
-  return hsl(h, s, lo)
+/** Superficies neutras de Claro explícito (docs/464). No tiñen fondo, tarjetas,
+ * campos ni navegación: el color elegido queda como acento, jamás como papel. */
+export const WHITE_LIGHT_SURFACES: PaletteTokens = {
+  "--background": "0 0% 100%",
+  "--foreground": "0 0% 12%",
+  "--card": "0 0% 100%",
+  "--card-foreground": "0 0% 12%",
+  "--popover": "0 0% 100%",
+  "--popover-foreground": "0 0% 12%",
+  "--secondary": "0 0% 94%",
+  "--secondary-foreground": "0 0% 12%",
+  "--muted": "0 0% 95%",
+  "--muted-foreground": "0 0% 38%",
+  "--accent": "0 0% 94%",
+  "--accent-foreground": "0 0% 12%",
+  "--border": "0 0% 84%",
+  "--input": "0 0% 55%",
+  "--canvas-alt": "0 0% 97%",
+  "--hairline": "0 0% 90%",
+  "--text-3": "0 0% 38%",
+  "--text-4": "0 0% 42%",
+  "--sidebar": "0 0% 11.6%",
+  "--sidebar-foreground": "0 0% 88%",
+  "--sidebar-muted": "0 0% 68%",
+  "--sidebar-active": "0 0% 18.5%",
+  "--sidebar-border": "0 0% 20%",
 }
 
-/** Tokens de un tema en un modo. Naranja Brasa no lleva: usa el papel hueso de globals.css. */
-export function themePalette(theme: Pick<CuratedTheme, "primary">, mode: ThemeMode): PaletteTokens {
-  const { h, s } = parseHsl(theme.primary)
-  // Tinte: suave aun con colores muy saturados; casi gris con Carbón.
-  const tint = Math.max(6, Math.min(40, s * 0.45))
-  const ink = Math.min(24, s * 0.3)
+/** Fondo Clásico del sistema, cuando el OS está en claro; coincide con :root en
+ * globals.css. Solo se calculan aquí los acentos, nunca se duplican sus superficies en CSS. */
+export const CLASSIC_LIGHT_SURFACES = ["36 60% 96.5%", "40 100% 99%", "35 38% 92%", "35 38% 93%"]
 
-  if (mode === "light") {
-    const background = hsl(h, tint, 96.5)
-    const card = hsl(h, tint * 0.9, 99)
-    const muted = hsl(h, tint * 0.75, 93)
-    const secondary = hsl(h, tint * 0.75, 92)
-    const surfaces = [background, card, muted, secondary]
-    const foreground = reach(h, ink, 14, surfaces, 7, mode)
-    // Luminancia del menú café de globals.css (:root): --sidebar y --sidebar-active.
-    const sidebar = sameLuminance(h, Math.min(28, s * 0.35), "22 22% 11.6%")
-    const sidebarActive = sameLuminance(h, Math.min(24, s * 0.3), "22 20% 18.5%")
-    const primarySoft = hsl(h, Math.min(80, s), 95)
-    return {
-      "--background": background,
-      "--foreground": foreground,
-      "--card": card,
-      "--card-foreground": foreground,
-      "--popover": card,
-      "--popover-foreground": foreground,
-      "--secondary": secondary,
-      "--secondary-foreground": foreground,
-      "--muted": muted,
-      "--muted-foreground": reach(h, Math.min(16, tint * 0.5), 40, surfaces, 4.6, mode),
-      "--accent": secondary,
-      "--accent-foreground": foreground,
-      "--border": hsl(h, tint * 0.6, 84),
-      "--input": reach(h, Math.min(16, tint * 0.5), 62, [background, card], 3, mode),
-      "--canvas-alt": hsl(h, tint * 0.85, 94.5),
-      "--hairline": hsl(h, tint * 0.7, 90),
-      "--text-3": reach(h, Math.min(14, tint * 0.45), 40, surfaces, 4.6, mode),
-      "--text-4": reach(h, Math.min(12, tint * 0.4), 44, surfaces, 4.6, mode),
-      "--sidebar": sidebar,
-      "--sidebar-foreground": reach(h, Math.min(30, s * 0.4), 88, [sidebar, sidebarActive], 7, "dark"),
-      "--sidebar-muted": reach(h, Math.min(14, s * 0.2), 66, [sidebar, sidebarActive], 4.6, "dark"),
-      "--sidebar-active": sidebarActive,
-      "--sidebar-border": sameLuminance(h, Math.min(22, s * 0.28), "22 18% 20%"),
-      "--primary-soft": primarySoft,
-      "--primary-text": reach(h, s, parseHsl(theme.primary).l, [...surfaces, primarySoft], 4.6, mode),
-    }
+export function lightAccentTokens(theme: Pick<CuratedTheme, "primary" | "primaryForeground">): PaletteTokens {
+  const { h, s, l } = parseHsl(theme.primary)
+  const primarySoft = hsl(h, Math.min(80, s), 95)
+  // Los acentos deben leerse tanto en blanco como sobre el papel clásico.
+  const surfaces = [...CLASSIC_LIGHT_SURFACES, ...["--background", "--card", "--popover", "--secondary", "--muted", "--canvas-alt"].map((k) => WHITE_LIGHT_SURFACES[k]), primarySoft]
+  const foreground = contrast(theme.primaryForeground, theme.primary) >= 4.5
+    ? theme.primaryForeground
+    : contrast("0 0% 10%", theme.primary) >= 4.5 ? "0 0% 10%" : "0 0% 100%"
+  return {
+    "--primary-soft": primarySoft,
+    "--primary-text": reach(h, s, l, surfaces, 4.6, "light"),
+    // Mantiene el color del botón; solo corrige el contraste de la etiqueta.
+    "--primary-foreground": foreground,
+    "--sidebar-accent": reach(h, s, l, [WHITE_LIGHT_SURFACES["--sidebar"], WHITE_LIGHT_SURFACES["--sidebar-active"], "22 22% 11.6%", "22 20% 18.5%"], 3.1, "dark"),
   }
+}
+
+/** Tokens de un tema. Oscuro conserva exactamente la paleta anterior de docs/389. */
+export function themePalette(theme: Pick<CuratedTheme, "primary" | "primaryForeground">, mode: ThemeMode): PaletteTokens {
+  const { h, s } = parseHsl(theme.primary)
+
+  if (mode === "light") return { ...WHITE_LIGHT_SURFACES, ...lightAccentTokens(theme) }
 
   const background = hsl(h, Math.min(20, s * 0.25), 8)
   const card = hsl(h, Math.min(18, s * 0.22), 10.5)
@@ -190,15 +169,17 @@ export function themePalettesCss(): string {
     `${selector} {\n${Object.entries(tokens)
       .map(([k, v]) => `  ${k}: ${v};`)
       .join("\n")}\n}\n`
-  const head = `/* GENERADO por lib/theme-palette.ts (docs/389) — no editar a mano.
+  const head = `/* GENERADO por lib/theme-palette.ts (docs/464) — no editar a mano.
    UPDATE_THEME_CSS=1 npx vitest run lib/theme-palette.test.ts
-   Paleta completa de cada tema sobre los mismos tokens de globals.css. Naranja Brasa no
-   aparece: conserva el papel color hueso. Las páginas públicas fuerzan Naranja Brasa
-   (app/layout.tsx) y los PDF solo leen --primary, así que no cambian. */\n\n`
+   Claro: superficies blancas/neutras. Sistema en claro: papel clásico de globals.css.
+   Acento elegido en ambos modos. Oscuro conserva docs/389.
+   Marketing no depende de la elección de la cuenta; los PDF siguen leyendo su color. */\n\n`
   return (
     head +
-    palettedThemes()
-      .map((t) => block(`html[data-theme="${t.slug}"]:not(.dark)`, themePalette(t, "light")) + "\n" + block(`html[data-theme="${t.slug}"].dark`, themePalette(t, "dark")))
-      .join("\n")
+    block('html[data-display-mode="light"]:not(.dark)', WHITE_LIGHT_SURFACES) + "\n" +
+    CURATED_THEMES.map((t) =>
+      block(`html[data-display-mode="light"][data-theme="${t.slug}"]:not(.dark),\nhtml[data-display-mode="system"][data-theme="${t.slug}"]:not(.dark)`, lightAccentTokens(t)),
+    ).join("\n") + "\n" +
+    palettedThemes().map((t) => block(`html[data-theme="${t.slug}"].dark`, themePalette(t, "dark"))).join("\n")
   )
 }

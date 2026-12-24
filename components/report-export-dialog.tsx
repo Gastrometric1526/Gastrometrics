@@ -52,8 +52,9 @@ export function ReportExportDialog({ businessId }: { businessId: string }) {
   const [preset, setPreset] = useState<ReportPreset>("month")
   const [range, setRange] = useState<ReportRange>(() => presetReportRange("month"))
   const [grouping, setGrouping] = useState<SalesGranularity>("day")
+  const [mode, setMode] = useState<"custom" | "full">("custom")
   const [selected, setSelected] = useState<ReportSectionId[]>(["overview"])
-  const allowedSelected = selected.filter((id) => options.some((o) => o.id === id))
+  const allowedSelected = mode === "full" ? options.map((o) => o.id) : selected.filter((id) => options.some((o) => o.id === id))
   // Parent keys this component by business. Ignore an asynchronous result after unmount.
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
@@ -68,6 +69,7 @@ export function ReportExportDialog({ businessId }: { businessId: string }) {
     const chosen = [...allowedSelected]
     const dateRange = { ...range }
     const selectedGroup = grouping
+    const full = mode === "full"
     setBusy(true)
     try {
       const ownerId = user?.id
@@ -116,7 +118,7 @@ export function ReportExportDialog({ businessId }: { businessId: string }) {
         staff: staffSchedule,
         expenses: business?.expenses,
         valuationMethod: valuationMethodFor(businessId, user?.user_metadata as Record<string, unknown> | undefined),
-      }, chosen, dateRange, selectedGroup, t)
+      }, chosen, dateRange, selectedGroup, t, undefined, full)
       if (language === "zh") {
         const { ensureCjkPdfFont, isCjkPdfFontActive } = await import("@/lib/pdf/pdf-cjk-font")
         await ensureCjkPdfFont()
@@ -132,7 +134,8 @@ export function ReportExportDialog({ businessId }: { businessId: string }) {
         selectionLabel: t("report_export_sections"),
         businessName: business?.name,
         businessLogo: business?.logo,
-        title: t("report_export_title"),
+        title: t(full ? "report_export_full" : "report_export_title"),
+        full,
         rangeLabel: formatDate(dateRange.from) + " – " + formatDate(dateRange.to),
         emptyLabel: t("report_export_empty"),
       })
@@ -154,13 +157,25 @@ export function ReportExportDialog({ businessId }: { businessId: string }) {
           <DialogDescription>{t("report_export_description")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
+          <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label={t("report_export_sections")}>
+            <Button className="h-auto min-h-12 whitespace-normal" variant={mode === "full" ? "default" : "outline"} aria-pressed={mode === "full"} disabled={busy} onClick={() => {
+              setMode("full")
+              setSelected(options.map((o) => o.id))
+              if (preset === "month") setGrouping("week")
+            }}>{t("report_export_full")}</Button>
+            <Button className="h-auto min-h-12 whitespace-normal" variant={mode === "custom" ? "default" : "outline"} aria-pressed={mode === "custom"} disabled={busy} onClick={() => {
+              setSelected(allowedSelected); setMode("custom")
+            }}>{t("report_export_title")}</Button>
+          </div>
+          {mode === "full" && <p className="text-sm text-muted-foreground">{t("report_export_full_hint").replace("{count}", String(options.length))}</p>}
+
           <div className="space-y-2">
             <Label>{t("sales_history_range_label")}</Label>
             <Select value={preset} disabled={busy} onValueChange={(v: ReportPreset) => {
               setPreset(v)
               if (v !== "custom") {
                 setRange(presetReportRange(v))
-                setGrouping(v === "week" || v === "month" ? "day" : "month")
+                setGrouping(v === "week" ? "day" : v === "month" ? (mode === "full" ? "week" : "day") : "month")
               }
             }}>
               <SelectTrigger data-testid="report-export-preset"><SelectValue /></SelectTrigger>
@@ -187,13 +202,13 @@ export function ReportExportDialog({ businessId }: { businessId: string }) {
           <div className="flex items-center justify-between flex-wrap gap-2">
             <Label>{t("report_export_sections")}</Label>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => setSelected(options.map((o) => o.id))}>{t("report_export_all")}</Button>
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => setSelected([])}>{t("report_export_clear")}</Button>
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => { setSelected(options.map((o) => o.id)); setMode("custom") }}>{t("report_export_all")}</Button>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => { setSelected([]); setMode("custom") }}>{t("report_export_clear")}</Button>
             </div>
           </div>
           <div className="grid sm:grid-cols-2 gap-2">
             {options.map((section) => <label key={section.id} className="flex gap-2 p-3 border rounded-md cursor-pointer items-start">
-              <Checkbox checked={allowedSelected.includes(section.id)} disabled={busy} onCheckedChange={(checked) => setSelected((s) => checked === true ? [...new Set([...s, section.id])] : s.filter((v) => v !== section.id))} />
+              <Checkbox checked={allowedSelected.includes(section.id)} disabled={busy} onCheckedChange={(checked) => { setSelected(checked === true ? [...new Set([...allowedSelected, section.id])] : allowedSelected.filter((v) => v !== section.id)); setMode("custom") }} />
               <span className="text-sm min-w-0">
                 <span className="block font-medium break-words">{t(section.label)}</span>
                 <span className="block text-xs text-muted-foreground">{t(section.current ? "report_export_current" : "report_export_period")}</span>

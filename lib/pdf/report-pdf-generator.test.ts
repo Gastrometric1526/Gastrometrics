@@ -57,6 +57,19 @@ describe("customized report PDF", () => {
     expect(branded).toContain("Mi restaurante")
     expect(branded).not.toContain("GastroMetrics")
   })
+  it("renders signed bars, missing trend points, extreme labels and CJK charts without invalid coordinates", () => {
+    __setCjkFontBinaryForTests(readFileSync(path.join(__dirname, "../../public/fonts/NotoSansSC-Regular-subset.ttf")).toString("binary"))
+    setPdfCjkMode(true)
+    const points=Array.from({length: 12},(_,i)=>({label:"厨房和菜品销售成本".repeat(12),amount:i===3?null:i%2?10000:-50000,display:i===3?"—":i%2?"¥10,000.00":"-¥50,000.00"}))
+    const doc=generateReportPDF([{title:"采购与库存",columns:["名称","金额"],rows:points.map(p=>[p.label,p.display]),charts:[
+      {kind:"bar",title:"实际收入与退货",points},
+      {kind:"line",title:"销售预测",points:points.slice(0,7)},
+      {kind:"progress",title:"盘点进度",points:[{label:"厨房",amount:40,display:"4 / 10"}]},
+    ]}],{...options,title:"完整报表"})
+    expect(doc.getNumberOfPages()).toBeGreaterThan(1)
+    expect(doc.output()).toContain("/BaseFont /NotoSansSC")
+    expect(doc.output()).not.toContain(" NaN ")
+  })
   it("paginates long names and large currency values, including Chinese text and searchable embedded font", () => {
     __setCjkFontBinaryForTests(readFileSync(path.join(__dirname, "../../public/fonts/NotoSansSC-Regular-subset.ttf")).toString("binary"))
     setPdfCjkMode(true)

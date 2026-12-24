@@ -49,7 +49,7 @@ export const DEFAULT_THEME_SLUG = "naranja-brasa"
 // que los tenía guardados en localStorage antes de esta migración no debe quedarse sin
 // --primary — sus bloques [data-theme] en globals.css se mantienen, repuntados al valor
 // del equivalente de aquí abajo (o a Naranja Brasa si no tenían uno explícito).
-const LEGACY_THEME_MAP: Record<string, string> = {
+export const LEGACY_THEME_MAP: Record<string, string> = {
   default: "naranja-brasa",
   orange: "naranja-brasa",
   red: "naranja-brasa",

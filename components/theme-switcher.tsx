@@ -85,6 +85,7 @@ export function ThemeSwitcher({ businessId, showLightDark = true, className }: T
               {t("business_menu_theme_system")}
             </Button>
           </div>
+          <p className="text-xs text-muted-foreground">{t("themeswitch_display_mode_hint")}</p>
         </div>
       )}
 

@@ -13,6 +13,8 @@
  * (antes eran dos listas y ya no coincidían).
  */
 
+import { CURATED_THEMES, DEFAULT_THEME_SLUG, LEGACY_THEME_MAP } from "./theme-colors"
+
 export const MARKETING_ROUTE_PATTERNS: RegExp[] = [
   /^\/$/,
   /^\/about$/,
@@ -33,8 +35,20 @@ export function isMarketingRoute(pathname: string | null | undefined): boolean {
   return MARKETING_ROUTE_PATTERNS.some((pattern) => pattern.test(pathname))
 }
 
-/** Script en línea de app/layout.tsx (corre después del de next-themes y antes de pintar). */
+/** Preferencia sin resolver del usuario, distinta de light/dark del OS. */
+export type DisplayPreference = "light" | "dark" | "system"
+export function displayPreference(value: unknown): DisplayPreference {
+  return value === "light" || value === "dark" ? value : "system"
+}
+
+/** Escribe la preferencia que gobierna superficies, no las clases de next-themes. */
+export function applyDisplayPreference(root: HTMLElement, preference: unknown, marketing: boolean): void {
+  root.setAttribute("data-display-mode", marketing ? "marketing" : displayPreference(preference))
+}
+
+/** Script en línea de app/layout.tsx (después de next-themes y antes de pintar). */
 export function themeBootScript(): string {
   const patterns = MARKETING_ROUTE_PATTERNS.map((r) => r.toString()).join(",")
-  return `(function(){try{var d=document.documentElement;var p=window.location.pathname;var pub=[${patterns}].some(function(r){return r.test(p)});if(pub){d.classList.remove("dark");d.setAttribute("data-theme","naranja-brasa");return}var m=p.match(/^\\/business\\/([^\\/?#]+)/);var b=m?m[1]:new URLSearchParams(window.location.search).get("business");var t=null;if(b&&b!=="main"){t=localStorage.getItem("business_"+b+"_color_theme");if(t==="user")t=null}if(!t)t=localStorage.getItem("main_color_theme");if(t)d.setAttribute("data-theme",t)}catch(e){}})();`
+  const aliases = JSON.stringify({ ...LEGACY_THEME_MAP, ...Object.fromEntries(CURATED_THEMES.map((t) => [t.slug, t.slug])) })
+  return `(function(){try{var d=document.documentElement;var p=window.location.pathname;var pub=[${patterns}].some(function(r){return r.test(p)});if(pub){d.classList.remove("dark");d.setAttribute("data-display-mode","marketing");d.setAttribute("data-theme","naranja-brasa");return}var mode=localStorage.getItem("theme");d.setAttribute("data-display-mode",mode==="light"||mode==="dark"?mode:"system");var m=p.match(/^\\/business\\/([^\\/?#]+)/);var b=m?m[1]:new URLSearchParams(window.location.search).get("business");var t=null;if(b&&b!=="main"){t=localStorage.getItem("business_"+b+"_color_theme");if(t==="user")t=null}if(!t)t=localStorage.getItem("main_color_theme");var aliases=${aliases};d.setAttribute("data-theme",Object.prototype.hasOwnProperty.call(aliases,t)?aliases[t]:"${DEFAULT_THEME_SLUG}")}catch(e){}})();`
 }

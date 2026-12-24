@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import { useTheme } from "next-themes"
-import { isMarketingRoute } from "@/lib/theme-boot"
+import { applyDisplayPreference, isMarketingRoute } from "@/lib/theme-boot"
 import { applyThemeAttribute, DEFAULT_THEME_SLUG, effectiveThemeSlug } from "@/lib/theme-colors"
 import { THEME_PREFS_EVENT, saveDisplayMode, syncThemeFromAccount } from "@/lib/theme-sync"
 import { useAuth } from "@/contexts/auth-context"
@@ -79,6 +79,8 @@ export function ThemeInitializer() {
 
   useEffect(() => {
     const marketing = isMarketingRoute(pathname)
+    // La preferencia sin resolver diferencia Claro de Sistema cuando ambos resuelven claro.
+    applyDisplayPreference(document.documentElement, theme, marketing)
 
     if (marketing) {
       // Color de marca fijo en marketing, sin importar lo que la cuenta logueada en este
@@ -107,7 +109,7 @@ export function ThemeInitializer() {
         document.documentElement.classList.remove("dark")
       }
     }
-  }, [pathname, searchParams, resolvedTheme, prefsVersion])
+  }, [pathname, searchParams, theme, resolvedTheme, prefsVersion])
 
   return null
 }

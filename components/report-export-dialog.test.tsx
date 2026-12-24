@@ -31,10 +31,10 @@ import { ReportExportDialog } from "./report-export-dialog"
 
 let root: Root | undefined
 let container: HTMLDivElement | undefined
-const mount = () => {
+const mount = (businessId = "main") => {
   container = document.body.appendChild(document.createElement("div"))
   root = createRoot(container)
-  act(() => root!.render(<ReportExportDialog businessId="main" />))
+  act(() => root!.render(<ReportExportDialog businessId={businessId} />))
 }
 const button = (text: string, scope: ParentNode = document) =>
   [...scope.querySelectorAll("button")].find((b) => b.textContent?.trim() === text) as HTMLButtonElement
@@ -59,6 +59,28 @@ describe("report export UI selection and error handling", () => {
     act(() => button("Limpiar selección", dialog).click())
     expect(dialog.querySelectorAll('[role="checkbox"][aria-checked="true"]')).toHaveLength(0)
     expect(button("Exportar PDF", dialog).disabled).toBe(true)
+  })
+  it("complete report selects all 15 permitted sections, then a smaller custom selection remains possible", () => {
+    permissions.finance = true
+    mount("biz-test")
+    act(() => document.querySelector<HTMLElement>('[data-testid="report-export-button"]')!.click())
+    const dialog = document.querySelector<HTMLElement>('[data-testid="report-export-dialog"]')!
+    act(() => button("Reporte completo",dialog).click())
+    expect(button("Reporte completo",dialog).getAttribute("aria-pressed")).toBe("true")
+    expect(dialog.querySelectorAll('[role="checkbox"][aria-checked="true"]')).toHaveLength(15)
+    act(() => (dialog.querySelector('[role="checkbox"]') as HTMLElement).click())
+    expect(button("Reporte personalizado",dialog).getAttribute("aria-pressed")).toBe("true")
+    expect(dialog.querySelectorAll('[role="checkbox"][aria-checked="true"]')).toHaveLength(14)
+    act(() => button("Limpiar selección",dialog).click())
+    expect(button("Exportar PDF",dialog).disabled).toBe(true)
+  })
+  it("complete report never selects hidden finance/staff sections", () => {
+    mount()
+    act(() => document.querySelector<HTMLElement>('[data-testid="report-export-button"]')!.click())
+    const dialog = document.querySelector<HTMLElement>('[data-testid="report-export-dialog"]')!
+    act(() => button("Reporte completo",dialog).click())
+    expect(dialog.querySelectorAll('[role="checkbox"][aria-checked="true"]')).toHaveLength(9)
+    expect(dialog.textContent).not.toContain("Historial de ventas")
   })
   it("does not download an empty-looking report when a required read fails", async () => {
     mount()

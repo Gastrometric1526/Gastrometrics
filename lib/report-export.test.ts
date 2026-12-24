@@ -42,7 +42,7 @@ describe("custom report selection, scopes and dates", () => {
   })
   it("does not present a current inventory snapshot as historical and never includes deselected data", () => {
     const tables = buildReportTables(blank, ["inventory", "sales"], range, "day", t, "2026-12-31")
-    expect(tables.map((tb) => tb.title)).toEqual(["equipo_pdf_kind_inventory", "sales_history_title"])
+    expect(tables.map((tb) => tb.title)).toEqual(["equipo_pdf_kind_inventory", "report_chart_sales_detail · sales_history_gran_day"])
     expect(tables[0].note).toContain("report_export_current · 31/12/2026")
     expect(tables[1].note).toContain("20/12/2026 – 24/12/2026")
     expect(tables[1].rows).toEqual([])

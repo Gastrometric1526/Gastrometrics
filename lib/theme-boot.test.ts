@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { readFileSync } from "fs"
 import path from "path"
-import { isMarketingRoute, themeBootScript } from "./theme-boot"
+import { applyDisplayPreference, isMarketingRoute, themeBootScript } from "./theme-boot"
 
 // docs/389: el tema se pone antes de pintar (sin destello del papel hueso) y las páginas
 // públicas conservan su identidad.
@@ -16,6 +16,7 @@ describe("tema antes del primer pintado", () => {
   afterEach(() => {
     localStorage.clear()
     document.documentElement.classList.remove("dark")
+    document.documentElement.removeAttribute("data-display-mode")
   })
 
   it("pantalla de la app: el color de la persona", () => {
@@ -37,8 +38,42 @@ describe("tema antes del primer pintado", () => {
     expect(run("/salon?business=main")).toBe("morado")
   })
 
-  it("sin color guardado no pone nada (manda el papel hueso)", () => {
-    expect(run("/dashboard")).toBeNull()
+  it("sin color guardado aplica Naranja Brasa y Sistema", () => {
+    expect(run("/dashboard")).toBe("naranja-brasa")
+    expect(document.documentElement.dataset.displayMode).toBe("system")
+  })
+
+  it.each(["light", "system", "dark"] as const)("conserva modo %s y color personal y de negocio", (mode) => {
+    localStorage.setItem("theme", mode)
+    localStorage.setItem("main_color_theme", "morado")
+    localStorage.setItem("business_b1_color_theme", "oliva")
+    for (const resolvedDark of [false, true]) {
+      document.documentElement.classList.toggle("dark", resolvedDark)
+      expect(run("/business/b1")).toBe("oliva")
+      expect(document.documentElement.dataset.displayMode).toBe(mode)
+      expect(document.documentElement.classList.contains("dark")).toBe(resolvedDark)
+      expect(run("/dashboard")).toBe("morado")
+      expect(localStorage.getItem("theme")).toBe(mode)
+    }
+  })
+
+  it("normaliza los colores legados antes de hidratar", () => {
+    localStorage.setItem("main_color_theme", "purple")
+    expect(run("/dashboard")).toBe("morado")
+    localStorage.setItem("main_color_theme", "invalid")
+    expect(run("/dashboard")).toBe("naranja-brasa")
+  })
+
+  it("cambiar Claro a Sistema en OS claro actualiza el marcador sin cambiar clases ni persistencia", () => {
+    localStorage.setItem("theme", "light")
+    run("/dashboard")
+    const root = document.documentElement
+    applyDisplayPreference(root, "system", false)
+    expect(root.dataset.displayMode).toBe("system")
+    expect(root.classList.contains("dark")).toBe(false)
+    applyDisplayPreference(root, "light", true)
+    expect(root.dataset.displayMode).toBe("marketing")
+    expect(localStorage.getItem("theme")).toBe("light")
   })
 
   it("páginas públicas: siempre Naranja Brasa y claro, aunque la cuenta tenga otro color", () => {
@@ -47,6 +82,7 @@ describe("tema antes del primer pintado", () => {
       document.documentElement.classList.add("dark")
       expect(run(url)).toBe("naranja-brasa")
       expect(document.documentElement.classList.contains("dark")).toBe(false)
+      expect(document.documentElement.dataset.displayMode).toBe("marketing")
     }
     expect(isMarketingRoute("/dashboard")).toBe(false)
   })
