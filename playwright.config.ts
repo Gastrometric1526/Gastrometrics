@@ -25,6 +25,7 @@ const localEnvFile = path.join(__dirname, ".env.e2e.local")
 const hasLocal = fs.existsSync(localEnvFile) && /E2E_LOCAL=1/.test(fs.readFileSync(localEnvFile, "utf8"))
 const captureScannerManuals = process.env.GM_CAPTURE_SCANNER_MANUALS === "1"
 const interactionAudit = process.env.GM_INTERACTION_AUDIT === "1"
+const hydrationDev = process.env.GM_HYDRATION_DEV === "1"
 if(captureScannerManuals){
   const raw=fs.existsSync(localEnvFile)?fs.readFileSync(localEnvFile,"utf8"):""
   const local=(url:string|undefined)=>{try{const u=new URL(url||"");return u.protocol==="http:"&&["localhost","127.0.0.1"].includes(u.hostname)&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==="/"}catch{return false}}
@@ -52,7 +53,7 @@ export default defineConfig({
     timezoneId: "America/Tegucigalpa",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    ...((captureScannerManuals||interactionAudit)?{serviceWorkers:"block" as const}:{}),
+    ...((captureScannerManuals||interactionAudit||hydrationDev)?{serviceWorkers:"block" as const}:{}),
   },
   projects: [
     { name: "computadora", testIgnore: /local\//, use: { ...devices["Desktop Chrome"], ...chromiumLaunch, viewport: { width: 1280, height: 800 } } },
@@ -64,7 +65,7 @@ export default defineConfig({
           {
             name: "local",
             testMatch: /local\/.*\.spec\.ts/,
-            testIgnore: [/23-scanner-manual-captures\.spec\.ts/, ...(interactionAudit ? [] : [/24-interaction-audit\.spec\.ts/])],
+            testIgnore: [/23-scanner-manual-captures\.spec\.ts/, ...(interactionAudit ? [] : [/24-interaction-audit\.spec\.ts/]), ...(hydrationDev ? [] : [/29-hydration-navigations\.spec\.ts/])],
             dependencies: ["local-sesion"],
             fullyParallel: false,
             timeout: 90_000,
@@ -86,9 +87,9 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: process.env.E2E_LOCAL ? `node e2e/local/with-env.mjs npx next start -p ${PORT}` : `npm run start -- -p ${PORT}`,
+        command: process.env.E2E_LOCAL ? `node e2e/local/with-env.mjs npx next ${hydrationDev ? "dev" : "start"} -p ${PORT}` : `npm run start -- -p ${PORT}`,
         url: baseURL,
-        reuseExistingServer: !captureScannerManuals && !interactionAudit && !process.env.CI,
+        reuseExistingServer: !captureScannerManuals && !interactionAudit && !hydrationDev && !process.env.CI,
         timeout: 120_000,
       },
 })

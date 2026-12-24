@@ -78,7 +78,20 @@ test("Cotización: el cliente acepta y pasa a encargos por preparar, en cocina",
   await expect(panel).toContainText("Boda E2E")
   await panel.getByRole("button", { name: "El cliente aceptó" }).click()
   await panel.getByRole("button", { name: "Empezar a preparar" }).click()
+  await expect(panel).toContainText("En preparación")
+  const bookingLabel = await panel.getByRole("heading", { level: 2 }).innerText()
+  // The saved-status toast is a newer Radix dismissable layer. Escape first
+  // dismisses that toast; the visible close button must close the booking
+  // panel independently, even while the notification is present.
+  await panel.getByRole("button", { name: "Cerrar", exact: true }).click()
+  await expect(panel).toHaveCount(0)
+  const row = page.locator("[data-tour=salon-bookings]").getByRole("button").filter({ hasText: bookingLabel })
+  await expect(row).toHaveCount(1)
+  await row.click()
+  await expect(panel).toContainText("En preparación")
+  // The newly opened panel is now the topmost layer and can close by Escape.
   await page.keyboard.press("Escape")
+  await expect(panel).toHaveCount(0)
   await page.locator("#salon-tab-cocina").click()
   await expect(page.locator("main")).toContainText("Boda E2E")
   expect(errors).toEqual([])

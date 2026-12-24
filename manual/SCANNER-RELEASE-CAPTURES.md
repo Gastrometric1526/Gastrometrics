@@ -50,3 +50,20 @@ that the actual RPC worked.
   required screenshot is absent, the staged manual extension aborts rather
   than silently inserting a placeholder. Keep the public copy gate off
   until any unverified capability, plan, hardware or translation is resolved.
+
+## Release asset integrity gate
+
+After the latest exact-source CI capture is downloaded and its artifact digest,
+metadata, actual UI and final localized PDF/help content are independently
+reviewed, create the release manifest using:
+
+```
+node manual/scripts/verify-scanner-release-assets.mjs --create <reviewed-capture-manifest> <workflow-run-id> sha256:<verified-artifact-digest>
+node manual/scripts/verify-scanner-release-assets.mjs
+```
+
+This checks all 84 expected assets (36 original actual screenshots, 36 reduced
+help images, six PDFs and six help indexes), capture metadata and hashes, and
+the localized help sections. The exact manifest must accompany the final
+release; changed or missing assets fail verification. This byte-level check
+does not replace visual and semantic verification or production approval.

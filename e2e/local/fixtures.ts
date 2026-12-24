@@ -1,3 +1,4 @@
+import { observeHydration } from "./hydration-diagnostics"
 /**
  * Ayudantes de las pruebas locales de toda la app (docs/357). Solo corren contra el
  * Supabase local de Docker (.env.e2e.local, creado por e2e/local/setup-local.mjs).
@@ -117,7 +118,7 @@ export function collectErrors(page: Page): string[] {
     if (m.type() !== "error") return
     const t = m.text()
     if (/_vercel\/insights|Failed to load resource|insights\/script/.test(t)) return
-    errors.push(`console: ${t.slice(0, 300)}`)
+    errors.push(`console: ${t.startsWith("gm-hydration-audit ") || process.env.GM_HYDRATION_DEV === "1" ? t.slice(0, 30000) : t.slice(0, 300)}`)
   })
   return errors
 }
@@ -125,6 +126,7 @@ export function collectErrors(page: Page): string[] {
 export const test = base.extend<{ errors: string[] }>({
   context: async ({ context }, use) => {
     await quietOverlays(context, localEnv().E2E_OWNER_ID || "")
+    if (process.env.GM_INTERACTION_AUDIT === "1" || process.env.GM_HYDRATION_DEV === "1") await observeHydration(context)
     await use(context)
   },
   errors: async ({ page }, use) => {

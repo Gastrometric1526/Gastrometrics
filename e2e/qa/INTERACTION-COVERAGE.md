@@ -98,3 +98,41 @@ They remain unresolved until an exact clean repeated run and, if recurring,
 root-cause analysis; error reporting now includes the route and stack.
 The audit's read-only/reversible module cases can run with three isolated
 browser workers, while changing synthetic tiers remains strictly sequential.
+
+Additional repeat-actuation scenarios cover the exact annual/monthly amounts
+for all paid plans in six languages, the five owner settings tabs (without
+saving), reversible inventory filters and desktop recipe layout switching.
+The price toggle scenarios assert that no checkout or plan change is requested.
+
+### Third dedicated audit run (CI 144)
+
+The public/type/unit/security revision passed. The two-size module census
+passed after the real calendar and nested-dialog fixes. The first authenticated
+run had 252 passes and one failure: a booking quote advanced to preparation
+correctly, but the test attempted to click Kitchen while the detail panel
+remained open after one Escape. The downloaded trace and screenshot showed
+the correct saved booking status, not a failed booking transaction.
+
+A real-component Chromium harness reproduced the reason on both viewport
+sizes: with the now coherent Radix stack, the newest notification is the
+first Escape-dismissable layer; once the notification is dismissed, the
+second Escape closes the sheet. The sheet's visible close button works even
+with the notification present. The booking test now asserts the persisted
+preparation status, closes the panel by its visible button, reopens the
+exact booking, closes the newly topmost panel by Escape and asserts that
+Kitchen displays the same booking. No product behavior or business assertion
+was disabled. The corrected test still requires an authenticated CI rerun.
+
+Final CI 144 ledger: across the 44 scenarios plus retry records there were
+11,612 observations actionability-checked twice, 112 repeated disclosures,
+39 repeated tabs, 44 draft field edits/restores, eight repeated searches,
+eight restored checkboxes, 436 disabled and 1,143 off-canvas observations.
+**Zero unresolved controls**. Two first attempts reported React hydration
+error #418 (module /mi-plan and Foodie /inventario); each passed on retry.
+Because that intermittent error still needs an explanation, the audit now
+fails on flakes, records structural document mutations around #418 without
+private content, and runs an independent real synthetic-account development
+browser diagnostic on both viewport widths, repeated across four routes
+using non-minified React. No hydration mismatch is ignored. The capture job
+can produce independently verified synthetic screenshots even if an unrelated
+domain case fails, but a failed or flaky verification still blocks release.
