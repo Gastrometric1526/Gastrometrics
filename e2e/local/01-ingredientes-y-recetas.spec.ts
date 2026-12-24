@@ -45,6 +45,14 @@ test("Ingredientes: crear dos ingredientes con precio por gramo", async ({ page,
   expect(errors).toEqual([])
 })
 
+test("Ingredientes: el panel distingue el ingrediente todavía sin recetas", async ({ page, errors }) => {
+  await page.goto("/ingredientes")
+  await page.locator("[data-ingredient-row]").filter({ hasText: "Tomate" }).getByText("Tomate", { exact: true }).click()
+  const usage = page.getByTestId("ingredient-recipe-usage")
+  await expect(usage).toContainText("Todavía no se usa en ninguna receta ni subreceta.")
+  expect(errors).toEqual([])
+})
+
 /** Elige el ingrediente de la línea `index` de la Ficha con su buscador y pone la cantidad. */
 /** Filas de la tabla de ingredientes de la Ficha (la marca data-journey solo está en la primera). */
 const lineRows = (page: Page) => page.locator('[data-tour="ficha-ingredients-table"] tbody tr')
@@ -144,6 +152,34 @@ test("Mis Recetas: la receta aparece con su costo y precio", async ({ page, erro
   await expect(page).toHaveURL(/\/ficha-tecnica\/[^/]+/)
   await expect(page.locator("main")).toContainText("85.00")
   await expect(page.locator("main")).toContainText("Harina de trigo")
+  expect(errors).toEqual([])
+})
+
+test("Ingredientes: su panel muestra la receta que lo usa y abre la Ficha en modo vista", async ({ page, errors }) => {
+  await page.goto("/ingredientes")
+  await page.locator("[data-ingredient-row]").filter({ hasText: "Harina de trigo" }).getByText("Harina de trigo", { exact: true }).click()
+  const usage = page.getByTestId("ingredient-recipe-usage")
+  await expect(usage).toContainText("Uso directo")
+  await expect(usage.getByRole("link", { name: /Pizza de prueba/ })).toHaveCount(1)
+  await usage.getByRole("link", { name: /Pizza de prueba/ }).click()
+  await expect(page).toHaveURL(/\/ficha-tecnica\/[^/?]+\?business=main&mode=view/)
+  await expect(page.locator("main")).toContainText("Harina de trigo")
+  expect(errors).toEqual([])
+})
+
+test("Ingredientes: no permite borrar un ingrediente mientras su receta tenga la referencia", async ({ page, errors }) => {
+  await page.goto("/ingredientes")
+  await page.locator("[data-ingredient-row]").filter({ hasText: "Tomate" }).getByText("Tomate", { exact: true }).click()
+  const panel = page.locator("[data-detail-panel]")
+  const deleteLabel = await panel.locator("button").filter({ hasText: /Eliminar/ }).last().textContent()
+  expect(deleteLabel).toContain("Eliminar")
+  await panel.locator("button").filter({ hasText: /Eliminar/ }).last().click()
+  const dialog = page.getByRole("dialog").filter({ hasText: "No se puede eliminar: todavía hay recetas" })
+  await expect(dialog).toContainText("Pizza de prueba")
+  await expect(dialog.getByRole("button", { name: /Eliminar/ })).toBeDisabled()
+  await expect(dialog.getByRole("link", { name: /Pizza de prueba/ })).toHaveAttribute("href", /mode=edit$/)
+  await dialog.getByRole("button", { name: "Cancelar" }).click()
+  await expect(page.getByText("Tomate", { exact: true }).first()).toBeVisible()
   expect(errors).toEqual([])
 })
 

@@ -241,6 +241,7 @@ export function BulkDeleteDialog({
   confirmLabel,
   children,
   onConfirm,
+  confirmDisabled = false,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -249,6 +250,7 @@ export function BulkDeleteDialog({
   confirmLabel: string
   children?: ReactNode
   onConfirm: () => Promise<void>
+  confirmDisabled?: boolean
 }) {
   const { t } = useLanguage()
   const [busy, setBusy] = useState(false)
@@ -269,7 +271,7 @@ export function BulkDeleteDialog({
           <Button
             type="button"
             variant="destructive"
-            disabled={busy}
+            disabled={busy || confirmDisabled}
             className="w-full sm:w-auto gap-1.5"
             onClick={async () => {
               setBusy(true)

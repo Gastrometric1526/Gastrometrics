@@ -7,6 +7,7 @@
  * verdad — RLS ya filtra por dueño/negocio, ver supabase/migrations/0005_ids_as_text.sql.
  */
 
+import { useSyncExternalStore } from "react"
 import type { Ingredient } from "@/types/ingredient"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { createBusinessScopedCache } from "./supabase-cache"
@@ -68,6 +69,11 @@ export function useIngredients(businessId?: string | null): Ingredient[] {
  */
 export function getIngredients(businessId?: string | null): Ingredient[] {
   return cache.getSnapshot(businessId)
+}
+
+/** Distingue la lista vacía cargada de una caché aún sin datos o con error. */
+export function useIngredientsLoaded(businessId?: string | null): boolean {
+  return useSyncExternalStore(cache.subscribe, () => cache.isLoaded(businessId), () => false)
 }
 
 /** Dispara (o espera) la carga real desde Supabase para este negocio. */
@@ -250,6 +256,55 @@ export async function deleteIngredient(ingredientId: string, businessId?: string
     return false
   }
   return true
+}
+
+/**
+ * Borra solo los IDs previamente verificados en la pantalla de Ingredientes.
+ * No modifica la caché hasta que la base confirme; devuelve los IDs confirmados
+ * para que una operación parcial no se confunda con un éxito completo.
+ * La verificación de referencias de receta y este borrado NO forman una transacción.
+ */
+export async function deleteIngredientsBatch(ingredientIds: readonly string[], businessId?: string | null): Promise<string[]> {
+  const available = new Set(getIngredients(businessId).map(i => i.id))
+  const ids = [...new Set(ingredientIds)].filter(id => available.has(id))
+  if (!ids.length) return []
+  const deleted: string[] = []
+  const supabase = getSupabaseBrowserClient()
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (!user || authError) return deleted
+  const dbBusinessId = toDbBusinessId(businessId)
+  const teamRoute = dbBusinessId && await usesTeamRoute(dbBusinessId)
+  // Limitar longitud de las consultas IN (los IDs se envían en la URL).
+  for (let offset = 0; offset < ids.length; offset += 100) {
+    const batch = ids.slice(offset, offset + 100)
+    try {
+      const current = await supabase.auth.getUser()
+      if (current.error || current.data.user?.id !== user.id) break
+      if (teamRoute && dbBusinessId) {
+        // La ruta valida el negocio de todos los IDs y devuelve error si falla el borrado.
+        await teamDelete("ingredients", dbBusinessId, batch)
+        deleted.push(...batch)
+      } else {
+        const scope = supabase.from("ingredients").delete().in("id", batch)
+        const query = dbBusinessId === null ? scope.is("business_id", null) : scope.eq("business_id", dbBusinessId)
+        const { data, error } = await query.select("id")
+        if (error) throw error
+        deleted.push(...(data ?? []).map(row => row.id))
+      }
+    } catch (error) {
+      console.error("[Ingredients] Error deleting selected ingredients:", error)
+      break
+    }
+  }
+  if (deleted.length) {
+    const current = await supabase.auth.getUser()
+    if (!current.error && current.data.user?.id === user.id) {
+      const removed = new Set(deleted)
+      cache.mutateSnapshot(businessId, list => list.filter(ingredient => !removed.has(ingredient.id)))
+      dispatchIngredientsUpdated(businessId)
+    }
+  }
+  return deleted
 }
 
 /**

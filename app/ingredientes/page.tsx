@@ -73,9 +73,10 @@ import { matchCategoryLabel } from "@/lib/ingredient-labels"
 import type { Ingredient } from "@/types/ingredient"
 import { categories, units, presentations } from "@/types/ingredient"
 import { getCategoryLabel, getUnitLabel, getUnitLabelFor, getPresentationLabel } from "@/lib/ingredient-labels"
-import { getIngredients, saveIngredients, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
-import { getRecipes, ensureRecipesLoaded } from "@/lib/storage/recipes"
-import type { Recipe } from "@/types/recipe"
+import { getIngredients, saveIngredients, ensureIngredientsLoaded, useIngredients, useIngredientsLoaded, deleteIngredientsBatch } from "@/lib/storage/ingredients"
+import { ensureRecipesLoaded, useRecipes, useRecipesLoaded, refreshRecipesForIngredientDeletion } from "@/lib/storage/recipes"
+import { findIngredientRecipeUsage, recipesUsingAnyIngredient } from "@/lib/ingredient-recipe-usage"
+import { IngredientUsageList, type IngredientRecipeUsageStatus } from "@/components/ingredients/ingredient-recipe-usage"
 // Excel (xlsx + exceljs, ~370 KB comprimidos) se carga al importar o exportar, no al abrir la pantalla (docs/359).
 import { mapIngredientRows, splitPastedList, parseLocaleNumber, pickIngredientSheet, hasSuspiciousContent, type ImportedIngredientRow } from "@/lib/ingredient-import"
 import { classifyWorkbook } from "@/lib/workbook-kind"
@@ -181,9 +182,14 @@ export default function IngredientesPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const businessId = searchParams.get("business")
+  const activeBusinessRef = useRef(businessId || "main")
+  activeBusinessRef.current = businessId || "main"
   const { isLoggedIn, authChecked, user } = useAuth()
+  const activeAccountRef = useRef(user?.id)
+  activeAccountRef.current = user?.id
   const canAccessMerma = useFeatureAccess("merma")
   const canAccessIngredients = useFeatureAccess("ingredients")
+  const canAccessRecipes = useFeatureAccess("recipes")
   const { showSuccess, showError, showInfo } = useNotification()
   const { t, language } = useLanguage()
   // Precios de compra, costo promedio y valor solo para quien puede ver costos (docs/304).
@@ -196,9 +202,11 @@ export default function IngredientesPage() {
 
   // State management
   const [ingredients, setIngredients] = useState<Ingredient[]>([])
-  // Solo para calcular que recetas se afectan al borrar un ingrediente (ver mas
-  // abajo) — esta pantalla no muestra ni edita recetas directamente.
-  const [recipes, setRecipes] = useState<Recipe[]>([])
+  // Una sola caché del negocio para el aviso al borrar y los vínculos del panel.
+  const recipes = useRecipes(businessId)
+  const recipesLoaded = useRecipesLoaded(businessId)
+  const scopedIngredients = useIngredients(businessId)
+  const ingredientsLoaded = useIngredientsLoaded(businessId)
   const [isLoading, setIsLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedCategory, setSelectedCategory] = useState("Todas")
@@ -261,12 +269,37 @@ export default function IngredientesPage() {
   // Sin permiso de costos: el precio se escribe al crear un ingrediente, pero el de uno que ya
   // existe no se muestra ni se cambia (docs/304).
   const showPrice = seeCosts || !ingredientToEdit
-  const [ingredientToDelete, setIngredientToDelete] = useState<Ingredient | null>(null)
+  const [deleteSelection, setDeleteSelection] = useState<{ ingredient: Ingredient; businessId: string } | null>(null)
+  const ingredientToDelete = deleteSelection?.businessId === (businessId || "main") ? deleteSelection.ingredient : null
+  const [deletingIngredient, setDeletingIngredient] = useState(false)
   // Panel de acciones del ingrediente (docs/219).
-  const [detailIngredient, setDetailIngredient] = useState<Ingredient | null>(null)
-  // Recetas que usan el ingrediente que se va a borrar — para avisar ANTES de
-  // confirmar (pedido explícito: nunca se sabía qué recetas se afectaban).
-  const [recipesUsingIngredientToDelete, setRecipesUsingIngredientToDelete] = useState<Recipe[]>([])
+  const [detailSelection, setDetailSelection] = useState<{ id: string; businessId: string } | null>(null)
+  const detailIngredient = detailSelection?.businessId === (businessId || "main")
+    ? scopedIngredients.find(ingredient => ingredient.id === detailSelection.id) ?? null
+    : null
+  const setDetailIngredient = (ingredient: Ingredient | null) =>
+    setDetailSelection(ingredient ? { id: ingredient.id, businessId: businessId || "main" } : null)
+  const usageStatus: IngredientRecipeUsageStatus = canAccessRecipes !== true
+    ? "restricted"
+    : !recipesLoaded || !ingredientsLoaded ? "unavailable"
+    // Esta versión del storage consulta hasta 1000 filas por defecto. No mostrar
+    // un cero definitivo cuando se podría estar viendo un catálogo recortado.
+    : recipes.length === 1000 || scopedIngredients.length === 1000 ? "partial" : "ready"
+  const usageCanList = usageStatus === "ready" || usageStatus === "partial"
+  const ingredientUsages = useMemo(
+    () => detailIngredient && usageCanList
+      ? findIngredientRecipeUsage(detailIngredient.id, scopedIngredients, recipes)
+      : [],
+    [detailIngredient, usageCanList, scopedIngredients, recipes],
+  )
+  const deletionDataVerified = usageStatus === "ready"
+  const deletionUsages = useMemo(
+    () => ingredientToDelete && usageCanList
+      ? findIngredientRecipeUsage(ingredientToDelete.id, scopedIngredients, recipes)
+      : [],
+    [ingredientToDelete, usageCanList, scopedIngredients, recipes],
+  )
+  const deleteBlocked = !ingredientToDelete || !deletionDataVerified || deletionUsages.length > 0
 
   // Form wizard state
   const [currentStep, setCurrentStep] = useState(0)
@@ -366,10 +399,9 @@ export default function IngredientesPage() {
         await ensureIngredientsLoaded(businessId)
         const savedIngredients = getIngredients(businessId)
         setIngredients(savedIngredients)
-        // Best-effort: solo se usa para el aviso de "recetas afectadas" al borrar,
-        // no bloquea la carga de ingredientes si falla.
+        // La caché comparte la carga con los hooks y reintenta si hay un fallo.
+        // Usamos su estado real para no confundir un error con una lista vacía.
         await ensureRecipesLoaded(businessId)
-        setRecipes(getRecipes(businessId))
       } catch (error) {
         console.error("Error loading ingredients:", error)
         showError(t("ingredientes_toast_load_error_title"), t("ingredientes_toast_load_error_desc"))
@@ -792,16 +824,13 @@ export default function IngredientesPage() {
     setShowEditDialog(true)
   }
 
-  // Handle delete - PERMITIR ELIMINAR INGREDIENTES DE SUB-RECETAS
+  // Mostrar las referencias existentes antes de ofrecer el borrado.
   // Antes no había forma de saber, antes de confirmar, qué recetas quedarían con un
   // ingrediente roto/faltante al borrarlo — pedido explícito: avisar cuáles se
   // afectan (mismo filtro que ya usa lib/recalculate.ts para el caso de cambio de
   // precio, aplicado aquí al borrado).
   const handleDelete = (ingredient: Ingredient) => {
-    setIngredientToDelete(ingredient)
-    setRecipesUsingIngredientToDelete(
-      recipes.filter((recipe) => recipe.ingredients?.some((item) => item.ingredientId === ingredient.id)),
-    )
+    setDeleteSelection({ ingredient, businessId: businessId || "main" })
     setShowDeleteDialog(true)
   }
 
@@ -822,15 +851,33 @@ export default function IngredientesPage() {
     ]
   }, [allBusinessesForBulk, businessId, t])
   const bulkAffectedRecipes = useMemo(
-    () => (showBulkDelete ? recipes.filter((r) => r.ingredients?.some((item) => !!item.ingredientId && bulk.ids.has(item.ingredientId))) : []),
-    [showBulkDelete, recipes, bulk.ids],
+    () => showBulkDelete && usageCanList ? recipesUsingAnyIngredient(recipes, bulk.ids) : [],
+    [showBulkDelete, usageCanList, recipes, bulk.ids],
   )
+  const bulkDeleteBlocked = !deletionDataVerified || bulkAffectedRecipes.length > 0
+  // Revalidar en el servidor antes de la acción destructiva: otra persona podría
+  // haber añadido una referencia después de que se abrió esta pantalla.
+  const verifyNoReferences = async (ids: ReadonlySet<string>, scope: string | null): Promise<boolean> => {
+    const accountId = activeAccountRef.current
+    if (!accountId || !hasFeatureAccess("recipes") || !hasFeatureAccess("ingredients")) return false
+    const fresh = await refreshRecipesForIngredientDeletion(scope)
+    return activeBusinessRef.current === (scope || "main") && activeAccountRef.current === accountId
+      && hasFeatureAccess("recipes") && hasFeatureAccess("ingredients")
+      && fresh !== null && fresh.length !== 1000
+      && recipesUsingAnyIngredient(fresh, ids).length === 0
+  }
   const confirmBulkDelete = async () => {
-    const count = ingredients.filter((ing) => bulk.ids.has(ing.id)).length
-    const updated = ingredients.filter((ing) => !bulk.ids.has(ing.id))
-    setIngredients(updated)
-    await saveIngredients(updated, businessId)
-    window.dispatchEvent(new CustomEvent("ingredientsUpdated", { detail: { businessId: businessId || "main", action: "delete" } }))
+    if (bulkDeleteBlocked || !(await verifyNoReferences(bulk.ids, businessId))) {
+      showInfo(t("ingredientes_delete_dialog_title"), t("ingredient_delete_verify"))
+      return
+    }
+    const selectedIds = [...bulk.ids]
+    const accountId = activeAccountRef.current
+    const deleted = await deleteIngredientsBatch(selectedIds, businessId)
+    if (activeBusinessRef.current !== (businessId || "main") || activeAccountRef.current !== accountId) return
+    setIngredients(getIngredients(businessId))
+    const count = deleted.length
+    const failed = count !== selectedIds.length
     if (user && count > 0) {
       logActivity({
         user,
@@ -841,19 +888,27 @@ export default function IngredientesPage() {
         metadata: { count, bulk: true },
       })
     }
-    showSuccess(t("ingredientes_toast_deleted_title"), t("bulk_ingredients_deleted").replace("{count}", String(count)))
+    if (failed) showError(t("ingredientes_toast_delete_error_title"), t("ingredient_delete_partial").replace("{count}", String(count)).replace("{total}", String(selectedIds.length)))
+    else showSuccess(t("ingredientes_toast_deleted_title"), t("bulk_ingredients_deleted").replace("{count}", String(count)))
     setShowBulkDelete(false)
     bulk.stop()
   }
 
-  // Confirm delete - PERMITIR ELIMINAR INGREDIENTES DE SUB-RECETAS
-  const confirmDelete = () => {
-    if (!ingredientToDelete) return
+  // Borrar solo ingredientes sin referencias confirmadas.
+  const confirmDelete = async () => {
+    if (!ingredientToDelete || deleteBlocked || deletingIngredient) return
+    setDeletingIngredient(true)
 
     try {
-      const updatedIngredients = ingredients.filter((ing) => ing.id !== ingredientToDelete.id)
-      setIngredients(updatedIngredients)
-      saveIngredients(updatedIngredients, businessId)
+      if (!(await verifyNoReferences(new Set([ingredientToDelete.id]), businessId))) {
+        showInfo(t("ingredientes_delete_dialog_title"), t("ingredient_delete_verify"))
+        return
+      }
+      const accountId = activeAccountRef.current
+      const deleted = await deleteIngredientsBatch([ingredientToDelete.id], businessId)
+      if (activeBusinessRef.current !== (businessId || "main") || activeAccountRef.current !== accountId) return
+      if (!deleted.includes(ingredientToDelete.id)) throw new Error("Ingredient deletion failed")
+      setIngredients(getIngredients(businessId))
 
       window.dispatchEvent(
         new CustomEvent("ingredientsUpdated", {
@@ -887,11 +942,12 @@ export default function IngredientesPage() {
 
       showSuccess(t("ingredientes_toast_deleted_title"), t("ingredientes_toast_deleted_desc"))
       setShowDeleteDialog(false)
-      setIngredientToDelete(null)
-      setRecipesUsingIngredientToDelete([])
+      setDeleteSelection(null)
     } catch (error) {
       console.error("Error deleting ingredient:", error)
       showError(t("ingredientes_toast_delete_error_title"), t("ingredientes_toast_delete_error_desc"))
+    } finally {
+      setDeletingIngredient(false)
     }
   }
 
@@ -1975,18 +2031,21 @@ export default function IngredientesPage() {
         title={t("bulk_ingredients_delete_title").replace("{count}", String(bulk.ids.size))}
         description={t("bulk_ingredients_delete_desc")}
         confirmLabel={t("common_delete")}
+        confirmDisabled={bulkDeleteBlocked}
         onConfirm={confirmBulkDelete}
       >
-        {bulkAffectedRecipes.length > 0 && (
+        {bulkDeleteBlocked && (
           <p className="rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm text-warning">
-            {t("bulk_ingredients_affected").replace("{names}", bulkAffectedRecipes.map((r) => r.name).join(", "))}
+            {deletionDataVerified
+              ? t("ingredient_delete_bulk_linked").replace("{names}", bulkAffectedRecipes.map(r => r.name).join(", "))
+              : t("ingredient_delete_verify")}
           </p>
         )}
       </BulkDeleteDialog>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <DialogContent className="bg-card border-border">
+      <Dialog open={showDeleteDialog && ingredientToDelete !== null} onOpenChange={(open) => !deletingIngredient && setShowDeleteDialog(open)}>
+        <DialogContent className="bg-card border-border max-h-[85dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-destructive flex items-center gap-2">
               <AlertTriangle className="h-5 w-5" />
@@ -2000,36 +2059,21 @@ export default function IngredientesPage() {
                   <strong>{t("ingredientes_note_label")}</strong> {t("ingredientes_delete_subrecipe_warning")}
                 </div>
               )}
-              {recipesUsingIngredientToDelete.length > 0 && (
-                <div className="mt-2 p-3 bg-danger-soft border border-destructive/30 rounded text-sm">
-                  <p className="font-medium text-destructive">
-                    {t("ingredientes_delete_affected_recipes_title").replace(
-                      "{count}",
-                      String(recipesUsingIngredientToDelete.length),
-                    )}
-                  </p>
-                  <ul className="mt-1.5 space-y-0.5 list-disc list-inside text-muted-foreground">
-                    {recipesUsingIngredientToDelete.slice(0, 8).map((recipe) => (
-                      <li key={recipe.id}>{recipe.name}</li>
-                    ))}
-                    {recipesUsingIngredientToDelete.length > 8 && (
-                      <li>
-                        {t("ingredientes_delete_affected_recipes_more").replace(
-                          "{count}",
-                          String(recipesUsingIngredientToDelete.length - 8),
-                        )}
-                      </li>
-                    )}
-                  </ul>
-                </div>
-              )}
             </DialogDescription>
           </DialogHeader>
+          {deleteBlocked && (
+            <>
+              <p className="rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm text-warning">
+                {deletionDataVerified ? t("ingredient_delete_linked") : t("ingredient_delete_verify")}
+              </p>
+              <IngredientUsageList businessId={businessId} status={usageStatus} usages={deletionUsages} editDirect={seeCosts === true} />
+            </>
+          )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowDeleteDialog(false)}>
+            <Button variant="outline" disabled={deletingIngredient} onClick={() => setShowDeleteDialog(false)}>
               {t("common_cancel")}
             </Button>
-            <Button variant="destructive" onClick={confirmDelete}>
+            <Button variant="destructive" disabled={deleteBlocked || deletingIngredient} onClick={confirmDelete}>
               <Trash2 className="h-4 w-4 mr-2" />
               {t("ingredientes_delete_confirm_button")}
             </Button>
@@ -2064,7 +2108,7 @@ export default function IngredientesPage() {
                 ...(seeCosts ? [{ label: t("panel_price_per_unit"), value: formatUnitPrice(detailIngredient.pricing?.pricePerUnit || 0) }] : []),
                 {
                   label: t("panel_used_in"),
-                  value: getRecipes(businessId || "main").filter((r) => r.ingredients?.some((i) => i.ingredientId === detailIngredient.id)).length,
+                  value: usageStatus === "ready" ? ingredientUsages.length : "—",
                 },
                 { label: t("ingredientes_col_supplier"), value: detailIngredient.supplier || "—" },
                 {
@@ -2101,7 +2145,11 @@ export default function IngredientesPage() {
             ? { key: "delete", label: t("ingredientes_tooltip_delete_ingredient"), icon: Trash2, onClick: () => handleDelete(detailIngredient) }
             : undefined
         }
-      />
+      >
+        {detailIngredient && (
+          <IngredientUsageList businessId={businessId} status={usageStatus} usages={ingredientUsages} />
+        )}
+      </DetailPanel>
 
       {/* Pistas por acción (docs/219): con 3 ingredientes, invitar a la merma; y el primer panel. */}
       <ActionHint

@@ -5,6 +5,7 @@
  * — lo único que cambia es a dónde se persiste al final de cada función.
  */
 
+import { useSyncExternalStore } from "react"
 import type { Recipe } from "@/types/recipe"
 import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
@@ -84,10 +85,23 @@ export function useRecipes(businessId?: string | null): Recipe[] {
   return cache.useCached(businessId, () => fetchRecipes(businessId))
 }
 
+/** Distingue la lista vacía cargada de una caché aún sin datos o con error. */
+export function useRecipesLoaded(businessId?: string | null): boolean {
+  return useSyncExternalStore(cache.subscribe, () => cache.isLoaded(businessId), () => false)
+}
+
 /** Dispara (o espera) la carga real desde Supabase para este negocio. */
 export function ensureRecipesLoaded(businessId?: string | null): Promise<void> {
   return cache.ensureLoaded(businessId, () => fetchRecipes(businessId))
 }
+
+/** Comprobación reciente de referencias antes de borrar un ingrediente; null ante fallo de carga. */
+export async function refreshRecipesForIngredientDeletion(businessId?: string | null): Promise<Recipe[] | null> {
+  cache.invalidate(businessId)
+  await ensureRecipesLoaded(businessId)
+  return cache.isLoaded(businessId) ? cache.getSnapshot(businessId) : null
+}
+
 
 /**
  * Recetas propias (no subrecetas) de la cuenta en todos sus negocios, para la

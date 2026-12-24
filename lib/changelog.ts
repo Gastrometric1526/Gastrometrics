@@ -33,6 +33,30 @@ export interface ChangelogEntry {
 // Más reciente primero.
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "2026-12-31b",
+    tutorialHref: tourHref("ingredientes"),
+    content: {
+      es: { title: "Dónde se usa cada ingrediente", items: ["Toca un ingrediente para ver las recetas que lo utilizan, también a través de subrecetas. Si está en uso, primero corrige esas recetas para no dejar sus ingredientes faltantes."] },
+      en: { title: "See where each ingredient is used", items: ["Tap an ingredient to see the recipes that use it, including through sub-recipes. If it is in use, correct those recipes first to avoid leaving them with missing ingredients."] },
+      da: { title: "Se, hvor hver ingrediens bruges", items: ["Tryk på en ingrediens for at se de opskrifter, den indgår i, også via underopskrifter. Hvis ingrediensen er i brug, skal du først rette opskrifterne, så de ikke kommer til at mangle en ingrediens."] },
+      fr: { title: "Où chaque ingrédient est utilisé", items: ["Touchez un ingrédient pour voir les recettes qui l’utilisent, même via des sous-recettes. S’il est utilisé, corrigez d’abord ces recettes pour éviter qu’un ingrédient leur manque."] },
+      pt: { title: "Onde cada ingrediente é utilizado", items: ["Toque em um ingrediente para ver as receitas que o utilizam, inclusive por meio de sub-receitas. Se ele estiver em uso, corrija primeiro essas receitas para que não fiquem com ingredientes faltantes."] },
+      zh: { title: "查看食材的用途", items: ["点击食材即可查看直接或通过子配方使用它的配方。如果食材正在使用，请先修改相关配方，避免配方缺少食材。"] },
+    },
+  },
+  {
+    version: "2026-12-31a",
+    tutorialHref: tourHref("menus"),
+    content: {
+      es: { title: "Un solo lugar para exportar tu menú", items: ["En Exportar PDF, elige la carta para clientes o la versión interna con costos si tienes permiso, sin salir de la misma ventana."] },
+      en: { title: "One place to export your menu", items: ["In Export PDF, choose the customer menu or the internal version with costs if you have permission, without leaving the same window."] },
+      da: { title: "Ét sted til eksport af menuen", items: ["Vælg kundemenuen eller den interne version med omkostninger, hvis du har tilladelse, i det samme vindue under Eksportér PDF."] },
+      fr: { title: "Un seul endroit pour exporter votre carte", items: ["Dans Exporter en PDF, choisissez la carte pour vos clients ou la version interne avec les coûts si vous y êtes autorisé, sans quitter la même fenêtre."] },
+      pt: { title: "Um só lugar para exportar seu cardápio", items: ["Em Exportar PDF, escolha o cardápio para clientes ou a versão interna com custos, se tiver permissão, sem sair da mesma janela."] },
+      zh: { title: "在同一窗口导出菜单", items: ["点击导出 PDF，在同一窗口选择客户菜单或在拥有权限时选择包含成本的内部版本。"] },
+    },
+  },
+  {
     // Resumen de todo lo de docs/457 (docs/457).
     version: "2026-12-31",
     tutorialHref: tourHref("mi-plan"),

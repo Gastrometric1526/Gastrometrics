@@ -261,7 +261,7 @@ export function MenusTour() {
     },
     {
       // docs/219: ya no hay menú de tres puntos — tocar un menú abre su panel con todas
-      // las acciones (ver, editar, duplicar, PDF, MEP, generar orden de compra, eliminar).
+      // las acciones (ver, editar, duplicar, exportación PDF unificada, MEP y compras).
       id: "card",
       title: t("tour_menus_card_title"),
       description: t("tour_menus_card_desc"),

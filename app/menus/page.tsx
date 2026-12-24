@@ -1,7 +1,7 @@
 "use client"
 
 import { NextStepCard } from "@/components/next-step-card"
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useLayoutEffect, useRef } from "react"
 import { safeFilePart } from "@/lib/pdf/pdf-filename"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
@@ -52,34 +52,54 @@ import {
 import { getMenus, deleteMenu, duplicateMenu, updateMenu, ensureMenusLoaded } from "@/lib/menus"
 import { getRecipes, ensureRecipesLoaded } from "@/lib/storage/recipes"
 import { getBusinessById } from "@/lib/storage/businesses"
-import { generateMenuPDF, type MenuPDFType } from "@/lib/pdf/menu-pdf-generator"
+import type { MenuPDFOptions, MenuPDFType } from "@/lib/pdf/menu-pdf-generator"
 import { allergenLabelKey, getRecipeAllergens } from "@/lib/allergens"
 import { getMenuTypeLabel } from "@/lib/menu-type-labels"
 import { getRecipeStepLabel } from "@/lib/recipe-step-labels"
 import { getIngredients } from "@/lib/storage/ingredients"
-import { DishLabelModePicker, useDishLabelMode } from "@/components/dish-label-mode-picker"
-import { pdfDishData } from "@/lib/pdf/dish-tags-export"
-import { FileDown, Lock } from "lucide-react"
+import type { DishLabelMode } from "@/lib/dish-tags"
+import { MenuPdfExportDialog } from "@/components/menu-pdf-export-dialog"
+import { FileDown } from "lucide-react"
 import { MenuWizard } from "@/components/menu-wizard"
 import { useContinueParam } from "@/hooks/use-continue-param"
 import type { Menu } from "@/lib/types/menus"
 import type { Recipe } from "@/types/recipe"
 import { AuthGuard } from "@/components/auth-guard"
-import { formatCurrency } from "@/lib/currency"
+import { formatCurrency, getCurrentCurrencyCode } from "@/lib/currency"
 import { getMenuUnitPriceAndCost } from "@/lib/menu-cost"
 import { hasFeatureAccess, useFeatureAccess } from "@/lib/plan-access"
-import { hasPdfAccess, usePdfAccess } from "@/lib/plan-access" // PDF por tipo (docs/303)
+import { hasPart, hasPdfAccess, usePdfAccess } from "@/lib/plan-access" // PDF por tipo (docs/303)
 import { FeatureLockedPage } from "@/components/feature-locked"
 import { AdminRestrictedPage } from "@/components/admin-restricted"
 import { getAccessBlockReason } from "@/lib/plan-access"
 import { formatDate } from "@/lib/date-format"
 import { recordPdfExport } from "@/lib/pdf/track-export"
+import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { isMenuExportScopeCurrent } from "@/lib/menu-export-scope"
 
 export default function MenusPage() {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const businessId = searchParams.get("business")
-  const { isLoggedIn } = useAuth()
+  const { user } = useAuth()
+  const userId = user?.id ?? null
+  // Cambiar de negocio o cuenta remonta la pantalla: nunca conserva recetas,
+  // menú seleccionado ni diálogo de exportación del ámbito anterior.
+  return <MenusPageContent key={JSON.stringify([userId, businessId || "main"])} businessId={businessId} userId={userId} />
+}
+
+function MenusPageContent({ businessId, userId }: { businessId: string | null; userId: string | null }) {
+  const router = useRouter()
+  const scopeBusiness = businessId || "main"
+  const mounted = useRef(false)
+  useLayoutEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
+  const isActiveScope = () => mounted.current && scopeBusiness === (new URLSearchParams(window.location.search).get("business") || "main")
+  const sessionAccountId = async () => {
+    const { data, error } = await getSupabaseBrowserClient().auth.getSession()
+    return error ? null : data.session?.user.id ?? null
+  }
   const { t, language } = useLanguage()
   const canAccessMenus = useFeatureAccess("menus")
   const sellsByChannel = useFeatureAccess("manual_sales")
@@ -98,9 +118,8 @@ export default function MenusPage() {
   const [recipes, setRecipes] = useState<Recipe[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
-  // Antes de bajar el PDF, cómo salen alérgenos y tipo de plato (docs/324).
-  const [pdfAsk, setPdfAsk] = useState<{ menu: Menu; type: MenuPDFType } | null>(null)
-  const [labelMode, setLabelMode] = useDishLabelMode()
+  // Una única ventana para elegir la copia de cliente o la copia interna.
+  const [pdfAsk, setPdfAsk] = useState<Menu | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
   const [menuToDelete, setMenuToDelete] = useState<string | null>(null)
   const [showEditor, setShowEditor] = useState(false)
@@ -112,16 +131,17 @@ export default function MenusPage() {
   const [detailMenu, setDetailMenu] = useState<Menu | null>(null)
 
   useEffect(() => {
-    loadMenus()
-  }, [businessId])
+    if (userId) void loadMenus()
+  }, [businessId, userId])
 
   const loadMenus = async () => {
     try {
-      await Promise.all([ensureMenusLoaded(businessId || "main"), ensureRecipesLoaded(businessId || "main")])
-      const savedMenus = getMenus(businessId || "main")
-      setMenus(savedMenus)
-      setRecipes(getRecipes(businessId || "main"))
+      await Promise.all([ensureMenusLoaded(scopeBusiness), ensureRecipesLoaded(scopeBusiness)])
+      if (!(await isMenuExportScopeCurrent(userId, scopeBusiness, scopeBusiness, isActiveScope, sessionAccountId))) return
+      setMenus(getMenus(scopeBusiness))
+      setRecipes(getRecipes(scopeBusiness))
     } catch (error) {
+      if (!isActiveScope()) return
       console.error("Error loading menus:", error)
       toast({
         title: t("menus_toast_load_error_title"),
@@ -129,7 +149,7 @@ export default function MenusPage() {
         variant: "destructive",
       })
     } finally {
-      setIsLoading(false)
+      if (isActiveScope()) setIsLoading(false)
     }
   }
 
@@ -143,7 +163,7 @@ export default function MenusPage() {
   useContinueParam(() => {
     setEditingMenu(null)
     setShowEditor(true)
-  })
+  }, !!userId)
 
   const handleEditMenu = (menu: Menu) => {
     setEditingMenu(menu)
@@ -191,45 +211,64 @@ export default function MenusPage() {
     }
   }
 
-  const handleExportMenuPDF = async (menu: Menu, type: MenuPDFType) => {
-    // BUG CORREGIDO (ver docs/34): el PDF interno de menú lleva costos y márgenes —
-    // misma categoría de información sensible que "PDF Administrativo" de Ficha
-    // Técnica (ya gateado a pdf_admin), pero este export se había quedado sin
-    // bloquear. El PDF de cliente (sin costos) sigue libre en todos los planes.
+  const checkMenuPDFAccess = (type: MenuPDFType): boolean => {
     if (!hasPdfAccess("menu", "export")) {
       toast({ title: t("pdf_not_allowed_title"), description: t("pdf_not_allowed_desc"), variant: "destructive" })
-      return
+      return false
     }
-    if (type === "interno" && !hasPdfAccess("menu", "admin")) {
+    // La copia interna contiene costos y márgenes: el permiso de PDF administrativo
+    // no basta si el invitado no tiene acceso a los costos (docs/304).
+    if (type === "interno" && (!hasPdfAccess("menu", "admin") || !hasPart("info.costs"))) {
+      const blockedByPlan = getAccessBlockReason("pdf_admin") === "plan"
       toast({
-        title: t("menus_toast_plan_locked_title"),
-        description: t("menus_toast_plan_locked_desc"),
+        title: t(blockedByPlan ? "menus_toast_plan_locked_title" : "pdf_not_allowed_title"),
+        description: t(blockedByPlan ? "menus_toast_plan_locked_desc" : "pdf_not_allowed_desc"),
         variant: "destructive",
       })
-      return
+      return false
     }
+    return true
+  }
+
+  const handleExportMenuPDF = async (menu: Menu, type: MenuPDFType, labelMode: DishLabelMode) => {
+    if (!isActiveScope() || menu.businessId !== scopeBusiness || !userId || !checkMenuPDFAccess(type)) return
+    // Se cancela una exportación en curso si cambia la moneda, la cuenta o el negocio.
+    const currency = getCurrentCurrencyCode()
+    const stillActive = () => isActiveScope() && getCurrentCurrencyCode() === currency
+    const scopeStillCurrent = () => isMenuExportScopeCurrent(userId, scopeBusiness, menu.businessId, stillActive, sessionAccountId)
     try {
-      const business = getBusinessById(businessId || "main")
-      // Alérgenos vigentes de cada plato, desde los ingredientes actuales (docs/137).
-      const menuIngredients = getIngredients(businessId || "main")
-      const allergensByRecipeId = Object.fromEntries(
-        menu.items.map((item) => {
-          const recipe = recipes.find((r) => r.id === item.recipeId)
-          const keys = recipe ? getRecipeAllergens(recipe, menuIngredients, recipes) : []
-          return [item.recipeId, keys.map((key) => t(allergenLabelKey(key)))]
-        }),
-      )
-      const menuRecipes = recipes.filter((r) => menu.items.some((it) => it.recipeId === r.id))
-      const dish = await pdfDishData(menuRecipes, menuIngredients, recipes, t, labelMode, businessId || "main")
+      const { generateMenuPDF } = await import("@/lib/pdf/menu-pdf-generator")
+      const dishExport = type === "cliente" ? await import("@/lib/pdf/dish-tags-export") : null
+      if (!(await scopeStillCurrent())) return
+      const business = getBusinessById(scopeBusiness)
+      let clientOptions: Partial<MenuPDFOptions> = {}
+      if (dishExport) {
+        // Solo la carta de cliente muestra alérgenos y etiquetas de plato (docs/324).
+        const menuIngredients = getIngredients(scopeBusiness)
+        const allergensByRecipeId = Object.fromEntries(
+          menu.items.map((item) => {
+            const recipe = recipes.find((r) => r.id === item.recipeId)
+            const keys = recipe ? getRecipeAllergens(recipe, menuIngredients, recipes) : []
+            return [item.recipeId, keys.map((key) => t(allergenLabelKey(key)))]
+          }),
+        )
+        const menuRecipes = recipes.filter((r) => menu.items.some((it) => it.recipeId === r.id))
+        const dish = await dishExport.pdfDishData(menuRecipes, menuIngredients, recipes, t, labelMode, scopeBusiness)
+        clientOptions = {
+          allergensByRecipeId,
+          dishTagsByRecipeId: dish.tagsByRecipeId,
+          dishLabelMode: labelMode,
+          dishIcons: dish.icons,
+          dishLegendTitle: t("dish_labels_legend"),
+        }
+      }
+      // La sesión y los permisos pueden haber cambiado durante la carga asíncrona.
+      if (!(await scopeStillCurrent()) || !checkMenuPDFAccess(type)) return
       const doc = generateMenuPDF(menu, recipes, {
+        ...clientOptions,
         type,
         businessName: business?.name,
         businessLogo: business?.logo,
-        allergensByRecipeId,
-        dishTagsByRecipeId: dish.tagsByRecipeId,
-        dishLabelMode: labelMode,
-        dishIcons: dish.icons,
-        dishLegendTitle: t("dish_labels_legend"),
       })
       // Nombre del archivo en el idioma de la app (docs/209): antes «-cliente»/«-interno» siempre.
       const prefix = safeFilePart(t("menus_pdf_file_menu"), "menu")
@@ -241,6 +280,7 @@ export default function MenusPage() {
         description: type === "interno" ? t("menus_toast_pdf_generated_internal_desc") : t("menus_toast_pdf_generated_client_desc"),
       })
     } catch (error) {
+      if (!(await scopeStillCurrent())) return
       console.error("Error exporting menu PDF:", error)
       toast({
         title: t("menus_toast_pdf_export_error_title"),
@@ -619,10 +659,7 @@ export default function MenusPage() {
                     ...(seeCosts && sellsByChannel ? [{ key: "channels", label: t("chprice_action"), icon: Store, onClick: () => setChannelMenu(detailMenu) }] : []),
                     { key: "duplicate", label: t("menus_action_duplicate"), icon: Copy, onClick: () => handleDuplicateMenu(detailMenu.id) },
                     ...(canExportMenuPDF !== false
-                      ? [
-                          { key: "pdf-client", label: t("menus_action_export_client"), icon: FileDown, onClick: () => setPdfAsk({ menu: detailMenu, type: "cliente" }) },
-                          { key: "pdf-internal", label: t("menus_action_export_internal"), icon: canExportAdminMenuPDF === false ? Lock : FileDown, onClick: () => handleExportMenuPDF(detailMenu, "interno") },
-                        ]
+                      ? [{ key: "pdf", label: t("panel_export_pdf"), icon: FileDown, disabled: canExportMenuPDF !== true, onClick: () => setPdfAsk(detailMenu) }]
                       : []),
                     { key: "mep", label: t("menus_open_mep"), icon: ListChecks, onClick: () => router.push(`/mep?menu=${detailMenu.id}${businessId ? `&business=${businessId}` : ""}`) },
                     { key: "order", label: t("menus_action_generate_order"), icon: ShoppingCart, onClick: () => router.push(`/business/${businessId || "main"}/ordenes-compra?fromMenu=${detailMenu.id}`) },
@@ -776,6 +813,15 @@ export default function MenusPage() {
                     <Button variant="outline" onClick={() => setShowPreview(false)}>
                       {t("menus_preview_close")}
                     </Button>
+                    {previewMenu && canExportMenuPDF === true && (
+                      <Button variant="outline" onClick={() => {
+                        setShowPreview(false)
+                        setPdfAsk(previewMenu)
+                      }}>
+                        <FileDown className="mr-2 h-4 w-4" aria-hidden />
+                        {t("panel_export_pdf")}
+                      </Button>
+                    )}
                     {previewMenu && (
                       <Button
                         onClick={() => {
@@ -789,30 +835,16 @@ export default function MenusPage() {
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
-              <Dialog open={!!pdfAsk} onOpenChange={(o) => !o && setPdfAsk(null)}>
-                <DialogContent className="max-w-lg">
-                  <DialogHeader>
-                    <DialogTitle>{t("menus_action_export_client")}</DialogTitle>
-                    <DialogDescription>{pdfAsk?.menu.name}</DialogDescription>
-                  </DialogHeader>
-                  <DishLabelModePicker value={labelMode} onChange={setLabelMode} />
-                  <DialogFooter>
-                    <Button variant="outline" onClick={() => setPdfAsk(null)}>
-                      {t("common_cancel")}
-                    </Button>
-                    <Button
-                      onClick={() => {
-                        const ask = pdfAsk
-                        setPdfAsk(null)
-                        if (ask) void handleExportMenuPDF(ask.menu, ask.type)
-                      }}
-                    >
-                      <FileDown className="mr-2 h-4 w-4" />
-                      {t("dish_labels_download")}
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
+              {pdfAsk && (
+                <MenuPdfExportDialog
+                  key={pdfAsk.id}
+                  menuName={pdfAsk.name}
+                  canExport={canExportMenuPDF === true}
+                  canExportInternal={canExportAdminMenuPDF === true && seeCosts}
+                  onClose={() => setPdfAsk(null)}
+                  onExport={(type, labelMode) => handleExportMenuPDF(pdfAsk, type, labelMode)}
+                />
+              )}
             </div>
           </div>
         </div>
