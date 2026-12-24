@@ -6,7 +6,8 @@
  */
 import type { BrowserContext, Locator, Page, TestInfo } from "@playwright/test"
 import { createClient } from "@supabase/supabase-js"
-import { test, expect, isLocal, localEnv } from "./fixtures"
+import { test, expect, isLocal, localEnv, collectErrors } from "./fixtures"
+import { observeHydration } from "./hydration-diagnostics"
 import { MODULES } from "./modules"
 import { expectNoHorizontalOverflow } from "../helpers"
 import { ADMIN_SPACES, spaceParts } from "../../lib/admin/nav"
@@ -303,7 +304,10 @@ for(const viewport of sizes){
  test("public static routes "+viewport.width+"px",async({browser},info)=>{
   test.setTimeout(900000)
   const context=await browser.newContext({baseURL:"http://localhost:3100",viewport,storageState:{cookies:[],origins:[]},serviceWorkers:"block"});await fence(context)
-  const page=await context.newPage(),errors:string[]=[];page.on("pageerror",e=>errors.push(e.message))
+  // This fresh anonymous context bypasses the authenticated fixture, so
+  // explicitly retain the same structural diagnostic and route/stack collector.
+  await observeHydration(context)
+  const page=await context.newPage(),errors=collectErrors(page)
   const all:Row[]=[]
   try{
    expect(staticRoutes.length).toBeGreaterThan(30)

@@ -157,3 +157,17 @@ captured React mismatch. The diagnostic now waits for the real signed-in
 shell after the initial development compilation and records route, errors,
 and failed local requests if a later load fails. A diagnostic run must not
 be reported as an authenticated success unless it actually completes.
+
+CI145: both independent authenticated runs passed 258 scenarios (one deliberate
+skip in each); all 35 module census cases passed at first attempt. The 44
+ledger records (including one retry) report 12,730 actionability observations
+twice, 108 repeated disclosures, 39 repeated tabs, 44 draft field restorations,
+eight repeated searches, eight restored checkboxes, 294 disabled and 1,044
+off-canvas observations; zero unresolved controls. The 360px anonymous public
+route census did report one React #418 on its first attempt, and passed the
+retry; strict flake detection correctly failed the job. The manually created
+anonymous context bypassed the authenticated diagnostic fixture; it now enables
+the same structural observer and route/stack error collector explicitly. This
+is an instrumentation correction only, not a confirmed product fix. The
+reviewed six-language asset candidate is verified locally but must undergo the
+full publication-enabled CI including the strict repeated audit.
