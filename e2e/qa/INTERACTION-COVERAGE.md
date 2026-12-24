@@ -136,3 +136,24 @@ browser diagnostic on both viewport widths, repeated across four routes
 using non-minified React. No hydration mismatch is ignored. The capture job
 can produce independently verified synthetic screenshots even if an unrelated
 domain case fails, but a failed or flaky verification still blocks release.
+
+## Hydration investigation (not a confirmed fix)
+A local production-built Chromium run with a synthetic mock backend reproduced
+one #418 before the document load completed. A repeat with 48 production
+loads (two browser groups with/without the audit's constructed stylesheet)
+and 16 development loads did not reproduce it; some mocked requests were
+incomplete, so these are diagnostic observations rather than authenticated
+business-flow results. A locally streamed HTML proxy comparison on five
+pages per script-delivery mode also did not reproduce it. Similar upstream
+reports exist for streaming hydration and replay cursor errors:
+https://github.com/react/react/issues/37321 and
+https://github.com/vercel/next.js/discussions/99971. They are hypotheses,
+not established root causes for GastroMetrics. Do not mask React errors or
+ship an internal renderer patch based on these alone.
+
+CI145 development diagnostic initially stopped at the authenticated-shell
+assertion (the screen still showed “Verificando autenticación…”), not a
+captured React mismatch. The diagnostic now waits for the real signed-in
+shell after the initial development compilation and records route, errors,
+and failed local requests if a later load fails. A diagnostic run must not
+be reported as an authenticated success unless it actually completes.

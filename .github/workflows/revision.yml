@@ -24,6 +24,10 @@ concurrency:
 permissions:
   contents: read
 
+# Verified real screenshots and all six manuals must exist for this release.
+env:
+  NEXT_PUBLIC_SCANNER_RELEASE_READY: "true"
+
 jobs:
   revision:
     runs-on: ubuntu-latest
@@ -38,6 +42,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      - name: Verificar capturas, manuales e índices revisados
+        run: node manual/scripts/verify-scanner-release-assets.mjs
       - name: Instalar dependencias
         run: npm ci || (sleep 15 && npm ci)
 
@@ -113,6 +119,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      - name: Verificar capturas, manuales e índices revisados
+        run: node manual/scripts/verify-scanner-release-assets.mjs
       - name: Instalar dependencias
         run: npm ci || (sleep 15 && npm ci)
 
@@ -192,6 +200,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Verificar capturas, manuales e índices revisados
+        run: node manual/scripts/verify-scanner-release-assets.mjs
       - name: Instalar dependencias
         run: npm ci || (sleep 15 && npm ci)
       - name: Supabase sintético independiente
@@ -247,6 +257,8 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Verificar capturas, manuales e índices revisados
+        run: node manual/scripts/verify-scanner-release-assets.mjs
       - name: Instalar dependencias
         run: npm ci || (sleep 15 && npm ci)
       - name: Supabase sintético de diagnóstico
@@ -261,8 +273,10 @@ jobs:
         with:
           name: hydration-diagnostics
           path: |
+            playwright-report
             test-results/**/error-context.md
             test-results/**/test-failed-*.png
+            test-results/**/attachments/**
           retention-days: 7
       - name: Apagar Supabase sintético
         if: always()

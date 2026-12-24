@@ -67,3 +67,16 @@ help images, six PDFs and six help indexes), capture metadata and hashes, and
 the localized help sections. The exact manifest must accompany the final
 release; changed or missing assets fail verification. This byte-level check
 does not replace visual and semantic verification or production approval.
+
+Candidate asset bundle: real isolated CI run 51683222226, source merge
+`de3e9c5c2447fa6cf373dcb7523bb43622400c6b`, 36 screenshots in six languages,
+artifact SHA-256 `06aca9f937255c149bce572822a69289300c489bd91b9d19f5a973a23f7cdb8c`.
+Every JPEG's checksum, locale, source revision, synthetic fixture ID and
+viewport metadata was verified; all six contact sheets were reviewed. All
+six regenerated manuals (90 ES, 88 EN, 88 DA, 93 FR, 91 PT, 80 ZH pages)
+and 148 help entries per language passed the exact localized text, help
+search, synthetic authenticated route byte/header, fallback and unauthorized
+access checks. The final scanner figures, including the tall receipt
+review, were rendered and visually reviewed without cropping. The manifest
+integrity check passes for all 84 assets. This describes the asset candidate,
+not deployment or a claim that every possible interaction is bug-free.

@@ -91,5 +91,6 @@ export default defineConfig({
         url: baseURL,
         reuseExistingServer: !captureScannerManuals && !interactionAudit && !hydrationDev && !process.env.CI,
         timeout: 120_000,
+        ...(hydrationDev ? { stdout: "pipe" as const, stderr: "pipe" as const } : {}),
       },
 })

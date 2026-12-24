@@ -1,0 +1,1082 @@
+{
+  "schemaVersion": 1,
+  "captureWorkflowRun": "51683222226",
+  "captureArtifactDigest": "sha256:06aca9f937255c149bce572822a69289300c489bd91b9d19f5a973a23f7cdb8c",
+  "capture": {
+    "count": 36,
+    "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+    "syntheticOnly": true,
+    "entries": [
+      {
+        "file": "manual/shots/es/scanner-catalog.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-es-df936e66-87c5-4b51-aa30-66c136497045",
+        "locale": "es",
+        "page": "/ingredientes?business=manual-scan-es-df936e66-87c5-4b51-aa30-66c136497045",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "9a3ec8db0508ae14f7cb12b6bcaa7b019e4fe798d57be96e67b79fd80d8fe240",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/es/scanner-inventory.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-es-df936e66-87c5-4b51-aa30-66c136497045",
+        "locale": "es",
+        "page": "/inventario?business=manual-scan-es-df936e66-87c5-4b51-aa30-66c136497045",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "4675ce138b7c22b59a89a50eb4dcb3dcaba4542c22b13fde56d2d96172a8c993",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/es/scanner-receiving.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-es-df936e66-87c5-4b51-aa30-66c136497045",
+        "locale": "es",
+        "page": "/business/manual-scan-es-df936e66-87c5-4b51-aa30-66c136497045/ordenes-compra",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "3b152ab71c39641a7c8e4988f0242ad3bce71791498857486eebfb2912ba74f7",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/es/scanner-receipt-review.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-es-df936e66-87c5-4b51-aa30-66c136497045",
+        "locale": "es",
+        "page": "/business/manual-scan-es-df936e66-87c5-4b51-aa30-66c136497045/ordenes-compra",
+        "viewport": {
+          "width": 1280,
+          "height": 1600
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "f5f5dcf369e63da94900b11cdf3ac4027769d4cc31758c08159bd47151d83c50",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/es/scanner-sales.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-es-df936e66-87c5-4b51-aa30-66c136497045",
+        "locale": "es",
+        "page": "/ventas?business=manual-scan-es-df936e66-87c5-4b51-aa30-66c136497045&tab=registrar",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "f4e3b3765ae5a6ec8e091e69bcc41a67d8e17b6f8dfcab4dfa9c0657d7159b59",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/es/scanner-pos.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-es-df936e66-87c5-4b51-aa30-66c136497045",
+        "locale": "es",
+        "page": "/salon?business=manual-scan-es-df936e66-87c5-4b51-aa30-66c136497045",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "928fb1c50cd9b972ebe34b71e1a2ccc7d19ce1c15a6e399e9c53fda52b957532",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/en/scanner-catalog.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-en-6e0c76c7-104c-432d-93dd-0938324bc2b8",
+        "locale": "en",
+        "page": "/ingredientes?business=manual-scan-en-6e0c76c7-104c-432d-93dd-0938324bc2b8",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "9b369731d11d3bd83e95f034294117dbb715d3d06d09a31874f92a75b6301c9f",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/en/scanner-inventory.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-en-6e0c76c7-104c-432d-93dd-0938324bc2b8",
+        "locale": "en",
+        "page": "/inventario?business=manual-scan-en-6e0c76c7-104c-432d-93dd-0938324bc2b8",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "332bd94acac3120199008f3e448397bbadd734c5b55658818535e1458c2822ce",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/en/scanner-receiving.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-en-6e0c76c7-104c-432d-93dd-0938324bc2b8",
+        "locale": "en",
+        "page": "/business/manual-scan-en-6e0c76c7-104c-432d-93dd-0938324bc2b8/ordenes-compra",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "fa4c7474786b32fc3a1c1d401d777ec9bb573b27032ff1da249e95e52ec93d8b",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/en/scanner-receipt-review.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-en-6e0c76c7-104c-432d-93dd-0938324bc2b8",
+        "locale": "en",
+        "page": "/business/manual-scan-en-6e0c76c7-104c-432d-93dd-0938324bc2b8/ordenes-compra",
+        "viewport": {
+          "width": 1280,
+          "height": 1594
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "c767927e6873d9314bb0be876d57de3489f9f1c5556567a83e1daaec20121eda",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/en/scanner-sales.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-en-6e0c76c7-104c-432d-93dd-0938324bc2b8",
+        "locale": "en",
+        "page": "/ventas?business=manual-scan-en-6e0c76c7-104c-432d-93dd-0938324bc2b8&tab=registrar",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "1ec25f2c0147419bb1e62ea904d0f852bb16492a73c054370332b119d8dcbcfc",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/en/scanner-pos.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-en-6e0c76c7-104c-432d-93dd-0938324bc2b8",
+        "locale": "en",
+        "page": "/salon?business=manual-scan-en-6e0c76c7-104c-432d-93dd-0938324bc2b8",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "e5e1fbdc3f0a6af78dd5b9b5fac1bee92a004807336df8168f941e591e5c9c1d",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/da/scanner-catalog.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-da-21ddb302-80b0-497c-907b-c8a55b038e42",
+        "locale": "da",
+        "page": "/ingredientes?business=manual-scan-da-21ddb302-80b0-497c-907b-c8a55b038e42",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "48cd778d182404c961d2e381f27f5020430b41dba7351ac704374e23d7817546",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/da/scanner-inventory.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-da-21ddb302-80b0-497c-907b-c8a55b038e42",
+        "locale": "da",
+        "page": "/inventario?business=manual-scan-da-21ddb302-80b0-497c-907b-c8a55b038e42",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "a6b2656ee9e880813e5ce4eeae20eab4eb3bd361ee2943a382ee2e4e0b281bae",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/da/scanner-receiving.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-da-21ddb302-80b0-497c-907b-c8a55b038e42",
+        "locale": "da",
+        "page": "/business/manual-scan-da-21ddb302-80b0-497c-907b-c8a55b038e42/ordenes-compra",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "b29b4e733687570e59653d2429e1a75c51cb48b49864caebfd1d6a0942540bfc",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/da/scanner-receipt-review.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-da-21ddb302-80b0-497c-907b-c8a55b038e42",
+        "locale": "da",
+        "page": "/business/manual-scan-da-21ddb302-80b0-497c-907b-c8a55b038e42/ordenes-compra",
+        "viewport": {
+          "width": 1280,
+          "height": 1600
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "204b8831734c27b188cef692e26ce3cc04858745607cee11bde4350aa284bc9d",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/da/scanner-sales.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-da-21ddb302-80b0-497c-907b-c8a55b038e42",
+        "locale": "da",
+        "page": "/ventas?business=manual-scan-da-21ddb302-80b0-497c-907b-c8a55b038e42&tab=registrar",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "41d6704576e74026dd79e48a954682241ae4594142f92c311f6c14236a50fb66",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/da/scanner-pos.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-da-21ddb302-80b0-497c-907b-c8a55b038e42",
+        "locale": "da",
+        "page": "/salon?business=manual-scan-da-21ddb302-80b0-497c-907b-c8a55b038e42",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "616f1db8403d9b31a6d99ab3c6ae411c54fceefe2a90aaeca3beab068f820450",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/fr/scanner-catalog.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-fr-ae9af13e-f913-4baa-a042-e2ccd227a128",
+        "locale": "fr",
+        "page": "/ingredientes?business=manual-scan-fr-ae9af13e-f913-4baa-a042-e2ccd227a128",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "0c7cb5e0ec8d6852bba44d95e392199ffd6c90ea4f2abf20149ab7b8bc0a4037",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/fr/scanner-inventory.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-fr-ae9af13e-f913-4baa-a042-e2ccd227a128",
+        "locale": "fr",
+        "page": "/inventario?business=manual-scan-fr-ae9af13e-f913-4baa-a042-e2ccd227a128",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "50be6d27ddfc0cc4816b79925d4afae326da3e2c95e726ec4a27647d70f9d276",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/fr/scanner-receiving.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-fr-ae9af13e-f913-4baa-a042-e2ccd227a128",
+        "locale": "fr",
+        "page": "/business/manual-scan-fr-ae9af13e-f913-4baa-a042-e2ccd227a128/ordenes-compra",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "562a4a11344b044851c8e19c0b0358565d4744ca8d313fc9ecfc9ec022e302fc",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/fr/scanner-receipt-review.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-fr-ae9af13e-f913-4baa-a042-e2ccd227a128",
+        "locale": "fr",
+        "page": "/business/manual-scan-fr-ae9af13e-f913-4baa-a042-e2ccd227a128/ordenes-compra",
+        "viewport": {
+          "width": 1280,
+          "height": 1600
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "98853ab7d530113091cdf0d5ee3bf284c86ea64fb041a68d8e416b1e9f4716f8",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/fr/scanner-sales.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-fr-ae9af13e-f913-4baa-a042-e2ccd227a128",
+        "locale": "fr",
+        "page": "/ventas?business=manual-scan-fr-ae9af13e-f913-4baa-a042-e2ccd227a128&tab=registrar",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "6102720fc7874874c23cc665e6b335acccf998eeec0415a16b0eec136b01b8e3",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/fr/scanner-pos.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-fr-ae9af13e-f913-4baa-a042-e2ccd227a128",
+        "locale": "fr",
+        "page": "/salon?business=manual-scan-fr-ae9af13e-f913-4baa-a042-e2ccd227a128",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "199097edffc3efb8d42eaacf708ddc67860501ccfe3658f37f5dae6b1c878322",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/pt/scanner-catalog.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-pt-b68ba0c7-9ea7-48e8-87d1-86e3d4edb3ff",
+        "locale": "pt",
+        "page": "/ingredientes?business=manual-scan-pt-b68ba0c7-9ea7-48e8-87d1-86e3d4edb3ff",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "9fe5bd53d6c8c98c14e591ce7749744a1ea19cd51c73afb24114f523710ba41e",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/pt/scanner-inventory.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-pt-b68ba0c7-9ea7-48e8-87d1-86e3d4edb3ff",
+        "locale": "pt",
+        "page": "/inventario?business=manual-scan-pt-b68ba0c7-9ea7-48e8-87d1-86e3d4edb3ff",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "46277b2e4a9f8d7de37da606406e031bec31c844de9788389a32842935cf15f5",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/pt/scanner-receiving.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-pt-b68ba0c7-9ea7-48e8-87d1-86e3d4edb3ff",
+        "locale": "pt",
+        "page": "/business/manual-scan-pt-b68ba0c7-9ea7-48e8-87d1-86e3d4edb3ff/ordenes-compra",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "9c61d86afda7a3007afbed06ad7c2580cb3e44ea7371129978898cfec636d93c",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/pt/scanner-receipt-review.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-pt-b68ba0c7-9ea7-48e8-87d1-86e3d4edb3ff",
+        "locale": "pt",
+        "page": "/business/manual-scan-pt-b68ba0c7-9ea7-48e8-87d1-86e3d4edb3ff/ordenes-compra",
+        "viewport": {
+          "width": 1280,
+          "height": 1600
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "86b45214512032a5fd2dff1f886f1b800c237b4cd700dda5799b71e214a85db3",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/pt/scanner-sales.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-pt-b68ba0c7-9ea7-48e8-87d1-86e3d4edb3ff",
+        "locale": "pt",
+        "page": "/ventas?business=manual-scan-pt-b68ba0c7-9ea7-48e8-87d1-86e3d4edb3ff&tab=registrar",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "b61e7eafca53cfc9e23558bfc68607aaa677f8ed1e286ac230ea53fd1e2e2af4",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/pt/scanner-pos.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-pt-b68ba0c7-9ea7-48e8-87d1-86e3d4edb3ff",
+        "locale": "pt",
+        "page": "/salon?business=manual-scan-pt-b68ba0c7-9ea7-48e8-87d1-86e3d4edb3ff",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "21e55071d4fc843d2953dc291326fb624b26ff49b064e9deac966ab0cd6f877d",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/zh/scanner-catalog.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-zh-4457e349-81fb-4ea3-b0ea-e9a93db5c9c7",
+        "locale": "zh",
+        "page": "/ingredientes?business=manual-scan-zh-4457e349-81fb-4ea3-b0ea-e9a93db5c9c7",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "6a81eae8358c96506333844c7486ccb1720c63598ff57274b3c607709aed5aad",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/zh/scanner-inventory.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-zh-4457e349-81fb-4ea3-b0ea-e9a93db5c9c7",
+        "locale": "zh",
+        "page": "/inventario?business=manual-scan-zh-4457e349-81fb-4ea3-b0ea-e9a93db5c9c7",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "1e78c85ab69788cc52b78afe828774a7712d49844b7c40023190849116f93b5a",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/zh/scanner-receiving.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-zh-4457e349-81fb-4ea3-b0ea-e9a93db5c9c7",
+        "locale": "zh",
+        "page": "/business/manual-scan-zh-4457e349-81fb-4ea3-b0ea-e9a93db5c9c7/ordenes-compra",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "5b3bf33e33426dd57a9d4114b594a506c63df8ffa7813f6d756927ae12ea33f8",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/zh/scanner-receipt-review.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-zh-4457e349-81fb-4ea3-b0ea-e9a93db5c9c7",
+        "locale": "zh",
+        "page": "/business/manual-scan-zh-4457e349-81fb-4ea3-b0ea-e9a93db5c9c7/ordenes-compra",
+        "viewport": {
+          "width": 1280,
+          "height": 1572
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "2027dc10995f67c34260376ece16fcaf9286638c1447b43ea81d58091c0e8a98",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/zh/scanner-sales.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-zh-4457e349-81fb-4ea3-b0ea-e9a93db5c9c7",
+        "locale": "zh",
+        "page": "/ventas?business=manual-scan-zh-4457e349-81fb-4ea3-b0ea-e9a93db5c9c7&tab=registrar",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "e7cea286bbbe9bbf95d0bd72d62a02e4674adc49a7216f405c7b85d2f88aad17",
+        "result": "verified-before-commit"
+      },
+      {
+        "file": "manual/shots/zh/scanner-pos.jpg",
+        "sourceSha": "de3e9c5c2447fa6cf373dcb7523bb43622400c6b",
+        "fixtureId": "manual-scan-zh-4457e349-81fb-4ea3-b0ea-e9a93db5c9c7",
+        "locale": "zh",
+        "page": "/salon?business=manual-scan-zh-4457e349-81fb-4ea3-b0ea-e9a93db5c9c7",
+        "viewport": {
+          "width": 1280,
+          "height": 900
+        },
+        "smokeWidths": [
+          360,
+          390,
+          1280
+        ],
+        "sha256": "508b69e80cfbe92c640fb794b33cd3dba439d253dae6f2ed78fd5421f898f125",
+        "result": "verified-before-commit"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "path": "manual/shots/es/scanner-catalog.jpg",
+      "bytes": 102325,
+      "sha256": "9a3ec8db0508ae14f7cb12b6bcaa7b019e4fe798d57be96e67b79fd80d8fe240"
+    },
+    {
+      "path": "manual/shots/es/scanner-inventory.jpg",
+      "bytes": 89596,
+      "sha256": "4675ce138b7c22b59a89a50eb4dcb3dcaba4542c22b13fde56d2d96172a8c993"
+    },
+    {
+      "path": "manual/shots/es/scanner-receiving.jpg",
+      "bytes": 96383,
+      "sha256": "3b152ab71c39641a7c8e4988f0242ad3bce71791498857486eebfb2912ba74f7"
+    },
+    {
+      "path": "manual/shots/es/scanner-receipt-review.jpg",
+      "bytes": 216509,
+      "sha256": "f5f5dcf369e63da94900b11cdf3ac4027769d4cc31758c08159bd47151d83c50"
+    },
+    {
+      "path": "manual/shots/es/scanner-sales.jpg",
+      "bytes": 95112,
+      "sha256": "f4e3b3765ae5a6ec8e091e69bcc41a67d8e17b6f8dfcab4dfa9c0657d7159b59"
+    },
+    {
+      "path": "manual/shots/es/scanner-pos.jpg",
+      "bytes": 75217,
+      "sha256": "928fb1c50cd9b972ebe34b71e1a2ccc7d19ce1c15a6e399e9c53fda52b957532"
+    },
+    {
+      "path": "public/help/shots/es/scanner-catalog.jpg",
+      "bytes": 26218,
+      "sha256": "7e17517866d71e9d6152623fd270541b573d48cb28975557009ebb116342185d"
+    },
+    {
+      "path": "public/help/shots/es/scanner-inventory.jpg",
+      "bytes": 24832,
+      "sha256": "c24015666d99457d9cca95268484af9dd11495b39e938db98c68f9c4a1939ff2"
+    },
+    {
+      "path": "public/help/shots/es/scanner-receiving.jpg",
+      "bytes": 25589,
+      "sha256": "92eda846debc46ce939f06b8da6c8ea3a49186adc7e01783252262f4683d1a55"
+    },
+    {
+      "path": "public/help/shots/es/scanner-receipt-review.jpg",
+      "bytes": 58120,
+      "sha256": "f8f9d092aedfebf3fc1bdc7e889aa4ed867bb355cd90646a760fe70eeabfea65"
+    },
+    {
+      "path": "public/help/shots/es/scanner-sales.jpg",
+      "bytes": 26385,
+      "sha256": "95cfd0ef6bd9f342b318114ca2d60438a58b994b34e242c60e7d962b39a102c7"
+    },
+    {
+      "path": "public/help/shots/es/scanner-pos.jpg",
+      "bytes": 21417,
+      "sha256": "614acaa918a5ffe8148ab66faec333b5de56d411623c07ef92e95703e51eaa23"
+    },
+    {
+      "path": "lib/assets/manual-es.pdf",
+      "bytes": 5050399,
+      "sha256": "432a5333bbbd1dc2c709a074e4a6c935c1604f02d13d5e8d09d48f583c97f120"
+    },
+    {
+      "path": "public/help/manual-es.json",
+      "bytes": 127385,
+      "sha256": "1dc35740e1987adce20c78cce6be49b81fc30691997676c675973176870a34c3"
+    },
+    {
+      "path": "manual/shots/en/scanner-catalog.jpg",
+      "bytes": 92137,
+      "sha256": "9b369731d11d3bd83e95f034294117dbb715d3d06d09a31874f92a75b6301c9f"
+    },
+    {
+      "path": "manual/shots/en/scanner-inventory.jpg",
+      "bytes": 84004,
+      "sha256": "332bd94acac3120199008f3e448397bbadd734c5b55658818535e1458c2822ce"
+    },
+    {
+      "path": "manual/shots/en/scanner-receiving.jpg",
+      "bytes": 90206,
+      "sha256": "fa4c7474786b32fc3a1c1d401d777ec9bb573b27032ff1da249e95e52ec93d8b"
+    },
+    {
+      "path": "manual/shots/en/scanner-receipt-review.jpg",
+      "bytes": 200243,
+      "sha256": "c767927e6873d9314bb0be876d57de3489f9f1c5556567a83e1daaec20121eda"
+    },
+    {
+      "path": "manual/shots/en/scanner-sales.jpg",
+      "bytes": 85655,
+      "sha256": "1ec25f2c0147419bb1e62ea904d0f852bb16492a73c054370332b119d8dcbcfc"
+    },
+    {
+      "path": "manual/shots/en/scanner-pos.jpg",
+      "bytes": 65679,
+      "sha256": "e5e1fbdc3f0a6af78dd5b9b5fac1bee92a004807336df8168f941e591e5c9c1d"
+    },
+    {
+      "path": "public/help/shots/en/scanner-catalog.jpg",
+      "bytes": 23264,
+      "sha256": "7603f30d675d25bab55aacd8947ce34b6ff8afa6b4b0abefea70dc56d071442d"
+    },
+    {
+      "path": "public/help/shots/en/scanner-inventory.jpg",
+      "bytes": 23383,
+      "sha256": "a40ae98c1a356b2d5b75f8e28dd8ce21091ccb01e5d12be44834bdb36e7fc0cd"
+    },
+    {
+      "path": "public/help/shots/en/scanner-receiving.jpg",
+      "bytes": 24256,
+      "sha256": "b1da71507e2d87bb0c38bcb664a052c3f1d92dbcaeed24f17abe2ce4b0ab6df3"
+    },
+    {
+      "path": "public/help/shots/en/scanner-receipt-review.jpg",
+      "bytes": 53711,
+      "sha256": "1d23da99f75ae6a4cceff965e676a7165514aff32419c2ff4a3aed09af70c18a"
+    },
+    {
+      "path": "public/help/shots/en/scanner-sales.jpg",
+      "bytes": 24138,
+      "sha256": "675c84abc5e6fb6d5f3833c9b93568079ee6c51986ef15e2e76020bfcebaf197"
+    },
+    {
+      "path": "public/help/shots/en/scanner-pos.jpg",
+      "bytes": 18875,
+      "sha256": "cd682883bf33cbdb6df5a7fa7e9506fe1938b01d93240e85f7da5660adfd4d0a"
+    },
+    {
+      "path": "lib/assets/manual-en.pdf",
+      "bytes": 4908238,
+      "sha256": "a83c45b3e7b3794b5bce826c66ea9f80094c717cd4b0da04cfa568989913f08f"
+    },
+    {
+      "path": "public/help/manual-en.json",
+      "bytes": 123382,
+      "sha256": "06ab68b45da998531dbaae5cbc10a3150406ccfb40538c131a885ec01521a4d6"
+    },
+    {
+      "path": "manual/shots/da/scanner-catalog.jpg",
+      "bytes": 95388,
+      "sha256": "48cd778d182404c961d2e381f27f5020430b41dba7351ac704374e23d7817546"
+    },
+    {
+      "path": "manual/shots/da/scanner-inventory.jpg",
+      "bytes": 85292,
+      "sha256": "a6b2656ee9e880813e5ce4eeae20eab4eb3bd361ee2943a382ee2e4e0b281bae"
+    },
+    {
+      "path": "manual/shots/da/scanner-receiving.jpg",
+      "bytes": 91251,
+      "sha256": "b29b4e733687570e59653d2429e1a75c51cb48b49864caebfd1d6a0942540bfc"
+    },
+    {
+      "path": "manual/shots/da/scanner-receipt-review.jpg",
+      "bytes": 197757,
+      "sha256": "204b8831734c27b188cef692e26ce3cc04858745607cee11bde4350aa284bc9d"
+    },
+    {
+      "path": "manual/shots/da/scanner-sales.jpg",
+      "bytes": 89694,
+      "sha256": "41d6704576e74026dd79e48a954682241ae4594142f92c311f6c14236a50fb66"
+    },
+    {
+      "path": "manual/shots/da/scanner-pos.jpg",
+      "bytes": 70457,
+      "sha256": "616f1db8403d9b31a6d99ab3c6ae411c54fceefe2a90aaeca3beab068f820450"
+    },
+    {
+      "path": "public/help/shots/da/scanner-catalog.jpg",
+      "bytes": 23743,
+      "sha256": "a59036d1295567f27a869f810e193a5d1f5673a7d6e0cb93af069bc4bc2345cf"
+    },
+    {
+      "path": "public/help/shots/da/scanner-inventory.jpg",
+      "bytes": 23513,
+      "sha256": "463898ba53d5b1e450087a36c6b21286fa2aeed637743d75cb9db8a91f8c29f5"
+    },
+    {
+      "path": "public/help/shots/da/scanner-receiving.jpg",
+      "bytes": 24331,
+      "sha256": "0ba6192df8650ae487ab738ab0bc62e7c44ff61e5948cfa66763eb2428149829"
+    },
+    {
+      "path": "public/help/shots/da/scanner-receipt-review.jpg",
+      "bytes": 54144,
+      "sha256": "5668bbdb2c03a56a8096d23b81d665f0b2d3e47bd3b21d2f011c3f7a8c9d8970"
+    },
+    {
+      "path": "public/help/shots/da/scanner-sales.jpg",
+      "bytes": 24901,
+      "sha256": "c00784528c38e5940b8d4de8dced8f4f7a51a81979313662d683637dea71a3e4"
+    },
+    {
+      "path": "public/help/shots/da/scanner-pos.jpg",
+      "bytes": 19904,
+      "sha256": "67afd4e0bc07ebb5619bee74f80ae7d21e773de26faff939daf8e79d6c8dc4f8"
+    },
+    {
+      "path": "lib/assets/manual-da.pdf",
+      "bytes": 4964193,
+      "sha256": "8877f94a990dee6d770becba03f0842b73da304f48d9a88e597724a74493ea93"
+    },
+    {
+      "path": "public/help/manual-da.json",
+      "bytes": 126266,
+      "sha256": "d5467350ca875cf0cad748b7ad942145849298998bda07aee5181ca6c326d679"
+    },
+    {
+      "path": "manual/shots/fr/scanner-catalog.jpg",
+      "bytes": 103615,
+      "sha256": "0c7cb5e0ec8d6852bba44d95e392199ffd6c90ea4f2abf20149ab7b8bc0a4037"
+    },
+    {
+      "path": "manual/shots/fr/scanner-inventory.jpg",
+      "bytes": 90592,
+      "sha256": "50be6d27ddfc0cc4816b79925d4afae326da3e2c95e726ec4a27647d70f9d276"
+    },
+    {
+      "path": "manual/shots/fr/scanner-receiving.jpg",
+      "bytes": 96938,
+      "sha256": "562a4a11344b044851c8e19c0b0358565d4744ca8d313fc9ecfc9ec022e302fc"
+    },
+    {
+      "path": "manual/shots/fr/scanner-receipt-review.jpg",
+      "bytes": 207965,
+      "sha256": "98853ab7d530113091cdf0d5ee3bf284c86ea64fb041a68d8e416b1e9f4716f8"
+    },
+    {
+      "path": "manual/shots/fr/scanner-sales.jpg",
+      "bytes": 95771,
+      "sha256": "6102720fc7874874c23cc665e6b335acccf998eeec0415a16b0eec136b01b8e3"
+    },
+    {
+      "path": "manual/shots/fr/scanner-pos.jpg",
+      "bytes": 75806,
+      "sha256": "199097edffc3efb8d42eaacf708ddc67860501ccfe3658f37f5dae6b1c878322"
+    },
+    {
+      "path": "public/help/shots/fr/scanner-catalog.jpg",
+      "bytes": 26270,
+      "sha256": "636181df5e5be001467b8c86d8601c8a35a20499209533de5fadf49001348369"
+    },
+    {
+      "path": "public/help/shots/fr/scanner-inventory.jpg",
+      "bytes": 24956,
+      "sha256": "60074ac26b4018faaed402723c89b118d9ae542e8c8b3af4636ece21cb4a7fe6"
+    },
+    {
+      "path": "public/help/shots/fr/scanner-receiving.jpg",
+      "bytes": 25580,
+      "sha256": "10b1106bb57b49edb575b922f6aad439eb824fb357c158123ef136deddfe365e"
+    },
+    {
+      "path": "public/help/shots/fr/scanner-receipt-review.jpg",
+      "bytes": 56925,
+      "sha256": "28e2723be0f542d126c556dbe0274c040a87278557475adaf1a8062d5a3e4836"
+    },
+    {
+      "path": "public/help/shots/fr/scanner-sales.jpg",
+      "bytes": 26358,
+      "sha256": "f394c260a03261d3217ff6a39ecb4cb3c7c94eb01e43a2cc5cca84fb8c3d1578"
+    },
+    {
+      "path": "public/help/shots/fr/scanner-pos.jpg",
+      "bytes": 21369,
+      "sha256": "0c2f1c1129dcbc0dd2c9788cd3abdbc1e6885e214a82a543951dad068199bbd2"
+    },
+    {
+      "path": "lib/assets/manual-fr.pdf",
+      "bytes": 5103037,
+      "sha256": "a3b1b560d2ea793830c62ad0878e0a8d46d49c611986bb0e21d70e6a6c1f1522"
+    },
+    {
+      "path": "public/help/manual-fr.json",
+      "bytes": 136408,
+      "sha256": "93a9e07e95796b955330cdc1a72415a3e66fc96f17c20c0a2a826a0d7b7ef76f"
+    },
+    {
+      "path": "manual/shots/pt/scanner-catalog.jpg",
+      "bytes": 102655,
+      "sha256": "9fe5bd53d6c8c98c14e591ce7749744a1ea19cd51c73afb24114f523710ba41e"
+    },
+    {
+      "path": "manual/shots/pt/scanner-inventory.jpg",
+      "bytes": 90994,
+      "sha256": "46277b2e4a9f8d7de37da606406e031bec31c844de9788389a32842935cf15f5"
+    },
+    {
+      "path": "manual/shots/pt/scanner-receiving.jpg",
+      "bytes": 97024,
+      "sha256": "9c61d86afda7a3007afbed06ad7c2580cb3e44ea7371129978898cfec636d93c"
+    },
+    {
+      "path": "manual/shots/pt/scanner-receipt-review.jpg",
+      "bytes": 211710,
+      "sha256": "86b45214512032a5fd2dff1f886f1b800c237b4cd700dda5799b71e214a85db3"
+    },
+    {
+      "path": "manual/shots/pt/scanner-sales.jpg",
+      "bytes": 94488,
+      "sha256": "b61e7eafca53cfc9e23558bfc68607aaa677f8ed1e286ac230ea53fd1e2e2af4"
+    },
+    {
+      "path": "manual/shots/pt/scanner-pos.jpg",
+      "bytes": 77006,
+      "sha256": "21e55071d4fc843d2953dc291326fb624b26ff49b064e9deac966ab0cd6f877d"
+    },
+    {
+      "path": "public/help/shots/pt/scanner-catalog.jpg",
+      "bytes": 26112,
+      "sha256": "821ba8d5a1e097bd97aea3698f6c4ada22b70bc47148517512e22ac69a2a2f39"
+    },
+    {
+      "path": "public/help/shots/pt/scanner-inventory.jpg",
+      "bytes": 24986,
+      "sha256": "5de19d9f70860d9ed9d70e787f32ecf270ffce28c70dfeff3cd29a430aad42a2"
+    },
+    {
+      "path": "public/help/shots/pt/scanner-receiving.jpg",
+      "bytes": 25961,
+      "sha256": "963b4dc8625e3d93b11ff1a83b1b7e1c901db2e9d414865b0257c1412d28a998"
+    },
+    {
+      "path": "public/help/shots/pt/scanner-receipt-review.jpg",
+      "bytes": 57347,
+      "sha256": "3ebb423838ed58c8fee7a2e5018c91fa708881bfb253f49caca22dfe3b3b8c3e"
+    },
+    {
+      "path": "public/help/shots/pt/scanner-sales.jpg",
+      "bytes": 26164,
+      "sha256": "9c76cfa182c224feee270d983d95e53c33a7186c3ab57fb0b91ca2a34babe893"
+    },
+    {
+      "path": "public/help/shots/pt/scanner-pos.jpg",
+      "bytes": 21557,
+      "sha256": "fe6d7319d7fd07392f5ec010a0d7ff63c27d667f4b4fe1fff702d0c958e0f73f"
+    },
+    {
+      "path": "lib/assets/manual-pt.pdf",
+      "bytes": 5051313,
+      "sha256": "778c0348adb5bcc97af8aaf623a03aad2b683762b9cfb1fb7c95c8690b744602"
+    },
+    {
+      "path": "public/help/manual-pt.json",
+      "bytes": 128012,
+      "sha256": "d1abe637af5251441de6a666a1029c3c938547e7e8803e5679334bb8f2e53a63"
+    },
+    {
+      "path": "manual/shots/zh/scanner-catalog.jpg",
+      "bytes": 82805,
+      "sha256": "6a81eae8358c96506333844c7486ccb1720c63598ff57274b3c607709aed5aad"
+    },
+    {
+      "path": "manual/shots/zh/scanner-inventory.jpg",
+      "bytes": 77326,
+      "sha256": "1e78c85ab69788cc52b78afe828774a7712d49844b7c40023190849116f93b5a"
+    },
+    {
+      "path": "manual/shots/zh/scanner-receiving.jpg",
+      "bytes": 81461,
+      "sha256": "5b3bf33e33426dd57a9d4114b594a506c63df8ffa7813f6d756927ae12ea33f8"
+    },
+    {
+      "path": "manual/shots/zh/scanner-receipt-review.jpg",
+      "bytes": 171496,
+      "sha256": "2027dc10995f67c34260376ece16fcaf9286638c1447b43ea81d58091c0e8a98"
+    },
+    {
+      "path": "manual/shots/zh/scanner-sales.jpg",
+      "bytes": 76201,
+      "sha256": "e7cea286bbbe9bbf95d0bd72d62a02e4674adc49a7216f405c7b85d2f88aad17"
+    },
+    {
+      "path": "manual/shots/zh/scanner-pos.jpg",
+      "bytes": 60235,
+      "sha256": "508b69e80cfbe92c640fb794b33cd3dba439d253dae6f2ed78fd5421f898f125"
+    },
+    {
+      "path": "public/help/shots/zh/scanner-catalog.jpg",
+      "bytes": 21330,
+      "sha256": "158384a4f2f6c57e8152814c49c2dff1d9e25d6854732282f0512b752db95302"
+    },
+    {
+      "path": "public/help/shots/zh/scanner-inventory.jpg",
+      "bytes": 21047,
+      "sha256": "31e201ff15eda1041ac49bf7d4a083db70657a037e6c2f6c8284c64fb61a2843"
+    },
+    {
+      "path": "public/help/shots/zh/scanner-receiving.jpg",
+      "bytes": 21577,
+      "sha256": "af543c100a4256e3da893ff1baf6e1b8c0b1ac11d9e536d98fd84cc5cb999a8b"
+    },
+    {
+      "path": "public/help/shots/zh/scanner-receipt-review.jpg",
+      "bytes": 44394,
+      "sha256": "f2aac385a54f27c3e5ae80a065757d8723eec32137b097d53c935c1f06578025"
+    },
+    {
+      "path": "public/help/shots/zh/scanner-sales.jpg",
+      "bytes": 21526,
+      "sha256": "03da8743807006455e6c703ee6156ef09c45a5e2b0d1414f846f9f0c2bb808b3"
+    },
+    {
+      "path": "public/help/shots/zh/scanner-pos.jpg",
+      "bytes": 16955,
+      "sha256": "b921de2b9eea580786f5b9d1c3556771a22dd9ceb481e1e21eeaa70f236d5a77"
+    },
+    {
+      "path": "lib/assets/manual-zh.pdf",
+      "bytes": 4971729,
+      "sha256": "3e075eed623970c0e7cdf93b3ad483455ebb1dc379ff3dfe5a07d30f45141c45"
+    },
+    {
+      "path": "public/help/manual-zh.json",
+      "bytes": 138565,
+      "sha256": "49961bb3bcc7dc839acad5a27b5890382dc1dc1e2c153e162d926f9731c0248d"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 {
+  "buildCommand": "node manual/scripts/verify-scanner-release-assets.mjs && NEXT_PUBLIC_SCANNER_RELEASE_READY=true npm run build",
   "crons": [
     {
       "path": "/api/cron/keep-alive",
