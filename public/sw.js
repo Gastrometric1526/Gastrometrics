@@ -21,7 +21,8 @@ self.addEventListener("fetch",event=>{
     // The fallback contains no user data, and preserves the actual deep-link URL.
     event.respondWith(fetch(event.request).catch(async()=>{
       const cached=await caches.open(CACHE_NAME).then(cache=>cache.match("/offline-shell.html"))
-      return cached||new Response("GastroMetrics · Offline", {status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}})
+      // Return a new document response so a cached Response.url cannot carry the shell URL or previous navigation into this route.
+      return cached ? new Response(await cached.text(), {status:200,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}}) : new Response("GastroMetrics · Offline", {status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}})
     }))
   }
 })

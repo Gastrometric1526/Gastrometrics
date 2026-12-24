@@ -72,9 +72,29 @@
   for(const key of ["status","kicker","message","retry"]) document.getElementById(key).textContent=labels[key][i]
   document.getElementById("module").textContent=routes[route]?.[i]??"GastroMetrics"
   document.getElementById("retry").addEventListener("click",()=>location.reload())
-  addEventListener("online",()=>location.reload())
+  // Some browser engines dispatch "online" while replacing an offline document,
+  // even though the next document still cannot reach the server. An immediate
+  // reload races the intended module navigation and restores the previous URL.
+  // Verify a fresh network-only public request, and never reload a departing page.
+  let leaving=false,checking=false
+  const reconnect=async()=>{
+    if(leaving||checking||navigator.onLine===false)return
+    checking=true
+    const controller=new AbortController()
+    const timeout=setTimeout(()=>controller.abort(),3000)
+    try{
+      const response=await fetch("/manifest.webmanifest",{method:"HEAD",cache:"no-store",credentials:"omit",signal:controller.signal})
+      if(response.ok&&!leaving&&navigator.onLine!==false)location.reload()
+    }catch{}finally{clearTimeout(timeout);checking=false}
+  }
+  addEventListener("online",()=>void reconnect())
+  const reconnectTimer=setInterval(()=>void reconnect(),5000)
+  addEventListener("pagehide",()=>{leaving=true;clearInterval(reconnectTimer)},{once:true})
   const nav=document.getElementById("modules")
   nav.setAttribute("aria-label",labels.modules[i])
+  nav.addEventListener("click",event=>{
+    if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&event.target.closest("a[href]"))leaving=true
+  })
   for(const [key,names] of Object.entries(routes)){
     if(key==="business"||key==="bienvenida"||key==="completar-perfil")continue
     const a=document.createElement("a");

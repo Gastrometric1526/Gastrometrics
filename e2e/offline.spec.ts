@@ -17,15 +17,22 @@ test("installed app opens offline modules and nested deep links without caching 
     await expect(page.locator("#module")).toHaveText("Salón y POS")
     await expect(page.locator("#status")).toHaveText("Sin conexión")
     await page.reload()
+    await expect(page).toHaveURL(url=>url.pathname==="/salon"&&url.searchParams.get("business")==="synthetic-local-business")
+    const scopedLink=page.locator('#modules a[href="/inventario?business=synthetic-local-business"]')
+    await scopedLink.click()
+    await expect(page).toHaveURL(url=>url.pathname==="/inventario"&&url.searchParams.get("business")==="synthetic-local-business")
+    await expect(page.locator("#module")).toHaveText("Inventario")
+    await page.goto("/salon?business=synthetic-local-business")
     await expect(page.locator("#module")).toHaveText("Salón y POS")
     await page.goto("/salon/display")
+    await expect(page).toHaveURL(url=>url.pathname==="/salon/display"&&!url.search)
     await expect(page.locator("#module")).toHaveText("Salón y POS")
     // Follow every module link as an ordinary user navigation, no cached private HTML.
     const routes=await page.locator("#modules a").evaluateAll(els=>els.map(x=>({path:x.getAttribute("href")!,label:x.textContent!})))
     expect(routes.length).toBeGreaterThanOrEqual(17)
     for(const {path,label} of routes){
-      await page.locator("#modules a").filter({hasText:label}).first().click()
-      await expect(page).toHaveURL(new RegExp(path+"$"))
+      await page.locator(`#modules a[href="${path}"]`).click()
+      await expect(page).toHaveURL(url=>url.pathname+url.search===path)
       await expect(page.locator("#module")).toHaveText(label)
     }
     const after=await page.evaluate(async()=>{
