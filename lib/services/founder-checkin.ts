@@ -18,7 +18,9 @@
 import { hasFounderPrice } from "@/lib/services/founder-grant"
 import { Resend } from "resend"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
-import { sendWithRetry } from "./send-email"
+import { sendWithRetry, EMAIL_BUDGET_ERROR } from "./send-email"
+import { CONTACT_EMAIL } from "@/lib/site-links"
+import { createHash } from "node:crypto"
 import { emailFrom } from "./email-from"
 import { buildUnsubscribeUrl } from "@/lib/email-unsubscribe"
 import {
@@ -43,8 +45,9 @@ export interface CheckinEntry {
   language: string
   /** Por qué no sale; sin motivo, sale (o saldría, en la prueba). */
   skip?: CheckinSkip
-  /** Salió de verdad (no en la prueba). */
+  /** Resend aceptó el mensaje (no confirma entrega al destinatario). */
   sent?: boolean
+  audit?: "reserved" | "accepted" | "needs_review" | "held"
 }
 
 export interface CheckinRunResult {
@@ -52,15 +55,22 @@ export interface CheckinRunResult {
   sent: number
   entries: CheckinEntry[]
   skipped?: string
+  audit?: { enabled: boolean; providerConfigured: boolean; replyTo: string; mode: "dry_run" | "live" }
 }
 
 function firstName(fullName: string | null | undefined): string {
   return (fullName || "").trim().split(/\s+/)[0] || ""
 }
 
+/** Stable key across SDK retries; hashed to avoid placing account identifiers at the provider. */
+export function founderCheckinKey(accountId: string): string {
+  return `founder-checkin/${createHash("sha256").update(accountId).digest("hex")}`
+}
+
 export async function runFounderCheckins(options: { dryRun?: boolean; now?: number } = {}): Promise<CheckinRunResult> {
   const result: CheckinRunResult = { candidates: 0, sent: 0, entries: [] }
   const enabled = process.env.FOUNDER_CHECKIN_EXCLUDE !== undefined
+  result.audit = { enabled, providerConfigured: Boolean(process.env.RESEND_API_KEY), replyTo: CONTACT_EMAIL, mode: options.dryRun ? "dry_run" : "live" }
   if (!options.dryRun) {
     if (!enabled) return { ...result, skipped: "FOUNDER_CHECKIN_EXCLUDE no configurada (apagado)" }
     if (!process.env.RESEND_API_KEY) return { ...result, skipped: "RESEND_API_KEY no configurada" }
@@ -128,16 +138,20 @@ export async function runFounderCheckins(options: { dryRun?: boolean; now?: numb
         }
       }
 
-      // Reserva antes de mandar: si dos corridas se cruzan, sale uno solo; si falla, se borra.
+      // Reserva antes de mandar: el índice único de 0067 impide dos corridas concurrentes.
+      // Si falla ambiguamente, conserva la marca (revisión manual); no duplica el envío.
+      // Sin la migración la reserva falla, así que no sale nada.
       const { data: claimed, error: claimError } = await admin
         .from("engagement_emails_sent")
-        .insert({ account_id: plan.account_id, email_type: CHECKIN_EMAIL_TYPE, ref: plan.plan_expires_at.slice(0, 10) } as never)
+        .insert({ account_id: plan.account_id, email_type: CHECKIN_EMAIL_TYPE, ref: plan.plan_expires_at.slice(0, 10), delivery_status: "reserved", delivery_updated_at: new Date().toISOString() } as never)
         .select("id")
         .single()
       if (claimError || !claimed) {
         console.error("[founder-checkin] No se pudo reservar el envío:", claimError)
         continue
       }
+      entry.audit = "reserved"
+      const claimId = (claimed as { id: number }).id
       const unsubscribeUrl = buildUnsubscribeUrl(plan.account_id)
       // Ya creó sus 5 recetas: se le dice su precio de fundadora (docs/454).
       const founderPrice = kind === "founder" ? await hasFounderPrice(plan.account_id, meta).catch(() => false) : false
@@ -149,24 +163,44 @@ export async function runFounderCheckins(options: { dryRun?: boolean; now?: numb
         founderPrice,
         unsubscribeUrl,
       })
-      const { error: sendError } = await sendWithRetry(
+      const { error: sendError, data: provider } = await sendWithRetry(
         resend,
         {
           from: checkinFrom(emailFrom()),
           to: [email],
+          replyTo: CONTACT_EMAIL,
           subject,
           text,
           html,
           headers: { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
         },
         "correo personal de fin de mes gratis",
+        { idempotencyKey: founderCheckinKey(plan.account_id) },
       )
-      if (sendError) {
-        await admin.from("engagement_emails_sent").delete().eq("id", (claimed as { id: number }).id)
+      if (String(sendError?.name) === EMAIL_BUDGET_ERROR) {
+        // El límite local garantiza que no hubo una llamada al proveedor.
+        const { error } = await admin.from("engagement_emails_sent").delete().eq("id", claimId)
+        if (error) console.error("[founder-checkin] No se liberó reserva retenida")
+        entry.audit = "held"
         continue
       }
+      if (sendError || !provider?.id) {
+        entry.audit = "needs_review"
+        // Solo código de error, nunca contenido ni datos del destinatario.
+        const { error } = await admin.from("engagement_emails_sent").update({
+          delivery_status: "needs_review", delivery_error_code: sendError?.name || "missing_provider_id", delivery_updated_at: new Date().toISOString()
+        } as never).eq("id", claimId)
+        if (error) console.error("[founder-checkin] No se actualizó auditoría; reserva conservada")
+        continue
+      }
+      entry.audit = "accepted"
       entry.sent = true
       result.sent++
+      const { error } = await admin.from("engagement_emails_sent").update({
+        delivery_status: "accepted", provider_email_id: provider.id, delivery_updated_at: new Date().toISOString()
+      } as never).eq("id", claimId)
+      // No borres la reserva si Resend ya aceptó pero la BD se cayó.
+      if (error) console.error("[founder-checkin] Resend aceptó; no se actualizó auditoría, reserva conservada")
     } catch (err) {
       console.error(`[founder-checkin] Error con la cuenta ${plan.account_id}:`, err)
     }

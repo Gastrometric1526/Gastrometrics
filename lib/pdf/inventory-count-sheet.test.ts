@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
+import { toDataURL } from "qrcode"
 import { v4 as uuid } from "uuid"
 import { countSheetProducts, countSheetRows, buildInventoryCountSheet, downloadInventoryCountSheet } from "./inventory-count-sheet"
 import type { Ingredient } from "@/types/ingredient"
@@ -45,6 +46,21 @@ describe("printable inventory count sheet", () => {
     expect(filename).toContain("2026-12-24_test_sheet_id")
     expect(buildInventoryCountSheet({ rows, language: "en", scope: "Bar", date }).filename).not.toEqual(buildInventoryCountSheet({ rows, language: "en", scope: "Bar", date }).filename)
     expect(() => buildInventoryCountSheet({ rows: [rows[0], rows[0]], language: "en", scope: "Bar" })).toThrow(/Duplicate/)
+  })
+  it("embeds QR and stable row codes without revealing ID lists", async () => {
+    await loadLanguage("en")
+    const rows = countSheetRows(Array.from({ length: 42 }, (_,idx) => ({...ing("private-product-"+idx),name:"Bottle "+idx})), "en", "pack")
+    const qrDataUrl = await toDataURL("GMCOUNT:12345678-1234-1234-1234-123456789abc", { errorCorrectionLevel:"M", width:300, margin:2 })
+    const {doc} = buildInventoryCountSheet({rows,language:"en",scope:"Tasting menu / Bar",id:"12345678-1234-1234-1234-123456789abc",qrDataUrl})
+    const pdf = doc.output()
+    expect(pdf).toContain("R00001")
+    expect(pdf).toContain("R00042")
+    expect(pdf).not.toContain("private-product-0)")
+    expect(doc.getNumberOfPages()).toBeGreaterThan(1)
+    if(process.env.GM_COUNT_SHEET_PREVIEW) {
+      const fs=await import("node:fs/promises")
+      await fs.writeFile(process.env.GM_COUNT_SHEET_PREVIEW,new Uint8Array(doc.output("arraybuffer")))
+    }
   })
   it("rechecks before save and aborts if the account changed while building", async () => {
     const stillAllowed = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false)

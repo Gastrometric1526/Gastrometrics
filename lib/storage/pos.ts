@@ -27,7 +27,7 @@ const toDbBusinessId = (businessId?: string | null) => (!businessId || businessI
 /** A session snapshot avoids a request retry being authorized with a different
  * account's token while the page is changing accounts. No auth session/storage
  * is maintained by this request-only client. RLS still checks current rights. */
-export interface PosRequestScope { userId: string; businessId: string; active?: () => boolean }
+export interface PosRequestScope { userId: string; businessId: string; epoch?: string | null; active?: () => boolean }
 export class PosScopeError extends Error { constructor() { super("pos-scope-changed") } }
 async function scopedClient(scope: PosRequestScope) {
   if (!scope.userId || !scope.businessId || scope.active?.() === false) throw new PosScopeError()
@@ -42,7 +42,9 @@ async function scopedClient(scope: PosRequestScope) {
 }
 
 
+export const INITIAL_POS_EPOCH = "00000000-0000-0000-0000-000000000000"
 export interface PosData {
+  syncEpoch?: string
   floor: FloorPlan | null
   config: PosConfig | null
   orders: PosOrder[]
@@ -60,6 +62,13 @@ export async function fetchPosData(businessId?: string | null, scope?: PosReques
   if(scope && scope.businessId !== (businessId || "main")) throw new PosScopeError()
   const supabase = scope ? await scopedClient(scope) : getSupabaseBrowserClient()
   const dbBusinessId = toDbBusinessId(businessId)
+  const readEpoch=async()=>{
+    type EpochRpc = {rpc(name:string,args:Record<string,unknown>):Promise<{data:unknown,error:unknown}>}
+    const {data,error}=await (supabase as unknown as EpochRpc).rpc("pos_workspace_epoch",{p_business:dbBusinessId})
+    if(error || typeof data!=="string") throw error||new PosScopeError()
+    return data
+  }
+  const syncEpoch=scope&&includeOrders?await readEpoch():undefined
   // Los encargos se leen aparte (lib/storage/bookings.ts): esto se repite cada pocos segundos.
   type PosRow = Pick<Database["public"]["Tables"]["pos_data"]["Row"],"id"|"kind"|"data">
   let rows: PosRow[]
@@ -76,12 +85,14 @@ export async function fetchPosData(businessId?: string | null, scope?: PosReques
     if (isMissingTable(error as { code?: string; message?: string } | null)) return { floor: null, config: null, orders: [], missingTable: true }
     throw error
   }
+  if(syncEpoch && await readEpoch()!==syncEpoch) throw new PosScopeError()
   const space = scope ? spaceKey(businessId,scope.userId) : await currentSpace(businessId)
   const floorRow = pickSpaceRow(rows, space, "floor") ?? rows.find((r) => r.kind === "floor")
   // Por id exacto: en «config» también viven el horario, las estaciones y el plan de la MEP
   // (lib/pos-rows.ts, docs/441).
   const configRow = pickPosConfigRow(rows, space)
   return {
+    syncEpoch,
     floor: floorRow ? (floorRow.data as unknown as FloorPlan) : null,
     config: configRow ? (configRow.data as unknown as PosConfig) : null,
     orders: rows
@@ -164,7 +175,16 @@ async function fetchPosOrderWithClient(id:string,supabase:ReturnType<typeof getS
  * el pedido con su versión nueva. Si otro aparato ya guardó, lanza `PosConflictError` y quien
  * llama junta los cambios (`mergeOrderEdit`) y vuelve a intentar.
  */
-export async function savePosOrderVersioned(order: PosOrder, businessId: string | null | undefined, baseRev: number | null, scope?: PosRequestScope): Promise<PosOrder> {
+/** Lookup a committed outbox operation even after another device edits/closes the order. */
+export async function fetchPosSyncReceipt(attemptId:string,orderId:string,scope:PosRequestScope):Promise<number|null>{
+  const supabase=await scopedClient(scope)
+  let q=supabase.from("pos_sync_receipts").select("revision").eq("actor_id",scope.userId).eq("attempt_id",attemptId).eq("order_id",orderId)
+  q=scope.businessId==="main"?q.is("business_id",null):q.eq("business_id",scope.businessId)
+  const {data,error}=await q.maybeSingle()
+  if(error)throw error
+  return data?.revision??null
+}
+export async function savePosOrderVersioned(order: PosOrder, businessId: string | null | undefined, baseRev: number | null, scope?: PosRequestScope, attemptId?: string): Promise<PosOrder> {
   if(scope && scope.businessId !== (businessId || "main")) throw new PosScopeError()
   const supabase = scope ? await scopedClient(scope) : getSupabaseBrowserClient()
   const userId=scope?.userId ?? (await supabase.auth.getUser()).data.user?.id
@@ -172,7 +192,7 @@ export async function savePosOrderVersioned(order: PosOrder, businessId: string 
   const next: PosOrder = { ...order, rev: (baseRev ?? 0) + 1 }
   // Sin costos en el registro compartido del POS (docs/381): se calculan al cobrar.
   const { id, ...rest } = orderWithoutCosts(next)
-  const row = { kind: "order" as const, updated_at: new Date().toISOString(), data: rest as unknown as Record<string, unknown> }
+  const row = { kind: "order" as const, sync_attempt_id:attemptId??null, sync_epoch:scope?.epoch??null, updated_at: new Date().toISOString(), data: rest as unknown as Record<string, unknown> }
   let update = supabase.from("pos_data").update(row).eq("id", id).eq("kind","order")
   if(scope) update=scope.businessId==="main"?update.is("business_id",null).eq("owner_id",scope.userId):update.eq("business_id",scope.businessId)
   update = baseRev === null ? update.is("data->>rev", null) : update.eq("data->>rev", String(baseRev))

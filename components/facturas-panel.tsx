@@ -68,6 +68,7 @@ import { CreditNoteDialog } from "@/components/invoices/credit-note-dialog"
 import { FISCAL_STATUS_LABEL, OfficialInvoiceDialog } from "@/components/invoices/official-invoice-dialog"
 import { creditableQuantities, creditSalesImport, creditsOf, invoicedAmount, hasOfficialInvoice, isCredit, isLocked } from "@/lib/invoice-credit"
 import { fiscalCountry } from "@/lib/fiscal-countries"
+import { commercialRecordsCsv, prepareExternalReference } from "@/lib/fiscal-adapter"
 
 const NONE_VALUE = "__none__"
 
@@ -107,6 +108,7 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
   const canAccessInvoices = useFeatureAccess("invoices")
   // PDF de la factura: nivel «Para compartir» o más en Equipo (docs/216).
   const canDownloadPdf = usePdfAccess("invoice", "export")
+  const canExportAccounting = usePdfAccess("invoice", "admin")
 
   const invoices = useInvoices(businessId)
   const [recipes, setRecipes] = useState<Recipe[]>([])
@@ -465,6 +467,9 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
   }
 
   const saveFiscal = async (invoice: Invoice, fiscal: InvoiceFiscal) => {
+    const prepared = prepareExternalReference(taxProfile?.country, fiscal, invoice.fiscal)
+    if (!prepared) return
+    fiscal = prepared
     setIsSaving(true)
     const updated: Invoice = { ...invoice, fiscal, metadata: { ...invoice.metadata, updatedAt: new Date().toISOString(), version: invoice.metadata.version + 1 } }
     try {
@@ -531,6 +536,16 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
   }
 
   const country = fiscalCountry(taxProfile?.country)
+  const exportCommercialRecords = () => {
+    if (!canAccessInvoices || !canExportAccounting || filteredInvoices.length === 0) return
+    const csv = commercialRecordsCsv(filteredInvoices, taxProfile?.country)
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }))
+    const link = document.createElement("a")
+    link.href = url
+    link.download = `commercial-records-${todayIso()}.csv`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
   const detailLocked = !!detailInvoice && isLocked(detailInvoice, invoices)
   const credited = detailInvoice ? creditsOf(detailInvoice, invoices).reduce((s, c) => s + c.total, 0) : 0
 
@@ -577,7 +592,8 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
         <StatStripItem value={<StatAmount value={formatCurrency(totalInvoiced)} />} label={t("facturas_stat_amount_label")} />
       </StatStrip>
 
-      {/* Search */}
+      {/* Search and explicit, scope-limited commercial interchange. */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
@@ -587,6 +603,12 @@ export function FacturasPanel({ businessId }: { businessId: string }) {
           className="pl-9"
         />
       </div>
+
+      {canExportAccounting && <Button variant="outline" className="shrink-0" disabled={filteredInvoices.length === 0} onClick={exportCommercialRecords}>
+        <Download className="h-4 w-4 mr-2" />{t("fiscal_export_csv")}
+      </Button>}
+      </div>
+      {canExportAccounting && <p className="text-xs text-muted-foreground">{t("fiscal_export_csv_desc")}</p>}
 
       {/* Lista */}
       {filteredInvoices.length === 0 ? (

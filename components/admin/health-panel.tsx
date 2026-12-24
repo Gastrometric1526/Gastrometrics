@@ -13,6 +13,7 @@ import { AccountLink } from "@/components/admin/account-link"
 import { Button } from "@/components/ui/button"
 import { emailProblemsNeedAttention } from "@/lib/admin/email-problems"
 import { useState } from "react"
+import type { FounderDeliveryAudit } from "@/lib/services/founder-delivery-audit"
 
 /** Asuntos del correo de confirmación en los 6 idiomas. */
 const CONFIRMATION_SUBJECTS = new Set(Object.values(EMAIL_LABELS).map((l) => l.e01_subject))
@@ -29,6 +30,7 @@ export interface HealthResponse {
   crons: { job: string; schedule: string; lastRunAt: string | null; ok: boolean | null; failedSteps: string[]; late: boolean }[]
   dailySteps?: { step: string; failing: boolean; lastOkAt: string | null; failingSince: string | null }[]
   appEmails: { total7d: number; byType: { type: string; count: number }[] }
+  founderDelivery?: FounderDeliveryAudit
   provider:
     | { available: true; sampled: number; counts: Record<string, number>; last24h: number; problems: { to: string; subject: string; at: string; status: string }[] }
     | { available: false; reason: string }
@@ -207,6 +209,22 @@ export function HealthPanel() {
           <BarList rows={data.appEmails.byType.map((r) => ({ key: r.type, label: humanize(r.type), value: r.count }))} empty={t("admin_health_app_emails_empty")} />
         </AdminCard>
       </div>
+
+      {data.founderDelivery && (
+        <AdminCard title={t("admin_health_founder_title")} icon={Mail} description={t("admin_health_founder_desc")}>
+          {!data.founderDelivery.available ? (
+            <p className="text-sm text-muted-foreground">{t("admin_health_founder_unavailable")}</p>
+          ) : (
+            <div className="space-y-3">
+              <BarList rows={["legacy", "reserved", "accepted", "needs_review"].map((key) => ({ key, label: tt(`admin_health_founder_${key}`), value: data.founderDelivery?.available ? data.founderDelivery.counts[key] ?? 0 : 0 }))} />
+              <p className="text-sm">{t("admin_health_founder_sample").replace("{count}", String(data.founderDelivery.provider.sampled)).replace("{unknown}", String(data.founderDelivery.provider.unmatchedRecentAccepted))}</p>
+              {data.founderDelivery.provider.reason && <p className="text-sm text-muted-foreground">{t("admin_health_founder_provider_unavailable")}</p>}
+              <BarList rows={Object.entries(data.founderDelivery.provider.counts).map(([key, value]) => ({ key, label: ["delivered", "sent", "opened", "clicked", "bounced", "failed", "complained", "suppressed", "delivery_delayed", "queued", "scheduled", "canceled"].includes(key) ? tt(`admin_health_email_${key}`) : humanize(key), value }))} empty={t("admin_health_founder_no_sample")} />
+              <p className="text-xs text-muted-foreground">{t("admin_health_founder_reply_to").replace("{email}", data.founderDelivery.replyTo)}</p>
+            </div>
+          )}
+        </AdminCard>
+      )}
 
       {data.provider.available && data.provider.problems.length > 0 && (
         <AdminCard title={t("admin_health_email_problems")} icon={AlertTriangle} help={t("admin_health_email_problems_help")}>

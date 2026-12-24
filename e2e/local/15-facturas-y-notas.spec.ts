@@ -1,6 +1,7 @@
 /** Facturas (docs/449): una nota de crédito resta de lo facturado y bloquea la factura. */
 
 import { test, expect } from "./fixtures"
+import { readFile } from "node:fs/promises"
 
 test("Factura, nota de crédito y número oficial", async ({ page, errors }) => {
   await page.goto("/ventas?tab=facturas&business=main", { waitUntil: "networkidle" })
@@ -34,5 +35,18 @@ test("Factura, nota de crédito y número oficial", async ({ page, errors }) => 
   // El panel se cerró al abrir la ventana: se abre otra vez y ya dice el número.
   await page.locator("[data-invoice-row]").filter({ hasText: "Cliente NC E2E" }).filter({ hasNotText: "NC-0001" }).click()
   await expect(panel).toContainText("000-001-01-00000001")
+  await page.keyboard.press("Escape")
+  await page.getByPlaceholder("Buscar por cliente o número…").fill("Cliente NC E2E")
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Exportar registros visibles (CSV)" }).click(),
+  ])
+  const file = await download.path()
+  if (!file) throw new Error("CSV missing")
+  const csv = await readFile(file, "utf8")
+  expect(csv).toContain("commercial_non_fiscal")
+  expect(csv).toContain("000-001-01-00000001")
+  expect(csv).toContain("NC-0001")
+  expect(csv).not.toContain("Cliente NC E2E")
   expect(errors).toEqual([])
 })

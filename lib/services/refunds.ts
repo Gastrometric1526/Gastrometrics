@@ -9,6 +9,7 @@ import { getStripeClient, isStripeConfigured } from "@/lib/stripe/client"
 import { refundEligibility, hasVerifiedRefundContract, type RefundKind, type RefundStatus } from "@/lib/refund-policy"
 import { getPlanBySlug } from "@/lib/plans"
 import { sendOwnerNotification } from "@/lib/services/notify-owner"
+import { reconcileRefund, refundResolutionEnabled } from "@/lib/services/refund-reconciliation"
 import { adminAccountUrl } from "@/lib/admin/open-account"
 
 export interface RefundRow {
@@ -86,6 +87,7 @@ async function lastPaidCharge(customerId: string): Promise<PaidCharge | null> {
 }
 
 export interface RefundState {
+  moneyEnabled?: boolean
   /** Puede pedir la garantía ahora mismo. */
   guaranteeAvailable: boolean
   guaranteeUntil: string | null
@@ -188,9 +190,20 @@ export async function resolveRefund(id: string, action: RefundAction, opts: { am
   // idempotency across action types and reconciliation after ambiguous responses
   // are verified. Preserve the request pending; don't cancel subscriptions, credit,
   // refund, or record money as moved. The support workflow can review the charge.
-  if (action !== "reject") return {
-    ok: false, status: 503, code: "refund_money_resolution_paused",
-    error: "La ejecución monetaria está temporalmente suspendida mientras verificamos la conciliación. La solicitud sigue pendiente; no se realizó ningún reembolso, crédito ni cancelación.",
+  if (action !== "reject") {
+    if (!refundResolutionEnabled()) return {
+      ok: false, status: 503, code: "refund_money_resolution_paused",
+      error: "La ejecución monetaria está temporalmente suspendida."
+    }
+    if (!hasVerifiedRefundContract(row)) return {ok:false,status:409,error:"Solicitud histórica o incompleta.",code:"refund_review_unverified"}
+    const amount = action === "full" ? row.amount_cents : opts.amountCents
+    if (!Number.isSafeInteger(amount) || !amount || amount <= 0 || amount > row.amount_cents) return {ok:false,status:400,error:"Monto inválido."}
+    try {
+      if (!(await reconcileRefund(row,action,amount,opts.by,opts.note))) return {ok:false,status:409,error:"Conciliación pendiente. No vuelva a ejecutar con otro importe.",code:"refund_reconciliation_pending"}
+      const {data:saved,error:saveError}=await admin.from("refund_requests").select(REFUND_COLUMNS).eq("id",id).maybeSingle()
+      if (saveError || !saved) throw Error("refund_read_after_finish")
+      return {ok:true,row:saved as unknown as RefundRow}
+    } catch { return {ok:false,status:409,error:"La operación requiere conciliación. No se confirma ningún pago sin verificar Stripe.",code:"refund_reconciliation_pending"} }
   }
   if (!hasVerifiedRefundContract(row)) return { ok: false, error: "Solicitud histórica o incompleta. Revisa el cobro y su historial de forma asistida; no se realizó ninguna operación.", status: 409, code: "refund_review_unverified" }
   // Explicit human rejection is non-monetary, and allowed only for a complete,

@@ -13,6 +13,7 @@ export class CostCascadeCycleError extends Error {
 export function costCascadeOrder(
   recipes: Recipe[], ingredients: Map<string, Ingredient>, changedIds: string[],
   isSubRecipe: (recipe: Recipe) => boolean,
+  forcedRecipes: readonly string[] = [],
 ): { order: Recipe[]; linkedByRecipe: Map<string, Ingredient[]>; affectedFor: (id: string) => Set<string> } {
   const byId = new Map(recipes.map(r => [r.id, r]))
   const consumers = new Map<string, Set<string>>()
@@ -47,7 +48,8 @@ export function costCascadeOrder(
     }
     return affected
   }
-  const affected = reachable(changedIds)
+  const affected = reachable([...changedIds, ...forcedRecipes.flatMap(id => (linkedByRecipe.get(id) ?? []).map(i => i.id))])
+  for (const id of forcedRecipes) if (byId.has(id)) affected.add(id)
   const indegree = new Map<string, number>(), edges = new Map<string, Set<string>>()
   for (const id of affected) indegree.set(id, 0)
   for (const producer of affected) {

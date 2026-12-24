@@ -2,6 +2,12 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { selectAllById } from "@/lib/supabase/select-all-by-id"
 import { teamRead } from "@/lib/storage/team-data"
 import { normalizeStations, type Station } from "@/lib/stations"
+import { fetchMenusForReport } from "@/lib/menus"
+import { fetchRecipesForReport } from "@/lib/storage/recipes"
+import { fetchProductsForReport } from "@/lib/storage/products"
+import { withProducts } from "@/lib/products"
+import { inventoryMenuOptions, type InventoryMenuOption } from "@/lib/inventory-menu-scope"
+import { hasFeatureAccess } from "@/lib/plan-access"
 import type { Ingredient } from "@/types/ingredient"
 
 export async function countSheetSessionMatches(userId: string): Promise<boolean> {
@@ -13,7 +19,7 @@ export async function countSheetSessionMatches(userId: string): Promise<boolean>
 }
 
 /** Fresh RLS-scoped read, never the main/shared storage cache from another account. */
-export async function loadCountSheetScope(userId: string, businessId: string | null): Promise<{ ingredients: Ingredient[]; stations: Station[]; businessName?: string; businessLogo?: string }> {
+export async function loadCountSheetScope(userId: string, businessId: string | null): Promise<{ ingredients: Ingredient[]; stations: Station[]; businessName?: string; businessLogo?: string; menuOptions: InventoryMenuOption[] }> {
   if (!(await countSheetSessionMatches(userId))) throw new Error("Count sheet session changed")
   const supabase = getSupabaseBrowserClient()
   const scope = businessId && businessId !== "main" ? businessId : null
@@ -48,5 +54,10 @@ export async function loadCountSheetScope(userId: string, businessId: string | n
   const stationResult = await (scope ? stationQuery.eq("business_id", scope) : stationQuery.is("business_id", null).eq("owner_id", userId)).maybeSingle()
   if (stationResult.error || !(await countSheetSessionMatches(userId))) throw stationResult.error || new Error("Count sheet session changed")
   const ingredients = records.map(row => ({ ...(row.data as Partial<Ingredient>), id: row.id, name: String(row.name ?? ""), category: row.category as Ingredient["category"], businessId: scope ?? undefined } as Ingredient))
-  return { ingredients, stations: normalizeStations(stationResult.data?.data).stations, businessLogo, businessName }
+  const menuOptions = hasFeatureAccess("menus") && hasFeatureAccess("recipes")
+    ? await Promise.all([fetchMenusForReport(scope || "main"), fetchRecipesForReport(scope), fetchProductsForReport(scope)])
+      .then(([menus, recipes, products]) => inventoryMenuOptions(menus, ingredients, withProducts(recipes, products, ingredients))).catch(() => [])
+    : []
+  if (!(await countSheetSessionMatches(userId))) throw new Error("Count sheet session changed")
+  return { menuOptions, ingredients, stations: normalizeStations(stationResult.data?.data).stations, businessLogo, businessName }
 }

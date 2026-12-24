@@ -17,12 +17,12 @@ test("Salon replays only the signed-in account and business outbox, preserving o
   const own=envelope(scope,ids[0]),other=envelope(otherScope,ids[1]),legacy=JSON.stringify({[ids[2]]:{base:null,mine:order(ids[2])}})
   try{
     expect((await db.from("businesses").insert({id:business,owner_id:uid,name:"POS queue E2E",data:{}})).error).toBeNull()
-    await page.goto("/salon?business="+business)
-    await expect(page.locator('[data-tour="salon-header"]')).toBeVisible()
+    await page.goto("/dashboard")
     await page.evaluate(({ownKey,own,otherKey,other,legacyKey,legacy})=>{
       localStorage.setItem(ownKey,own);localStorage.setItem(otherKey,other);localStorage.setItem(legacyKey,legacy)
     },{ownKey:queueKey(scope),own,otherKey:queueKey(otherScope),other,legacyKey:"gm_pos_queue:"+business,legacy})
-    await page.reload()
+    await page.goto("/salon?business="+business)
+    await expect(page.locator('[data-tour="salon-header"]')).toBeVisible()
     const pending=page.getByTestId("pos-queue-pending")
     await expect(pending).toContainText("1")
     await pending.getByRole("button").click()

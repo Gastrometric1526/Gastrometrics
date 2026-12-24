@@ -259,13 +259,23 @@ export interface Database {
           owner_id: string
           kind: "floor" | "config" | "order"
           updated_at: string
+          sync_attempt_id: string | null
+          sync_epoch: string | null
           data: Record<string, unknown>
         }
-        Insert: Omit<Database["public"]["Tables"]["pos_data"]["Row"], "updated_at" | "data"> & {
+        Insert: Omit<Database["public"]["Tables"]["pos_data"]["Row"], "updated_at" | "data" | "sync_attempt_id" | "sync_epoch"> & {
+          sync_attempt_id?: string | null
+          sync_epoch?: string | null
           updated_at?: string
           data?: Record<string, unknown>
         }
         Update: Partial<Database["public"]["Tables"]["pos_data"]["Row"]>
+        Relationships: never[]
+      }
+      pos_sync_receipts: {
+        Row: { actor_id: string; attempt_id: string; business_id: string | null; workspace_owner_id: string; order_id: string; revision: number; created_at: string }
+        Insert: never
+        Update: never
         Relationships: never[]
       }
       invoices: {

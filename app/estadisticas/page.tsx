@@ -13,6 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sidebar } from "@/components/sidebar"
 import { GastrometricsLogo } from "@/components/gastrometrics-logo"
 import { ReportExportDialog } from "@/components/report-export-dialog"
+import { useCanSeeCosts } from "@/components/cost-gate"
+import { SalesReportsNav } from "@/components/sales-reports-nav"
 import { EstadisticasTour } from "@/components/page-tours"
 import { AuthGuard } from "@/components/auth-guard"
 import { EstadisticasFinanzasTab } from "@/components/estadisticas-finanzas-tab"
@@ -205,6 +207,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
   const searchParams = useSearchParams()
   const canAccessPanorama = useFeatureAccess("stats_panorama")
   const canAccessFinance = useFeatureAccess("stats_finance")
+  const seeCosts = useCanSeeCosts()
   const { t, language } = useLanguage()
   // Subscribe to accepted cache snapshots. An early read can be superseded by
   // auth reset or retry, so its completion alone is not evidence of loaded data.
@@ -245,8 +248,8 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
   // vende sola; contarla subía el costo % promedio y movía «Mejor/peor margen» (docs/218).
   // Igual que el margen promedio del Dashboard.
   const recipesWithPricing = useMemo(
-    () => recipes.filter((r) => !isSubRecipe(r) && (r.unitPrice || 0) > 0 && (r.costPerServing || 0) >= 0),
-    [recipes],
+    () => seeCosts ? recipes.filter((r) => !isSubRecipe(r) && (r.unitPrice || 0) > 0 && (r.costPerServing || 0) >= 0) : [],
+    [recipes, seeCosts],
   )
 
   // Pedido explícito del dueño del proyecto: una subreceta (SUBRECIPE_CLASSIFICATION,
@@ -405,7 +408,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
         <div className="flex-1 overflow-hidden">
           <div className="h-full overflow-y-auto">
             <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8 space-y-6">
-              <EstadisticasTour canAccessFinance={!!canAccessFinance} canAccessPlan={!!canAccessPanorama} isBusiness={businessId !== "main"} />
+              <EstadisticasTour canAccessFinance={!!canAccessFinance && seeCosts} canAccessPlan={!!canAccessPanorama} isBusiness={businessId !== "main"} />
               {/* Header */}
               <div className="flex flex-col items-start sm:flex-row sm:items-center gap-2 md:gap-4">
                 <Link href={businessId !== "main" ? `/business/${businessId}` : "/dashboard"}>
@@ -424,9 +427,10 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
                     </div>
                   </div>
                 </div>
-                {!isLoading && <div className="w-full sm:w-auto sm:ml-auto"><ReportExportDialog key={businessId} businessId={businessId} /></div>}
+                {!isLoading && seeCosts && <div className="w-full sm:w-auto sm:ml-auto"><ReportExportDialog key={businessId} businessId={businessId} /></div>}
               </div>
 
+              <SalesReportsNav active="/estadisticas" businessId={businessId} />
               {isLoading && loadTimedOut ? (
                 <Card className="border-border bg-card"><CardContent className="flex flex-col items-center py-12 gap-3" role="alert">
                   <h3 className="font-bold">{t("estadisticas_toast_load_error_title")}</h3>
@@ -447,10 +451,10 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
                 </Card>
               ) : (
                 <Tabs
-                  defaultValue={["panorama", "finanzas", "planear", "personal", "proveedores", "merma"].includes(searchParams.get("tab") || "") ? searchParams.get("tab")! : "panorama"}
+                  defaultValue={["panorama", "finanzas", "planear", ...(businessId !== "main" ? ["personal"] : []), "proveedores", "merma"].includes(searchParams.get("tab") || "") ? searchParams.get("tab")! : "panorama"}
                   className="w-full"
                 >
-                  <TabsList className="max-w-full overflow-x-auto no-scrollbar">
+                  <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 sm:w-fit">
                     <TabsTrigger id="stats-tab-panorama" value="panorama" className="gap-2">
                       <BarChart3 className="hidden h-4 w-4 sm:block" />
                       {t("estadisticas_tab_panorama")}
@@ -499,13 +503,13 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
                     <StatCard
                       label={t("estadisticas_stat_purchase_orders")}
                       value={String(purchaseOrdersCount)}
-                      sub={purchaseOrdersTotal > 0 ? `${formatCurrency(purchaseOrdersTotal)} ${t("estadisticas_stat_purchase_orders_total_suffix")}` : undefined}
+                      sub={seeCosts && purchaseOrdersTotal > 0 ? `${formatCurrency(purchaseOrdersTotal)} ${t("estadisticas_stat_purchase_orders_total_suffix")}` : undefined}
                       token="chart-4"
                     />
                     <StatCard
-                      label={t("estadisticas_stat_inventory_value")}
-                      value={formatCurrency(inventoryTotalValue)}
-                      sub={`${inventoryStats.totalItems} ${t("estadisticas_stat_inventory_items_suffix")}`}
+                      label={t(seeCosts ? "estadisticas_stat_inventory_value" : "inventario_stat_total_products")}
+                      value={seeCosts ? formatCurrency(inventoryTotalValue) : String(inventoryStats.totalItems)}
+                      sub={seeCosts ? `${inventoryStats.totalItems} ${t("estadisticas_stat_inventory_items_suffix")}` : undefined}
                       token="chart-5"
                     />
                     <StatCard
@@ -514,6 +518,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
                       sub={`${inventoryStats.criticalItems} ${t(inventoryStats.criticalItems !== 1 ? "estadisticas_critical_plural" : "estadisticas_critical_singular")}`}
                       token="chart-3"
                     />
+                    {seeCosts && <>
                     <StatCard
                       label={t("estadisticas_stat_avg_cost_percent")}
                       value={recipesWithPricing.length > 0 ? `${avgCostPercent.toFixed(1)}%` : ""}
@@ -526,6 +531,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
                       sub={t("estadisticas_avg_margin_sub")}
                       token="chart-1"
                     />
+                    </>}
                   </div>
 
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -601,6 +607,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
                       </CardContent>
                     </Card>
 
+                    {seeCosts && <>
                     {/* Mejor margen */}
                     <Card className="border-border bg-card">
                       <CardHeader>
@@ -657,6 +664,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
                       </CardContent>
                     </Card>
 
+                    </>}
                     {/* Ingredientes más usados */}
                     <Card className="border-border bg-card">
                       <CardHeader>
@@ -741,6 +749,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
                       </Card>
                     )}
 
+                    {seeCosts && <>
                     {/* Ingredientes más gastados según inventario */}
                     <Card className="border-border bg-card">
                       <CardHeader>
@@ -811,6 +820,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
                         )}
                       </CardContent>
                     </Card>
+                    </>}
                   </div>
 
                   {/* Estaciones de trabajo (docs/424): todo dato llega a Reportes (docs/428). */}
@@ -819,7 +829,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
                   </TabsContent>
 
                   <TabsContent value="proveedores" className="mt-4">
-                    <EstadisticasProveedoresTab businessId={businessId} ingredients={ingredients} orders={purchaseOrders} changes={priceHistory} />
+                    {seeCosts ? <EstadisticasProveedoresTab businessId={businessId} ingredients={ingredients} orders={purchaseOrders} changes={priceHistory} /> : <p className="py-8 text-center text-sm text-muted-foreground">{t("cost_gate_hidden")}</p>}
                   </TabsContent>
 
                   <TabsContent value="merma" className="mt-4">
@@ -843,7 +853,9 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
                   )}
 
                   <TabsContent value="finanzas" className="mt-4">
-                    {canAccessFinance ? (
+                    {canAccessFinance && !seeCosts ? (
+                      <p className="py-8 text-center text-sm text-muted-foreground">{t("cost_gate_hidden")}</p>
+                    ) : canAccessFinance ? (
                       <EstadisticasFinanzasTab businessId={businessId} />
                     ) : getAccessBlockReason("stats_finance") === "admin" ? (
                       <AdminRestrictedInline sectionName={t("estadisticas_finance_section_name")} />
@@ -861,7 +873,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
           </div>
         </div>
       </div>
-      <EstadisticasPanoramaInfoDialog open={isPanoramaInfoOpen} onOpenChange={setIsPanoramaInfoOpen} />
+      <EstadisticasPanoramaInfoDialog seeCosts={seeCosts} open={isPanoramaInfoOpen} onOpenChange={setIsPanoramaInfoOpen} />
     </AuthGuard>
   )
 }

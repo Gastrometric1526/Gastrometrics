@@ -1,5 +1,7 @@
 "use client"
 
+import { ReplaceIngredientDialog } from "@/components/ingredients/replace-ingredient-dialog"
+import { useActiveMembership } from "@/lib/plan-access"
 import { NextStepCard } from "@/components/next-step-card"
 import { useCanSeeCosts } from "@/components/cost-gate"
 import { InfoHint } from "@/components/info-hint"
@@ -300,6 +302,9 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
   const [deleteSelection, setDeleteSelection] = useState<{ ingredient: Ingredient; businessId: string } | null>(null)
   const ingredientToDelete = deleteSelection?.businessId === (businessId || "main") ? deleteSelection.ingredient : null
   const [deletingIngredient, setDeletingIngredient] = useState(false)
+  const [replaceSource, setReplaceSource] = useState<string | null>(null)
+  const { active: replacementIsMember } = useActiveMembership()
+  useEffect(() => { setReplaceSource(null) }, [user?.id, businessId])
   // Panel de acciones del ingrediente (docs/219).
   const [detailSelection, setDetailSelection] = useState<{ id: string; businessId: string } | null>(null)
   const detailIngredient = detailSelection?.businessId === (businessId || "main")
@@ -2052,6 +2057,8 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
                 {deletionDataVerified ? t("ingredient_delete_linked") : t("ingredient_delete_verify")}
               </p>
               <IngredientUsageList businessId={businessId} status={usageStatus} usages={deletionUsages} editDirect={seeCosts === true} />
+              {user && !replacementIsMember && seeCosts === true && ingredientToDelete && deletionUsages.some(u => u.direct) && !ingredientToDelete.recipeId && !ingredientToDelete.recipeData?.originalRecipeId &&
+                <Button variant="outline" onClick={() => { setReplaceSource(ingredientToDelete.id); setShowDeleteDialog(false) }}>{t("ingredient_replace_title")}</Button>}
             </>
           )}
           <DialogFooter>
@@ -2066,6 +2073,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
         </DialogContent>
       </Dialog>
 
+      {replaceSource && user && !replacementIsMember && <ReplaceIngredientDialog key={`${user.id}:${businessId}:${replaceSource}`} userId={user.id} businessId={businessId} sourceId={replaceSource} onClose={() => setReplaceSource(null)} />}
       {/* Merma Management Dialog */}
       {confirmDialog}
 

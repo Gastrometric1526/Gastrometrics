@@ -209,6 +209,7 @@ export const featurePages: FeaturePageDef[] = [
       { titleKey: "feat_ventas_step2_title", descKey: "feat_ventas_step2_desc" },
       { titleKey: "feat_ventas_step3_title", descKey: "feat_ventas_step3_desc" },
       { titleKey: "feat_ventas_step4_title", descKey: "feat_ventas_step4_desc" },
+      { titleKey: "public_release_service_title", descKey: "public_release_service_feature_desc" },
     ],
     highlightKeys: ["feat_ventas_highlight1", "feat_ventas_highlight2", "feat_ventas_highlight3", "feat_ventas_highlight4", "feat_ventas_highlight5"],
     // Captura real del restaurante de ejemplo (docs/331).

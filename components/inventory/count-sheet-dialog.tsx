@@ -1,5 +1,8 @@
 "use client"
 
+import { v4 as uuid } from "uuid"
+import { createCountManifestRows, COUNT_SHEET_PREFIX } from "@/lib/inventory-count-manifest"
+import { saveCountSheetManifest } from "@/lib/storage/count-sheet-manifest"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useLanguage } from "@/contexts/language-context"
 import { Button } from "@/components/ui/button"
@@ -22,14 +25,16 @@ interface Props {
   userId: string
   initialStation: string
   initialCategory: string
+  initialMenuId?: string
   onClose: () => void
 }
 
 // Mount only while open, with the current filters. All matching rows selected by default.
-export function CountSheetDialog({ businessId, userId, initialStation, initialCategory, onClose }: Props) {
+export function CountSheetDialog({ businessId, userId, initialStation, initialCategory, initialMenuId = "", onClose }: Props) {
   const { t, language } = useLanguage()
   const { toast } = useToast()
   const [station, setStation] = useState(initialStation)
+  const [menuId, setMenuId] = useState(initialMenuId)
   const [category, setCategory] = useState(initialCategory)
   const [excluded, setExcluded] = useState<Set<string>>(new Set())
   const [mode, setMode] = useState<"base" | "pack">("base")
@@ -65,7 +70,8 @@ export function CountSheetDialog({ businessId, userId, initialStation, initialCa
     return () => { alive = false }
   }, [businessId, userId])
   const categories = useMemo(() => [...new Set(ingredients.map(i => i.category))].sort(), [ingredients])
-  const rows = useMemo(() => countSheetProducts(ingredients, stations, station, category), [ingredients, stations, station, category])
+  const menuScope = snapshot?.menuOptions?.find(m => m.id === menuId)
+  const rows = useMemo(() => countSheetProducts(ingredients, stations, station, category).filter(i => !menuId || (menuScope?.complete && menuScope.ids.has(i.id))), [ingredients, stations, station, category, menuId, menuScope])
   const selected = rows.filter(row => !excluded.has(row.id))
   const close = () => { live.current = false; onClose() }
   const exportSheet = async () => {
@@ -75,17 +81,23 @@ export function CountSheetDialog({ businessId, userId, initialStation, initialCa
       const allowed = () => stillCurrent() && hasFeatureAccess("inventory") && hasPdfAccess("inventory", "export")
       const fresh = await loadCountSheetScope(userId, businessId)
       const wanted = new Set(selected.map(row => row.id))
-      const freshRows = countSheetProducts(fresh.ingredients, fresh.stations, station, category).filter(row => wanted.has(row.id))
+      const freshMenu = fresh.menuOptions.find(m => m.id === menuId)
+      const freshRows = countSheetProducts(fresh.ingredients, fresh.stations, station, category).filter(row => wanted.has(row.id) && (!menuId || (freshMenu?.complete && freshMenu.ids.has(row.id))))
       const currentRows = countSheetRows(selected, language, mode)
       const projected = countSheetRows(freshRows, language, mode)
       if (!allowed() || JSON.stringify(currentRows) !== JSON.stringify(projected)) throw new Error("Count sheet scope changed")
-      const freshScope = [station === "none" ? t("stations_filter_none") : fresh.stations.find(s => s.id === station)?.name || t("stations_filter_all"), category ? getCategoryLabel(category, language) : t("inventario_filter_all_categories")].join(" / ")
-      await downloadInventoryCountSheet({ rows: projected, language, businessId, businessName: fresh.businessName, businessLogo: fresh.businessLogo, scope: freshScope },
+      const freshScope = [freshMenu?.name, station === "none" ? t("stations_filter_none") : fresh.stations.find(s => s.id === station)?.name || t("stations_filter_all"), category ? getCategoryLabel(category, language) : t("inventario_filter_all_categories")].filter(Boolean).join(" / ")
+      const id = uuid()
+      const { toDataURL } = await import("qrcode")
+      const qrDataUrl = await toDataURL(COUNT_SHEET_PREFIX + id, { errorCorrectionLevel: "M", margin: 2, width: 300 })
+      if (!allowed() || !await countSheetSessionMatches(userId)) throw new Error("Count sheet scope changed")
+      await saveCountSheetManifest(userId, businessId, id, createCountManifestRows(freshRows, mode))
+      await downloadInventoryCountSheet({ rows: projected, language, businessId, businessName: fresh.businessName, businessLogo: fresh.businessLogo, scope: freshScope, id, qrDataUrl },
         async () => allowed() && await countSheetSessionMatches(userId) && allowed())
       if (stillCurrent()) close()
     } catch (error) {
       console.error("Count sheet export failed", error)
-      if (stillCurrent() && await countSheetSessionMatches(userId).catch(() => false) && stillCurrent()) toast({ title: t("inventario_toast_pdf_error_desc"), variant: "destructive" })
+      if (stillCurrent() && await countSheetSessionMatches(userId).catch(() => false) && stillCurrent()) toast({ title: t(error instanceof Error && error.message === "count-sheet-limit" ? "inventory_manifest_limit" : "inventario_toast_pdf_error_desc"), variant: "destructive" })
     } finally { if (stillCurrent()) setBusy(false) }
   }
   return <Dialog open onOpenChange={open => { if (!open) close() }}>
@@ -111,6 +123,14 @@ export function CountSheetDialog({ businessId, userId, initialStation, initialCa
           </select>
         </div>
       </div>
+      {(snapshot?.menuOptions?.length || menuId) && <div className="space-y-1">
+        <Label htmlFor="count-sheet-menu">{t("inventory_menu_filter")}</Label>
+        <select id="count-sheet-menu" disabled={busy} className="min-h-11 w-full rounded-md border bg-background px-2" value={menuId} onChange={e => { setMenuId(e.target.value); setExcluded(new Set()) }}>
+          <option value="">{t("inventory_menu_all")}</option>
+          {snapshot?.menuOptions?.map(m => <option key={m.id} value={m.id} disabled={!m.complete}>{m.name}</option>)}
+        </select>
+        {menuId && !menuScope?.complete && <p role="status" className="text-sm text-warning">{t("inventory_menu_incomplete")}</p>}
+      </div>}
       <div className="space-y-1">
         <Label htmlFor="count-sheet-mode">{t("count_sheet_count_unit")}</Label>
         <select id="count-sheet-mode" disabled={busy} className="min-h-11 w-full rounded-md border bg-background px-2" value={mode} onChange={e => setMode(e.target.value === "pack" ? "pack" : "base")}>

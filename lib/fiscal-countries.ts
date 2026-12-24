@@ -33,7 +33,7 @@ export interface FiscalCountry {
 export const FISCAL_COUNTRIES: Record<string, FiscalCountry> = {
   HN: { taxIdName: "RTN", document: "Factura con CAI", corrective: "Nota de crédito", reference: "CAI + n.º", validates: true, changes: ["2027-01-06"], site: "https://www.sar.gob.hn" },
   US: { taxIdName: "EIN", document: "Invoice", corrective: "Credit memo", reference: "Invoice number", site: "https://www.irs.gov" },
-  DK: { taxIdName: "CVR", document: "Faktura", corrective: "Kreditnota", reference: "Fakturanummer", certifiedTill: true, keepYears: 5, site: "https://skat.dk/digitalsalg" },
+  DK: { taxIdName: "CVR", document: "Faktura", corrective: "Kreditnota", reference: "Fakturanummer", certifiedTill: true, keepYears: 5, site: "https://skat.dk/erhverv/nye-krav-til-digital-salgsregistrering-for-visse-brancher-i-2024" },
   ES: { taxIdName: "NIF", document: "Factura / factura simplificada", corrective: "Factura rectificativa", reference: "Serie y número", keepYears: 6, changes: ["2027-01-01", "2027-07-01"], site: "https://sede.agenciatributaria.gob.es" },
   SE: { taxIdName: "Organisationsnummer", document: "Faktura / kvitto", corrective: "Kreditfaktura", reference: "Fakturanummer", certifiedTill: true, keepYears: 7, changes: ["2027-01-01"], site: "https://www.skatteverket.se/kassaregister" },
   DE: { taxIdName: "USt-IdNr. / Steuernummer", document: "Rechnung / Kassenbeleg", corrective: "Rechnungskorrektur", reference: "Rechnungsnummer", certifiedTill: true, keepYears: 8, changes: ["2027-01-01", "2028-01-01"], site: "https://www.bundesfinanzministerium.de" },
@@ -41,7 +41,7 @@ export const FISCAL_COUNTRIES: Record<string, FiscalCountry> = {
   CO: { taxIdName: "NIT", document: "Factura electrónica de venta", corrective: "Nota crédito electrónica", reference: "CUFE", validates: true, site: "https://www.dian.gov.co" },
 }
 
-export const fiscalCountry = (code: string | undefined): FiscalCountry | null => (code && FISCAL_COUNTRIES[code]) || null
+export const fiscalCountry = (code: string | undefined): FiscalCountry | null => (code && Object.prototype.hasOwnProperty.call(FISCAL_COUNTRIES, code) ? FISCAL_COUNTRIES[code] : null)
 
 export const fiscalLevel = (chargesTax: boolean | undefined): FiscalLevel => (chargesTax ? "settings" : "record")
 

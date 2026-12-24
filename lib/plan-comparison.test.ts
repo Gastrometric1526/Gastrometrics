@@ -20,6 +20,7 @@ describe("tabla para comparar planes", () => {
     expect(row("pos").value(bySlug("chef-de-partie"))).toBe(true)
     expect(row("pos_pro").value(bySlug("chef-de-partie"))).toBe(false)
     expect(row("pos_pro").value(bySlug("sous-chef"))).toBe(true)
+    expect(plans.map(p=>row("live_service").value(p))).toEqual([false,false,false,true,true])
     expect(row("finance").value(bySlug("sous-chef"))).toBe(true)
   })
 

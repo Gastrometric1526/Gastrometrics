@@ -72,7 +72,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
 
       - name: Navegador para las pruebas de punta a punta
-        run: npx playwright install --with-deps chromium || (sleep 20 && npx playwright install --with-deps chromium)
+        run: npx playwright install --with-deps chromium webkit || (sleep 20 && npx playwright install --with-deps chromium webkit)
 
       - name: Pruebas de punta a punta
         run: npm run test:e2e
@@ -81,6 +81,12 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
           E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+
+      - name: Navegación sin conexión en Safari (WebKit)
+        run: npx playwright test e2e/offline.spec.ts --project=offline-webkit
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
 
       - name: Informe de las pruebas de punta a punta
         if: failure()

@@ -1,0 +1,59 @@
+// @vitest-environment node
+import { beforeEach,afterEach,describe,it,expect,vi } from "vitest"
+import { IDBFactory } from "fake-indexeddb"
+import { webcrypto } from "node:crypto"
+import { setSnapshotScope,clearSnapshot,snapshotStatus,saveSnapshot,unlockSnapshot,validateSnapshotEpoch } from "@/public/offline-snapshot-store.mjs"
+const phrase="Synthetic strong phrase!"
+const data=()=>({schema:1,userId:"owner",businessId:"business",epoch:"epoch-one",createdAt:Date.now(),expiresAt:Date.now()+3600000,recipes:[{name:"Private recipe"}],inventory:[],menus:[]})
+async function inspect(){
+  const db=await new Promise<IDBDatabase>((resolve,reject)=>{const req=indexedDB.open("gm-private-offline-v1",1);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})
+  try{return await new Promise<any>((resolve,reject)=>{const req=db.transaction("active").objectStore("active").get("scope");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}finally{db.close()}
+}
+describe("encrypted scoped offline copy",()=>{
+  beforeEach(()=>{vi.stubGlobal("indexedDB",new IDBFactory());vi.stubGlobal("crypto",webcrypto)})
+  afterEach(()=>vi.unstubAllGlobals())
+  it("persists only authenticated ciphertext and fresh salt/iv; wrong phrase and wrong scope fail",async()=>{
+    const gen=await setSnapshotScope("owner","business")
+    const original=data()
+    await saveSnapshot(original,phrase,gen)
+    const a=await inspect()
+    expect(JSON.stringify(a)).not.toContain("Private recipe")
+    expect(JSON.stringify(a)).not.toContain(phrase)
+    expect(a.snapshot.cipher).toBeInstanceOf(ArrayBuffer)
+    expect(await unlockSnapshot("business",phrase)).toEqual(original)
+    await expect(unlockSnapshot("other",phrase)).rejects.toThrow("no_snapshot")
+    await expect(unlockSnapshot("business","totally wrong phrase")).rejects.toThrow()
+    await saveSnapshot(data(),phrase,gen)
+    const b=await inspect()
+    expect(b.snapshot.salt).not.toEqual(a.snapshot.salt)
+    expect(b.snapshot.iv).not.toEqual(a.snapshot.iv)
+  })
+  it("clears on tenant/account/signout and fences late async saves",async()=>{
+    const gen=await setSnapshotScope("owner","business")
+    await saveSnapshot(data(),phrase,gen)
+    await setSnapshotScope("owner","other")
+    expect(await snapshotStatus("business")).toBeNull()
+    await expect(saveSnapshot(data(),phrase,gen)).rejects.toThrow("scope_changed")
+    const g2=await setSnapshotScope("owner","business")
+    await saveSnapshot(data(),phrase,g2)
+    await setSnapshotScope("another","business")
+    expect(await snapshotStatus("business")).toBeNull()
+    const g3=await setSnapshotScope("owner","business")
+    await saveSnapshot(data(),phrase,g3)
+    await setSnapshotScope(null,null)
+    expect(await snapshotStatus("business")).toBeNull()
+  })
+  it("clears when server epoch changes or the expiry elapses",async()=>{
+    const g=await setSnapshotScope("owner","business")
+    await saveSnapshot(data(),phrase,g)
+    expect(await validateSnapshotEpoch("owner","business","epoch-new")).toBe(false)
+    expect(await snapshotStatus("business")).toBeNull()
+    const g2=await setSnapshotScope("owner","business")
+    const p={...data(),expiresAt:Date.now()+2000}
+    await saveSnapshot(p,phrase,g2)
+    vi.spyOn(Date,"now").mockReturnValue(p.expiresAt+1)
+    expect(await snapshotStatus("business")).toBeNull()
+    vi.restoreAllMocks()
+    await clearSnapshot()
+  })
+})

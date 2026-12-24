@@ -15,7 +15,7 @@ import { useLanguage } from "@/contexts/language-context"
 import { useToast } from "@/hooks/use-toast"
 import { formatCurrency, getCurrentCurrencyCode } from "@/lib/currency"
 import { toIsoDate } from "@/lib/date-format"
-import { channelLabel, channelOptions, channelResult, channelTaxSpec, cleanChannelPrices, sellingPrice, type ChannelPrices } from "@/lib/sales-channels"
+import { channelLabel, channelOptions, channelResult, channelTaxSpec, cleanChannelPrices, editChannelPrice, sellingPrice, type ChannelPrices } from "@/lib/sales-channels"
 import { useChannelProfile } from "@/lib/storage/sales-channels"
 import { useTaxProfile } from "@/lib/storage/tax-profile"
 import { taxSpecFor } from "@/lib/tax"
@@ -46,7 +46,7 @@ export function ChannelPricesDialog({ target, businessId, recipes, seeCosts, onC
   const { toast } = useToast()
   const profile = useChannelProfile(businessId)
   const taxProfile = useTaxProfile(businessId)
-  const [prices, setPrices] = useState<ChannelPrices>(target.channelPrices ?? {})
+  const [prices, setPrices] = useState<ChannelPrices>(() => ({ ...target.channelPrices }))
   const [saving, setSaving] = useState(false)
   const currency = getCurrentCurrencyCode()
   const today = toIsoDate(new Date())
@@ -74,30 +74,43 @@ export function ChannelPricesDialog({ target, businessId, recipes, seeCosts, onC
           <DialogDescription>{t("chprice_desc").replace("{name}", target.name)}</DialogDescription>
         </DialogHeader>
         <div>
-          <p className="flex justify-between gap-3 pb-3 text-sm">
+          <p className="flex flex-wrap justify-between gap-2 rounded-lg bg-muted/40 border border-border p-3 text-sm">
             <span className="text-muted-foreground">{t("chprice_base")}</span>
             <span className="font-medium tabular-nums">{formatCurrency(target.price)}</span>
           </p>
+          <p className="mb-2 mt-4 text-sm text-muted-foreground">{t("chprice_inherit_hint")}</p>
           <ul className="divide-y divide-border border-y border-border">
             {channelOptions(profile).map((rule) => {
               const name = channelLabel(rule.id, t as (k: string) => string, profile)
               const price = sellingPrice({ price: target.price, channelPrices: prices }, rule.id, profile, currency)
               const r = channelResult({ price, tax: channelTaxSpec(spec, rule, taxProfile, today), rule, cost: target.cost })
               const money = formatCurrency
+              const inherited = sellingPrice({ price: target.price }, rule.id, profile, currency)
+              const hasOverride = Number.isFinite(prices[rule.id]) && prices[rule.id] > 0
               return (
                 <li key={rule.id} className="space-y-1.5 py-3" data-channel={rule.id}>
-                  <div className="flex items-center justify-between gap-3">
-                    <Label htmlFor={`chprice-${rule.id}`} className="min-w-0 break-words">{name}</Label>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Label htmlFor={`chprice-${rule.id}`} className="min-w-0 break-words font-medium">{name}</Label>
+                    <span className="text-sm font-semibold tabular-nums">{money(price)}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs text-muted-foreground">{t(hasOverride ? "chprice_override" : "chprice_inherited")}</span>
                     <NumericInput
                       id={`chprice-${rule.id}`}
-                      className="w-32 shrink-0 text-right tabular-nums"
-                      value={prices[rule.id] ?? ""}
-                      placeholder={String(sellingPrice({ price: target.price }, rule.id, profile, currency))}
-                      onValueChange={(v) => setPrices((p) => ({ ...p, [rule.id]: Number(v) || 0 }))}
+                      className="w-32 max-w-full text-right tabular-nums"
+                      value={hasOverride ? prices[rule.id] : ""}
+                      placeholder={String(inherited)}
+                      onValueChange={(v) => setPrices(p => editChannelPrice(p, rule.id, Number(v)))}
                     />
+                    {hasOverride && <Button type="button" size="sm" variant="ghost" className="h-9 text-xs" onClick={() => setPrices(p => editChannelPrice(p, rule.id, 0))}>{t("chprice_reset")}</Button>}
                   </div>
+                  {seeCosts && r.left !== null && r.left < 0 && (
+                    <p className="text-xs font-medium text-destructive">{t("chprice_loss").replace("{amount}", money(Math.abs(r.left)))}</p>
+                  )}
                   {seeCosts && (
-                    <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs tabular-nums text-muted-foreground">
+                    <details className="text-xs tabular-nums text-muted-foreground">
+                      <summary className="cursor-pointer rounded-sm py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{t("chprice_margin_details")}</summary>
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 py-1">
                       {r.left === null || r.costPercent === null ? (
                         <span>{t("products_no_cost")}</span>
                       ) : (
@@ -124,7 +137,8 @@ export function ChannelPricesDialog({ target, businessId, recipes, seeCosts, onC
                           </span>
                         </>
                       )}
-                    </div>
+                      </div>
+                    </details>
                   )}
                 </li>
               )

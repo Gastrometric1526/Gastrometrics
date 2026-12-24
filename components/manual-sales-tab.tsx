@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { InfoHint } from "@/components/info-hint"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -19,9 +19,9 @@ import { ActionHint } from "@/components/action-hint"
 import { useToast } from "@/hooks/use-toast"
 import { useLanguage } from "@/contexts/language-context"
 import { formatCurrency } from "@/lib/currency"
-import { ensureSellablesLoaded, getSellableRecipes } from "@/lib/storage/products"
-import { getMenus, ensureMenusLoaded } from "@/lib/menus"
-import { getSalesImports, deleteSalesImport, ensureSalesImportsLoaded } from "@/lib/storage/sales-imports"
+import { deleteSalesImport } from "@/lib/storage/sales-imports"
+import type { Recipe } from "@/types/recipe"
+import type { Menu } from "@/lib/types/menus"
 import { ManualSalesEntryDialog } from "@/components/manual-sales-entry-dialog"
 import type { SalesImport } from "@/types/sales-import"
 import { salesImportDisplayName } from "@/lib/sales-import-labels"
@@ -33,11 +33,10 @@ import { CASH_UP_TOLERANCE, computeCashUp } from "@/lib/cash-up"
 
 interface ManualSalesTabProps {
   businessId: string
-  // Notifica al padre cada vez que la lista de ventas manuales cambia (carga inicial,
-  // guardado, edición o borrado) — sin esto, el desglose/historial por día de
-  // app/ventas/page.tsx (que carga su propia copia de sales_imports una sola vez al
-  // montar) no se enteraría de una venta manual nueva hasta recargar la página.
-  onSalesChanged?: (imports: SalesImport[]) => void
+  // One reactive snapshot shared by manual entry, imports and history.
+  salesImports: SalesImport[]
+  recipes: Recipe[]
+  menus: Menu[]
   /** Totales y «Detalle por mesas»: solo con el permiso de historial de ventas (docs/216). */
   showInsights?: boolean
   /** Cuadre de caja: permiso propio de Equipo (docs/217). */
@@ -52,16 +51,10 @@ interface ManualSalesTabProps {
  * Prime Cost, Menu Engineering, P&L) — acá solo se registra y se lista lo cargado,
  * sin ese análisis, que sigue exclusivo de Finanzas.
  */
-export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true, canCashUp = true }: ManualSalesTabProps) {
+export function ManualSalesTab({ businessId, salesImports, recipes, menus, showInsights = true, canCashUp = true }: ManualSalesTabProps) {
   const { toast } = useToast()
   const { t, language } = useLanguage()
 
-  const [salesImports, setSalesImportsState] = useState<SalesImport[]>([])
-  const setSalesImports = (imports: SalesImport[]) => {
-    setSalesImportsState(imports)
-    onSalesChanged?.(imports)
-  }
-  const [refreshKey, setRefreshKey] = useState(0)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingImport, setEditingImport] = useState<SalesImport | null>(null)
   // Pedido explícito: "que el usuario pueda verlo todo" — antes solo se veía el nombre
@@ -78,28 +71,6 @@ export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true
   // Registro del día cuyo cuadre de caja está abierto (docs/217).
   const [cashUpId, setCashUpId] = useState<string | null>(null)
 
-  useEffect(() => {
-    let cancelled = false
-    ensureSalesImportsLoaded(businessId).then(() => {
-      if (!cancelled) setSalesImports(getSalesImports(businessId))
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [businessId, refreshKey])
-
-  useEffect(() => {
-    let cancelled = false
-    Promise.all([ensureSellablesLoaded(businessId), ensureMenusLoaded(businessId)]).then(() => {
-      if (!cancelled) setRefreshKey((k) => k + 1)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [businessId])
-
-  const recipes = useMemo(() => getSellableRecipes(businessId), [businessId, refreshKey])
-  const menus = useMemo(() => getMenus(businessId), [businessId, refreshKey])
   const manualEntries = useMemo(
     () => salesImports.filter((imp) => imp.source === "manual").sort((a, b) => b.importedAt.localeCompare(a.importedAt)),
     [salesImports],
@@ -120,7 +91,6 @@ export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true
   const detailCashUp = detailEntry?.cashUp ? computeCashUp(detailEntry, detailEntry.cashUp) : null
 
   const handleSaved = () => {
-    setSalesImports(getSalesImports(businessId))
     setEditingImport(null)
   }
 
@@ -140,8 +110,7 @@ export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true
     // Si falla, se avisa y el botón no se queda en «Eliminando…» (docs/204).
     try {
       await deleteSalesImport(entryToDelete.id, businessId)
-      setSalesImports(getSalesImports(businessId))
-      toast({ title: t("manual_sales_toast_deleted_title") })
+        toast({ title: t("manual_sales_toast_deleted_title") })
       setEntryToDelete(null)
     } catch (error) {
       console.error("[manual-sales] No se pudo eliminar la venta:", error)
@@ -360,7 +329,7 @@ export function ManualSalesTab({ businessId, onSalesChanged, showInsights = true
         onOpenChange={(next) => !next && setCashUpId(null)}
         businessId={businessId}
         salesImport={manualEntries.find((imp) => imp.id === cashUpId) ?? null}
-        onSaved={() => setSalesImports(getSalesImports(businessId))}
+        onSaved={() => setCashUpId(null)}
       />
 
       <ManualSalesEntryDialog

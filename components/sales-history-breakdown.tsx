@@ -18,8 +18,8 @@ import {
 } from "lucide-react"
 import { formatCurrency } from "@/lib/currency"
 import { useLanguage } from "@/contexts/language-context"
-import { useFeatureAccess } from "@/lib/plan-access"
-import { hasPdfAccess, usePdfAccess } from "@/lib/plan-access" // PDF por tipo (docs/303)
+import { hasFeatureAccess, hasPart, hasPdfAccess, usePdfAccess } from "@/lib/plan-access" // PDF por tipo (docs/303)
+import { useCanSeeCosts } from "@/components/cost-gate"
 import { aggregateSalesByPeriod, periodsTotals, type SalesGranularity } from "@/lib/sales-analytics"
 import { getBusinessById } from "@/lib/storage/businesses"
 import { downloadSalesHistoryPDF } from "@/lib/pdf/sales-history-pdf-generator"
@@ -59,7 +59,8 @@ export function SalesHistoryBreakdown({
 }: SalesHistoryBreakdownProps) {
   const { t, language } = useLanguage()
   // El historial lleva ventas y márgenes: PDF con nivel «Administrativo» en Equipo (docs/216).
-  const canExportPdf = usePdfAccess("sales_history", "admin")
+  const seeCosts = useCanSeeCosts()
+  const canExportPdf = usePdfAccess("sales_history", "admin") === true && seeCosts
   const [range, setRange] = useState<RangeOption>("30")
   const [granularity, setGranularity] = useState<SalesGranularity>("day")
   const [customFrom, setCustomFrom] = useState("")
@@ -125,6 +126,10 @@ export function SalesHistoryBreakdown({
   }
 
   const handleExportPDF = () => {
+    // The existing approved PDF contains costs/margins. Do not expose it or
+    // manufacture margins from server-redacted zeroes when cost permission is absent.
+    // Re-check at the action boundary in case an owner preview changed meanwhile.
+    if (!hasFeatureAccess("sales_history") || !hasPart("info.costs") || !hasPdfAccess("sales_history", "admin") || periods.length === 0) return
     const business = businessId ? getBusinessById(businessId) : null
     downloadSalesHistoryPDF(periods, {
       businessName: business?.name,
@@ -161,7 +166,7 @@ export function SalesHistoryBreakdown({
               <InfoHint about={t("sales_history_title")}>{t("sales_history_desc")}</InfoHint>
             </CardTitle>
           </div>
-          {canExportPdf !== false && (
+          {canExportPdf && (
             <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-2 shrink-0" disabled={periods.length === 0}>
               <Download className="h-4 w-4" />
               {t("sales_history_export_pdf")}
@@ -246,12 +251,12 @@ export function SalesHistoryBreakdown({
                 <p className="text-xs text-muted-foreground">{t("sales_history_avg_unit_price")}</p>
                 <p className="text-lg font-bold text-foreground tabular-nums">{formatCurrency(totals.avgTicket)}</p>
               </div>
-              <div className="rounded-lg border border-border bg-muted/20 p-3">
+              {seeCosts && <div className="rounded-lg border border-border bg-muted/20 p-3">
                 <p className="text-xs text-muted-foreground">{t("sales_history_kpi_margin")}</p>
                 <p className="text-lg font-bold text-foreground tabular-nums">{totals.marginPercent.toFixed(1)}%</p>
-              </div>
+              </div>}
             </div>
-            {totals.unlinkedCount > 0 && (
+            {seeCosts && totals.unlinkedCount > 0 && (
               <p className="text-xs text-warning" data-testid="sales-history-unlinked">
                 {t("sales_history_unlinked_note").replace("{percent}", totals.unlinkedPercent.toFixed(1))}
               </p>
@@ -306,7 +311,7 @@ export function SalesHistoryBreakdown({
                           <TableHead>{t("sales_history_col_dish")}</TableHead>
                           <TableHead className="text-right">{t("sales_history_col_units")}</TableHead>
                           <TableHead className="text-right">{t("sales_history_col_revenue")}</TableHead>
-                          <TableHead className="text-right hidden sm:table-cell">{t("sales_history_col_margin")}</TableHead>
+                          {seeCosts && <TableHead className="text-right hidden sm:table-cell">{t("sales_history_col_margin")}</TableHead>}
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -315,9 +320,9 @@ export function SalesHistoryBreakdown({
                             <TableCell className="max-w-[160px] truncate">{dish.name}</TableCell>
                             <TableCell className="text-right tabular-nums">{dish.quantitySold}</TableCell>
                             <TableCell className="text-right tabular-nums">{formatCurrency(dish.revenue)}</TableCell>
-                            <TableCell className="text-right tabular-nums hidden sm:table-cell">
+                            {seeCosts && <TableCell className="text-right tabular-nums hidden sm:table-cell">
                               {dish.contributionMarginPercent.toFixed(1)}%
-                            </TableCell>
+                            </TableCell>}
                           </TableRow>
                         ))}
                       </TableBody>

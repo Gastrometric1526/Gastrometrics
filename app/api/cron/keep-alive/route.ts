@@ -24,6 +24,7 @@ import { NextResponse } from "next/server"
 import { isAuthorizedCronRequest } from "@/lib/cron-auth"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit"
+import { recoveryRpc } from "@/lib/services/workspace-recovery"
 import { pruneAllSnapshots, runDailySnapshots } from "@/lib/services/account-snapshots"
 
 export const maxDuration = 60
@@ -64,8 +65,10 @@ export async function GET(request: Request) {
     } catch (pruneError) {
       console.error("[api/cron/keep-alive] Error borrando respaldos vencidos:", pruneError)
     }
+    let recoveryPruned = true
+    try { await recoveryRpc("workspace_recovery_prune") } catch { recoveryPruned = false }
     // Una falla al borrar respaldos vencidos también sale en /admin (docs/386).
-    await recordCronRun("keep-alive", [...(backups && backups.failed === 0 ? [] : ["backups"]), ...(pruned ? [] : ["prune"])])
+    await recordCronRun("keep-alive", [...(backups && backups.failed === 0 ? [] : ["backups"]), ...(pruned ? [] : ["prune"]), ...(recoveryPruned ? [] : ["recovery_prune"])])
     // Vigilante (docs/391): si la tarea de correos no corrió en 26 h, se avisa al dueño.
     await watchOtherCrons("keep-alive")
     return NextResponse.json({ ok: true, pingedAt: new Date().toISOString(), backups, pruned })

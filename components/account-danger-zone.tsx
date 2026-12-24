@@ -9,7 +9,7 @@
  * El cierre de cuenta pide escribir el correo exacto para confirmar.
  */
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { AlertTriangle, Loader2, Trash2 } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -91,6 +91,24 @@ export function AccountDangerZone() {
   const [deleteError, setDeleteError] = useState("")
   const [isDeleting, setIsDeleting] = useState(false)
 
+  const [recovery, setRecovery] = useState<{enabled:boolean;recovery?:{id:string;expiresAt:string}|null}>({enabled:false})
+  const [wipeAction, setWipeAction] = useState<"wipe"|"restore"|null>(null)
+  const [wipeEmail,setWipeEmail] = useState("")
+  const [wipeError,setWipeError] = useState("")
+  const [wipeBusy,setWipeBusy] = useState(false)
+  useEffect(() => {
+    let active=true
+    if(user?.id) fetch("/api/account/wipe-content",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{if(active&&v) setRecovery(v)}).catch(()=>{})
+    return ()=>{active=false}
+  },[user?.id])
+  const submitRecovery=async()=>{
+    setWipeBusy(true);setWipeError("")
+    try{
+      const response=await fetch("/api/account/wipe-content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmEmail:wipeEmail,action:wipeAction,recoveryId:recovery.recovery?.id})})
+      if(!response.ok) throw Error()
+      window.location.reload()
+    } catch {setWipeError(t("settings_recovery_error"));setWipeBusy(false)}
+  }
   const matches = (value: string) => Boolean(user?.email) && value.trim().toLowerCase() === user!.email!.toLowerCase()
 
   const handleDelete = async () => {
@@ -128,15 +146,20 @@ export function AccountDangerZone() {
           <CardTitle className="flex items-center gap-2">
             {t("settings_wipe_content_title")}
           </CardTitle>
-          <CardDescription>{t("settings_wipe_content_paused")}</CardDescription>
+          <CardDescription>{t(recovery.enabled?"settings_recovery_desc":"settings_wipe_content_paused")}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4" data-testid="wipe-content-paused">
+        {recovery.enabled ? <CardContent className="space-y-4">
+          {wipeAction ? <ConfirmByEmail id="workspace-recovery-email" intro={t(wipeAction==="restore"?"settings_recovery_restore_confirm":"settings_recovery_confirm")} value={wipeEmail} onChange={setWipeEmail} error={wipeError} busy={wipeBusy} busyLabel={t("settings_wipe_content_wiping")} confirmLabel={t(wipeAction==="restore"?"settings_recovery_restore":"settings_wipe_content_confirm_button")} onCancel={()=>{setWipeAction(null);setWipeEmail("");setWipeError("")}} onConfirm={()=>void submitRecovery()} /> :
+          <Button variant="destructive" onClick={()=>setWipeAction(recovery.recovery?"restore":"wipe")}>{t(recovery.recovery?"settings_recovery_restore":"settings_wipe_content_button")}</Button>}
+          {recovery.recovery && <p className="text-sm text-muted-foreground">{t("settings_recovery_until").replace("{date}",new Date(recovery.recovery.expiresAt).toLocaleDateString())}</p>}
+        </CardContent> :         <CardContent className="space-y-4" data-testid="wipe-content-paused">
           <Badge variant="outline">{t("settings_wipe_content_unavailable")}</Badge>
           <p className="text-sm text-muted-foreground">{t("settings_wipe_content_scope_warning")}</p>
           <Button variant="outline" asChild>
             <a href="/contacto">{t("settings_wipe_content_support")}</a>
           </Button>
-        </CardContent>
+        </CardContent>}
+
       </Card>
 
       <Card>

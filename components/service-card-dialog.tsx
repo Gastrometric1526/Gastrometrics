@@ -30,6 +30,7 @@ interface ServiceCardDialogProps {
   userId: string
   entry: "menus" | "salon"
   initialMenu?: Menu | null
+  initialDraft?: ServiceCardDraft
   menus?: readonly Menu[]
   recipes: readonly Pick<Recipe, "id" | "name">[]
   onClose: () => void
@@ -44,14 +45,14 @@ function permitsServiceCard(entry: ServiceCardDialogProps["entry"]): boolean {
 
 /** Printable working copy only: edits and checkmarks are local to this dialog.
  * Nothing is written to the menu, guest records, kitchen queue or sales. */
-export function ServiceCardDialog({ businessId, userId, entry, initialMenu = null, menus = [], recipes, onClose }: ServiceCardDialogProps) {
+export function ServiceCardDialog({ businessId, userId, entry, initialMenu = null, initialDraft, menus = [], recipes, onClose }: ServiceCardDialogProps) {
   const { t, language } = useLanguage()
   const { toast } = useToast()
   const id = useId()
   const scopeMenu = initialMenu?.businessId === businessId ? initialMenu : null
   const allowedMenus = menus.filter((menu) => menu.businessId === businessId)
   const [selectedMenuId, setSelectedMenuId] = useState(scopeMenu?.id ?? "")
-  const [draft, setDraft] = useState(() => createServiceCardDraft(scopeMenu, recipes, language))
+  const [draft, setDraft] = useState(() => initialDraft || createServiceCardDraft(scopeMenu, recipes, language))
   const [busy, setBusy] = useState(false)
   const running = useRef(false)
   const mounted = useRef(false)
@@ -91,8 +92,12 @@ export function ServiceCardDialog({ businessId, userId, entry, initialMenu = nul
     return error ? null : data.session?.user.id ?? null
   })
 
-  async function download() {
+  async function download(print = false) {
     if (running.current || validateServiceCard(draft) || !active() || !permitsServiceCard(entry)) return
+    // Open synchronously to avoid popup blockers; only fill it after scope validation.
+    const printWindow = print ? window.open("about:blank", "_blank") : null
+    if (printWindow) printWindow.opener = null
+    let opened = false
     running.current = true
     setBusy(true)
     try {
@@ -120,7 +125,13 @@ export function ServiceCardDialog({ businessId, userId, entry, initialMenu = nul
         },
       })
       // Generation and save are synchronous after confirming the active scope.
-      doc.save(safeFilePart(t("service_card_title"), "service-card") + "-" + safeFilePart(draft.date || "", "service") + ".pdf")
+      if (printWindow && !printWindow.closed) {
+        const url = doc.output("bloburl")
+        printWindow.location.href = String(url)
+        opened = true
+        // The user prints via the PDF viewer and the system printer dialog.
+        setTimeout(() => URL.revokeObjectURL(String(url)), 600_000)
+      } else doc.save(safeFilePart(t("service_card_title"), "service-card") + "-" + safeFilePart(draft.date || "", "service") + ".pdf")
       // No table, guest, menu name, medical/dietary notes or actual checkmarks in telemetry.
       recordPdfExport("service_card", businessId, { variant: "service_card" })
       toast({ title:t("menus_toast_pdf_generated_title") })
@@ -129,6 +140,7 @@ export function ServiceCardDialog({ businessId, userId, entry, initialMenu = nul
       console.error("Service card export failed:", error)
       toast({ title:t("menus_toast_pdf_export_error_title"), description:t("service_card_print_error"), variant:"destructive" })
     } finally {
+      if (printWindow && !opened && !printWindow.closed) printWindow.close()
       running.current = false
       if (mounted.current) setBusy(false)
     }
@@ -249,6 +261,7 @@ export function ServiceCardDialog({ businessId, userId, entry, initialMenu = nul
         )}
         <DialogFooter>
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{t("common_close")}</Button>
+          {allowed && <Button variant="outline" onClick={()=>void download(true)} disabled={busy || !!error}>{t("live_service_print_browser")}</Button>}
           {allowed && <Button onClick={()=>void download()} disabled={busy || !!error}><FileDown className="h-4 w-4"/>{t(busy?"pdfexport_generating":"dish_labels_download")}</Button>}
         </DialogFooter>
       </DialogContent>

@@ -1,0 +1,18 @@
+const { PGlite } = require('@electric-sql/pglite'); const fs=require('fs');const a=require('node:assert/strict');
+(async()=>{const db=new PGlite(); const owner='11111111-1111-1111-1111-111111111111', other='22222222-2222-2222-2222-222222222222';
+await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);insert into auth.users values('${owner}'),('${other}');create table businesses(id text primary key,owner_id uuid);create table team_members(id text primary key,owner_id uuid);create table business_members(business_id text references businesses(id) on delete cascade,user_id uuid,primary key(business_id,user_id));create table business_invites(token text primary key,business_id text references businesses(id) on delete cascade);create table activity_log(id bigint generated always as identity primary key,business_id text references businesses(id) on delete cascade, user_id uuid);`);
+for(const t of ['ingredients','recipes','recipes_trash','inventory_items','inventory_snapshots','menus','purchase_orders','invoices','sales_imports','pos_column_mappings','dish_name_mappings','pos_data','products']) await db.exec(`create table ${t}(id text primary key,owner_id uuid,business_id text references businesses(id) on delete cascade,data jsonb default '{}');`);
+await db.exec(fs.readFileSync('supabase/migrations/0064_verified_workspace_recovery.sql','utf8'));
+await db.exec(`insert into businesses values('b','${owner}'),('other','${other}');insert into business_members values('b','${other}');insert into business_invites values('t','b');insert into activity_log(business_id,user_id) values('b','${other}');insert into pos_data(id,owner_id,business_id) values('main','${owner}',null),('booking','${owner}','b'),('other-order','${other}','other');insert into team_members values('team','${owner}');`);
+await db.exec('set role authenticated');await a.rejects(db.exec(`select workspace_wipe_verified('${owner}')`));await db.exec('reset role;set role service_role');
+const id=(await db.query(`select workspace_wipe_verified('${owner}') id`)).rows[0].id;
+await a.rejects(db.exec(`select workspace_restore_verified('${other}','${id}')`));await db.exec('reset role');
+a.deepEqual((await db.query('select id from pos_data')).rows,[{id:'other-order'}]);
+await db.exec(`insert into pos_data(id,owner_id) values('new','${owner}')`);await db.exec('set role service_role');await a.rejects(db.exec(`select workspace_restore_verified('${owner}','${id}')`));await db.exec('reset role;delete from pos_data where id=\'new\';set role service_role');
+a.equal((await db.query(`select workspace_restore_verified('${owner}','${id}') ok`)).rows[0].ok,true);await db.exec('reset role');
+a.equal((await db.query('select count(*)::int n from pos_data')).rows[0].n,3);
+a.equal((await db.query('select count(*)::int n from activity_log')).rows[0].n,1);
+a.equal((await db.query('select count(*)::int n from business_members')).rows[0].n,1);
+a.equal((await db.query('select count(*)::int n from business_invites')).rows[0].n,1);
+await db.close();console.log('PASS synthetic atomic roundtrip, access checks, nonempty conflict, main POS, team/invites/activity, other tenant untouched');
+})().catch(e=>{console.error(e);process.exit(1)});

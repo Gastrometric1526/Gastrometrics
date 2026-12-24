@@ -173,7 +173,7 @@ const ECO_NODES = [
 
 const RELEASE_TOOLS = [
   { href: "/caracteristicas/ingredientes-inventario", title: "public_release_usage_title", desc: "public_release_usage_desc", plan: "eco_node1_plan" },
-  { href: "/caracteristicas/menus", title: "public_release_service_title", desc: "public_release_service_desc", plan: "hp_workflow_plan2" },
+  { href: "/caracteristicas/menus", title: "public_release_service_title", desc: "public_release_service_desc", plan: "public_release_service_plan" },
   { href: "/caracteristicas/ingredientes-inventario", title: "public_release_count_title", desc: "public_release_count_desc", plan: "public_release_count_plan" },
   { href: "/caracteristicas/estadisticas", title: "public_release_reports_title", desc: "public_release_reports_desc", plan: "eco_node5_plan" },
 ] as const

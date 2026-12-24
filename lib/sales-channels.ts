@@ -126,6 +126,15 @@ export function sellingPrice(what: { price: number; channelPrices?: ChannelPrice
   return typeof own === "number" && own > 0 ? own : channelPrice(what.price, ruleFor(profile, id), currencyCode)
 }
 
+/** Change just one exception in the editor; keep inactive/unrelated channel
+ * overrides so changing a business configuration never erases saved prices. */
+export function editChannelPrice(prices: ChannelPrices, channel: SalesChannel, value: number): ChannelPrices {
+  const next = { ...prices }
+  if (Number.isFinite(value) && value > 0) next[channel] = value
+  else delete next[channel]
+  return next
+}
+
 /** Solo los precios con valor; undefined si no queda ninguno. */
 export function cleanChannelPrices(prices: ChannelPrices): ChannelPrices | undefined {
   const entries = Object.entries(prices).filter(([, v]) => Number.isFinite(v) && v > 0).map(([k, v]) => [k, round2(v)] as const)

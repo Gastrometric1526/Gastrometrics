@@ -145,17 +145,18 @@ function runCostCascade(
   startIngredientIds: string[],
   result: RecalculationResult,
   preview = false,
+  forcedRecipes: readonly string[] = [],
 ): { linked: Ingredient[]; affectedFor: (id: string) => Set<string> } {
   const pricingCtx = pricingContextFor(businessId)
   const before = new Map<string, { cost: number; unitCost: number }>()
   const changedLinked = new Map<string, Ingredient>()
-  const graph = costCascadeOrder(recipes, ingredientsById, startIngredientIds, isSubRecipeRecipe)
+  const graph = costCascadeOrder(recipes, ingredientsById, startIngredientIds, isSubRecipeRecipe, forcedRecipes)
   const activeChanges = new Set(startIngredientIds)
 
   // Detect cycles before changing anything. With a DAG, each recipe is priced once, after
   // all affected linked ingredients feeding it have their final unit costs.
   for (const recipe of graph.order) {
-    if (!recipe.ingredients?.some(line => line.ingredientId && activeChanges.has(line.ingredientId))) continue
+    if (!forcedRecipes.length && !recipe.ingredients?.some(line => line.ingredientId && activeChanges.has(line.ingredientId))) continue
     const cost = recipe.totalCost || 0
     before.set(recipe.id, { cost, unitCost: recipe.costPerServing ?? cost / scaleBaseYield(recipe) })
     recipe.ingredients = repriceRecipeLines(recipe.ingredients ?? [], ingredientsById)
@@ -517,4 +518,14 @@ export function markNotificationAsRead(businessId: string, notificationId: strin
     notification.read = true
     saveToStorage(STORAGE_KEYS.NOTIFICATIONS, notifications, businessId)
   }
+}
+
+/** Uses the existing audited cost cascade for a selected set of changed recipe lines.
+ * This only constructs a plan; the caller must persist it atomically. */
+export function planReplacementCascade(businessId: string, recipes: Recipe[], ingredients: Ingredient[], forcedRecipes: string[]) {
+  const result = emptyResult("", "", 0, 0)
+  const map = new Map(ingredients.map(i => [i.id, i]))
+  const cascade = runCostCascade(businessId, recipes, map, [], result, true, forcedRecipes)
+  const changed = new Set(result.affectedRecipes.map(r => r.recipeId))
+  return { recipes: recipes.filter(r => changed.has(r.id)), linked: cascade.linked, result }
 }

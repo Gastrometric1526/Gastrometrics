@@ -70,7 +70,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Todo lo del plan Home Cook",
         "Inventario completo (stock y alertas)",
-        "Inventario y hojas de conteo",
+        "Inventario por menú y hojas de conteo QR",
         "Tarjetas de servicio imprimibles",
         "Reportes PDF a tu medida",
         "Órdenes de compra automáticas (desde menús y stock bajo)",
@@ -90,7 +90,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Todo lo del plan Chef de Partie",
         "Finanzas completas: P&L e importación del reporte de ventas de tu POS (Excel o CSV)",
-        "POS profesional: mapa de mesas, pedidos por silla con fotos y extras, comandas a cocina, cuentas divididas y horario del personal (no emite facturas fiscales)",
+        "POS profesional: mapa de mesas, pedidos por silla con fotos y extras, comandas por partida, servicio digital, cuentas divididas y horario (no emite facturas fiscales)",
         "Menu Engineering (Estrellas, Vacas, Puzzles, Perros)",
         "Varianza de precios de proveedores",
         "Dashboard financiero histórico",
@@ -168,7 +168,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Everything in the Home Cook plan",
         "Full inventory (stock and alerts)",
-        "Inventory and count sheets",
+        "Inventory by menu and QR count sheets",
         "Printable service cards",
         "PDF reports tailored to you",
         "Automatic purchase orders (from menus and low stock)",
@@ -188,7 +188,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Everything in the Chef de Partie plan",
         "Full finance: P&L and import of your POS sales report (Excel or CSV)",
-        "Professional POS: table map, orders by seat with photos and extras, kitchen tickets, split bills and staff schedule (does not issue tax invoices)",
+        "Professional POS: table map, orders by seat with photos and extras, station tickets, digital service, split bills and staff schedule (does not issue tax invoices)",
         "Menu Engineering (Stars, Cows, Puzzles, Dogs)",
         "Supplier price variance",
         "Historical financial dashboard",
@@ -266,7 +266,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Alt fra Home Cook-planen",
         "Fuldt lager (beholdning og advarsler)",
-        "Lager og optællingsark",
+        "Lager pr. menu og QR-optællingsark",
         "Servicekort til udskrift",
         "PDF-rapporter efter dit behov",
         "Automatiske indkøbsordrer (fra menuer og lav beholdning)",
@@ -286,7 +286,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Alt fra Chef de Partie-planen",
         "Komplet økonomi: P&L og import af salgsrapporten fra dit POS (Excel eller CSV)",
-        "Professionelt POS: bordkort, bestillinger pr. stol med billeder og tilvalg, køkkenbonner, delte regninger og personalets vagtplan (udsteder ikke momsfakturaer)",
+        "Professionelt POS: bordkort, bestillinger pr. stol med billeder og tilvalg, køkkenbonner pr. station, digital servering, delte regninger og vagtplan (udsteder ikke momsfakturaer)",
         "Menu Engineering (Stjerner, Køer, Puslespil, Hunde)",
         "Leverandørprisvarians",
         "Historisk økonomisk dashboard",
@@ -364,7 +364,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Tout ce qu'offre le plan Home Cook",
         "Inventaire complet (stock et alertes)",
-        "Inventaire et feuilles de comptage",
+        "Inventaire par menu et feuilles QR",
         "Fiches de service imprimables",
         "Rapports PDF personnalisés",
         "Bons de commande automatiques (depuis les menus et le stock bas)",
@@ -384,7 +384,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Tout ce qu'offre le plan Chef de Partie",
         "Finances complètes : P&L et import du rapport de ventes de votre caisse (Excel ou CSV)",
-        "POS professionnel : plan des tables, commandes par place avec photos et suppléments, bons de cuisine, additions partagées et planning du personnel (n'émet pas de factures fiscales)",
+        "POS professionnel : plan des tables, commandes par place avec photos et suppléments, bons par poste, service numérique, additions partagées et planning (n'émet pas de factures fiscales)",
         "Menu Engineering (Étoiles, Vaches, Puzzles, Chiens)",
         "Variance des prix fournisseurs",
         "Tableau de bord financier historique",
@@ -462,7 +462,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Tudo do plano Home Cook",
         "Estoque completo (níveis e alertas)",
-        "Estoque e folhas de contagem",
+        "Estoque por menu e folhas QR",
         "Cartões de serviço imprimíveis",
         "Relatórios PDF personalizados",
         "Pedidos de compra automáticos (a partir de cardápios e estoque baixo)",
@@ -482,7 +482,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Tudo do plano Chef de Partie",
         "Finanças completas: P&L e importação do relatório de vendas do seu PDV (Excel ou CSV)",
-        "POS profissional: mapa das mesas, pedidos por cadeira com fotos e extras, comandas para a cozinha, contas divididas e escala da equipe (não emite notas fiscais)",
+        "POS profissional: mapa das mesas, pedidos por cadeira com fotos e extras, comandas por estação, serviço digital, contas divididas e escala (não emite notas fiscais)",
         "Menu Engineering (Estrelas, Vacas, Quebra-cabeças, Cães)",
         "Variação de preços de fornecedores",
         "Painel financeiro histórico",
@@ -532,7 +532,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Home Cook套餐的全部功能",
         "完整库存（库存量与预警）",
-        "库存与盘点表",
+        "按菜单盘点和二维码表格",
         "可打印的服务卡",
         "自定义 PDF 报表",
         "自动采购订单（根据菜单和低库存生成）",
@@ -552,7 +552,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       features: [
         "Chef de Partie套餐的全部功能",
         "完整财务：P&L 和 POS 销售报表导入（Excel 或 CSV）",
-        "专业 POS：桌位图、按座位点单（含菜品照片和加料）、厨房单、分单结账和员工排班（不开具税务发票）",
+        "专业 POS：桌位图、按座位点单（含菜品照片和加料）、工位厨房单、数字化服务、分单结账和排班（不开具税务发票）",
         "菜单工程分析（明星、瘦狗、问题、金牛）",
         "供应商价格波动分析",
         "历史财务看板",

@@ -7,7 +7,7 @@ import type { PosOrder } from "@/types/pos"
 import { mergeOrderEdit, orderWithoutCosts } from "@/lib/pos"
 import { v4 as uuid } from "uuid"
 
-export interface PosQueueScope { userId: string; businessId: string }
+export interface PosQueueScope { userId: string; businessId: string; epoch?: string | null }
 export interface QueuedAttempt {
   id: string
   base: PosOrder | null
@@ -19,9 +19,15 @@ export interface QueuedOrder {
   base: PosOrder | null
   mine: PosOrder
   queuedAt: string
+  epoch?: string | null
   version: string
   attempt: QueuedAttempt | null
   blocked?: boolean
+}
+/** Legacy queued entries belong to the initial generation only. Never replay after a workspace reset. */
+export function matchesQueueEpoch(entry: Pick<QueuedOrder,"epoch">, epoch?: string|null):boolean {
+  const initial="00000000-0000-0000-0000-000000000000"
+  return !!epoch && (entry.epoch??initial)===epoch
 }
 export type PosQueue = Record<string, QueuedOrder>
 interface QueueEnvelope { schema: 2; scope: PosQueueScope; orders: PosQueue }
@@ -56,11 +62,20 @@ function orderValid(value: unknown, id: string): value is PosOrder {
   return !!x && typeof x === "object" && x.id === id && Array.isArray(x.items)
     && typeof x.updatedAt === "string" && (x.rev === undefined || Number.isSafeInteger(x.rev) && x.rev >= 0)
 }
-export function readQueue(scope: PosQueueScope): PosQueue {
-  try {
-    const raw = localStorage.getItem(posQueueKey(scope))
-    if (raw === null) return Object.create(null) as PosQueue
-    const env = JSON.parse(raw) as QueueEnvelope
+const DB_NAME = "gm-offline-outbox-v1"
+const STORE = "orders"
+function openQueueDb(): Promise<IDBDatabase> {
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open(DB_NAME,1)
+    req.onupgradeneeded=()=>req.result.createObjectStore(STORE)
+    req.onerror=()=>reject(new PosQueueStorageError())
+    req.onblocked=()=>reject(new PosQueueStorageError())
+    req.onsuccess=()=>resolve(req.result)
+  })
+}
+function validateQueue(scope:PosQueueScope,raw:unknown):PosQueue {
+  if(raw===undefined||raw===null)return Object.create(null) as PosQueue
+    const env = raw as QueueEnvelope
     if (!env || env.schema !== 2 || env.scope?.userId !== scope.userId || env.scope?.businessId !== scope.businessId
       || !env.orders || typeof env.orders !== "object" || Array.isArray(env.orders)) throw new PosQueueStorageError()
     const out: PosQueue = Object.create(null)
@@ -71,26 +86,54 @@ export function readQueue(scope: PosQueueScope): PosQueue {
       out[id] = q
     }
     return out
-  } catch { throw new PosQueueStorageError() }
 }
-function writeQueue(scope: PosQueueScope, orders: PosQueue): void {
-  try {
-    const key = posQueueKey(scope)
-    if (!Object.keys(orders).length) localStorage.removeItem(key)
-    else localStorage.setItem(key,JSON.stringify({schema:2,scope,orders} satisfies QueueEnvelope))
-  } catch { throw new PosQueueStorageError() }
+// The migration and all edits occur in one IndexedDB read/write transaction.
+// A migration marker (empty envelope) prevents stale localStorage resurrection.
+// We only import a verifiably scoped v2 envelope, never a business-only key.
+async function transaction<T>(scope:PosQueueScope,fn:(q:PosQueue)=>[T,boolean]):Promise<T>{
+  const key=posQueueKey(scope)
+  let db:IDBDatabase|undefined
+  try{
+    db=await openQueueDb()
+    return await new Promise<T>((resolve,reject)=>{
+      const tx=db!.transaction(STORE,"readwrite"),store=tx.objectStore(STORE)
+      let result:T
+      let failure:unknown
+      let migrated=false
+      let previous:string|null=null
+      tx.onabort=()=>reject(failure??new PosQueueStorageError())
+      tx.onerror=()=>reject(new PosQueueStorageError())
+      tx.oncomplete=()=>{
+        // Only remove the old value once the durable copy is committed.
+        // Another scope is never touched, and a concurrent legacy value is preserved.
+        if(migrated && previous!==null){
+          try{if(localStorage.getItem(key)===previous)localStorage.removeItem(key)}catch{}
+        }
+        resolve(result)
+      }
+      const req=store.get(key)
+      req.onsuccess=()=>{
+        try{
+          let envelope=req.result
+          if(envelope===undefined){
+            previous=localStorage.getItem(key)
+            envelope=previous===null?null:JSON.parse(previous)
+            migrated=true
+          }
+          const q=validateQueue(scope,envelope)
+          const [next,changed]=fn(q);result=next
+          if(changed||migrated)store.put({schema:2,scope:{userId:scope.userId,businessId:scope.businessId},orders:q} satisfies QueueEnvelope,key)
+        }catch(error){failure=error;tx.abort()}
+      }
+    })
+  }catch{throw new PosQueueStorageError()}
+  finally{db?.close()}
 }
-
-/** Protect short outbox mutations across tabs; never hold this lock over a request. */
-async function mutate<T>(scope: PosQueueScope, fn: (q: PosQueue) => [T, boolean]): Promise<T> {
-  const work = () => {
-    const q=readQueue(scope)
-    const [result, changed]=fn(q)
-    if (changed) writeQueue(scope,q)
-    return result
-  }
-  if(typeof navigator==="undefined" || !navigator.locks)throw new PosQueueStorageError()
-  return navigator.locks.request(posQueueKey(scope)+":mutation",work)
+export async function readQueue(scope:PosQueueScope):Promise<PosQueue>{
+  return transaction(scope,q=>[q,false])
+}
+async function mutate<T>(scope:PosQueueScope,fn:(q:PosQueue)=>[T,boolean]):Promise<T>{
+  return transaction(scope,fn)
 }
 const clean = (x: PosOrder | null) => x ? orderWithoutCosts(x) : null
 
@@ -98,7 +141,7 @@ const clean = (x: PosOrder | null) => x ? orderWithoutCosts(x) : null
 export async function enqueueOrder(scope: PosQueueScope, base: PosOrder | null, mine: PosOrder, attempt: QueuedAttempt | null = null, now = new Date()): Promise<QueuedOrder> {
   return mutate(scope,q=>{
     const prev=q[mine.id]
-    const next:QueuedOrder={base:prev?prev.base:clean(base),mine:orderWithoutCosts(mine),queuedAt:prev?.queuedAt??now.toISOString(),version:uuid(),
+    const next:QueuedOrder={base:prev?prev.base:clean(base),mine:orderWithoutCosts(mine),queuedAt:prev?.queuedAt??now.toISOString(),epoch:prev?prev.epoch:scope.epoch,version:uuid(),
       attempt:prev?.attempt??(attempt?{id:attempt.id,base:clean(attempt.base),mine:orderWithoutCosts(attempt.mine),desired:orderWithoutCosts(attempt.desired)}:null),...(prev?.blocked?{blocked:true}:{})}
     q[mine.id]=next
     return [next,true]

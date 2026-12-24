@@ -25,6 +25,7 @@ import { formatMepAmount } from "@/lib/mep"
 import { shortUnit } from "@/lib/share-text"
 import type { Ingredient } from "@/types/ingredient"
 import type { PurchaseOrder } from "@/types/purchase-order"
+import { useCanSeeCosts } from "@/components/cost-gate"
 import { StockControlReport } from "@/components/inventory/stock-control-card"
 
 export function EstadisticasMermaTab({
@@ -39,6 +40,7 @@ export function EstadisticasMermaTab({
   changes: PriceChangeLike[]
 }) {
   const { t, language } = useLanguage()
+  const seeCosts = useCanSeeCosts()
   const snapshots = useInventoryHistory(businessId)
   useEffect(() => {
     ensureInventoryHistoryLoaded(businessId).catch(() => {})
@@ -48,17 +50,18 @@ export function EstadisticasMermaTab({
   const m = useMemo(() => mermaInsights(ingredients, observations), [ingredients, observations])
   const unit = (u: string) => shortUnit(u, language)
   const ingredientsHref = businessId !== "main" ? `/ingredientes?business=${businessId}` : "/ingredientes"
-  const top = m.rows[0]
+  const visibleRows = seeCosts ? m.rows : [...m.rows].sort((a,b) => b.percent - a.percent || a.name.localeCompare(b.name))
+  const top = visibleRows[0]
   const chart = useMemo(() => [...m.rows].sort((a, b) => b.lostPerPurchase - a.lostPerPurchase).slice(0, 8).map((r) => ({ name: r.name.length > 14 ? `${r.name.slice(0, 13)}…` : r.name, lost: Number(r.lostPerPurchase.toFixed(2)), percent: r.percent })), [m.rows])
 
   return (
     <div className="space-y-6" data-tour="stats-merma">
       {/* Faltantes y pérdidas del inventario, en dinero (docs/283): todo dato llega a Reportes. */}
-      <StockControlReport businessId={businessId} />
+      {seeCosts && <StockControlReport businessId={businessId} />}
       <StatStrip>
         <StatStripItem value={String(m.withMerma)} label={t("merma_kpi_with")} sub={t("merma_kpi_with_sub")} />
         <StatStripItem value={`${m.averagePercent.toFixed(1)}%`} label={t("merma_kpi_avg")} sub={t("merma_kpi_avg_sub")} />
-        <StatStripItem value={<StatAmount value={formatCurrency(m.monthlyCost)} />} label={t("merma_kpi_month")} sub={t("merma_kpi_month_sub")} />
+        {seeCosts && <StatStripItem value={<StatAmount value={formatCurrency(m.monthlyCost)} />} label={t("merma_kpi_month")} sub={t("merma_kpi_month_sub")} />}
         <StatStripItem value={top ? `${top.percent.toFixed(0)}%` : "—"} label={t("merma_kpi_top")} sub={top ? top.name : t("merma_kpi_top_none")} />
       </StatStrip>
 
@@ -79,7 +82,7 @@ export function EstadisticasMermaTab({
         </Card>
       ) : (
         <>
-          {chart.length > 1 && (
+          {seeCosts && chart.length > 1 && (
             <Card className="border-border bg-card">
               <CardHeader>
                 <CardTitle className="text-base">{t("merma_chart_title")} {" "}<InfoHint about={t("merma_chart_title")}>{t("merma_chart_desc")}</InfoHint></CardTitle>
@@ -105,7 +108,7 @@ export function EstadisticasMermaTab({
 
           <Card className="border-border bg-card">
             <CardHeader>
-              <CardTitle className="text-base">{t("merma_table_title")} {" "}<InfoHint about={t("merma_table_title")}><p>{t("merma_table_desc")}</p><p>{t("merma_month_note")}</p></InfoHint></CardTitle>
+              <CardTitle className="text-base">{t("merma_table_title")} {seeCosts && <InfoHint about={t("merma_table_title")}><p>{t("merma_table_desc")}</p><p>{t("merma_month_note")}</p></InfoHint>}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto border-t-2 border-foreground">
@@ -115,13 +118,15 @@ export function EstadisticasMermaTab({
                       <th className="text-left font-medium px-3 py-2">{t("merma_col_ingredient")}</th>
                       <th className="text-right font-medium px-3 py-2">{t("merma_col_percent")}</th>
                       <th className="text-right font-medium px-3 py-2 hidden md:table-cell">{t("merma_col_usable")}</th>
+                      {seeCosts && <>
                       <th className="text-right font-medium px-3 py-2 hidden sm:table-cell">{t("merma_col_price")}</th>
                       <th className="text-right font-medium px-3 py-2">{t("merma_col_lost")}</th>
                       <th className="text-right font-medium px-3 py-2 hidden sm:table-cell">{t("merma_col_month")}</th>
+                      </>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border border-b border-border">
-                    {m.rows.map((r) => (
+                    {visibleRows.map((r) => (
                       <tr key={r.ingredientId}>
                         <td className="px-3 py-2">
                           <span className="font-medium text-foreground">{r.name}</span>
@@ -133,12 +138,14 @@ export function EstadisticasMermaTab({
                         <td className="px-3 py-2 text-right tabular-nums hidden md:table-cell">
                           {formatMepAmount(r.originalContent)} → {formatMepAmount(r.usableContent)} {unit(r.unit)}
                         </td>
+                        {seeCosts && <>
                         <td className="px-3 py-2 text-right tabular-nums hidden sm:table-cell">
                           {formatUnitPrice(r.pricePerBoughtUnit)} → <span className="font-semibold">{formatUnitPrice(r.pricePerUsableUnit)}</span>
                           <span className="block text-xs text-muted-foreground">/ {unit(r.unit)}</span>
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums text-destructive">{formatCurrency(r.lostPerPurchase)}</td>
                         <td className="px-3 py-2 text-right tabular-nums hidden sm:table-cell">{r.monthlyQuantity > 0 ? formatCurrency(r.monthlyCost) : "—"}</td>
+                        </>}
                       </tr>
                     ))}
                   </tbody>

@@ -77,6 +77,11 @@ function isInventoryDraftMeaningful(d: InventoryDraft): boolean {
   return d.step >= 2 || d.notes.trim() !== "" || Object.keys(d.presentationDrafts || {}).length > 0
 }
 
+import { decodeCountSheetQr, manifestCountProposals, manifestRowMatches, countSheetId, type CountManifestRow } from "@/lib/inventory-count-manifest"
+import { hasActiveMembership } from "@/lib/plan-access"
+import { loadCountSheetManifest, deleteCountSheetManifest } from "@/lib/storage/count-sheet-manifest"
+import type { InventoryMenuOption } from "@/lib/inventory-menu-scope"
+
 interface RegisterInventoryModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -86,6 +91,8 @@ interface RegisterInventoryModalProps {
   stations?: Station[]
   /** Abre el conteo ya en esta estación («Contar estación»). */
   initialStationId?: string | null
+  initialMenuId?: string
+  menuOptions?: InventoryMenuOption[]
 }
 
 interface IngredientWithQuantity extends Ingredient {
@@ -134,7 +141,7 @@ const inventoryTypeToSnapshotType: Record<"inicial" | "final" | "nueva compra", 
   "nueva compra": "purchase",
 }
 
-export function RegisterInventoryModal({ open, onOpenChange, ingredients, businessId, stations = [], initialStationId = null }: RegisterInventoryModalProps) {
+export function RegisterInventoryModal({ open, onOpenChange, ingredients, businessId, stations = [], initialStationId = null, initialMenuId = "", menuOptions = [] }: RegisterInventoryModalProps) {
   const { t, language } = useLanguage()
   const isMobile = useIsMobile()
   const [pendingOnly, setPendingOnly] = useState(false)
@@ -157,14 +164,16 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   // del inventario no cambia.
   const STATION_DIVISION = "station:"
   const countedStation = division.startsWith(STATION_DIVISION) ? stations.find((s) => s.id === division.slice(STATION_DIVISION.length)) : undefined
+  const countedMenu = division.startsWith("menu:") ? menuOptions.find(m => m.id === division.slice(5)) : undefined
   const divisionLabel = (d: string) =>
+    d.startsWith("menu:") ? countedMenu?.name ?? t("inventory_menu_incomplete") :
     d.startsWith(STATION_DIVISION) ? (stations.find((s) => `${STATION_DIVISION}${s.id}` === d)?.name ?? d) : classificationLabels[d] || d
   useEffect(() => {
     if (!open) return
     // «Contar estación» abre en esa estación; «Contar existencias» vuelve a todo el inventario.
-    setDivision((d) => (initialStationId ? `${STATION_DIVISION}${initialStationId}` : d.startsWith(STATION_DIVISION) ? "Inventario Global" : d))
+    setDivision((d) => (initialStationId ? `${STATION_DIVISION}${initialStationId}` : initialMenuId ? `menu:${initialMenuId}` : d.startsWith(STATION_DIVISION) || d.startsWith("menu:") ? "Inventario Global" : d))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, initialStationId])
+  }, [open, initialStationId, initialMenuId])
   const [notes, setNotes] = useState("")
   const [windowHeight, setWindowHeight] = useState(0)
   const [searchTerm, setSearchTerm] = useState("")
@@ -203,6 +212,10 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   const countFileRef = useRef<HTMLInputElement>(null)
   const countCameraRef = useRef<HTMLInputElement>(null)
   const [countProgress, setCountProgress] = useState<number | null>(null)
+  const [sheetCode, setSheetCode] = useState("")
+  const [boundSheet, setBoundSheet] = useState<{id:string; rows:CountManifestRow[]} | null>(null)
+  const [sheetDeleteConfirm,setSheetDeleteConfirm]=useState(false)
+  const [sheetAmounts, setSheetAmounts] = useState<Record<string,string>>({})
   const [countResult, setCountResult] = useState<CountResult | null>(null)
   const [countApplied, setCountApplied] = useState(false)
   const [ocrMatchPage, setOcrMatchPage] = useState(0)
@@ -210,7 +223,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   const [countSource, setCountSource] = useState<{ name: string; format: ReturnType<typeof importFormat> } | null>(null)
   // Reading is asynchronous: discard stale results after switching business,
   // station, step or dialog. A deleted station must never fall back to global.
-  const countScopeKey = useMemo(() => JSON.stringify([open, step, user?.id, businessId || "main", division, countedStation?.productIds]), [open, step, user?.id, businessId, division, countedStation?.productIds])
+  const countScopeKey = useMemo(() => JSON.stringify([open, step, user?.id, businessId || "main", division, countedStation?.productIds, countedMenu?.complete ? [...countedMenu.ids].sort() : null]), [open, step, user?.id, businessId, division, countedStation?.productIds, countedMenu])
   const scopeRef = useRef(countScopeKey)
   scopeRef.current = countScopeKey
   const catalogRef = useRef(ingredients)
@@ -405,9 +418,9 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       return { ...ing, quantity: current, calculatedQuantity: current, counted: false, countTouched: false,
         price: catalog.get(ing.id)?.pricing?.purchasePrice ?? ing.pricing?.purchasePrice ?? 0, taxPercent: undefined }
     }))
-  }, [open, catalogueScope, initialStationId])
+  }, [open, catalogueScope, initialStationId, initialMenuId])
   const pendingDraftEntriesRef = useRef<InventoryDraft | null>(null)
-  const draftScope = inventoryDraftScope(businessId, initialStationId)
+  const draftScope = inventoryDraftScope(businessId, initialStationId || (initialMenuId ? `menu:${initialMenuId}` : null))
   const inventoryDraft = useInventoryCountDraft<InventoryDraft>({
     userId: user?.id,
     scope: draftScope,
@@ -495,7 +508,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       type: inventoryTypeToSnapshotType[inventoryType],
       periodicity: period,
       // Con estación, el registro dice su nombre y guarda su id (docs/424).
-      division: countedStation ? countedStation.name : division,
+      division: countedStation ? countedStation.name : countedMenu ? countedMenu.name : division,
       ...(countedStation ? { stationId: countedStation.id } : {}),
       notes: notes,
       inventoryMode: inventoryMode, // Guardar el modo de inventario
@@ -732,6 +745,30 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
     setCountSource(null)
     toast({ title: t("inventario_count_read_cancelled") })
   }
+  const bindSheet = async () => {
+    const id = countSheetId(sheetCode)
+    if (!user || !id || inventoryType === "nueva compra" || editedIds.size || countProgress !== null) return
+    const scope = countScopeKey
+    const request = ++readSequence.current
+    const active = () => scopeRef.current === scope && request === readSequence.current
+    setCountProgress(0)
+    try {
+      const rows = await loadCountSheetManifest(user.id,businessId,id)
+      if (!active()) return
+      setBoundSheet({id,rows})
+      setSheetAmounts({})
+      setCountResult(null)
+    } catch { if (active()) toast({title:t("inventory_manifest_error"),variant:"destructive"}) }
+    finally { if (active()) setCountProgress(null) }
+  }
+  const removePaperSheet = async () => {
+    if (!boundSheet || !user || hasActiveMembership() || editedIds.size || !sheetDeleteConfirm) return
+    const scope = countScopeKey
+    try {
+      await deleteCountSheetManifest(user.id,businessId,boundSheet.id)
+      if(scopeRef.current===scope){setBoundSheet(null);setSheetAmounts({});setSheetDeleteConfirm(false);setSheetCode("");setCountResult(null)}
+    } catch { if(scopeRef.current===scope) toast({title:t("inventory_manifest_error"),variant:"destructive"}) }
+  }
   const handleCountFile = async (file: File) => {
     readController.current?.abort()
     const controller = new AbortController()
@@ -755,6 +792,21 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       const latin = lang === "chi_sim" ? "eng" : lang
       const kind = documentKind(file)
       let text = ""
+      let sheet = boundSheet
+      if (kind === "image" && user) {
+        const decoded = await decodeCountSheetQr(file).catch(() => null)
+        if (!active()) return
+        if (decoded && inventoryType === "nueva compra") throw new Error("manifest-physical-count-only")
+        if (decoded && decoded !== sheet?.id) {
+          if (editedIds.size) throw new Error("manifest-draft-not-empty")
+          const rows = await loadCountSheetManifest(user.id,businessId,decoded)
+          if (!active()) return
+          sheet = {id:decoded,rows}
+          setBoundSheet(sheet)
+          setSheetCode(decoded)
+          setSheetAmounts({})
+        }
+      }
       if (kind === "spreadsheet" && !/\.(csv|tsv)$/i.test(file.name)) {
         const { parseWorkbookSheets } = await import("@/lib/excel-utils")
         const { pickIngredientSheet } = await import("@/lib/ingredient-import")
@@ -803,7 +855,21 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       if (!active()) return
       // Match against this business; scope validation also prevents ambiguous
       // cross-station names being guessed or hidden rows being filled.
-      const result = matchCountLines(text, scopeCountIngredients(ingredientsWithQuantity.filter(i => currentIngredientIds.has(i.id)), businessId, "Inventario Global", stations), language)
+      if (!sheet && user) {
+        // Printed sheet ID may also be read from a PDF or local OCR. Do not
+        // interpret printed package content as handwritten quantity.
+        const candidate = text.match(/\b[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\b/i)?.[0]
+        if (candidate && /R\d{5}/i.test(text)) {
+          if (inventoryType === "nueva compra") throw new Error("manifest-physical-count-only")
+          if (editedIds.size) throw new Error("manifest-draft-not-empty")
+          const rows = await loadCountSheetManifest(user.id,businessId,candidate)
+          if (!active()) return
+          sheet={id:candidate,rows}; setBoundSheet(sheet); setSheetCode(candidate); setSheetAmounts({})
+        }
+      }
+      if (!sheet && /\bR\d{5}\b/i.test(text)) throw new Error("manifest-code-required")
+      const current = scopeCountIngredients(ingredientsWithQuantity.filter(i => currentIngredientIds.has(i.id)), businessId, "Inventario Global", stations)
+      const result = sheet ? manifestCountProposals(text,sheet.rows,current) : matchCountLines(text,current,language)
       setCountResult(result)
       if (!result.matched.length) {
         toast({ title: t("inventario_count_none_title"), description: t("inventario_count_none_desc"), variant: "destructive" })
@@ -821,7 +887,20 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   }
 
   const currentIngredientIds = useMemo(() => new Set(ingredients.map(i => i.id)), [ingredients])
-  const scopedIngredients = useMemo(() => scopeCountIngredients(ingredientsWithQuantity.filter(i => currentIngredientIds.has(i.id)), businessId, division, stations), [ingredientsWithQuantity, currentIngredientIds, businessId, division, stations])
+  const scopedBase = useMemo(() => scopeCountIngredients(ingredientsWithQuantity.filter(i => currentIngredientIds.has(i.id)), businessId, division, stations, countedMenu), [ingredientsWithQuantity, currentIngredientIds, businessId, division, stations, countedMenu])
+  const sheetRowsById = useMemo(() => new Map(boundSheet?.rows.map(r=>[r.id,r]) ?? []),[boundSheet])
+  const scopedIngredients = useMemo(() => boundSheet ? scopedBase.filter(i=>{const row=sheetRowsById.get(i.id);return !!row && manifestRowMatches(row,i)}) : scopedBase,[boundSheet,scopedBase,sheetRowsById])
+  const submitPaperReview = () => {
+    if (!boundSheet) return
+    const text=Object.entries(sheetAmounts).map(([row,value])=>`${row} | ${value.trim()}`).join("\n")
+    setCountResult(manifestCountProposals(text,boundSheet.rows,scopedIngredients))
+    setCountApplied(false)
+    setOcrMatchPage(0)
+    setOcrIssuePage(0)
+  }
+  const [sheetPage,setSheetPage] = useState(0)
+  const paperPage = countPage(boundSheet?.rows ?? [],sheetPage,40)
+  useEffect(() => { setBoundSheet(null);setSheetCode("");setSheetAmounts({});setSheetPage(0);setSheetDeleteConfirm(false) }, [open,catalogueScope,division,inventoryType])
   const countReview = countResult && !countApplied
     ? reviewCountMatches(countResult, scopedIngredients, Object.keys(presentationDrafts))
     : countResult
@@ -1273,6 +1352,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                                   {t("stations_count_option").replace("{name}", s.name)}
                                 </SelectItem>
                               ))}
+                              {menuOptions.map(m => <SelectItem key={m.id} value={`menu:${m.id}`} disabled={!m.complete}>{m.name}</SelectItem>)}
                               {classifications.map((classification) => (
                                 <SelectItem key={classification} value={classification}>
                                   {classificationLabels[classification] || classification}
@@ -1283,6 +1363,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                         </Select>
                       </FormField>
                     </div>
+                    {division.startsWith("menu:") && !countedMenu?.complete && <p role="status" className="text-sm text-warning">{t("inventory_menu_incomplete")}</p>}
 
                     <FormField
                       id="notes"
@@ -1390,6 +1471,23 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                     </>
                   )}
                 </div>
+                {inventoryType !== "nueva compra" && <div className="mb-2 rounded-md border p-2 text-sm space-y-2">
+                  {!boundSheet ? <div className="flex flex-wrap gap-2"><Input aria-label={t("inventory_manifest_code")} placeholder={t("inventory_manifest_code")} value={sheetCode} onChange={e=>setSheetCode(e.target.value)} className="min-w-[180px] flex-1 min-h-11" disabled={!!editedIds.size || countProgress!==null}/><Button variant="outline" type="button" disabled={!countSheetId(sheetCode)||!!editedIds.size||countProgress!==null} onClick={bindSheet}>{t("inventory_manifest_load")}</Button></div> : <>
+                    <p className="font-medium">{t("inventory_manifest_bound").replace("{n}",String(scopedIngredients.length))}</p>
+                    <p className="text-xs text-muted-foreground">{t("inventory_manifest_review")}</p>
+                    <div className="max-h-[28dvh] overflow-y-auto divide-y">
+                      {paperPage.items.map(row=>{const i=scopedIngredients.find(i=>i.id===row.id);return <label key={row.id} className="flex items-center gap-2 p-2">
+                        <span className="flex-1 min-w-0 break-words"><span className="font-mono text-xs">{row.code}</span> {i?.name ?? t("inventory_manifest_unavailable_row")} {i && <span className="text-xs text-muted-foreground">{row.factor!==1 ? `× ${row.factor} ${getUnitLabelFor(i.unit,language,row.factor)}` : getUnitLabelFor(i.unit,language,1)}</span>}</span>
+                        <Input className="w-24 min-h-11" inputMode="decimal" aria-label={row.code} disabled={!i||i.counted||i.countTouched} value={sheetAmounts[row.code]??""} onChange={e=>setSheetAmounts(a=>({...a,[row.code]:e.target.value}))}/>
+                      </label>})}
+                    </div>
+                    {pagination(paperPage,setSheetPage)}
+                    <Button type="button" size="sm" onClick={submitPaperReview}>{t("inventory_manifest_prepare_review")}</Button>
+                    {!editedIds.size && <Button variant="ghost" type="button" size="sm" onClick={()=>{setBoundSheet(null);setSheetAmounts({});setCountResult(null);setSheetDeleteConfirm(false)}}>{t("common_cancel")}</Button>}
+                    {!editedIds.size && !hasActiveMembership() && !sheetDeleteConfirm && <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={()=>setSheetDeleteConfirm(true)}>{t("inventory_manifest_remove")}</Button>}
+                    {sheetDeleteConfirm && <div className="rounded-md border p-2 text-sm"><p>{t("inventory_manifest_remove_confirm")}</p><Button type="button" variant="destructive" size="sm" onClick={removePaperSheet}>{t("common_delete")}</Button><Button type="button" variant="ghost" size="sm" onClick={()=>setSheetDeleteConfirm(false)}>{t("common_cancel")}</Button></div>}
+                  </>}
+                </div>}
                 {countReview && (
                   <div className="mb-2 rounded-md border bg-muted/30 p-2 text-xs space-y-2" role="status">
                     <div className="flex items-start justify-between gap-2">

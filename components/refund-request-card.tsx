@@ -66,7 +66,7 @@ export function RefundRequestCard() {
         <Undo2 className="h-4 w-4 text-primary" />
         {t("refund_request_title")}
       </p>
-      <p className="text-sm text-muted-foreground">{t("refund_request_processing_paused")} <a className="text-primary underline" href="/contacto">{t("refund_request_support")}</a></p>
+      {!state.moneyEnabled && <p className="text-sm text-muted-foreground">{t("refund_request_processing_paused")} <a className="text-primary underline" href="/contacto">{t("refund_request_support")}</a></p>}
       {state.request && (
         <p className={`text-sm ${pending ? "text-foreground" : "text-muted-foreground"}`}>
           {["pending", "refunded_full", "refunded_partial", "credited", "rejected"].includes(state.request.status) ? t(`refund_request_status_${state.request.status}`).replace("{date}", formatDate(state.request.created_at)) : t("refund_request_status_unverified")}

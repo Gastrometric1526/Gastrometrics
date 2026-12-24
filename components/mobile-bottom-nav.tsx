@@ -1,7 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
+import { Suspense } from "react"
+import { isSalesReportsPath, salesReportsHref, useSalesReportsAccess } from "@/lib/sales-reports-navigation"
 import { Lock } from "lucide-react"
 import { GmDashboard, GmIngredients, GmInventory, GmMenus, GmRecipes, GmReports, GmTechSheet } from "@/components/icons/gm-icons"
 import { cn } from "@/lib/utils"
@@ -17,7 +19,13 @@ import { useActiveMembership } from "@/lib/plan-access"
 // uso — el resto (Ingredientes, Órdenes de Compra, Ficha Técnica, Ajustes...) sigue
 // disponible desde el drawer completo.
 export function MobileBottomNav() {
+  return <Suspense fallback={null}><MobileBottomNavInner /></Suspense>
+}
+function MobileBottomNavInner() {
   const pathname = usePathname()
+  const params = useSearchParams()
+  const business = pathname?.match(/^\/business\/([^/]+)/)?.[1] ?? params.get("business")
+  const salesReports = useSalesReportsAccess()
   const { t } = useLanguage()
   const { toast } = useToast()
   // Mismo candado visual por plan que components/sidebar.tsx (ver ese archivo para el
@@ -31,7 +39,7 @@ export function MobileBottomNav() {
     { href: "/mis-recetas", label: t("mobile_nav_recetas"), icon: GmRecipes, locked: false, feature: null },
     { href: "/menus", label: t("nav_menus"), icon: GmMenus, locked: canAccessMenus === false, feature: "menus" as const },
     { href: "/inventario", label: t("nav_inventario"), icon: GmInventory, locked: canAccessInventory === false, feature: "inventory" as const },
-    { href: "/estadisticas", label: t("mobile_nav_numeros"), icon: GmReports, locked: false, feature: null },
+    { href: salesReports.entry, label: salesReports.sales === false ? t("nav_estadisticas") : salesReports.reports === false ? t("nav_ventas") : t("mobile_nav_numeros"), icon: GmReports, locked: salesReports.locked, feature: "invoices" as const },
   ]
   // Revelación progresiva (docs/145): mientras Menús/Inventario/Reportes no se revelan,
   // su lugar en la barra lo ocupan Ingredientes y Ficha Técnica (lo que toca hacer primero).
@@ -49,7 +57,7 @@ export function MobileBottomNav() {
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       {items.map((item) => {
-        const active = pathname === item.href || pathname?.startsWith(`${item.href}/`)
+        const active = pathname === item.href || pathname?.startsWith(`${item.href}/`) || (isSalesReportsPath(item.href) && isSalesReportsPath(pathname))
         const Icon = item.icon
 
         if (item.locked) {
@@ -67,7 +75,7 @@ export function MobileBottomNav() {
                     : t("sidebar_locked_feature_toast_desc_generic"),
                 })
               }
-              className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2 min-h-[56px] text-[11px] font-medium text-muted-foreground/50"
+              className="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-2 min-h-[56px] text-[11px] font-medium text-muted-foreground/50"
             >
               <span className="relative">
                 <Icon className="h-5 w-5" />
@@ -81,12 +89,14 @@ export function MobileBottomNav() {
         return (
           <Link
             key={item.href}
-            href={item.href}
+            href={isSalesReportsPath(item.href) ? salesReportsHref(item.href, business) : business && business !== "main" && ["/mis-recetas", "/menus", "/inventario", "/ingredientes", "/ficha-tecnica"].includes(item.href) ? `${item.href}?business=${encodeURIComponent(business)}` : item.href}
             data-journey-nav={item.href}
+            aria-label={isSalesReportsPath(item.href) ? t("nav_sales_reports") : undefined}
+            aria-current={active ? "page" : undefined}
             // min-h-[56px]: por encima del mínimo de 44px de objetivo táctil (ver docs/36,
             // prioridad alta #5), con margen para el dedo pulgar en la fila inferior.
             className={cn(
-              "flex-1 flex flex-col items-center justify-center gap-0.5 py-2 min-h-[56px] text-[11px] font-medium transition-colors",
+              "flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-2 min-h-[56px] text-[11px] font-medium transition-colors",
               active ? "text-primary" : "text-muted-foreground hover:text-foreground",
             )}
           >

@@ -11,8 +11,6 @@ import {
   accountRestoreState,
   findDeletedAccountByEmail,
   listAccountSnapshots,
-  restoreAccountSnapshot,
-  restoreAllowed,
   takeAccountSnapshot,
 } from "@/lib/services/account-snapshots"
 
@@ -33,8 +31,8 @@ export async function GET(request: Request) {
       return NextResponse.json({ found: { ...found, snapshots: await listAccountSnapshots(found.accountId) } })
     }
     if (!userId) return NextResponse.json({ error: "Falta userId." }, { status: 400 })
-    const [snapshots, state] = await Promise.all([listAccountSnapshots(userId), accountRestoreState(userId)])
-    return NextResponse.json({ snapshots, restoreAllowed: restoreAllowed({ ...state, snapshots }) })
+    const snapshots = await listAccountSnapshots(userId)
+    return NextResponse.json({ snapshots, restoreAllowed: false })
   } catch (error) {
     console.error("[api/admin/account-backups] Error listando respaldos:", error)
     return NextResponse.json({ error: "No se pudieron leer los respaldos." }, { status: 500 })
@@ -51,9 +49,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ snapshot })
     }
     if (body.action === "restore" && typeof body.path === "string") {
-      const sourceId = typeof body.sourceId === "string" && body.sourceId ? body.sourceId : body.userId
-      const result = await restoreAccountSnapshot(sourceId, body.path, body.userId)
-      return NextResponse.json(result)
+      return NextResponse.json({ error: "La restauración histórica necesita revisión asistida. No se modificaron datos." }, { status: 503 })
     }
     return NextResponse.json({ error: "Acción no válida." }, { status: 400 })
   } catch (error) {

@@ -6,6 +6,7 @@
 import { NextResponse } from "next/server"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { createRefundRequest, refundStateFor } from "@/lib/services/refunds"
+import { refundResolutionEnabled } from "@/lib/services/refund-reconciliation"
 import { parseRefundKind } from "@/lib/refund-policy"
 
 export const dynamic = "force-dynamic"
@@ -21,7 +22,7 @@ export async function GET() {
   const user = await sessionUser()
   if (!user) return NextResponse.json({ error: "Debes iniciar sesión para continuar." }, { status: 401 })
   try {
-    return NextResponse.json(await refundStateFor(user))
+    return NextResponse.json({...(await refundStateFor(user)),moneyEnabled:refundResolutionEnabled()})
   } catch (error) {
     console.error("[api/billing/refund-request] GET:", error)
     return NextResponse.json({ guaranteeAvailable: false, guaranteeUntil: null, hasCharge: false, request: null, ready: false })

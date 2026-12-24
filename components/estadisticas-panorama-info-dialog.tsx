@@ -5,13 +5,14 @@ import { Info } from "lucide-react"
 import { useLanguage } from "@/contexts/language-context"
 
 interface EstadisticasPanoramaInfoDialogProps {
+  seeCosts?: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
 // Explica los cálculos reales de la pestaña Panorama de Estadísticas (app/estadisticas/
 // page.tsx, líneas ~238-357) — mismas fórmulas que ya corren ahí, no cifras inventadas.
-export function EstadisticasPanoramaInfoDialog({ open, onOpenChange }: EstadisticasPanoramaInfoDialogProps) {
+export function EstadisticasPanoramaInfoDialog({ open, onOpenChange, seeCosts = true }: EstadisticasPanoramaInfoDialogProps) {
   const { t } = useLanguage()
 
   const sections = [
@@ -28,6 +29,7 @@ export function EstadisticasPanoramaInfoDialog({ open, onOpenChange }: Estadisti
       bodyKey: "estadisticas_panorama_info_pricehistory_body",
     },
   ] as const
+  const visibleSections = seeCosts ? sections : sections.filter(section => section.titleKey === "estadisticas_panorama_info_mostused_title")
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -40,7 +42,7 @@ export function EstadisticasPanoramaInfoDialog({ open, onOpenChange }: Estadisti
         </DialogHeader>
 
         <div className="space-y-4 text-sm">
-          {sections.map((section) => (
+          {visibleSections.map((section) => (
             <div key={section.titleKey} className="p-3 bg-muted/40 rounded-lg border border-border">
               <h3 className="font-semibold text-foreground mb-1">{t(section.titleKey)}</h3>
               <p className="text-muted-foreground">{t(section.bodyKey)}</p>

@@ -76,6 +76,7 @@ import {
   Carrot,
 } from "lucide-react"
 import { presentations } from "@/types/ingredient"
+import { inventoryMenuOptions } from "@/lib/inventory-menu-scope"
 import { CountSheetDialog } from "@/components/inventory/count-sheet-dialog"
 import { RegisterInventoryModal } from "@/components/inventory/register-inventory-modal"
 import { useContinueParam } from "@/hooks/use-continue-param"
@@ -95,9 +96,9 @@ import { AdminRestrictedPage } from "@/components/admin-restricted"
 import { getAccessBlockReason } from "@/lib/plan-access"
 import { formatCurrency } from "@/lib/currency"
 import type { Ingredient } from "@/types/ingredient"
-import { useRecipes } from "@/lib/storage/recipes"
-import { useSellableRecipes } from "@/lib/storage/products"
-import { useMenus } from "@/lib/menus"
+import { useRecipes, useRecipesLoaded } from "@/lib/storage/recipes"
+import { useSellableRecipes, useProductsLoaded } from "@/lib/storage/products"
+import { useMenus, useMenusLoaded } from "@/lib/menus"
 import { useInventoryHistory } from "@/lib/storage/inventory"
 import { ensureSalesImportsLoaded, getSalesImports } from "@/lib/storage/sales-imports"
 import { computeTheoreticalStock } from "@/lib/theoretical-stock"
@@ -153,6 +154,7 @@ export default function InventoryPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isNoIngredientsDialogOpen, setIsNoIngredientsDialogOpen] = useState(false)
   const [categoryFilter, setCategoryFilter] = useState("")
+  const [menuFilter, setMenuFilter] = useState("")
   // Filtro por estado (docs/423): uno de los cinco estados o «restock» (reponer + agotado).
   const [statusFilter, setStatusFilter] = useState<"" | DisplayStockStatus | "restock">("")
   const [lossPickerOpen, setLossPickerOpen] = useState(false)
@@ -178,6 +180,15 @@ export default function InventoryPage() {
   // Lo vendido sin receta también gasta inventario (docs/438).
   const sellablesForStock = useSellableRecipes(businessId)
   const menusForStock = useMenus(businessId || "main")
+  const menusLoaded = useMenusLoaded(businessId || "main")
+  const recipesLoaded = useRecipesLoaded(businessId)
+  const productsLoaded = useProductsLoaded(businessId)
+  const canMenus = useFeatureAccess("menus")
+  const canRecipes = useFeatureAccess("recipes")
+  const menuOptions = useMemo(() => canMenus === true && canRecipes === true && menusLoaded && recipesLoaded && productsLoaded
+    ? inventoryMenuOptions(menusForStock, ingredients, sellablesForStock) : [], [canMenus, canRecipes, menusLoaded, recipesLoaded, productsLoaded, menusForStock, ingredients, sellablesForStock])
+  const menuScope = menuOptions.find(m => m.id === menuFilter)
+  useEffect(() => { setMenuFilter("") }, [businessId, user?.id])
   const historyForStock = useInventoryHistory(businessId)
   const [salesForStock, setSalesForStock] = useState<SalesImport[]>([])
   useEffect(() => {
@@ -590,7 +601,7 @@ export default function InventoryPage() {
       (stationFilter === "none"
         ? stationsOfProduct(stations, item.id).length === 0
         : !!stations.stations.find((x) => x.id === stationFilter)?.productIds.includes(item.id))
-    return matchesSearch && matchesCategory && matchesStatus && matchesStation
+    return matchesSearch && matchesCategory && matchesStatus && matchesStation && (!menuFilter || !!menuScope?.ids.has(item.id))
   })
   // Valor por producto en el método del negocio (docs/313), solo para quien ve costos.
   const valuation = useMemo(() => valueInventory(items, ingredients, packageLookup), [items, ingredients, packageLookup])
@@ -599,12 +610,13 @@ export default function InventoryPage() {
     setStatusFilter(next)
     setActiveTab("inventory")
   }
-  const hasFilters = statusFilter !== "" || categoryFilter !== "" || searchTerm !== "" || (hasStations && stationFilter !== "")
+  const hasFilters = menuFilter !== "" || statusFilter !== "" || categoryFilter !== "" || searchTerm !== "" || (hasStations && stationFilter !== "")
   const clearFilters = () => {
     setStatusFilter("")
     setCategoryFilter("")
     setSearchQuery("")
     setStationFilter("")
+    setMenuFilter("")
   }
   const stationSummaries = useMemo(
     () => new Map(stations.stations.map((st) => [st.id, stationSummary(st, items, statusOf)])),
@@ -856,8 +868,13 @@ export default function InventoryPage() {
                       </SelectContent>
                     </Select>
                   </div>
+                  {(menuOptions.length > 0 || menuFilter) && <Select value={menuFilter || "all"} onValueChange={v => setMenuFilter(v === "all" ? "" : v)}>
+                    <SelectTrigger className="min-h-[40px] w-full md:w-[200px]" aria-label={t("inventory_menu_filter")} data-testid="inventory-menu-filter"><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="all">{t("inventory_menu_all")}</SelectItem>{menuOptions.map(m => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}</SelectContent>
+                  </Select>}
                   <ColumnsMenu columns={columns} onToggle={toggleColumn} seeCosts={seeCosts} />
                 </div>
+                {menuFilter && !menuScope?.complete && <p role="status" className="text-sm text-warning">{t("inventory_menu_incomplete")}</p>}
                 {hasFilters && (
                   <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="inventory-active-filters">
                     <span className="text-muted-foreground">
@@ -1026,7 +1043,7 @@ export default function InventoryPage() {
 
       {user && countSheetOpen === `${user.id}:${businessId || "main"}` && canExportCountSheet === true && (
         <CountSheetDialog key={`${user.id}:${businessId || "main"}`} userId={user.id} businessId={businessId}
-          initialStation={stationFilter} initialCategory={categoryFilter} onClose={() => setCountSheetOpen(false)} />
+          initialStation={stationFilter} initialCategory={categoryFilter} initialMenuId={menuFilter} onClose={() => setCountSheetOpen(false)} />
       )}
 
       <RegisterInventoryModal
@@ -1041,6 +1058,8 @@ export default function InventoryPage() {
         businessId={businessId}
         stations={stations.stations}
         initialStationId={countStationId}
+        initialMenuId={countStationId ? "" : menuFilter}
+        menuOptions={menuOptions}
       />
 
       {/* «Registrar pérdida» desde Acciones (docs/423): primero se elige el producto. */}

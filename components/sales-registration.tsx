@@ -1,0 +1,98 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import Link from "next/link"
+import { Armchair, UploadCloud } from "lucide-react"
+import { InfoHint } from "@/components/info-hint"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { ManualSalesTab } from "@/components/manual-sales-tab"
+import { POSSalesImportDialog } from "@/components/pos-sales-import-dialog"
+import { SalesHistoryBreakdown } from "@/components/sales-history-breakdown"
+import { useLanguage } from "@/contexts/language-context"
+import { ensureSellablesLoaded, useProductsLoaded, useSellableRecipes } from "@/lib/storage/products"
+import { useIngredientsLoaded } from "@/lib/storage/ingredients"
+import { useRecipesLoaded } from "@/lib/storage/recipes"
+import { useMenus, useMenusLoaded, ensureMenusLoaded } from "@/lib/menus"
+import { useSalesImports, useSalesImportsLoaded, ensureSalesImportsLoaded } from "@/lib/storage/sales-imports"
+
+interface Props {
+  businessId: string
+  canAccessPos: boolean
+  canImport: boolean
+  canRecord: boolean
+  canSeeHistory: boolean
+  canCashUp: boolean
+}
+
+/** Mounted only on the authorized registration tab. Loading state follows the
+ * accepted scoped cache, not the completion of a superseded/failed first read. */
+export function SalesRegistration(props: Props) {
+  if (!props.canImport && !props.canRecord && !props.canSeeHistory) return null
+  return <ScopedRegistration key={props.businessId} {...props} />
+}
+
+function ScopedRegistration({ businessId, canAccessPos, canImport, canRecord, canSeeHistory, canCashUp }: Props) {
+  const { t } = useLanguage()
+  const recipes = useSellableRecipes(businessId)
+  const menus = useMenus(businessId)
+  const salesImports = useSalesImports(businessId)
+  const recipesReady = useRecipesLoaded(businessId)
+  const productsReady = useProductsLoaded(businessId)
+  const ingredientsReady = useIngredientsLoaded(businessId)
+  const menusReady = useMenusLoaded(businessId)
+  const salesReady = useSalesImportsLoaded(businessId)
+  const ready = recipesReady && productsReady && ingredientsReady && menusReady && salesReady
+  const [isImportOpen, setIsImportOpen] = useState(false)
+  const [timedOut, setTimedOut] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    setTimedOut(false)
+    if (ready) return
+    setIsImportOpen(false)
+    const timer = setTimeout(() => setTimedOut(true), 15_000)
+    return () => clearTimeout(timer)
+  }, [ready, attempt])
+  useEffect(() => { if (!canImport) setIsImportOpen(false) }, [canImport])
+
+  const retry = () => {
+    setAttempt(n => n + 1)
+    void Promise.all([ensureSellablesLoaded(businessId), ensureMenusLoaded(businessId), ensureSalesImportsLoaded(businessId)]).catch(() => setTimedOut(true))
+  }
+
+  return <>
+    {canAccessPos && <Card>
+      <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+        <CardTitle className="text-base">{t("ventas_pos_own_title")} {" "}<InfoHint about={t("ventas_pos_own_title")}>{t("ventas_pos_own_desc")}</InfoHint></CardTitle>
+        <Link href={businessId !== "main" ? `/salon?business=${encodeURIComponent(businessId)}` : "/salon"} className="shrink-0">
+          <Button variant="outline" className="gap-2"><Armchair className="h-4 w-4" />{t("ventas_pos_own_open")}</Button>
+        </Link>
+      </CardHeader>
+    </Card>}
+    {canImport && <Card>
+      <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+        <CardTitle className="text-base">{t("ventas_pos_section_title")} {" "}<InfoHint about={t("ventas_pos_section_title")}>{t("ventas_pos_section_desc")}</InfoHint></CardTitle>
+        <Button variant="outline" disabled={!ready} onClick={() => setIsImportOpen(true)} className="gap-2 shrink-0">
+          <UploadCloud className="h-4 w-4" />{t("finanzas_import_button")}
+        </Button>
+      </CardHeader>
+    </Card>}
+    {!ready ? (
+      <Card><CardContent className="flex flex-col items-center gap-3 py-12 text-center" role={timedOut ? "alert" : "status"}>
+        {timedOut ? <>
+          <h3 className="font-semibold">{t("estadisticas_toast_load_error_title")}</h3>
+          <p className="text-sm text-muted-foreground">{t("estadisticas_toast_load_error_desc")}</p>
+          <Button variant="outline" onClick={retry}>{t("admin_ui_retry")}</Button>
+        </> : <>
+          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" aria-hidden />
+          <p className="text-sm text-muted-foreground">{t("common_loading")}</p>
+        </>}
+      </CardContent></Card>
+    ) : <>
+      {canRecord && <ManualSalesTab businessId={businessId} salesImports={salesImports} recipes={recipes} menus={menus} showInsights={canSeeHistory} canCashUp={canCashUp} />}
+      {canSeeHistory && <SalesHistoryBreakdown salesImports={salesImports} recipes={recipes} menus={menus} businessId={businessId} />}
+      {canImport && <POSSalesImportDialog open={isImportOpen} onOpenChange={setIsImportOpen} businessId={businessId} recipes={recipes} onImported={() => setIsImportOpen(false)} />}
+    </>}
+  </>
+}

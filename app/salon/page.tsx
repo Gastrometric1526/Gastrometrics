@@ -59,6 +59,7 @@ import { AuthGuard } from "@/components/auth-guard"
 import { FeatureLockedPage } from "@/components/feature-locked"
 import { AdminRestrictedPage } from "@/components/admin-restricted"
 import { ServiceCardDialog } from "@/components/service-card-dialog"
+const LiveServicePanel = dynamic(() => import("@/components/pos/live-service-panel").then(m=>m.LiveServicePanel), {ssr:false})
 import { SalonTour } from "@/components/page-tours"
 import { FloorMap } from "@/components/pos/floor-map"
 import { OrderScreen } from "@/components/pos/order-screen"
@@ -81,6 +82,7 @@ import { ensureSalesImportsLoaded } from "@/lib/storage/sales-imports"
 import {
   fetchPosData,
   fetchPosOrder,
+  fetchPosSyncReceipt,
   saveFloorPlan,
   savePosConfig,
   savePosOrderVersioned,
@@ -90,7 +92,7 @@ import {
   PosScopeError,
   type PosData,
 } from "@/lib/storage/pos"
-import { acknowledgeQueueAttempt, blockQueueOrder, clearQueueAttempt, decideQueueReplay, enqueueOrder, mergeQueuedEdit, overlayQueued, posQueueKey, prepareQueueAttempt, protectVolatilePosQueue, readQueue, volatilePosQueue, withQueueReplayLock, PosQueueStorageError, type PosQueue, type QueuedAttempt, type QueuedOrder } from "@/lib/pos-queue"
+import { acknowledgeQueueAttempt, blockQueueOrder, clearQueueAttempt, decideQueueReplay, enqueueOrder, mergeQueuedEdit, matchesQueueEpoch, overlayQueued, posQueueKey, prepareQueueAttempt, protectVolatilePosQueue, readQueue, volatilePosQueue, withQueueReplayLock, PosQueueStorageError, type PosQueue, type QueuedAttempt, type QueuedOrder } from "@/lib/pos-queue"
 import { savePosSaleToDay } from "@/lib/storage/sales-imports"
 import { toIsoDate, formatDate } from "@/lib/date-format"
 import { formatCurrency, getCurrentCurrencyCode } from "@/lib/currency"
@@ -194,7 +196,7 @@ function SalonRouter() {
 
 function SalonPageInner({ businessId, userId }: { businessId: string; userId: string }) {
   const mounted=useRef(false)
-  const scope=useMemo(()=>({userId,businessId,active:()=>mounted.current && window.location.pathname.replace(/\/$/,"")==="/salon" && new URLSearchParams(window.location.search).get("business")===businessId}),[userId,businessId])
+  const scope=useMemo(()=>({userId,businessId,epoch:null as string|null,active:()=>mounted.current && window.location.pathname.replace(/\/$/,"")==="/salon" && new URLSearchParams(window.location.search).get("business")===businessId}),[userId,businessId])
   useLayoutEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[])
 
   const isMain = businessId === "main"
@@ -221,6 +223,7 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
   // Partes del POS de esta persona (docs/303); el dueño las tiene todas.
   const canOrder = usePart("pos.orders") === true
   const canKitchen = usePart("pos.kitchen") === true && posPro
+  const canLiveService = posPro && (canOrder || canKitchen)
   const canServiceMenus = useFeatureAccess("menus")
   const canServicePdf = usePdfAccess("menu", "export")
   const canServiceCard = canServiceMenus === true && canServicePdf === true && posFull && (canOrder || canKitchen)
@@ -247,7 +250,7 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
   const [tab, setTab] = useState<string | null>(null)
   const firstTab = bookingsOnly ? "encargos" : showSalon ? "salon" : canKitchen ? "cocina" : showAdjust ? "ajustes" : canSchedule ? "horario" : "salon"
   const activeTab =
-    tab && ((tab === "salon" && showSalon) || (tab === "encargos" && (bookingsOnly || (showSalon && channels?.bookings !== false))) || (tab === "cocina" && canKitchen) || (tab === "ajustes" && showAdjust) || (tab === "horario" && canSchedule)) ? tab : firstTab
+    tab && ((tab === "salon" && showSalon) || (tab === "encargos" && (bookingsOnly || (showSalon && channels?.bookings !== false))) || (tab === "cocina" && canKitchen) || (tab === "servicio" && canLiveService) || (tab === "ajustes" && showAdjust) || (tab === "horario" && canSchedule)) ? tab : firstTab
   // Encargos en preparación, dentro de Cocina (docs/448).
   const { bookings: kitchenList, markReady } = useBookings(businessId || "main", activeTab === "cocina" && channels?.bookings !== false, true)
   const cooking = useMemo(() => kitchenBookings(kitchenList), [kitchenList])
@@ -310,8 +313,8 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
   const queuePermission=useRef(false)
   queuePermission.current=posFull && (canOrder || canCharge || canKitchen)
   const queueInFlight=useRef(new Set<string>())
-  const readPending=useCallback(()=>{
-    const q=readQueue(scope)
+  const readPending=useCallback(async()=>{
+    const q=await readQueue(scope)
     return Object.assign(Object.create(null),q,volatileQueue.current) as PosQueue
   },[scope])
   const showQueue=useCallback((q:PosQueue)=>{
@@ -320,8 +323,8 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
     setQueueBlocked(Object.values(q).filter(x=>x.blocked).length)
     setQueueStorageError(storageFailed.current||Object.keys(volatileQueue.current).length>0)
   },[scope])
-  const refreshQueue=useCallback(()=>{
-    try{const q=readPending();showQueue(q);return q}
+  const refreshQueue=useCallback(async()=>{
+    try{const q=await readPending();showQueue(q);return q}
     catch{storageFailed.current=true;if(scope.active())setQueueStorageError(true);return null}
   },[readPending,showQueue,scope])
   const flushing = useRef(false)
@@ -341,13 +344,20 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
     try {
       const fresh = await fetchPosData(businessId,scope)
       if (!scope.active() || busy.current>0 || started!==generation.current || document.visibilityState!=="visible") return
+      if (!fresh.syncEpoch) throw new PosScopeError()
+      if(scope.epoch && scope.epoch!==fresh.syncEpoch){window.location.reload();return}
+      scope.epoch=fresh.syncEpoch
       setLoadError(false)
       pollFailures.current=0
       retryAfter.current=0
       // A damaged/unavailable outbox never silently becomes an empty one.
       if(!queuePermission.current){setData(fresh);return}
-      const q=refreshQueue()
-      if(q) setData({...fresh,orders:overlayQueued(fresh.orders,q)})
+      const q=await refreshQueue()
+      if(!scope.active() || busy.current>0 || started!==generation.current)return
+      if(q) {
+        for(const entry of Object.values(q)) if(!matchesQueueEpoch(entry,scope.epoch)) await blockQueueOrder(scope,entry)
+        setData({...fresh,orders:overlayQueued(fresh.orders,Object.fromEntries(Object.entries(q).filter(([,entry])=>matchesQueueEpoch(entry,scope.epoch))))})
+      }
       else setData(d=>d??fresh)
     } catch (error) {
       if(!scope.active() || started!==generation.current)return
@@ -392,14 +402,18 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
   const staleChecked = useRef(false)
   useEffect(() => {
     if (!data || data.missingTable || staleChecked.current || !(canOrder || canCharge)) return
-    const pending=refreshQueue()
-    if(!pending)return
-    staleChecked.current = true
-    const old = stalePaidOrders(data.orders, toIsoDate(new Date())).filter(o=>!pending[o.id]).map((o) => o.id)
-    if (!old.length) return
-    setData((d) => (d ? { ...d, orders: d.orders.filter((o) => !old.includes(o.id)) } : d))
-    old.forEach((id) => deletePosOrder(id,scope).catch((e) => console.error("[salon] limpiar pagados:", e)))
-  }, [data, canOrder, canCharge, refreshQueue])
+    if(navigator.onLine===false)return
+    void (async()=>{
+      const pending=await refreshQueue()
+      if(!pending||!scope.active()||staleChecked.current)return
+      staleChecked.current=true
+      const old=stalePaidOrders(data.orders,toIsoDate(new Date())).filter(o=>!pending[o.id]).map(o=>o.id)
+      if(!old.length)return
+      setData(d=>d?{...d,orders:d.orders.filter(o=>!old.includes(o.id))}:d)
+      old.forEach(id=>deletePosOrder(id,scope).catch(e=>console.error("[salon] limpiar pagados:",e)))
+    })()
+
+  }, [data, canOrder, canCharge, refreshQueue,scope])
 
   const floor = data?.floor ?? null
   const config = data?.config ?? emptyConfig()
@@ -485,11 +499,12 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
     for (let attempt = 0; attempt < 4; attempt++) {
       if(!scope.active() || !queuePermission.current)throw new PosScopeError()
       if(navigator.onLine===false)throw new Error("network request failed: offline")
+      const attemptId=uuidv4()
       try {
-        return { saved: await savePosOrderVersioned(candidate, businessId, from?.rev??null, scope), merged }
+        return { saved: await savePosOrderVersioned(candidate, businessId, from?.rev??null, scope,attemptId), merged }
       } catch (error) {
         if (!(error instanceof PosConflictError)) {
-          if(isConnectionError(error))throw new UncertainWrite({id:uuidv4(),base:from,mine:candidate,desired:mine})
+          if(isConnectionError(error))throw new UncertainWrite({id:attemptId,base:from,mine:candidate,desired:mine})
           throw error
         }
         const theirs = await fetchPosOrder(mine.id,scope)
@@ -522,7 +537,7 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
     }catch{
       storageFailed.current=true
       const prev=volatileQueue.current[mine.id]
-      volatileQueue.current[mine.id]={base:prev?prev.base:base?orderWithoutCosts(base):null,mine:orderWithoutCosts(mine),version:uuidv4(),queuedAt:prev?.queuedAt??new Date().toISOString(),
+      volatileQueue.current[mine.id]={base:prev?prev.base:base?orderWithoutCosts(base):null,mine:orderWithoutCosts(mine),version:uuidv4(),queuedAt:prev?.queuedAt??new Date().toISOString(),epoch:prev?prev.epoch:scope.epoch,
         attempt:prev?.attempt??(attempt?{...attempt,base:attempt.base?orderWithoutCosts(attempt.base):null,mine:orderWithoutCosts(attempt.mine),desired:orderWithoutCosts(attempt.desired)}:null),blocked:prev?.blocked||blocked}
       if(scope.active())setQueueStorageError(true)
     }
@@ -534,7 +549,8 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
   const persistOrder = async (next: PosOrder) => {
     if(!scope.active()||!queuePermission.current)return
     const base = data?.orders.find((o) => o.id === next.id) ?? null
-    const pending=refreshQueue()
+    const pending=await refreshQueue()
+    if(!scope.active()||!queuePermission.current)return
     if(pending?.[next.id]?.blocked){
       toast({title:t("pos_queue_blocked").replace("{n}","1"),variant:"destructive"})
       return
@@ -578,8 +594,9 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
   /** Durable write fence before sending: no silent deletion of a failed or
    * ambiguous edit, no duplicate delta after a lost response. */
   const flushQueue=async()=>{
-    if(flushing.current||!scope.active()||!queuePermission.current||busy.current>0||navigator.onLine===false||document.visibilityState!=="visible")return
-    const pending=refreshQueue()
+    if(flushing.current||!scope.epoch||!scope.active()||!queuePermission.current||busy.current>0||navigator.onLine===false||document.visibilityState!=="visible")return
+    const pending=await refreshQueue()
+    if(flushing.current||!scope.active()||busy.current>0)return
     if(pending&&Object.values(pending).every(q=>q.blocked)&&!storageFailed.current)return
     flushing.current=true
     beginWork()
@@ -587,14 +604,26 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
       await withQueueReplayLock(scope,async()=>{
         for(const q of Object.values(volatileQueue.current)){
           if(!scope.active()||!queuePermission.current)return
+          if(!matchesQueueEpoch(q,scope.epoch)){q.blocked=true;continue}
           await storePending(q.base,q.mine,q.attempt,!!q.blocked)
         }
         if(Object.keys(volatileQueue.current).length)return
-        for(const snapshot of Object.values(readQueue(scope))){
+        for(const snapshot of Object.values(await readQueue(scope))){
           if(!scope.active()||!queuePermission.current||document.visibilityState!=="visible")break
-          const q=readQueue(scope)[snapshot.mine.id]
+          const q=(await readQueue(scope))[snapshot.mine.id]
           if(!q||q.blocked||queueInFlight.current.has(q.mine.id))continue
+          if(!matchesQueueEpoch(q,scope.epoch)){await blockQueueOrder(scope,q);continue}
           try{
+            // The receipt proves an earlier write committed even when another device
+            // has since edited or closed the order. Never apply the delta twice.
+            if(q.attempt){
+              const revision=await fetchPosSyncReceipt(q.attempt.id,q.mine.id,scope)
+              if(revision!==null){
+                const saved={...q.attempt.mine,rev:revision}
+                await acknowledgeQueueAttempt(scope,q,saved)
+                continue
+              }
+            }
             const server=await fetchPosOrder(q.mine.id,scope)
             if(!scope.active()||!queuePermission.current)break
             const decision=decideQueueReplay(q,server)
@@ -607,7 +636,7 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
             const prepared=await prepareQueueAttempt(scope,q,decision.base,decision.mine)
             if(!prepared||!scope.active()||!queuePermission.current)continue
             try{
-              const saved=await savePosOrderVersioned(decision.mine,businessId,decision.base?.rev??null,scope)
+              const saved=await savePosOrderVersioned(decision.mine,businessId,decision.base?.rev??null,scope,prepared.attempt!.id)
               const finished=await acknowledgeQueueAttempt(scope,prepared,saved)
               if(finished&&scope.active())putOrderInState(saved)
             }catch(error){
@@ -645,14 +674,15 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
     window.addEventListener("online",retry)
     window.addEventListener("storage",onStorage)
     document.addEventListener("visibilitychange",onVis)
-    const id=setInterval(()=>{if(document.visibilityState==="visible")retry()},15000)
+    const id=setInterval(()=>{if(document.visibilityState==="visible"){void refreshQueue();retry()}},5000)
     return()=>{window.removeEventListener("online",retry);window.removeEventListener("storage",onStorage);document.removeEventListener("visibilitychange",onVis);clearInterval(id)}
   },[scope,refreshQueue])
 
   const removeOrder = async (id: string) => {
     if(!scope.active()||!queuePermission.current)return
-    const pending=refreshQueue()
-    if(flushing.current||!pending||pending[id]||queueInFlight.current.has(id)){
+    const pending=await refreshQueue()
+    if(!scope.active())return
+    if(navigator.onLine===false||flushing.current||!pending||pending[id]||queueInFlight.current.has(id)){
       toast({title:t("pos_checkout_wait_sync_title"),description:t("pos_checkout_wait_sync_desc"),variant:"destructive"})
       return
     }
@@ -751,8 +781,8 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
       setCheckoutOpen(false)
       return
     }
-    const pending=refreshQueue()
-    if (!scope.active() || !canCharge || !queuePermission.current || flushing.current || !pending || pending[openOrder.id] || queueInFlight.current.has(openOrder.id)) {
+    const pending=await refreshQueue()
+    if (navigator.onLine===false || !scope.active() || !canCharge || !queuePermission.current || flushing.current || !pending || pending[openOrder.id] || queueInFlight.current.has(openOrder.id)) {
       // Con cambios sin guardar, primero se guardan: se cobra lo que de verdad está en la mesa.
       toast({ title: t("pos_checkout_wait_sync_title"), description: t("pos_checkout_wait_sync_desc"), variant: "destructive" })
       void flushQueue()
@@ -840,7 +870,7 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
   // Mesas con cuenta abierta: nunca se quitan al volver a la base (docs/303).
   const busyTableIds = useMemo(() => orders.filter((o) => o.tableId).map((o) => o.tableId as string), [orders])
   const onRestoreBase = () => {
-    if (!floor) return
+    if (!floor || navigator.onLine===false) return
     const { plan, kept } = restoreBase(floor, busyTableIds)
     onPlan(plan)
     toast(
@@ -850,10 +880,12 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
     )
   }
   const onPlan = (plan: FloorPlan) => {
+    if(navigator.onLine===false){toast({title:t("pos_save_error"),variant:"destructive"});return}
     setData((d) => (d ? { ...d, floor: plan } : d))
     debounced("floor", () => saveFloorPlan(plan, businessId))
   }
   const onConfig = (next: PosConfig) => {
+    if(navigator.onLine===false){toast({title:t("pos_save_error"),variant:"destructive"});return}
     setData((d) => (d ? { ...d, config: next } : d))
     debounced("config", () => savePosConfig(next, businessId))
   }
@@ -907,6 +939,11 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
                     <Button variant="outline" size="sm" disabled><Lock className="h-4 w-4" />{t("service_card_title")} · {t("service_card_no_permission")}</Button>
                   )}
                 </div>
+              )}
+              {!posPro && !member && (
+                <Link href="/mi-plan" className="inline-flex self-start items-center gap-2 rounded-lg border px-3 py-2 text-sm text-muted-foreground">
+                  <Lock className="h-4 w-4"/>{t("live_service_title")} · {t("sidebar_locked_feature_hint").replace("{plan}",getMinimumPlanForFeature("pos_pro")?.name||"Sous Chef")}
+                </Link>
               )}
               {canServiceCard && user && serviceOpenFor === user.id && <ServiceCardDialog key={user.id+":"+businessId} userId={user.id} businessId={businessId} entry="salon" menus={menus} recipes={recipes} onClose={() => setServiceOpenFor(null)} />}
               {!posPro && (
@@ -1096,6 +1133,11 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
                     {(cooking.length === 0 || kitchenQueue(orders).length > 0) && <KitchenBoard orders={orders} onStatus={onKitchenStatus} onAllReady={onKitchenAllReady} now={now} />}
                   </TabsContent>
 
+                  {canLiveService && (
+                    <TabsContent value="servicio" className="mt-4">
+                      <LiveServicePanel key={userId+":"+businessId} userId={userId} businessId={businessId} roles={{orders:canOrder,kitchen:canKitchen}} orders={orders} recipes={recipes} menus={menus} canPrint={canServiceCard} onOpenPosOrder={canOrder||canCharge?(id)=>{setTab("salon");setOpenKey(id);setSeat(0)}:undefined}/>
+                    </TabsContent>
+                  )}
                   {showAdjust && (
                   <TabsContent value="ajustes" className="mt-4" data-tour="salon-settings">
                     <PosSettings

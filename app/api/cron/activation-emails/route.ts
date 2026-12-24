@@ -61,6 +61,7 @@ import { watchOtherCrons } from "@/lib/services/cron-watch"
 import { purgeResolvedRecoveryRequests } from "@/lib/services/recovery-purge"
 import { pruneDurableRateLimits } from "@/lib/durable-rate-limit"
 import { runFounderCheckins } from "@/lib/services/founder-checkin"
+import { founderDeliveryAudit } from "@/lib/services/founder-delivery-audit"
 import { pruneStripeEvents } from "@/lib/stripe/event-dedupe"
 import { NextResponse } from "next/server"
 import { isAuthorizedCronRequest } from "@/lib/cron-auth"
@@ -191,7 +192,7 @@ async function sendEach(ids: string[], send: (id: string) => Promise<unknown>, n
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams
-  const dryRun = ["reengagementDryRun", "engagementDryRun", "digestDryRun", "checkinDryRun"].some((k) => params.get(k) === "1")
+  const dryRun = ["reengagementDryRun", "engagementDryRun", "digestDryRun", "checkinDryRun", "checkinAudit"].some((k) => params.get(k) === "1")
   if (!(await isAuthorizedCronRequest(request, { dryRun }))) {
     return NextResponse.json({ ok: false, error: "No autorizado." }, { status: 401 })
   }
@@ -209,6 +210,9 @@ export async function GET(request: Request) {
       console.error("[api/cron/activation-emails] Error en dry run de recordatorios:", error)
       return NextResponse.json({ ok: false, error: "Error calculando recordatorios." }, { status: 500 })
     }
+  }
+  if (params.get("checkinAudit") === "1") {
+    return NextResponse.json({ ok: true, founderDelivery: await founderDeliveryAudit() }, { headers: { "Cache-Control": "no-store" } })
   }
   // Modo de prueba de los correos de valor (docs/144): qué recibiría cada cuenta, sin mandar.
   if (params.get("engagementDryRun") === "1") {
@@ -372,9 +376,9 @@ async function runAllSteps(run: RunState, want: (key: StepKey) => boolean, retry
     const sentTo = founderCheckin.entries.filter((e) => e.sent)
     await sendOwnerNotification({
       topic: "accounts",
-      subject: `Correo personal de fin de mes gratis: ${sentTo.length} enviado${sentTo.length === 1 ? "" : "s"}`,
+      subject: `Correo personal de fin de mes gratis: ${sentTo.length} aceptados por Resend`,
       rows: sentTo.map((e, i) => [`${i + 1}. ${e.kind === "founder" ? "Cocina fundadora" : "Invitado"}`, `${e.name || "(sin nombre)"} · ${e.email} · ${e.language}`]),
-      footnote: "Las respuestas llegan al correo de contacto.",
+      footnote: "Aceptado por el proveedor no confirma entrega. Las respuestas usan el correo de contacto como Reply-To.",
       label: "correo personal de fin de mes gratis",
       url: "/admin?tab=cuentas&sub=lista",
     }).catch((error) => console.error("[api/cron/activation-emails] No se pudo avisar del correo personal:", error))

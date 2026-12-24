@@ -1,6 +1,7 @@
 "use client"
 
 import type React from "react"
+import { setSnapshotScope,purgeForeignSnapshot } from "@/public/offline-snapshot-store.mjs"
 import { isEmailConfirmed } from "@/lib/email-confirmation"
 import { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react"
 import type { Session } from "@supabase/supabase-js"
@@ -136,6 +137,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setCurrentPlanSlug("foodie")
         setCurrentPlanOverrides({ extraBusinesses: 0, extraTeamSeats: 0 })
         resetAllStorageCaches(Boolean(sessionUser))
+        await purgeForeignSnapshot(nextUserId).catch(()=>{})
       }
       appliedUserId = nextUserId
       setMainPdfBranding(sessionUser?.user_metadata?.pdf_branding, nextUserId)
@@ -376,6 +378,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   )
 
   const logout = useCallback(async () => {
+    await setSnapshotScope(null,null).catch(()=>{})
     const supabase = getSupabaseBrowserClient()
     // Este aparato deja de recibir los avisos de la cuenta (docs/241): si otra persona entra
     // en el mismo teléfono, no debe ver avisos ajenos. Antes de salir: necesita la sesión.

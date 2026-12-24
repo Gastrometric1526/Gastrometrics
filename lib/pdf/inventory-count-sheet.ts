@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf"
 import autoTable from "jspdf-autotable"
+import { countRowCode } from "@/lib/inventory-count-manifest"
 import { v4 as uuid } from "uuid"
 import type { Ingredient } from "@/types/ingredient"
 import type { Station } from "@/lib/stations"
@@ -57,6 +58,7 @@ export interface CountSheetOptions {
   scope: string
   id?: string
   date?: Date
+  qrDataUrl?: string
 }
 
 /** Manual paper form. No persisted manifest or automated image binding is implied. */
@@ -82,19 +84,20 @@ export function buildInventoryCountSheet(options: CountSheetOptions): { doc: jsP
     drawPdfHeader(doc, { name, title, logo: options.businessLogo, meta: dateText, subtitle: t("count_sheet_manual"), primary: colors.ink })
     doc.setFont("helvetica", "normal").setTextColor(45, 45, 45).setFontSize(9)
     doc.text(`${t("count_sheet_id")}: ${id}`, 14, 30)
-    doc.text(fit(`${t("count_sheet_scope")}: ${clean(options.scope)}`, 182, 9), 14, 35)
+    doc.text(fit(`${t("count_sheet_scope")}: ${clean(options.scope)}`, options.qrDataUrl ? 153 : 182, 9), 14, 35)
+    if (options.qrDataUrl) doc.addImage(options.qrDataUrl, "PNG", 175, 27, 20, 20)
     doc.text(`${t("count_sheet_date")}: ___________________`, 14, 42)
-    doc.text(`${t("count_sheet_responsible")}: _________________________`, 95, 42)
+    doc.text(fit(`${t("count_sheet_responsible")}: _________________________`, options.qrDataUrl ? 77 : 101, 9), 95, 42)
     doc.setFontSize(8)
-    const instruction = doc.splitTextToSize(t("count_sheet_instruction"), 182)
-    doc.text(instruction, 14, 48)
+    const instruction = doc.splitTextToSize(t(options.qrDataUrl ? "inventory_manifest_print_instruction" : "count_sheet_instruction"), 182)
+    doc.text(instruction, 14, options.qrDataUrl ? 51 : 48)
   }
   autoTable(doc, {
-    startY: 62,
-    margin: { top: 62, left: 14, right: 14, bottom: 17 },
+    startY: options.qrDataUrl ? 67 : 62,
+    margin: { top: options.qrDataUrl ? 67 : 62, left: 14, right: 14, bottom: 17 },
     head: [[t("count_sheet_product"), t("count_sheet_count_unit"), t("count_sheet_pack"), t("count_sheet_amount"), t("count_sheet_notes")]],
-    body: options.rows.map(row => [
-      `${clean(row.name)}\n${clean(row.category)}\n${clean(row.id)}`, clean(row.countUnit), clean(row.pack), "", "",
+    body: options.rows.map((row,index) => [
+      `${clean(row.name)}\n${clean(row.category)}\n${clean(options.qrDataUrl ? countRowCode(index) : row.id)}`, clean(row.countUnit), clean(row.pack), "", "",
     ]),
     theme: "grid",
     styles: { fontSize: 8, minCellHeight: 16, cellPadding: 2, valign: "middle", lineColor: [155,155,155], lineWidth: 0.2, overflow: "linebreak" },

@@ -11,7 +11,7 @@ import { useMemo } from "react"
 import Link from "next/link"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { CalcHelp } from "@/components/calc-help"
-import { CostOnly } from "@/components/cost-gate"
+import { useCanSeeCosts } from "@/components/cost-gate"
 import { useLanguage } from "@/contexts/language-context"
 import { useAuth } from "@/contexts/auth-context"
 import { useStations } from "@/lib/storage/stations"
@@ -26,6 +26,7 @@ import type { Ingredient } from "@/types/ingredient"
 
 export function StationsReportCard({ businessId, items, ingredients }: { businessId: string; items: InventoryItem[]; ingredients: Ingredient[] }) {
   const { t } = useLanguage()
+  const seeCosts = useCanSeeCosts()
   const { user } = useAuth()
   const { stations } = useStations(businessId === "main" ? null : businessId)
   const [method] = useValuationMethod(businessId, user?.user_metadata as Record<string, unknown> | undefined)
@@ -38,24 +39,23 @@ export function StationsReportCard({ businessId, items, ingredients }: { busines
           value: stationValue(st, lines, method),
           summary: stationSummary(st, items, (i) => (i.stockCountedAt ? "counted" : "uncounted")),
         }))
-        .sort((a, b) => b.value - a.value),
-    [stations, lines, method, items],
+        .sort((a, b) => seeCosts ? b.value - a.value : a.st.name.localeCompare(b.st.name)),
+    [stations, lines, method, items, seeCosts],
   )
   if (rows.length === 0) return null
   const biz = businessId !== "main" ? `?business=${businessId}` : ""
   return (
-    <CostOnly>
       <Card className="border-border bg-card" data-testid="stats-stations">
         <CardHeader>
           <div className="flex items-start justify-between gap-2">
             <CardTitle className="text-base">{t("stats_stations_title")}</CardTitle>
-            <CalcHelp
+            {seeCosts && <CalcHelp
               title={t("stats_stations_title")}
               intro={t("stats_stations_calc_intro")}
               steps={rows.map((r) => ({ label: r.st.name, formula: `${t("stations_products_count").replace("{n}", String(r.summary.total))} → ${formatCurrency(r.value)}` }))}
-            />
+            />}
           </div>
-          <CardDescription>{t("stats_stations_desc")}</CardDescription>
+          {seeCosts && <CardDescription>{t("stats_stations_desc")}</CardDescription>}
         </CardHeader>
         <CardContent className="space-y-2">
           {rows.map(({ st, value, summary }) => (
@@ -69,7 +69,7 @@ export function StationsReportCard({ businessId, items, ingredients }: { busines
                   {st.responsible?.name ? ` · ${t("stations_responsible_is").replace("{name}", st.responsible.name)}` : ""}
                 </p>
               </div>
-              <p className="shrink-0 font-semibold tabular-nums">{formatCurrency(value)}</p>
+              {seeCosts && <p className="shrink-0 font-semibold tabular-nums">{formatCurrency(value)}</p>}
             </div>
           ))}
           <p className="pt-1 text-xs text-muted-foreground">
@@ -80,6 +80,5 @@ export function StationsReportCard({ businessId, items, ingredients }: { busines
           </p>
         </CardContent>
       </Card>
-    </CostOnly>
   )
 }

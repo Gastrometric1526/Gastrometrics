@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 import { saveIngredients, getIngredients } from "./storage/ingredients"
 import * as recipeStorage from "./storage/recipes"
-import { recalculateAfterIngredientChanges, updateIngredientPricesAndRecalculate, updateIngredientPriceAndRecalculate } from "./recalculate"
+import { planReplacementCascade, recalculateAfterIngredientChanges, updateIngredientPricesAndRecalculate, updateIngredientPriceAndRecalculate } from "./recalculate"
 import { CostCascadeCycleError } from "./cost-cascade-order"
 import type { Ingredient } from "@/types/ingredient"
 import type { Recipe } from "@/types/recipe"
@@ -20,6 +20,17 @@ const recipe = (id: string, ids: string[], sub = false): Recipe => ({
 }) as unknown as Recipe
 
 describe("cost cascade integrity 466", () => {
+  it("replacement recalculates only the selected recipe plus downstream subrecipe consumers, even if same price", () => {
+    const catalogue=[ing("old",1),ing("new",5),ing("linked",1,"sub")]
+    const recipes=[recipe("selected",["new"]),recipe("sub",["new"],true),recipe("dependent",["linked"]),recipe("already-new",["new"]),recipe("unselected",["old"])]
+    const result=planReplacementCascade("replace-selected",recipes,catalogue,["selected","sub"])
+    expect(result.recipes.map(r=>r.id).sort()).toEqual(["dependent","selected","sub"])
+    expect(result.recipes.find(r=>r.id==="dependent")?.totalCost).toBe(5)
+    expect(result.linked.map(i=>i.id)).toEqual(["linked"])
+    expect(recipes.find(r=>r.id==="already-new")?.totalCost).toBe(1)
+    expect(recipes.find(r=>r.id==="unselected")?.totalCost).toBe(1)
+  })
+
   it("501 independent changed ingredients affect all 501 recipes without truncation", async () => {
     const b = "cap-501"
     const before = Array.from({ length: 501 }, (_, n) => ing(`i${n}`))

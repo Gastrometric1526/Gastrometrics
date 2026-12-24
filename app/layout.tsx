@@ -12,6 +12,7 @@ import { LanguageProvider } from "@/contexts/language-context"
 import { NotificationProvider } from "@/contexts/notification-context"
 import { Toaster } from "@/components/ui/toaster"
 import { SaveFailureNotice } from "@/components/save-failure-notice"
+import { OfflineSnapshotScopeGuard } from "@/components/offline-snapshot"
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration"
 import { TeamPreviewBanner } from "@/components/team-preview-banner"
 import { LegalUpdateBanner } from "@/components/legal-update-banner"
@@ -142,6 +143,7 @@ export default function RootLayout({
                     <ThemeInitializer />
                   </Suspense>
                   <ServiceWorkerRegistration />
+                  <Suspense fallback={null}><OfflineSnapshotScopeGuard /></Suspense>
                   <TeamPreviewBanner />
                   <LegalUpdateBanner />
                   {/* Entrar con Google: completar el perfil antes de usar la app (docs/254) */}

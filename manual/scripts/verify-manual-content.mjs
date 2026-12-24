@@ -49,7 +49,52 @@ const queries={
  pt:["Folha de contagem impressa","Ficha de serviço para imprimir","Exportar relatórios com gráficos","Atividade da equipe"],
  zh:["打印盘点表","可打印服务卡","导出带图表的报表","团队活动"]
 }
-const expectedChapters=["inventario","menus","reportes","equipo"]
+const nextReleaseQueries={
+  "es": [
+    "Reemplazar un ingrediente",
+    "Conteo por menú y hoja con QR",
+    "Servicio en vivo",
+    "Exportar registros contables",
+    "Copia privada sin conexión"
+  ],
+  "en": [
+    "Replace an ingredient",
+    "Menu-based counts and QR sheet",
+    "Live service",
+    "Export accounting records",
+    "Private offline copy"
+  ],
+  "da": [
+    "Udskift en ingrediens",
+    "Optælling pr. menu og QR-ark",
+    "Live-servering",
+    "Eksportér regnskabsposter",
+    "Privat offlinekopi"
+  ],
+  "fr": [
+    "Remplacer un ingrédient",
+    "Comptage par menu et feuille QR",
+    "Service en direct",
+    "Exporter les écritures comptables",
+    "Copie hors ligne privée"
+  ],
+  "pt": [
+    "Substituir um ingrediente",
+    "Contagem por menu e folha QR",
+    "Serviço ao vivo",
+    "Exportar registros contábeis",
+    "Cópia privada offline"
+  ],
+  "zh": [
+    "替换食材",
+    "按菜单盘点和二维码表格",
+    "实时服务",
+    "导出会计记录",
+    "私密离线副本"
+  ]
+}
+for(const lang of languages) queries[lang].push(...nextReleaseQueries[lang])
+const expectedChapters=["inventario","menus","reportes","equipo","ingredientes","inventario","salon","ventas","cuenta"]
 process.chdir(root)
 for(const lang of languages){
  const {default:content}=await import(`../content/${lang}.mjs`)
@@ -57,7 +102,7 @@ for(const lang of languages){
  if(reference) assert.deepEqual(shape,reference); else reference=shape
  const index=JSON.parse(fs.readFileSync(`public/help/manual-${lang}.json`,"utf8"))
  if(referenceCount===undefined)referenceCount=index.length;else assert.equal(index.length,referenceCount)
- assert.ok(index.length>=137)
+ assert.ok(index.length>=142)
  for(const [i,query] of queries[lang].entries()){
   const entry=index.find(e=>e.chapterId===expectedChapters[i]&&e.section===query)
   assert.ok(entry,`${lang}: missing help section ${query}`)
@@ -76,9 +121,10 @@ for(const lang of languages){
  try{
   const extracted=[]
   for(let page=1;page<=pdf.numPages;page++) extracted.push((await (await pdf.getPage(page)).getTextContent()).items.map(item=>item.str||"").join(" "))
-  const body=normalize(extracted.slice(1).join(" "))
+  const body=normalize(extracted.slice(3).join(" "))
   for(const [i,query] of queries[lang].entries()){
    const entry=index.find(e=>e.chapterId===expectedChapters[i]&&e.section===query)
+   assert.ok(body.includes(normalize(query)),`${lang}: PDF body missing section title ${query}`)
    assert.ok(body.includes(normalize(entry.text).slice(0,60)),`${lang}: PDF body missing updated section ${query}`)
   }
   console.log(lang,`help entries=${index.length}, PDF pages=${pdf.numPages}, actual route bytes=${file.length}`)

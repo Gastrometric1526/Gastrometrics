@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useLanguage } from "@/contexts/language-context"
 import { toIsoDate } from "@/lib/date-format"
-import { fiscalCountry } from "@/lib/fiscal-countries"
+import { fiscalAdapter, prepareExternalReference } from "@/lib/fiscal-adapter"
 import type { Invoice, InvoiceFiscal, InvoiceFiscalStatus } from "@/types/invoice"
 
 export const FISCAL_STATUS_LABEL = {
@@ -24,13 +24,16 @@ export function OfficialInvoiceDialog({ invoice, country, saving, onClose, onCon
   invoice: Invoice; country?: string; saving: boolean; onClose: () => void; onConfirm: (fiscal: InvoiceFiscal) => void
 }) {
   const { t } = useLanguage()
-  const c = fiscalCountry(country)
+  const adapter = fiscalAdapter(country)
+  const c = adapter.market
   const [status, setStatus] = useState<InvoiceFiscalStatus>(invoice.fiscal?.status ?? "pending")
   const [reference, setReference] = useState(invoice.fiscal?.reference ?? "")
   const [date, setDate] = useState(invoice.fiscal?.date ?? toIsoDate(new Date()))
-  const statuses: InvoiceFiscalStatus[] = ["none", "pending", "issued", ...(!c || c.validates ? (["validated", "rejected"] as const) : [])]
+  const statuses = [...adapter.statuses]
+  if (invoice.fiscal?.status && !statuses.includes(invoice.fiscal.status)) statuses.push(invoice.fiscal.status)
   const emitted = status === "issued" || status === "validated"
   const missing = emitted && !reference.trim()
+  const prepared = prepareExternalReference(country, { status, reference, date }, invoice.fiscal)
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[92vh] max-w-md grid-cols-[minmax(0,1fr)] overflow-y-auto">
@@ -41,6 +44,7 @@ export function OfficialInvoiceDialog({ invoice, country, saving, onClose, onCon
         <div className="space-y-4">
           <div className="space-y-1.5">
             <p className="text-sm font-medium">{t("fiscal_status")}</p>
+            <p className="text-xs text-muted-foreground">{t("fiscal_manual_status")}</p>
             <div className="flex flex-wrap gap-1.5">
               {statuses.map((s) => (
                 <Button key={s} type="button" size="sm" variant={status === s ? "selected" : "outline"} aria-pressed={status === s} onClick={() => setStatus(s)}>
@@ -65,7 +69,7 @@ export function OfficialInvoiceDialog({ invoice, country, saving, onClose, onCon
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>{t("common_back")}</Button>
-          <Button disabled={missing || saving} onClick={() => onConfirm({ status, ...(emitted ? { reference: reference.trim(), date } : {}) })}>{t("facturas_save_button")}</Button>
+          <Button disabled={!prepared || saving} onClick={() => { if (prepared) onConfirm(prepared) }}>{t("facturas_save_button")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

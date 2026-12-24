@@ -19,6 +19,8 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { checkStripeWebhook, type WebhookHealthResult } from "@/lib/services/stripe-webhook-health"
 import { CRON_EVENT_PREFIX, cronStepHistory, latestCronRuns, type CronStepState } from "@/lib/services/cron-runs"
 import { selectAll } from "@/lib/admin/select-all"
+import { founderDeliveryAudit, type FounderDeliveryAudit } from "@/lib/services/founder-delivery-audit"
+import { CONTACT_EMAIL } from "@/lib/site-links"
 
 export const dynamic = "force-dynamic"
 
@@ -149,6 +151,7 @@ export async function GET(request: Request) {
   for (const r of appEmails) appEmailsByType.set(r.email_type, (appEmailsByType.get(r.email_type) || 0) + 1)
 
   // Estado de los últimos correos en Resend. Una llave «solo enviar» no puede listar: se avisa.
+  let founderProviderSample: { id: string; last_event: string }[] | null = null
   let provider:
     | { available: true; sampled: number; counts: Record<string, number>; last24h: number; problems: { to: string; subject: string; at: string; status: string }[] }
     | { available: false; reason: string } = { available: false, reason: "missing" }
@@ -172,6 +175,7 @@ export async function GET(request: Request) {
       if (listError && rows.length === 0) {
         provider = { available: false, reason: /restricted|permission|not allowed|sending/i.test(listError) ? "restricted_key" : "error" }
       } else {
+        founderProviderSample = rows.map(({ id, last_event }) => ({ id, last_event }))
         const counts: Record<string, number> = {}
         for (const r of rows) counts[r.last_event] = (counts[r.last_event] || 0) + 1
         provider = {
@@ -191,6 +195,7 @@ export async function GET(request: Request) {
     }
   }
 
+  const founderDelivery: FounderDeliveryAudit = await founderDeliveryAudit(founderProviderSample).catch(() => ({ available: false, reason: "audit_unavailable", replyTo: CONTACT_EMAIL }))
   const problems: string[] = []
   if (!database.ok) problems.push("database")
   if ("healthy" in webhook && webhook.configured && !webhook.healthy) problems.push("webhook")
@@ -211,6 +216,7 @@ export async function GET(request: Request) {
     dailySteps,
     appEmails: { total7d: appEmails.length, byType: [...appEmailsByType.entries()].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count) },
     provider,
+    founderDelivery,
   }
   cache = { at: now, data }
   return NextResponse.json(data)

@@ -153,7 +153,7 @@ export const plans: Plan[] = [
     features: [
       "Todo lo del plan Home Cook",
       "Inventario completo (stock y alertas)",
-      "Hojas de conteo imprimibles y revisión de propuestas de lectura de archivos y fotos",
+      "Inventario por menú, hojas QR y revisión de archivos/fotos",
       "Tarjetas de servicio imprimibles",
       "Reportes PDF completos o personalizados",
       "Órdenes de compra automáticas (desde menús y stock bajo)",
@@ -180,7 +180,7 @@ export const plans: Plan[] = [
     features: [
       "Todo lo del plan Chef de Partie",
       "Finanzas completas: P&L e importación del reporte de ventas de tu POS (Excel o CSV)",
-      "POS profesional: mapa de mesas, pedidos por silla con fotos y extras, comandas a cocina, cuentas divididas y horario del personal (no emite facturas fiscales)",
+      "POS profesional: mapa de mesas, pedidos por silla con fotos y extras, comandas por partida, servicio digital, cuentas divididas y horario (no emite facturas fiscales)",
       "Menu Engineering (Estrellas, Vacas, Puzzles, Perros)",
       "Varianza de precios de proveedores",
       "Presupuesto del mes, punto de equilibrio y costo de personal en Finanzas",

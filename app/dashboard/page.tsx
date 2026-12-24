@@ -1,4 +1,5 @@
 "use client"
+import { OfflineSnapshotCard } from "@/components/offline-snapshot"
 import { recipeServingCost } from "@/lib/menu-cost"
 import { useState, useEffect, useCallback, useRef } from "react"
 import { AccountDeletionNotice } from "@/components/account-recovery-cards"
@@ -569,6 +570,7 @@ function DashboardContent() {
           <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8 space-y-10">
             {/* Cuenta por eliminarse: «Reactivar mi cuenta» (docs/285). */}
             <AccountDeletionNotice />
+            <OfflineSnapshotCard businessId="main" />
             {/* Header Section */}
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
               <div className="space-y-1.5 flex-1 min-w-0" data-tour="dash-header">

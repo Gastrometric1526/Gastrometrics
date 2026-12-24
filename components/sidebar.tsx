@@ -50,8 +50,9 @@ import {
 import type { FeatureKey } from "@/lib/plans"
 import { Lock } from "lucide-react"
 // Íconos propios de cada módulo (docs/307): no se usan íconos de stock para los módulos.
-import { GmBusinesses, GmDashboard, GmIngredients, GmInventory, GmInvite, GmMenus, GmMep, GmPos, GmPurchase, GmRecipes, GmReports, GmSales, GmTeam, GmTechSheet } from "@/components/icons/gm-icons"
+import { GmBusinesses, GmDashboard, GmIngredients, GmInventory, GmInvite, GmMenus, GmMep, GmPos, GmPurchase, GmRecipes, GmReports, GmTeam, GmTechSheet } from "@/components/icons/gm-icons"
 import { useModuleReveal } from "@/lib/module-reveal"
+import { useSalesReportsAccess, isSalesReportsPath } from "@/lib/sales-reports-navigation"
 import { PlanCountdownChip, PlanCountdownDot } from "@/components/plan-countdown-chip"
 import { ModuleUnlockDialog } from "@/components/module-unlock-dialog"
 
@@ -75,10 +76,7 @@ export function useNavigationItems() {
   const canAccessMenus = useFeatureAccess("menus")
   const canAccessPurchaseOrdersManual = useFeatureAccess("purchase_orders_manual")
   const canAccessPurchaseOrdersAuto = useFeatureAccess("purchase_orders_auto")
-  const canAccessStatsPanorama = useFeatureAccess("stats_panorama")
-  const canAccessInvoices = useFeatureAccess("invoices")
-  const canAccessManualSalesNav = useFeatureAccess("manual_sales")
-  const canAccessFinanceNav = useFeatureAccess("stats_finance")
+  const salesReports = useSalesReportsAccess()
   // POS propio (docs/268), desde Sous Chef.
   // Home Cook entra a /salon solo para Encargos y cotizaciones (docs/457).
   const canPosOnly = useFeatureAccess("pos")
@@ -92,18 +90,8 @@ export function useNavigationItems() {
       locked: canAccessPurchaseOrdersManual === false && canAccessPurchaseOrdersAuto === false,
       feature: "purchase_orders_manual",
     },
-    "/estadisticas": { locked: canAccessStatsPanorama === false, feature: "stats_panorama" },
-    // Facturas ya no es su propia entrada de navegación (pedido explícito del dueño
-    // del proyecto: "creo que lo de invoice debería estar en lo de ventas") — ahora
-    // vive como pestaña dentro de /ventas (ver app/ventas/page.tsx), así que su
-    // candado se fusiona acá: la página está bloqueada solo si la cuenta no tiene
-    // NINGUNA de las tres funciones que puede desbloquear algo ahí adentro.
-    // "invoices" es la representativa para el mensaje de "disponible desde tal plan"
-    // porque es la que desbloquea con el plan más bajo (Home Cook).
-    "/ventas": {
-      locked: canAccessManualSalesNav === false && canAccessFinanceNav === false && canAccessInvoices === false,
-      feature: "invoices",
-    },
+    "/ventas": { locked: salesReports.locked, feature: "invoices" },
+    "/estadisticas": { locked: salesReports.locked, feature: "stats_panorama" },
   }
 
   const items = [
@@ -148,14 +136,13 @@ export function useNavigationItems() {
       feature: "pos" as FeatureKey | null,
     },
     {
-      title: t("nav_ventas"),
-      href: "/ventas",
-      icon: GmSales,
-      description: t("nav_ventas_desc"),
-      locked: lockedByHref["/ventas"].locked,
-      feature: lockedByHref["/ventas"].feature as FeatureKey | null,
+      title: t("nav_sales_reports"),
+      href: salesReports.entry,
+      icon: GmReports,
+      description: t("nav_sales_reports_desc"),
+      locked: salesReports.locked,
+      feature: lockedByHref[salesReports.entry].feature as FeatureKey | null,
     },
-    { title: t("nav_estadisticas"), href: "/estadisticas", icon: GmReports, description: t("nav_estadisticas_desc"), locked: lockedByHref["/estadisticas"].locked, feature: lockedByHref["/estadisticas"].feature as FeatureKey | null },
     { title: t("nav_negocios"), href: "/negocios", icon: GmBusinesses, description: t("nav_negocios_desc"), locked: false, feature: null },
     // Referidos (docs/179): atajo a su sección en Mi Plan (docs/181); de la cuenta, nunca de un
     // invitado de equipo (se filtra abajo).
@@ -180,8 +167,8 @@ export function useNavigationItems() {
       "/menus": ["menus"],
       "/mep": ["mep"],
       "/menu-y-compras": ["purchase_orders_manual", "purchase_orders_auto"],
-      "/estadisticas": ["stats_panorama", "stats_finance"],
-      "/ventas": ["manual_sales", "stats_finance", "invoices", "sales_history"],
+      "/estadisticas": ["stats_panorama", "stats_finance", "manual_sales", "invoices", "sales_history"],
+      "/ventas": ["stats_panorama", "stats_finance", "manual_sales", "invoices", "sales_history"],
       "/salon": ["pos", "bookings"],
       // Delegable desde docs/75 — un miembro con la función 'team' habilitada
       // también puede gestionar el equipo (ver supabase/migrations/
@@ -237,7 +224,7 @@ const getContextualHref = (baseHref: string, businessId: string | null) => {
   // propósito: son el dashboard principal y la lista de negocios, comparten uno
   // solo entre todos los negocios.
   if (BUSINESS_ROUTES.includes(baseHref)) {
-    return `${baseHref}?business=${businessId}`
+    return `${baseHref}?business=${encodeURIComponent(businessId)}`
   }
   return baseHref
 }
@@ -548,6 +535,7 @@ function SidebarInner() {
             // empezaba con /menu-y-compras, así que el ítem nunca se marcaba activo
             // mientras el usuario de verdad estaba viendo esa sección.
             const isActive =
+              (isSalesReportsPath(item.href) && isSalesReportsPath(pathname)) ||
               pathname === item.href ||
               pathname.startsWith(item.href + "/") ||
               (item.href === "/menu-y-compras" && (pathname === "/ordenes-compra" || pathname.includes("/ordenes-compra")))

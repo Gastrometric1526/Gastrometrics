@@ -19,7 +19,7 @@ import type { RefundSummary } from "@/lib/admin/refunds"
 import { AdminCard, KpiCard, KpiGrid, LoadingBlock, StatusPill, formatMoney, useAdminData } from "@/components/admin/ui"
 import { AccountLink } from "@/components/admin/account-link"
 
-type Resp = { ok: boolean; ready: boolean; rows: RefundRow[]; summary: RefundSummary; canResolve: boolean }
+type Resp = { ok: boolean; ready: boolean; rows: RefundRow[]; summary: RefundSummary; canResolve: boolean; moneyEnabled?:boolean }
 
 const STATUS_PILL: Record<string, "ok" | "warn" | "bad" | "unknown"> = { pending: "warn", refunded_full: "ok", refunded_partial: "ok", credited: "ok", rejected: "unknown" }
 
@@ -28,6 +28,7 @@ export function RefundsPanel() {
   const { toast } = useToast()
   const [confirm, confirmDialog] = useConfirmDialog()
   const { data, loading, reload } = useAdminData<Resp>("/api/admin/refunds")
+  const [amounts,setAmounts]=useState<Record<string,string>>({})
   const [busy, setBusy] = useState<string | null>(null)
 
   const reject = async (row: RefundRow) => {
@@ -46,6 +47,18 @@ export function RefundsPanel() {
     reload(true)
   }
 
+  const execute = async(row:RefundRow,action:"full"|"partial"|"credit")=>{
+    const amount=action==="full"?row.amount_cents:Math.round(Number(amounts[row.id])*100)
+    if(!Number.isSafeInteger(amount)||amount<=0||amount>row.amount_cents){toast({title:t("admin_refund_amount_invalid"),variant:"destructive"});return}
+    if(!(await confirm(t("admin_refund_confirm_verified").replace("{email}",row.email||"—").replace("{amount}",formatMoney(amount,row.currency)))))return
+    setBusy(row.id)
+    const res=await fetch("/api/admin/refunds",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:row.id,action,amountCents:amount})}).catch(()=>null)
+    const j=await res?.json().catch(()=>null)
+    setBusy(null)
+    if(!res?.ok||!j?.ok){toast({title:t("admin_refund_error"),description:j?.error,variant:"destructive"});return}
+    toast({title:t("admin_refund_done")});reload(true)
+  }
+
   const s = data?.summary
   return (
     <AdminCard title={t("admin_refunds_title")} icon={Undo2} help={t("admin_refunds_help")}>
@@ -56,7 +69,7 @@ export function RefundsPanel() {
         <p className="text-sm text-muted-foreground">{t("admin_refunds_not_ready")}</p>
       ) : (
         <div className="space-y-4">
-          <p role="status" className="rounded-md border border-border p-3 text-sm text-muted-foreground">{t("admin_refund_money_paused")}</p>
+          {!data?.moneyEnabled && <p role="status" className="rounded-md border border-border p-3 text-sm text-muted-foreground">{t("admin_refund_money_paused")}</p>}
           <KpiGrid cols={4}>
             <KpiCard label={t("admin_refunds_pending")} value={String(s?.pending ?? 0)} sub={s ? formatMoney(s.pendingCents) : undefined} tone={s && s.pending > 0 ? "warn" : "default"} />
             <KpiCard label={t("admin_refunds_refunded")} value={formatMoney(s?.refundedCents ?? 0)} help={t("admin_refunds_refunded_help")} />
@@ -105,6 +118,12 @@ export function RefundsPanel() {
                   {row.status === "pending" && !hasVerifiedRefundContract(row) && (
                     <p className="text-xs text-muted-foreground">{t("admin_refund_legacy_review")}</p>
                   )}
+                  {row.status==="pending" && data?.canResolve && data.moneyEnabled && hasVerifiedRefundContract(row) && row.currency==="usd" && <div className="flex flex-wrap gap-2">
+                    <Button size="sm" disabled={busy===row.id} onClick={()=>void execute(row,"full")}>{t("admin_refund_full")}</Button>
+                    <input className="border rounded px-2 w-28 bg-background" type="number" step="0.01" min="0.01" aria-label={t("admin_refund_amount")} value={amounts[row.id]||""} onChange={e=>setAmounts(old=>({...old,[row.id]:e.target.value}))}/>
+                    <Button size="sm" variant="outline" disabled={busy===row.id} onClick={()=>void execute(row,"partial")}>{t("admin_refund_partial")}</Button>
+                    <Button size="sm" variant="outline" disabled={busy===row.id} onClick={()=>void execute(row,"credit")}>{t("admin_refund_credit")}</Button>
+                  </div>}
                   {row.status === "pending" && data?.canResolve && hasVerifiedRefundContract(row) && (
                     <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => reject(row)}>
                       {t("admin_refund_reject")}

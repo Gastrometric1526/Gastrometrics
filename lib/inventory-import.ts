@@ -200,10 +200,12 @@ export function matchCountLines(text: string, ingredients: Ingredient[], languag
 }
 
 /** Only the selected business and existing station. A missing station is not global. */
-export function scopeCountIngredients<T extends Ingredient>(ingredients: T[], businessId: string | null | undefined, division: string, stations: { id: string; productIds: string[] }[]): T[] {
+export function scopeCountIngredients<T extends Ingredient>(ingredients: T[], businessId: string | null | undefined, division: string, stations: { id: string; productIds: string[] }[], menu?: { id: string; ids: ReadonlySet<string>; complete: boolean }): T[] {
   const station = division.startsWith("station:") ? stations.find(s => s.id === division.slice(8)) : undefined
   const stationIds = division.startsWith("station:") ? new Set(station?.productIds ?? []) : null
-  return ingredients.filter(i => (!i.businessId || i.businessId === (businessId || "main")) && (!stationIds || stationIds.has(i.id)))
+  if (division.startsWith("menu:") && (!menu?.complete || menu.id !== division.slice(5))) return []
+  const menuIds = division.startsWith("menu:") ? menu!.ids : null
+  return ingredients.filter(i => (!menuIds || menuIds.has(i.id)) && (!i.businessId || i.businessId === (businessId || "main")) && (!stationIds || stationIds.has(i.id)))
 }
 
 /** Confirm against current draft; never overwrite a person's typed or cleared amount. */

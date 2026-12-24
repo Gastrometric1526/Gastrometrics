@@ -380,3 +380,10 @@ export async function upsertIngredient(ingredient: Ingredient, businessId?: stri
 
 // Strict fresh read for report exports: a failed load must not appear as an empty report.
 export { fetchIngredients as fetchIngredientsForReport }
+
+/** Refresh only this scope after the server commits an atomic replacement. */
+export async function refreshIngredientsAfterReplacement(businessId?: string | null): Promise<void> {
+  cache.invalidate(businessId)
+  await ensureIngredientsLoaded(businessId)
+  dispatchIngredientsUpdated(businessId)
+}

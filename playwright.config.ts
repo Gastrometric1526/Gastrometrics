@@ -24,6 +24,9 @@ const baseURL = process.env.E2E_BASE_URL || `http://localhost:${PORT}`
 const localEnvFile = path.join(__dirname, ".env.e2e.local")
 const hasLocal = fs.existsSync(localEnvFile) && /E2E_LOCAL=1/.test(fs.readFileSync(localEnvFile, "utf8"))
 const AUTH_FILE = path.join(__dirname, "e2e", ".auth", "local-owner.json")
+// Un binario Chromium local autorizado permite reproducir las pruebas sin descargar otro. CI conserva el suyo.
+const localChromium = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+const chromiumLaunch = localChromium ? { launchOptions: { executablePath: localChromium, args: ["--no-sandbox", "--disable-dev-shm-usage"] } } : {}
 
 export default defineConfig({
   testDir: "./e2e",
@@ -42,18 +45,19 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "computadora", testIgnore: /local\//, use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
-    { name: "celular", testIgnore: /local\//, use: { ...devices["Pixel 7"], viewport: { width: 360, height: 780 } } },
+    { name: "computadora", testIgnore: /local\//, use: { ...devices["Desktop Chrome"], ...chromiumLaunch, viewport: { width: 1280, height: 800 } } },
+    { name: "celular", testIgnore: /local\//, use: { ...devices["Pixel 7"], ...chromiumLaunch, viewport: { width: 360, height: 780 } } },
+    { name:"offline-webkit",testMatch:/offline\.spec\.ts$/,use:{...devices["iPhone 13"],locale:"es-HN"} },
     ...(hasLocal
       ? [
-          { name: "local-sesion", testMatch: /local\/auth\.setup\.ts/, use: { ...devices["Desktop Chrome"] } },
+          { name: "local-sesion", testMatch: /local\/auth\.setup\.ts/, use: { ...devices["Desktop Chrome"], ...chromiumLaunch } },
           {
             name: "local",
             testMatch: /local\/.*\.spec\.ts/,
             dependencies: ["local-sesion"],
             fullyParallel: false,
             timeout: 90_000,
-            use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 }, storageState: AUTH_FILE, contextOptions: { reducedMotion: "reduce" as const } },
+            use: { ...devices["Desktop Chrome"], ...chromiumLaunch, viewport: { width: 1280, height: 900 }, storageState: AUTH_FILE, contextOptions: { reducedMotion: "reduce" as const } },
           },
         ]
       : []),

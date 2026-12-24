@@ -10,6 +10,7 @@ import { canManageAccess } from "@/lib/admin/members"
 import { listAdminMembers } from "@/lib/admin/members-server"
 import { namesForEmails } from "@/lib/admin/admin-names"
 import { listRefundRequests, resolveRefund, type RefundAction } from "@/lib/services/refunds"
+import { refundResolutionEnabled } from "@/lib/services/refund-reconciliation"
 import { refundSummary } from "@/lib/admin/refunds"
 
 export const dynamic = "force-dynamic"
@@ -19,7 +20,7 @@ export async function GET() {
   if (!identity) return NextResponse.json({ ok: false, error: "No autorizado." }, { status: 401 })
   try {
     const [{ ready, rows }, { members }] = await Promise.all([listRefundRequests(), listAdminMembers()])
-    return NextResponse.json({ ok: true, ready, rows, summary: refundSummary(rows), canResolve: canManageAccess(identity, members) })
+    return NextResponse.json({ ok: true, ready, rows, summary: refundSummary(rows), canResolve: canManageAccess(identity, members), moneyEnabled: refundResolutionEnabled() })
   } catch (error) {
     console.error("[api/admin/refunds] GET:", error)
     return NextResponse.json({ ok: false, error: "No se pudo cargar." }, { status: 500 })

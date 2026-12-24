@@ -274,3 +274,35 @@ test("Dueño: el dashboard muestra PDF generado por el equipo sin revelar el cli
   expect(body).toContain("invoice")
   expect(body).not.toContain("Cliente privado sintético")
 })
+
+test("historial sin costos: conserva importes de venta, no costos; Panorama implica costos según la política existente", async () => {
+  const db = admin()
+  const saleId = `${BIZ}-history-only`
+  const date = new Date().toISOString()
+  const payload = {
+    fileName: "Historial sintético", importedAt:date, periodStart:date, periodEnd:date,
+    totalRevenue:400, totalTheoreticalCost:140, lineCount:1, unmatchedDishNames:[],
+    lines:[{id:"history-line",rawDishName:"Hamburguesa",recipeId:`${BIZ}-burger`,quantity:2,unitPrice:200,revenue:400,theoreticalCost:140,date}],
+  }
+  const insert = await db.from("sales_imports").insert({id:saleId,business_id:BIZ,owner_id:env.E2E_OWNER_ID,data:payload})
+  if(insert.error) throw insert.error
+  try {
+    await setFeatures(["recipes","ingredients","manual_sales","sales_history","parts_v1","access_v2","pdf.sales_history"])
+    const member = await signIn(env.E2E_SECOND_EMAIL, env.E2E_SECOND_PASSWORD)
+    expect((await member.rpc("member_sees_costs",{target_business_id:BIZ})).data).toBe(false)
+    expect((await member.from("sales_imports").select("id").eq("id",saleId)).data??[]).toEqual([])
+    const result = await teamData(member,env.E2E_SECOND_ID)({op:"read",table:"sales_imports",businessId:BIZ})
+    expect(result.status).toBe(200)
+    const row=(result.body.rows as TeamRow[]).find(x=>x.id===saleId)
+    expect(row?.data).toMatchObject({totalRevenue:400,totalTheoreticalCost:0,lines:[{quantity:2,revenue:400,unitPrice:200,theoreticalCost:0}]})
+    // Existing plan/role contract (0044): Panorama is intrinsically cost-bearing,
+    // so the user's report grant must not be reinterpreted as a no-cost grant.
+    await setFeatures(["stats_panorama","parts_v1","access_v2"])
+    expect((await member.rpc("member_sees_costs",{target_business_id:BIZ})).data).toBe(true)
+    const direct=await member.from("sales_imports").select("data").eq("id",saleId).single()
+    expect(direct.data?.data).toMatchObject({totalRevenue:400,totalTheoreticalCost:140})
+  } finally {
+    await setFeatures(COOK)
+    await db.from("sales_imports").delete().eq("id",saleId)
+  }
+})

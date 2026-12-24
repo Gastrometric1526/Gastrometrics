@@ -92,7 +92,7 @@ async function waitTurn() {
   lastSendAt = Date.now()
 }
 
-export async function sendWithRetry(resend: Resend, payload: SendPayload, label = "correo"): Promise<SendResult> {
+export async function sendWithRetry(resend: Resend, payload: SendPayload, label = "correo", options?: Parameters<Resend["emails"]["send"]>[1]): Promise<SendResult> {
   if (!takeBudgetSlot(label)) {
     return {
       data: null,
@@ -106,7 +106,7 @@ export async function sendWithRetry(resend: Resend, payload: SendPayload, label 
   for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
     await waitTurn()
     try {
-      last = await resend.emails.send(toSend)
+      last = options ? await resend.emails.send(toSend, options) : await resend.emails.send(toSend)
       if (!last.error) return last
       if (!isRetryable(last.error)) return last
     } catch (thrown) {
