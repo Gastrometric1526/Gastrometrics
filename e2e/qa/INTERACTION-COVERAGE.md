@@ -31,3 +31,38 @@ external sign-ins or third-party integrations are exercised in production.
   unresolved entries and add a domain-specific scenario when an action
   cannot be inferred safely from its DOM type. Retain the actual test reports
   and exact revision, and do not release unverified claims.
+
+## Domain test cross-reference
+
+| Interaction group | Browser scenarios with actual outcome assertions |
+| --- | --- |
+| Ingredients, waste, reference protection, recipe creation and cost cascade | `01`, `06`, `18-ingredientes-reload`, `20-barcode-catalog` |
+| Import workbooks, recipe bundles, onboarding and URL quota | `07-importar-libro-excel`, `07-recorrido-importando`, `08`, `10`, `16-url-quota` |
+| Business creation, team cost permissions and staff schedule | `03`, `05`, `17-booking-production-privacy` |
+| Inventory, station counts, package conversion, OCR count and QR menu manifests | `11`, `16-inventario-conteo-movil`, `19-inventory-menu-manifest`, `22` |
+| MEP, 12-cover live service, quotations, bookings, deposits and POS | `12`, `14`, `19-live-service`, `18-pos-queue-scope`, `19-pos-sync-receipt`, `21` |
+| Sale items, invoices, report layout, costs and margin | `06`, `13`, `15`, `16-reporte-personalizado`, `19-ventas-reportes`, `26` |
+| Scanner camera/photo, draft discard, receipt and return, manual sale | `20`, `21`, `22`, `25`, `26`; camera uses synthetic media through the real Chromium camera interface |
+| Offline snapshot isolation, entitlement changes and retained owner data | `20-offline-snapshot-privacy`, public offline Chromium/WebKit |
+
+Additional controls are inventoried by the dedicated audit, including semantic
+controls, keyboard-focusable targets and custom pointer/click roots. The exact
+current-plan CTA and locked pages are asserted separately for every tier; the
+admin test checks the actual named block and active indicator, not just its URL.
+This cross-reference enumerates covered paths, not a claim that every optional
+branch or every action on every data record has an outcome assertion.
+
+### First dedicated audit run (CI 142)
+The two authenticated domain runs each had 246 successes and one skipped test.
+The camera correctly resolved the synthetic barcode and released the stream, but
+the test expected Cancel to close immediately instead of opening the deliberate
+discard warning. The updated test asserts both continue and explicit discard.
+The initial control census had 16 successes, 27 failures and one retry-only
+success. The reported failing labels were largely controls inside *closed*
+native details (Chromium can return layout boxes), the logout **alertdialog**
+rather than a dialog, constrained numeric and three-letter currency fields,
+a calendar control that remounted, and the admin Today-only selector. These
+are tracked as audit-method findings, not counted as passed. The updated audit
+opens disclosures before enumerating, tests real constraints and exact active
+plans/admin blocks, and preserves compact individual ledgers. Re-run before
+drawing conclusions; a remaining real interaction failure must be investigated.

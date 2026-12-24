@@ -46,17 +46,27 @@ test("camera and photo decode the same scoped product twice; media tracks stop a
   await page.goto("/ingredientes?business="+business,{waitUntil:"networkidle"})
   const open=page.getByTestId("scanner-open-catalog"),dialog=page.getByTestId("scanner-dialog")
   const readState=()=>page.evaluate(()=>{const streams=(window as unknown as {__qaMediaStreams:MediaStream[]}).__qaMediaStreams??[];return streams.map(s=>s.getTracks().map(t=>t.readyState))})
+  // Found scans are unconfirmed draft state. Cancel intentionally opens the
+  // discard guard; verify both keeping the review and explicitly discarding it.
+  const discardReview=async()=>{
+   await dialog.getByRole("button",{name:"Cancelar",exact:true}).click()
+   await expect(dialog.getByRole("alert")).toHaveText("Se perderán las lecturas sin confirmar.")
+   await dialog.getByRole("button",{name:"Seguir revisando",exact:true}).click()
+   await expect(dialog.getByRole("heading",{name:label,exact:true})).toBeVisible()
+   await dialog.getByRole("button",{name:"Cancelar",exact:true}).click()
+   await dialog.getByRole("button",{name:"Descartar borrador",exact:true}).click()
+   await expect(dialog).toHaveCount(0)
+  }
   for(let i=0;i<2;i++){
    await open.click();await dialog.getByRole("button",{name:"Abrir cámara",exact:true}).click()
    await expect(dialog.getByRole("heading",{name:label,exact:true})).toBeVisible({timeout:30000})
    await expect.poll(readState).toEqual(Array.from({length:i+1},()=>["ended"]))
-   await dialog.getByRole("button",{name:"Cancelar",exact:true}).click()
-   await expect(dialog).toHaveCount(0)
+   await discardReview()
   }
   for(let i=0;i<2;i++){
    await open.click();await dialog.locator('input[type="file"]').setInputFiles(image)
    await expect(dialog.getByRole("heading",{name:label,exact:true})).toBeVisible({timeout:30000})
-   await dialog.getByRole("button",{name:"Cancelar",exact:true}).click();await expect(dialog).toHaveCount(0)
+   await discardReview()
   }
   expect((await db.from("ingredients").select("data").eq("id",ingredient).single()).data).toEqual(before.data)
   expect(errors).toEqual([])

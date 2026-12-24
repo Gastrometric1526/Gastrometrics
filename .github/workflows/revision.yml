@@ -209,8 +209,9 @@ jobs:
         with:
           name: interaction-audit
           path: |
-            playwright-report
-            test-results
+            test-results/control-ledgers
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
           if-no-files-found: warn
           retention-days: 7
       - name: Apagar Supabase sintético
