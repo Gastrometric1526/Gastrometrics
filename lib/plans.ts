@@ -185,6 +185,7 @@ export const plans: Plan[] = [
       "Dashboard financiero histórico",
       "Hasta 2 negocios sincronizados",
       "Hasta 2 usuarios: tú y 1 persona de tu equipo",
+      "PDF con la marca de tu negocio, sin GastroMetrics",
       "Importa recetas desde un enlace, sin límite",
     ],
     locked: ["Multi-negocio masivo (+5)", "Soporte prioritario", "Más de 2 usuarios"],
@@ -207,7 +208,6 @@ export const plans: Plan[] = [
       "Soporte prioritario",
       "Onboarding personalizado",
       "Importación de datos asistida",
-      "PDF con la marca de tu negocio, sin GastroMetrics",
       "Importa recetas desde un enlace, sin límite",
     ],
     locked: [],
@@ -218,6 +218,12 @@ export const plans: Plan[] = [
     // dejaba solo con «Hablar con ventas».
   },
 ]
+
+/** Marca exclusiva del negocio en PDF desde Sous Chef. No depende de que haya nombre/pie guardado. */
+export const MIN_PDF_BRANDING_PLAN = "sous-chef"
+export function planAllowsPdfBranding(slug: string | null | undefined): boolean {
+  return slug === MIN_PDF_BRANDING_PLAN || slug === "chef-ejecutivo"
+}
 
 export function getPlanBySlug(slug: string | null | undefined): Plan {
   return plans.find((plan) => plan.slug === slug) ?? plans[0]

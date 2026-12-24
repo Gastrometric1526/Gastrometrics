@@ -74,6 +74,7 @@ import { ensureInventoryLoaded, getInventory } from "@/lib/storage/inventory"
 import { formatDate, formatDateTime } from "@/lib/date-format"
 import { PublicReviews } from "@/components/public-reviews"
 import { unitMarginPercent } from "@/lib/recipe-pricing"
+import { TeamActivityFeed } from "@/components/team-activity-feed"
 import { WelcomeGate } from "@/components/welcome-gate"
 
 export default function DashboardPage() {
@@ -97,6 +98,7 @@ export default function DashboardPage() {
   const [showAddDialog, setShowAddDialog] = useState(false)
   const [businesses, setBusinesses] = useState<Business[]>([])
   const [currentTime, setCurrentTime] = useState(new Date())
+  const [teamActivityTab, setTeamActivityTab] = useState(false)
   const [recentActivity, setRecentActivity] = useState<ActivityLogEntry[]>([])
   const [systemAlerts, setSystemAlerts] = useState<ActivityLogEntry[]>([])
   // Detalle de una notificación al tocarla (docs/208).
@@ -1002,15 +1004,23 @@ export default function DashboardPage() {
             {/* Recent Activity & Alerts */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Recent Activity */}
-              <Card className="border-hairline bg-card h-80 overflow-hidden" data-tour="dash-recent-activity">
+              <Card className="border-hairline bg-card h-96 flex flex-col overflow-hidden" data-tour="dash-recent-activity">
                 <CardHeader className="border-b border-hairline p-4">
                   <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
                                         <span className="truncate">{t("dashboard_recent_activity")}</span>
                   </CardTitle>
                   <p className="text-xs text-text-4">{t("dashboard_activity_card_desc")}</p>
+                  {canAccessTeam === true && !previewActive && businesses.some(b => b.ownerId === user?.id) && (
+                    <div className="flex gap-2 flex-wrap">
+                      <Button size="sm" variant={teamActivityTab ? "ghost" : "outline"} type="button" aria-pressed={!teamActivityTab} onClick={() => setTeamActivityTab(false)}>{t("team_activity_personal")}</Button>
+                      <Button size="sm" variant={teamActivityTab ? "outline" : "ghost"} type="button" aria-pressed={teamActivityTab} onClick={() => setTeamActivityTab(true)}>{t("team_activity_title")}</Button>
+                    </div>
+                  )}
                 </CardHeader>
-                <CardContent className="p-4 h-full overflow-y-auto">
-                  {recentActivity.length > 0 ? (
+                <CardContent className="p-4 min-h-0 flex-1 overflow-y-auto">
+                  {teamActivityTab && canAccessTeam === true && !previewActive && businesses.some(b => b.ownerId === user?.id) ? (
+                    <TeamActivityFeed key={user?.id} />
+                  ) : recentActivity.length > 0 ? (
                     <div className="divide-y divide-hairline">
                       {recentActivity.map((activity) => (
                         <div key={activity.id} className="flex items-start gap-3 py-3">

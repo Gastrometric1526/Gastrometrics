@@ -44,6 +44,24 @@ test("Inventario: contar es la acción principal, los estados tienen texto y el 
   expect(errors).toEqual([])
 })
 
+test("Inventario: hoja de conteo manual descargable, selección y presentación", async ({ page, errors }) => {
+  await page.goto("/inventario", { waitUntil: "networkidle" })
+  await page.getByTestId("inventory-actions").click()
+  await page.getByTestId("inventory-action-count-sheet").click()
+  const dialog = page.getByRole("dialog", { name: "Hoja de conteo" })
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText("0 = agotado")
+  await dialog.getByRole("button", { name: "Deseleccionar todos" }).click()
+  await expect(dialog.getByTestId("count-sheet-download")).toBeDisabled()
+  await dialog.getByRole("button", { name: "Seleccionar todos" }).click()
+  await dialog.getByLabel("Unidad a contar").selectOption("pack")
+  const downloaded = page.waitForEvent("download")
+  await dialog.getByTestId("count-sheet-download").click()
+  expect((await downloaded).suggestedFilename()).toMatch(/Hoja_de_conteo.*\.pdf$/)
+  await expect(dialog).toBeHidden()
+  expect(errors).toEqual([])
+})
+
 test("Dashboard: «Qué hacer hoy» no muestra pendientes en 0", async ({ page, errors }) => {
   await page.goto("/dashboard", { waitUntil: "networkidle" })
   const heading = page.getByRole("heading", { name: "Qué hacer hoy" })

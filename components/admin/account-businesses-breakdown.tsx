@@ -24,7 +24,7 @@ interface Business {
   isActive: boolean
 }
 
-const PDF_KINDS = ["recipe", "menu", "mep", "cash_up", "inventory", "invoice", "purchase_order", "sales_history", "other"] as const
+const PDF_KINDS = ["recipe", "menu", "mep", "cash_up", "inventory", "invoice", "purchase_order", "sales_history", "schedule", "reports", "service_card", "other"] as const
 
 function money(amount: number, currency: string | null): string {
   try {
@@ -52,7 +52,7 @@ export function AccountBusinessesBreakdown({
 
   const pdfSummary = (byKind: Record<string, number>) =>
     PDF_KINDS.filter((k) => byKind[k])
-      .map((k) => `${t(`admin_biz_pdf_${k}` as TranslationKey)} ${byKind[k]}`)
+      .map((k) => `${t(k === "service_card" ? "team_activity_service_card" : k === "schedule" ? "team_activity_schedule" : `admin_biz_pdf_${k}` as TranslationKey)} ${byKind[k]}`)
       .join(" · ")
 
   if (loading && !breakdown) return <LoadingBlock rows={6} />

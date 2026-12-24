@@ -156,3 +156,6 @@ export async function duplicatePurchaseOrder(businessId: string, orderId: string
   await addPurchaseOrder(businessId, newOrder)
   return newOrder
 }
+
+// Strict fresh read for report exports: a failed load must not appear as an empty report.
+export { fetchOrders as fetchOrdersForReport }

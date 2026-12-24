@@ -5,7 +5,7 @@
  * (`metadata.variant`); las anteriores solo tienen el tipo.
  */
 
-export const PDF_KINDS = ["recipe", "menu", "mep", "cash_up", "inventory", "invoice", "purchase_order", "sales_history"] as const
+export const PDF_KINDS = ["recipe", "menu", "mep", "cash_up", "inventory", "invoice", "purchase_order", "sales_history", "schedule", "reports", "service_card"] as const
 
 export type PdfExportRow = {
   at: string

@@ -23,6 +23,10 @@ describe("tabla para comparar planes", () => {
     expect(row("finance").value(bySlug("sous-chef"))).toBe(true)
   })
 
+  it("PDFs de marca exclusiva desde Sous Chef", () => {
+    expect(plans.map((p) => row("pdf_branding").value(p))).toEqual([false, false, false, true, true])
+  })
+
   it("Ficha Técnica, importar y merma por categoría están en todos los planes, también el gratis", () => {
     for (const plan of plans) {
       expect(row("recipe_sheets").value(plan)).toBe(true)

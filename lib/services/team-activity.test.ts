@@ -1,0 +1,23 @@
+import { describe, it, expect } from "vitest"
+import { reduceTeamActivity, type ActivitySource } from "./team-activity"
+const base: ActivitySource = { id: 1, business_id: "own", user_id: "employee", user_name: "Employee", module: "pdf", action: "exported", entity_label: "invoice", created_at: "2026-12-24T11:00:00Z" }
+const businesses = [{ id: "own", name: "Kitchen" }]
+const roster = [{ invited_user_id: "employee", name: "Chef Maria" }]
+describe("team activity safe projection", () => {
+  it("keeps recorded business actor/operation/timestamp, not document details", () => {
+    const event = reduceTeamActivity([{ ...base, metadata: { name: "PRIVATE_CUSTOMER", invoice: "SECRET" } } as ActivitySource], businesses, roster, "owner")[0]
+    expect(event).toEqual({ id: 1, actor: "Chef Maria", business: businesses[0], module: "pdf", action: "exported", pdfKind: "invoice", createdAt: base.created_at })
+    expect(JSON.stringify(event)).not.toMatch(/PRIVATE_CUSTOMER|SECRET|metadata|user_id/)
+  })
+  it("excludes account/global, non-owned, owner, analytics, opens and unverified sends", () => {
+    const rows = [ { ...base, business_id: null }, { ...base, business_id: "elsewhere" }, { ...base, user_id: "owner" }, { ...base, module: "encuesta", action:"created" }, { ...base, module: "inventario", action: "entered" }, { ...base, action: "sent" }, { ...base, module: "__proto__" } ]
+    expect(reduceTeamActivity(rows, businesses, roster, "owner")).toEqual([])
+  })
+  it("keeps historical recorded names without exposing fallback emails; unknown PDFs stay generic", () => {
+    const events = reduceTeamActivity([{ ...base, user_id:"former", user_name:"chef@example.org", entity_label:"CUSTOMER" }, { ...base, user_id:"former", user_name:"Former Chef", module:"ingredientes", action:"updated", entity_label:"private ingredient" }], businesses, roster, "owner")
+    expect(events[0].actor).toBeNull()
+    expect(events[0].pdfKind).toBeUndefined()
+    expect(events[1].actor).toBe("Former Chef")
+    expect(JSON.stringify(events)).not.toMatch(/example.org|CUSTOMER|private ingredient/)
+  })
+})

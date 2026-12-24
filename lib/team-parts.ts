@@ -20,7 +20,7 @@ export const POS_PARTS = ["pos.orders", "pos.kitchen", "pos.charge", "pos.discou
 export type PosPart = (typeof POS_PARTS)[number]
 
 /** PDF que se pueden dar por tipo (además del nivel: para el cliente o administrativos). */
-export const TEAM_PDF_KINDS = ["recipe", "menu", "mep", "inventory", "purchase_order", "invoice", "cash_up", "sales_history", "schedule"] as const
+export const TEAM_PDF_KINDS = ["recipe", "menu", "mep", "inventory", "purchase_order", "invoice", "cash_up", "sales_history", "schedule", "reports"] as const
 export type TeamPdfKind = (typeof TEAM_PDF_KINDS)[number]
 
 /**

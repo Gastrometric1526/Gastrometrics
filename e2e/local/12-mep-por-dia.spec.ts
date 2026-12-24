@@ -64,6 +64,15 @@ test("MEP: elegir el día y la cantidad, cambiar de estación y agregar una prep
   await expect(page.getByRole("heading", { name: /Pastelería/ })).toBeVisible()
   await expect(page.locator('[data-mep-toggle="extra:e2e-mep-extra"]')).toBeVisible()
 
+  // El día de preparación no cambia silenciosamente la cantidad de compras.
+  await expect(page.getByTestId("mep-purchase-scope")).toContainText("todo el menú")
+  await expect(page.getByRole("link", { name: "Comprar para todo el menú" })).toHaveAttribute("href", "/business/main/ordenes-compra?fromMenu=e2e-mep-menu")
+
+  // Volver desde MEP abre precisamente el menú seleccionado, no la lista general ni otro menú.
+  await page.getByRole("link", { name: "Editar menú" }).click()
+  await expect(page.locator('[role="dialog"]:visible').last().locator("#menuName")).toHaveValue("Menú de la MEP")
+  await expect.poll(() => new URL(page.url()).searchParams.get("edit")).toBeNull()
+
   // Deja la cuenta como estaba para las demás pruebas
   await db.from("pos_data").delete().eq("id", `main:${owner}::mep`)
   await db.from("menus").delete().eq("id", "e2e-mep-menu")

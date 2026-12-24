@@ -75,3 +75,6 @@ export function useSellableRecipes(businessId?: string | null): Recipe[] {
   const ingredients = useIngredients(businessId)
   return useMemo(() => withProducts(recipes, products, ingredients), [recipes, products, ingredients])
 }
+
+// Strict fresh read for report exports: a failed load must not appear as an empty report.
+export { fetchProducts as fetchProductsForReport }

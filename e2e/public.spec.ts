@@ -364,3 +364,33 @@ test("cookies de Google Ads: sin permiso no se carga nada; Aceptar la carga y «
   await expect.poll(() => google.length).toBeGreaterThan(0)
   expect(google[0]).toContain("GTM-")
 })
+
+test("portada: flujo conectado después de la demo, cinco pasos y planes claros", async ({ page }) => {
+  await page.goto("/")
+  const workflow = page.getByTestId("landing-workflow")
+  await expect(workflow.getByRole("listitem")).toHaveCount(5)
+  const expected = [
+    ["Costeá", "/caracteristicas/fichas-tecnicas", "Gratis"],
+    ["Planificá", "/caracteristicas/menus", "Chef de Partie"],
+    ["Prepará", "/caracteristicas/mep", "Home Cook"],
+    ["Vendé", "/caracteristicas/ventas-pos", "Sous Chef"],
+    ["Entendé tu rentabilidad", "/caracteristicas/estadisticas", "Sous Chef"],
+  ]
+  for (const [title, href, plan] of expected) {
+    const link = workflow.getByRole("link").filter({ hasText: title })
+    await expect(link).toHaveAttribute("href", href)
+    await expect(link).toContainText(plan)
+  }
+  expect(await page.locator("#demo").evaluate((demo) => demo.compareDocumentPosition(document.querySelector("#ecosistema")!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy()
+  const bounds = await workflow.boundingBox()
+  expect(bounds!.x).toBeGreaterThanOrEqual(0)
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1)
+  await expectNoHorizontalOverflow(page)
+  // Mobile: reading order follows the visual order, not a horizontal scroller.
+  const cards = workflow.getByRole("listitem")
+  if (page.viewportSize()!.width < 1024) {
+    expect((await cards.nth(1).boundingBox())!.y).toBeGreaterThan((await cards.first().boundingBox())!.y)
+  } else {
+    expect((await cards.nth(1).boundingBox())!.y).toBeCloseTo((await cards.first().boundingBox())!.y, 0)
+  }
+})

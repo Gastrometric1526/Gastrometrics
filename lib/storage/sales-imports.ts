@@ -301,3 +301,6 @@ export async function savePosSaleToDay(
   }
   throw new Error("pos-day-conflict")
 }
+
+// Strict fresh read for report exports: a failed load must not appear as an empty report.
+export { fetchImports as fetchImportsForReport }

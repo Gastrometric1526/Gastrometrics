@@ -168,7 +168,8 @@ export function getSuspendedMemberships(): TeamMember[] {
   return getMyMemberships().filter((m) => m.ownerTeamActive === false)
 }
 
-export function ensureMyMembershipsLoaded(): Promise<void> {
+export function ensureMyMembershipsLoaded(refresh = false): Promise<void> {
+  if (refresh) cache.invalidate(MY_MEMBERSHIPS_KEY)
   return cache.ensureLoaded(MY_MEMBERSHIPS_KEY, fetchMyMemberships)
 }
 

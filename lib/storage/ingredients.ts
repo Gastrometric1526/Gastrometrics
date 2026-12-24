@@ -346,3 +346,6 @@ export async function upsertIngredient(ingredient: Ingredient, businessId?: stri
   await persistIngredient(savedIngredient, businessId)
   return savedIngredient
 }
+
+// Strict fresh read for report exports: a failed load must not appear as an empty report.
+export { fetchIngredients as fetchIngredientsForReport }

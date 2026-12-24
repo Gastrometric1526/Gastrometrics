@@ -599,7 +599,7 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
                   <ThemeSwitcher businessId={businessId} />
                 </CardContent>
               </Card>
-              <PdfBrandingSettings businessId={businessId} />
+              <PdfBrandingSettings key={`${user?.id ?? ""}:${businessId ?? "main"}`} businessId={businessId} />
             </TabsContent>
 
             <TabsContent value="regional" className="space-y-4 mt-0">

@@ -102,3 +102,12 @@ export function useStations(businessId?: string | null): {
   )
   return { stations, loaded, save }
 }
+
+/** Fresh result; never convert a failed network read into an empty stations report. */
+export async function fetchStationsForReport(businessId: string): Promise<StationsDoc> {
+  const row = await rowId(businessId)
+  if (!row) throw new Error("no-session")
+  const { data, error } = await getSupabaseBrowserClient().from("pos_data").select("data").eq("id", row.id).maybeSingle()
+  if (error) throw error
+  return normalizeStations(data?.data)
+}

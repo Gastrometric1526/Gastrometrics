@@ -30,7 +30,7 @@ import dynamic from "next/dynamic"
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, Building2, ChefHat, LayoutGrid, Map as MapIcon, Plus, RefreshCw, Rows3, Settings2, ShoppingBag, WifiOff } from "lucide-react"
+import { ArrowLeft, Building2, ChefHat, ClipboardList, Lock, LayoutGrid, Map as MapIcon, Plus, RefreshCw, Rows3, Settings2, ShoppingBag, WifiOff } from "lucide-react"
 import { GmPos } from "@/components/icons/gm-icons" // ícono propio del módulo (docs/307)
 import { InfoHint } from "@/components/info-hint"
 import { TableGrid } from "@/components/pos/table-grid"
@@ -58,6 +58,7 @@ import { Sidebar } from "@/components/sidebar"
 import { AuthGuard } from "@/components/auth-guard"
 import { FeatureLockedPage } from "@/components/feature-locked"
 import { AdminRestrictedPage } from "@/components/admin-restricted"
+import { ServiceCardDialog } from "@/components/service-card-dialog"
 import { SalonTour } from "@/components/page-tours"
 import { FloorMap } from "@/components/pos/floor-map"
 import { OrderScreen } from "@/components/pos/order-screen"
@@ -73,7 +74,7 @@ import { isSoldOut, toggleFavorite, toggleSoldOut } from "@/lib/pos-quick-picks"
 import { PosSettings } from "@/components/pos/pos-settings"
 import { useToast } from "@/hooks/use-toast"
 import { useLanguage } from "@/contexts/language-context"
-import { useFeatureAccess, getAccessBlockReason } from "@/lib/plan-access"
+import { useFeatureAccess, getAccessBlockReason, getMinimumPlanForFeature } from "@/lib/plan-access"
 import { ensureSellablesLoaded, getSellableRecipes } from "@/lib/storage/products"
 import { getMenus, ensureMenusLoaded } from "@/lib/menus"
 import { ensureSalesImportsLoaded } from "@/lib/storage/sales-imports"
@@ -212,6 +213,12 @@ function SalonPageInner({ businessId }: { businessId: string }) {
   // Partes del POS de esta persona (docs/303); el dueño las tiene todas.
   const canOrder = usePart("pos.orders") === true
   const canKitchen = usePart("pos.kitchen") === true && posPro
+  const canServiceMenus = useFeatureAccess("menus")
+  const canServicePdf = usePdfAccess("menu", "export")
+  const canServiceCard = canServiceMenus === true && canServicePdf === true && posFull && (canOrder || canKitchen)
+  const [serviceOpenFor, setServiceOpenFor] = useState<string | null>(null)
+  const servicePlanLocked = !member && canServiceMenus === false && getAccessBlockReason("menus") === "plan"
+  const serviceMinPlan = getMinimumPlanForFeature("menus")?.name
   const canCharge = usePart("pos.charge") === true
   const canDiscount = usePart("pos.discount") === true
   const canVoid = usePart("pos.void") === true
@@ -767,6 +774,22 @@ function SalonPageInner({ businessId }: { businessId: string }) {
                 )}
               </div>
 
+              {(canOrder || canKitchen || bookingsOnly) && (
+                <div data-tour="salon-service-card" className="flex flex-wrap gap-2">
+                  {canServiceCard ? (
+                    <Button variant="outline" size="sm" onClick={() => user && setServiceOpenFor(user.id)}>
+                      <ClipboardList className="h-4 w-4" />{t("service_card_title")}
+                    </Button>
+                  ) : servicePlanLocked ? (
+                    <Link href="/mi-plan" className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm text-muted-foreground">
+                      <Lock className="h-4 w-4" />{t("service_card_title")} · {serviceMinPlan ? t("sidebar_locked_feature_hint").replace("{plan}",serviceMinPlan) : t("sidebar_locked_feature_hint_generic")}
+                    </Link>
+                  ) : (
+                    <Button variant="outline" size="sm" disabled><Lock className="h-4 w-4" />{t("service_card_title")} · {t("service_card_no_permission")}</Button>
+                  )}
+                </div>
+              )}
+              {canServiceCard && user && serviceOpenFor === user.id && <ServiceCardDialog key={user.id+":"+businessId} userId={user.id} businessId={businessId} entry="salon" menus={menus} recipes={recipes} onClose={() => setServiceOpenFor(null)} />}
               {!posPro && (
                 <div data-testid="pos-mode" className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                   <span>

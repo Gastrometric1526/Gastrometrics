@@ -8,7 +8,7 @@
 
 import { useId, useState } from "react"
 import Link from "next/link"
-import { ArrowRight } from "lucide-react"
+import { ArrowDown, ArrowRight, Calculator, CalendarDays, ClipboardCheck, ShoppingBasket, ChartNoAxesCombined } from "lucide-react"
 import { CtaBand, PAGE_WIDTH, PUBLIC_H2, PUBLIC_KICKER, RealScreen, Reveal, SectionHeading } from "@/components/marketing-ui"
 import { useLanguage } from "@/contexts/language-context"
 import type { TranslationKey } from "@/lib/i18n/translations"
@@ -164,36 +164,49 @@ export function LandingImport() {
 }
 
 const ECO_NODES = [
-  { n: 1, href: "/caracteristicas/ingredientes-inventario" },
-  { n: 2, href: "/caracteristicas/fichas-tecnicas" },
-  { n: 3, href: "/caracteristicas/ordenes-compra" },
-  { n: 4, href: "/caracteristicas/ventas-pos" },
-  { n: 5, href: "/caracteristicas/finanzas" },
+  { n: 1, icon: Calculator, href: "/caracteristicas/fichas-tecnicas", plan: "eco_node1_plan" },
+  { n: 2, icon: CalendarDays, href: "/caracteristicas/menus", plan: "hp_workflow_plan2" },
+  { n: 3, icon: ClipboardCheck, href: "/caracteristicas/mep", plan: "hp_workflow_plan3" },
+  { n: 4, icon: ShoppingBasket, href: "/caracteristicas/ventas-pos", plan: "eco_node4_plan" },
+  { n: 5, icon: ChartNoAxesCombined, href: "/caracteristicas/estadisticas", plan: "eco_node5_plan" },
 ] as const
 
-/** 4 · «Introduces los ingredientes una sola vez» → cada paso usa el anterior (docs/452). — cada bloque con su plan (docs/330, docs/257). */
+/** Visual workflow: the data entered once becomes useful throughout the kitchen. */
 export function LandingEcosystemFlow() {
   const { t } = useLanguage()
-  const key = (n: number, part: "title" | "desc" | "plan") => `eco_node${n}_${part}` as TranslationKey
   return (
-    <section id="ecosistema" className="scroll-mt-24 bg-canvas-alt border-y border-hairline">
-      <div className={`${PAGE_WIDTH} py-16 md:py-24 space-y-10`}>
-        <SectionHeading title={t("hp_story_title")} subtitle={t("hp_story_sub")} center />
-        <ol className="grid gap-3 lg:grid-cols-5">
-          {ECO_NODES.map(({ n, href }) => (
-            <li key={n}>
+    <section id="ecosistema" aria-labelledby="workflow-title" className="scroll-mt-24 bg-canvas-alt border-y border-hairline">
+      <div className={`${PAGE_WIDTH} py-16 md:py-24 space-y-8`}>
+        <div className="max-w-3xl mx-auto space-y-3 text-center">
+          <h2 id="workflow-title" className={PUBLIC_H2}>{t("hp_story_title")}</h2>
+          <p className="text-lg text-text-3 text-pretty">{t("hp_story_sub")}</p>
+        </div>
+        <ol className="grid gap-3 lg:grid-cols-5" data-testid="landing-workflow">
+          {ECO_NODES.map(({ n, icon: Icon, href, plan }) => (
+            <li key={n} className="relative min-w-0">
               <Link
                 href={href}
-                className="group flex h-full flex-col gap-2 rounded-xl border border-hairline bg-card p-4 hover:border-foreground/30 transition-colors"
+                className="group flex h-full flex-col gap-3 rounded-xl border border-hairline bg-card p-4 hover:border-primary/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary transition-colors"
               >
-                <span className="text-sm font-medium text-text-3 tabular-nums">{n}</span>
-                <span className="font-semibold text-foreground">{t(key(n, "title"))}</span>
-                <span className="text-sm text-text-3 flex-1">{t(`hp_story_${n}`)}</span>
-                <span className="text-xs font-medium text-foreground">{t(key(n, "plan"))}</span>
-                <span className="inline-flex items-center gap-1 text-sm text-text-3 group-hover:text-foreground">
-                  {t("eco_node_more")} <ArrowRight className="h-3.5 w-3.5" />
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span aria-hidden="true" className="text-xs font-semibold tabular-nums text-text-3">0{n}</span>
+                </div>
+                <span className="font-semibold text-foreground break-words">{t(`hp_workflow_title${n}` as TranslationKey)}</span>
+                <span className="text-sm text-text-3 flex-1 break-words">{t(`hp_story_${n}` as TranslationKey)}</span>
+                <span className="rounded-md bg-canvas-alt px-2 py-1 text-xs font-medium text-text-3 break-words">{t(plan)}</span>
+                <span className="inline-flex items-center gap-1 text-sm text-primary group-hover:underline">
+                  {t("eco_node_more")} <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 </span>
               </Link>
+              {n < ECO_NODES.length && (
+                <span aria-hidden="true" className="absolute -bottom-3.5 left-1/2 z-10 -translate-x-1/2 rounded-full bg-canvas-alt p-0.5 text-primary lg:left-auto lg:right-[-10px] lg:bottom-auto lg:top-8 lg:translate-x-0">
+                  <ArrowDown className="h-4 w-4 lg:hidden" />
+                  <ArrowRight className="hidden h-4 w-4 lg:block" />
+                </span>
+              )}
             </li>
           ))}
         </ol>

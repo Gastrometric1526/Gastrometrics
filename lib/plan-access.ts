@@ -235,7 +235,13 @@ export function usePdfAccess(kind: TeamPdfKind, level: "export" | "admin"): bool
 // cada tarjeta) sin volver a caer en el mismo bug de hidratacion.
 export function useCurrentPlanSlug(): string | null {
   const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
+  const [, forceUpdate] = useState(0)
+  useEffect(() => {
+    setMounted(true)
+    const onPlanChanged = () => forceUpdate((n) => n + 1)
+    window.addEventListener(PLAN_CHANGE_EVENT, onPlanChanged)
+    return () => window.removeEventListener(PLAN_CHANGE_EVENT, onPlanChanged)
+  }, [])
   if (!mounted) return null
   return getCurrentPlanSlug()
 }

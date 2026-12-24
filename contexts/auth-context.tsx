@@ -12,7 +12,7 @@ import { setCurrentPlanSlug } from "@/lib/plan-access"
 import { setCurrentPlanOverrides } from "@/lib/plan-overrides"
 import { refreshBusinesses } from "@/lib/storage/businesses"
 import { resetAllStorageCaches } from "@/lib/storage/supabase-cache"
-import { setMainPdfBranding } from "@/lib/pdf/pdf-branding"
+import { setMainPdfBranding, setPdfBrandingPlanReady } from "@/lib/pdf/pdf-branding"
 import { setMainTaxProfile } from "@/lib/storage/tax-profile"
 import { setMainChannelProfile } from "@/lib/storage/sales-channels"
 import { ensureTeamMembersLoaded, ensureMyMembershipsLoaded } from "@/lib/storage/team"
@@ -113,8 +113,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // salir u otra cuenta en la misma pestaña— se vacían las cachés de datos y se recargan
     // con la sesión nueva (docs/229: la app aparecía vacía hasta recargar).
     let appliedUserId: string | null | undefined
+    let sessionGeneration = 0
 
     const applySession = async (session: Session | null) => {
+      const generation = ++sessionGeneration
       let sessionUser = session?.user
       // Sin el correo confirmado no se usa la cuenta (docs/421), aunque Supabase haya dado sesión.
       if (sessionUser && !isEmailConfirmed(sessionUser)) {
@@ -124,7 +126,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const nextUserId = sessionUser?.id ?? null
       if (appliedUserId !== undefined && appliedUserId !== nextUserId) resetAllStorageCaches()
       appliedUserId = nextUserId
-      setMainPdfBranding(sessionUser?.user_metadata?.pdf_branding)
+      setMainPdfBranding(sessionUser?.user_metadata?.pdf_branding, nextUserId)
       setMainTaxProfile(sessionUser?.user_metadata?.tax_profile)
       setMainChannelProfile(sessionUser?.user_metadata?.sales_channels)
       if (!sessionUser) {
@@ -183,7 +185,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      if (cancelled) return
+      if (cancelled || generation !== sessionGeneration) return
 
       const email = sessionUser.email ?? ""
       setIsLoggedIn(true)
@@ -211,6 +213,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // sincroniza, cayendo a "foodie" cuando no hay fila real — mismo criterio de
       // seguridad que ya se usaba para un plan vencido.
       const isExpired = planRow?.plan_expires_at ? new Date(planRow.plan_expires_at).getTime() < Date.now() : false
+      setPdfBrandingPlanReady(sessionUser.id)
       setCurrentPlanSlug(planRow?.plan_slug && !isExpired ? planRow.plan_slug : "foodie")
       // Negocios/cupos de equipo extra cedidos a mano desde /admin (ver
       // lib/plan-overrides.ts) — independientes del vencimiento del plan, se
@@ -230,7 +233,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Precalienta "en qué negocios ajenos me invitaron a mí" — lib/plan-access.ts la
       // necesita síncrona para aplicar el filtro real de allowedFeatures/pdfAccess en
       // la sesión real de un miembro invitado (no la Vista previa del dueño).
-      ensureMyMembershipsLoaded()
+      ensureMyMembershipsLoaded(true)
     }
 
     // Antes de preguntar por la sesión, procesa un posible link de confirmación de

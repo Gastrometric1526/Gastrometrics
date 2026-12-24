@@ -1,6 +1,6 @@
 "use client"
 
-// Configuración → Apariencia → «Tus PDF» (docs/229). En Chef Ejecutivo los PDF no llevan
+// Configuración → Apariencia → «Tus PDF» (docs/229). Desde Sous Chef los PDF no llevan
 // GastroMetrics: aquí se escribe el nombre del encabezado y una línea al pie para el
 // espacio actual (negocio o espacio principal). En los demás planes se explica qué incluye.
 // Datos del negocio y tipografía de la carta (docs/251): en todos los planes.
@@ -17,10 +17,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
+import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
 import { useActiveMembership, useCurrentPlanSlug } from "@/lib/plan-access"
 import { useAllBusinesses } from "@/lib/storage/businesses"
-import { WHITE_LABEL_PLAN, getPdfBranding, normalizePdfBranding, savePdfBranding, type PdfBranding, type PdfFiscal } from "@/lib/pdf/pdf-branding"
+import { canEditPdfBranding, getPdfBranding, normalizePdfBranding, savePdfBranding, type PdfBranding, type PdfFiscal } from "@/lib/pdf/pdf-branding"
 import type { TranslationKey } from "@/lib/i18n/translations"
 
 const FISCAL_FIELDS: { key: keyof PdfFiscal; label: TranslationKey; max: number; placeholder?: TranslationKey }[] = [
@@ -35,6 +36,7 @@ export function PdfBrandingSettings({ businessId }: { businessId?: string | null
   const { t } = useLanguage()
   const { toast } = useToast()
   const planSlug = useCurrentPlanSlug()
+  const { user } = useAuth()
   const { active: isMember } = useActiveMembership()
   const businesses = useAllBusinesses()
   const business = businessId && businessId !== "main" ? businesses.find((b) => b.id === businessId) : undefined
@@ -55,15 +57,16 @@ export function PdfBrandingSettings({ businessId }: { businessId?: string | null
     setMenuFont(current.menuFont ?? "clasica")
     setSavedValue(JSON.stringify(current))
     setStatus("idle")
-  }, [businessId, business?.pdfBranding])
+  }, [user?.id, user?.user_metadata?.pdf_branding, businessId, business?.pdfBranding])
 
-  const unlocked = planSlug === WHITE_LABEL_PLAN && !isMember
+  const unlocked = planSlug !== null && canEditPdfBranding(businessId)
+  const readOnly = !unlocked && (isMember || (!!businessId && businessId !== "main" && business?.ownerId !== user?.id))
 
   const save = async (font = menuFont) => {
     const value = normalizePdfBranding({ name, footer, fiscal, ...(font === "moderna" ? { menuFont: font } : {}) })
     if (JSON.stringify(value) === savedValue) return
     setStatus("saving")
-    const ok = await savePdfBranding(businessId, value)
+    const ok = await savePdfBranding(businessId, value, user?.id)
     if (ok) {
       setSavedValue(JSON.stringify(value))
       setStatus("saved")
@@ -87,6 +90,12 @@ export function PdfBrandingSettings({ businessId }: { businessId?: string | null
             <p className="text-xs text-muted-foreground">
               {t("pdf_branding_applies_to").replace("{name}", business?.name || t("pdf_branding_main_space"))}
             </p>
+            {business && (
+              <div className="flex items-center gap-3 text-sm">
+                {business.logo && <img src={business.logo} alt={t("business_logo_preview_alt")} className="h-12 w-12 object-contain" />}
+                <Link className="text-primary underline underline-offset-2" href={`/business/${encodeURIComponent(business.id)}`}>{t("pdf_branding_business_logo")}</Link>
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="pdf-branding-name">{t("pdf_branding_name_label")}</Label>
               <Input
@@ -116,16 +125,16 @@ export function PdfBrandingSettings({ businessId }: { businessId?: string | null
           <div className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="flex gap-2 text-sm">
               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-              <span>{isMember ? t("pdf_branding_member_note") : t("pdf_branding_locked_note")}</span>
+              <span>{readOnly ? t("pdf_branding_member_note") : t("pdf_branding_locked_note")}</span>
             </p>
-            {!isMember && (
+            {!readOnly && (
               <Button asChild variant="outline" size="sm" className="shrink-0">
                 <Link href="/mi-plan">{t("pdf_branding_see_plans")}</Link>
               </Button>
             )}
           </div>
         )}
-        {!isMember && (
+        {!readOnly && (
           <div className="space-y-4 border-t pt-4">
             <div>
               <div className="flex items-center gap-1.5"><p className="text-sm font-medium">{t("pdf_docs_title")}</p><InfoHint about={t("pdf_docs_title")}>{t("pdf_docs_desc")}</InfoHint></div>

@@ -71,6 +71,7 @@ import { MepAddDialog, MepDayDialog, MepMoveDialog, type AreaOption } from "@/co
 import { DateField } from "@/components/ui/date-field"
 import { useBookings } from "@/components/bookings/use-bookings"
 import { bookingMenus, isBookingMenu } from "@/lib/booking-production"
+import { mepPurchaseTarget, menuEditHref } from "@/lib/mep-navigation"
 import { useToast } from "@/hooks/use-toast"
 
 function readDone(key: string): Set<string> {
@@ -337,6 +338,7 @@ function MepContent() {
   const { t, language } = useLanguage()
   // Permiso propio desde docs/216 (antes lo daba Menús); el plan lo desbloquea con Menús.
   const canAccessMenus = useFeatureAccess("mep")
+  const canEditMenus = useFeatureAccess("menus")
 
   const savedMenus = useMenus(businessId)
   // Los encargos por preparar entran como un menú por día de entrega (docs/448).
@@ -361,6 +363,9 @@ function MepContent() {
   const sortedMenus = useMemo(() => sortMenus(menus), [menus])
   const requestedMenu = searchParams.get("menu")
   const menu = sortedMenus.find((m) => m.id === requestedMenu) || sortedMenus[0] || null
+  const purchaseTarget = menu && (!isBookingMenu(menu.id) || menu.serviceDate)
+    ? mepPurchaseTarget(businessId, menu.id, isBookingMenu(menu.id) ? menu.serviceDate! : null)
+    : null
 
   // Plan de la MEP (docs/431): días, estaciones elegidas y preparaciones agregadas.
   const { toast } = useToast()
@@ -674,14 +679,22 @@ function MepContent() {
                             })
                           }
                         />
-                        <Link href={`/business/${businessId}/ordenes-compra?${isBookingMenu(menu.id) ? `bookings=1&day=${menu.serviceDate}` : `fromMenu=${menu.id}`}`} className="flex-1 sm:flex-none">
-                          <Button variant="outline" className="w-full gap-2">
-                            <ShoppingCart className="h-4 w-4" />
-                            {t("mep_purchase_order")}
+                        {purchaseTarget && (
+                          <Button asChild variant="outline" className="h-auto min-h-11 flex-1 gap-2 whitespace-normal text-center sm:flex-none">
+                            <Link href={purchaseTarget.href}>
+                              <ShoppingCart className="h-4 w-4 shrink-0" />
+                              {t(purchaseTarget.scope === "bookings" ? "mep_purchase_bookings" : "mep_purchase_full_menu")}
+                            </Link>
                           </Button>
-                        </Link>
+                        )}
                       </div>
                     </div>
+                    {/* Los filtros de producción no modifican el alcance del cálculo de compras. */}
+                    {purchaseTarget && (day || shownArea !== "all") && (
+                      <p data-testid="mep-purchase-scope" className="text-xs text-muted-foreground">
+                        {t(purchaseTarget.scope === "bookings" ? "mep_purchase_bookings_scope" : "mep_purchase_full_menu_scope")}
+                      </p>
+                    )}
 
                     <div className="flex flex-wrap gap-2 text-sm">
                       <span className="inline-flex items-center rounded-md bg-muted px-3 py-1 text-foreground">
@@ -695,9 +708,9 @@ function MepContent() {
                       <span className="inline-flex items-center rounded-md bg-muted px-3 py-1 text-foreground">
                         {`${t(mep?.preps.length === 1 ? "mep_count_preps_one" : "mep_count_preps").replace("{n}", String(mep?.preps.length ?? 0))} · ${t(mep?.dishes.length === 1 ? "mep_count_dishes_one" : "mep_count_dishes").replace("{n}", String(mep?.dishes.length ?? 0))}`}
                       </span>
-                      {!isBookingMenu(menu.id) && (
+                      {!isBookingMenu(menu.id) && canEditMenus === true && (
                         <Link
-                          href={businessId !== "main" ? `/menus?business=${businessId}` : "/menus"}
+                          href={menuEditHref(menu.id, businessId)}
                           className="inline-flex items-center gap-1 rounded-md px-3 py-1 text-primary hover:underline"
                         >
                           {t("mep_edit_menu")}

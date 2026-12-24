@@ -91,6 +91,8 @@ const PDF_KINDS: Record<string, string> = {
   purchase_order: "Orden de compra",
   sales_history: "Historial de ventas",
   schedule: "Horario del personal",
+  reports: "Reporte personalizado",
+  service_card: "Ficha de servicio",
 }
 
 function titleOf(module: string, action: string): string | undefined {

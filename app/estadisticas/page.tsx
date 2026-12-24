@@ -12,6 +12,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Sidebar } from "@/components/sidebar"
 import { GastrometricsLogo } from "@/components/gastrometrics-logo"
+import { ReportExportDialog } from "@/components/report-export-dialog"
 import { EstadisticasTour } from "@/components/page-tours"
 import { AuthGuard } from "@/components/auth-guard"
 import { EstadisticasFinanzasTab } from "@/components/estadisticas-finanzas-tab"
@@ -447,6 +448,7 @@ function EstadisticasContent() {
                     </div>
                   </div>
                 </div>
+                {!isLoading && <div className="w-full sm:w-auto sm:ml-auto"><ReportExportDialog key={businessId} businessId={businessId} /></div>}
               </div>
 
               {isLoading ? (

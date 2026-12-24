@@ -448,3 +448,6 @@ export async function recordPurchaseCost(
     businessId,
   )
 }
+
+// Strict fresh read for report exports: a failed load must not appear as an empty report.
+export { fetchInventory as fetchInventoryForReport, fetchHistory as fetchHistoryForReport }

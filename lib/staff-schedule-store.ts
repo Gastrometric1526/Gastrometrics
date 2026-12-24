@@ -79,3 +79,8 @@ export function useStaffSchedule(businessId?: string | null): {
   )
   return { schedule, loaded, save }
 }
+
+/** Fresh result; unlike the interactive view, report export must surface read errors. */
+export async function fetchStaffScheduleForReport(businessId: string): Promise<StaffSchedule> {
+  return (await fetchStaffSchedule(businessId)) ?? legacy(businessId)
+}

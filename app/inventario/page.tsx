@@ -76,6 +76,7 @@ import {
   Carrot,
 } from "lucide-react"
 import { presentations } from "@/types/ingredient"
+import { CountSheetDialog } from "@/components/inventory/count-sheet-dialog"
 import { RegisterInventoryModal } from "@/components/inventory/register-inventory-modal"
 import { useContinueParam } from "@/hooks/use-continue-param"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -120,6 +121,7 @@ export default function InventoryPage() {
   const canAccessInventory = useFeatureAccess("inventory")
   // El PDF de inventario lleva el valor del stock: nivel «Administrativo» en Equipo (docs/216).
   const canExportInventoryPdf = usePdfAccess("inventory", "admin")
+  const canExportCountSheet = usePdfAccess("inventory", "export")
   const { t, language } = useLanguage()
   const seeCosts = useCanSeeCosts() // costos y valor del inventario (docs/304)
   const router = useRouter()
@@ -141,6 +143,7 @@ export default function InventoryPage() {
   const [searchTerm, setSearchQuery] = useState("")
   const { toast } = useToast()
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false)
+  const [countSheetOpen, setCountSheetOpen] = useState<string | false>(false)
   const [inventoryHistory, setInventoryHistory] = useState<InventorySnapshot[]>([])
   const [activeTab, setActiveTab] = useState("inventory")
   // Panel de acciones del producto (docs/219).
@@ -719,6 +722,12 @@ export default function InventoryPage() {
                       <Upload className="h-4 w-4" />
                       {t("inventario_action_import_count")}
                     </DropdownMenuItem>
+                    {canExportCountSheet === true && (
+                      <DropdownMenuItem onSelect={() => setCountSheetOpen(user ? `${user.id}:${businessId || "main"}` : false)} disabled={isLoading || !user || !ingredients.length} data-testid="inventory-action-count-sheet">
+                        <ClipboardList className="h-4 w-4" />
+                        {t("count_sheet_title")}
+                      </DropdownMenuItem>
+                    )}
                     {canExportInventoryPdf !== false && (
                       <>
                         <DropdownMenuSeparator />
@@ -1014,6 +1023,11 @@ export default function InventoryPage() {
           />
         </DialogContent>
       </Dialog>
+
+      {user && countSheetOpen === `${user.id}:${businessId || "main"}` && canExportCountSheet === true && (
+        <CountSheetDialog key={`${user.id}:${businessId || "main"}`} userId={user.id} businessId={businessId}
+          initialStation={stationFilter} initialCategory={categoryFilter} onClose={() => setCountSheetOpen(false)} />
+      )}
 
       <RegisterInventoryModal
         open={isRegisterModalOpen}

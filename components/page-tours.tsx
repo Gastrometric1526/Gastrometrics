@@ -267,6 +267,7 @@ export function MenusTour() {
       description: t("tour_menus_card_desc"),
       selector: "[data-menu-card]",
     },
+    { id: "service-card", title: t("service_card_title"), description: t("service_card_tour_menus"), selector: "[data-menu-card]" },
   ]
 
   return <PageTour steps={steps} storageKey="tour_completed_menus" />
@@ -322,6 +323,12 @@ export function EstadisticasTour({
       title: t("tour_stats_header_title"),
       description: t("tour_stats_header_desc"),
       selector: '[data-tour="stats-header"]',
+    },
+    {
+      id: "export-reports",
+      title: t("report_export_title"),
+      description: t("report_export_description"),
+      selector: '[data-tour="stats-export"]',
     },
     {
       id: "overview-cards",
@@ -457,6 +464,7 @@ export function SalonTour({ canEdit = true }: { canEdit?: boolean } = {}) {
   }
   const steps: TourStep[] = [
     { id: "header", title: t("tour_salon_header_title"), description: t("tour_salon_header_desc"), selector: '[data-tour="salon-header"]' },
+    { id: "service-card", title: t("service_card_title"), description: t("service_card_tour_salon"), selector: '[data-tour="salon-service-card"]' },
     { id: "summary", title: t("tour_salon_summary_title"), description: t("tour_salon_summary_desc"), selector: '[data-tour="salon-summary"]', beforeShow: clickTab("salon-tab-salon") },
     // Mesas en tarjetas o plano, y lo pensado para el mesero (docs/302).
     { id: "view", title: t("tour_salon_view_title"), description: t("tour_salon_view_desc"), selector: '[data-tour="salon-view"]', beforeShow: clickTab("salon-tab-salon") },

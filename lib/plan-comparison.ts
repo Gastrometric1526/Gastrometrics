@@ -5,7 +5,7 @@
  * (Ficha Técnica, subrecetas, bebidas, alérgenos, importar; ver DEFAULT_ALWAYS_ON_FEATURES).
  * Si cambia un plan, la tabla cambia sola; una fila nueva se agrega aquí con sus textos `pc_*`.
  */
-import type { FeatureKey, Plan } from "@/lib/plans"
+import { planAllowsPdfBranding, type FeatureKey, type Plan } from "@/lib/plans"
 
 export type ComparisonValue = boolean | number
 
@@ -39,6 +39,7 @@ export const PLAN_COMPARISON: ComparisonGroup[] = [
       { id: "waste_custom", href: "/caracteristicas/ingredientes-inventario", value: has("merma_custom") },
       { id: "price_import", href: "/caracteristicas/importacion", value: has("price_import") },
       { id: "pdf_admin", href: "/caracteristicas/fichas-tecnicas", value: has("pdf_admin") },
+      { id: "pdf_branding", value: (plan) => planAllowsPdfBranding(plan.slug) },
     ],
   },
   {

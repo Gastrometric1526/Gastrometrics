@@ -594,3 +594,6 @@ export function getSubRecipes(businessId?: string | null): Recipe[] {
 export function isSubRecipe(recipe: Recipe): boolean {
   return recipe.classification === "Sub Receta / produccion (Mise en place)" || recipe.isSubRecipe === true
 }
+
+// Strict fresh read for report exports: a failed load must not appear as an empty report.
+export { fetchRecipes as fetchRecipesForReport }

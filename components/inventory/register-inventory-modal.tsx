@@ -20,7 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
 import { Calendar } from "@/components/ui/calendar"
 import { CalendarIcon, ChevronRight, ChevronLeft, CircleHelp, Search, AlertCircle, ScanText, Loader2, CheckCircle2, X } from "lucide-react"
-import { matchCountLines, sheetRowsToLines, type CountResult } from "@/lib/inventory-import"
+import { matchCountLines, sheetRowsToLines, scopeCountIngredients, reviewCountMatches, type CountResult } from "@/lib/inventory-import"
 import { useOcrUsage } from "@/lib/ocr-usage"
 import { WeighCountPopover } from "@/components/inventory/weigh-count-popover"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -52,6 +52,8 @@ import { lossesByReason } from "@/lib/stock-losses"
 import { stockValue } from "@/lib/inventory-value"
 import { formatDate, toDate } from "@/lib/date-format"
 import { useFormDraft } from "@/hooks/use-form-draft"
+import { useIsMobile } from "@/hooks/use-mobile"
+import { saveFormDraft, loadFormDraft } from "@/lib/storage/form-draft"
 import { DraftRestoredNotice } from "@/components/draft-restored-notice"
 import { unitCostsFor } from "@/lib/inventory-valuation"
 import type { Station } from "@/lib/stations"
@@ -62,6 +64,7 @@ type InventoryDraftEntry = {
   quantity: number
   /** Contado en este registro (docs/423): vacío = sin contar, 0 = agotado. */
   counted?: boolean
+  countTouched?: boolean
   calculatedQuantity?: number
   price: number
   taxPercent?: number
@@ -103,6 +106,7 @@ interface IngredientWithQuantity extends Ingredient {
    * guardaba como contado de nuevo.
    */
   counted?: boolean
+  countTouched?: boolean
   calculatedQuantity?: number
   // Copia plana de ing.pricing.purchasePrice — este modal la mantiene aparte porque la
   // calcula y la muestra/edita directamente (ver el useEffect que inicializa este estado),
@@ -141,6 +145,8 @@ const inventoryTypeToSnapshotType: Record<"inicial" | "final" | "nueva compra", 
 
 export function RegisterInventoryModal({ open, onOpenChange, ingredients, businessId, stations = [], initialStationId = null }: RegisterInventoryModalProps) {
   const { t, language } = useLanguage()
+  const isMobile = useIsMobile()
+  const [pendingOnly, setPendingOnly] = useState(false)
   const classificationLabels: Record<string, string> = {
     "Inventario Global": t("inventario_register_division_global"),
     Bebidas: t("inventario_division_beverages"),
@@ -191,6 +197,21 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   const countCameraRef = useRef<HTMLInputElement>(null)
   const [countProgress, setCountProgress] = useState<number | null>(null)
   const [countResult, setCountResult] = useState<CountResult | null>(null)
+  const [countApplied, setCountApplied] = useState(false)
+  const [countSource, setCountSource] = useState<{ name: string; format: ReturnType<typeof importFormat> } | null>(null)
+  // Reading is asynchronous: discard stale results after switching business,
+  // station, step or dialog. A deleted station must never fall back to global.
+  const countScopeKey = JSON.stringify([open, step, businessId || "main", division, countedStation?.productIds])
+  const scopeRef = useRef(countScopeKey)
+  scopeRef.current = countScopeKey
+  const readSequence = useRef(0)
+  useEffect(() => {
+    readSequence.current++
+    setCountProgress(null)
+    setCountResult(null)
+    setCountApplied(false)
+    setCountSource(null)
+  }, [countScopeKey])
   // El conteo con foto/PDF/Excel viene con Inventario; solo se registra el uso del OCR (docs/153)
   const logOcrRead = useOcrUsage()
   const [purchaseOrderData, setPurchaseOrderData] = useState([])
@@ -260,6 +281,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
           ...ing,
           quantity: currentStock, // Stock anterior: se muestra como referencia, no cuenta como contado
           counted: currentIngredient?.counted ?? false,
+          countTouched: currentIngredient?.countTouched ?? false,
           calculatedQuantity: currentStock, // Nuevo campo para almacenar la cantidad calculada
           presentation: presentation,
           price: purchasePrice,
@@ -287,6 +309,8 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
         // Combinar con las presentations predefinidas, eliminando duplicados
         setAvailablePresentations([...new Set([...presentations, ...dbPresentations])])
       }
+    } else {
+      setIngredientsWithQuantity([])
     }
   }, [ingredients]) // Quitar ingredientsWithQuantity de las dependencias para evitar bucles
 
@@ -330,6 +354,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       entries[ing.id] = {
         quantity: ing.quantity,
         counted: ing.counted,
+        countTouched: ing.countTouched,
         calculatedQuantity: ing.calculatedQuantity,
         price: ing.price,
         taxPercent: ing.taxPercent,
@@ -349,6 +374,22 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       entries,
     }
   }, [ingredientsWithQuantity, step, inventoryType, period, date, division, notes, inventoryMode, presentationDrafts])
+  // Every new opening begins uncounted. A verified draft (restored below)
+  // may then reapply only its explicit edits. This avoids carrying a prior
+  // completed count into another save without the chef touching it.
+  useEffect(() => {
+    if (!open) return
+    setStep(1)
+    setSearchTerm("")
+    setPendingOnly(false)
+    setNotes("")
+    setPresentationDrafts({})
+    const stock = getInventory(businessId)
+    setIngredientsWithQuantity(prev => prev.map(ing => {
+      const current = stock.find(i => i.id === ing.id || i.name === ing.name)?.currentStock ?? 0
+      return { ...ing, quantity: current, calculatedQuantity: current, counted: false, countTouched: false }
+    }))
+  }, [open, businessId])
   // Lo restaurado por producto se aplica cuando la lista de productos ya está cargada.
   const pendingDraftEntriesRef = useRef<Record<string, InventoryDraftEntry> | null>(null)
   const inventoryDraft = useFormDraft<InventoryDraft>({
@@ -362,7 +403,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       setInventoryType(d.inventoryType)
       setPeriod(d.period)
       setDate(toDate(d.date) ?? new Date())
-      setDivision(d.division)
+      setDivision(initialStationId ? `${STATION_DIVISION}${initialStationId}` : d.division)
       setNotes(d.notes || "")
       setInventoryMode(d.inventoryMode || "metric")
       setPresentationDrafts(d.presentationDrafts || {})
@@ -379,7 +420,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
         return e ? ({ ...ing, ...e, bottleWeights: (e.bottleWeights as typeof ing.bottleWeights) ?? ing.bottleWeights } as typeof ing) : ing
       }),
     )
-  }, [ingredientsWithQuantity.length])
+  }, [open, businessId, ingredientsWithQuantity.length])
 
   const handleNext = () => {
     setStep(step + 1)
@@ -399,7 +440,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   const handleSave = async () => {
     // Create inventory snapshot with only ingredients that have quantities > 0
     // En una compra con impuesto, el precio que se guarda es lo que cuesta (docs/439).
-    const ingredientsWithValues = ingredientsWithQuantity.filter((ing) => ing.counted).map((ing) => ({ ...ing, price: purchaseCostOf(ing) }))
+    const ingredientsWithValues = scopedIngredients.filter((ing) => ing.counted).map((ing) => ({ ...ing, price: purchaseCostOf(ing) }))
 
     if (ingredientsWithValues.length === 0) {
       toast({
@@ -471,10 +512,16 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
     // "Agregar producto" tiene su propio id (no el del ingrediente), así que un conteo nunca
     // actualizaba su stock — la lectura de arriba sí emparejaba también por nombre.
     const sameName = (a?: string, b?: string) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase()
+    const catalog = getIngredients(businessId)
+    const inventoryIds = new Set(currentInventory.map(i => i.id))
     const updatedInventory = currentInventory.map((item): InventoryItem => {
       const matchingItem =
         ingredientsWithValues.find((ing) => ing.id === item.id) ||
-        ingredientsWithValues.find((ing) => sameName(ing.name, item.name))
+        (!catalog.some(ing => ing.id === item.id) &&
+         currentInventory.filter(inv => sameName(inv.name, item.name)).length === 1 &&
+         catalog.filter(ing => sameName(ing.name, item.name)).length === 1
+          ? ingredientsWithValues.find(ing => !inventoryIds.has(ing.id) && sameName(ing.name, item.name))
+          : undefined)
       if (matchingItem) {
         return {
           ...item,
@@ -682,8 +729,14 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
    * lista para cargarlo a mano (docs/152).
    */
   const handleCountFile = async (file: File) => {
+    const scope = countScopeKey
+    const readId = ++readSequence.current
+    const active = () => scopeRef.current === scope && readSequence.current === readId
+    const progress = (p: number) => { if (active()) setCountProgress(p) }
     setCountProgress(0)
     setCountResult(null)
+    setCountApplied(false)
+    setCountSource({ name: file.name, format: importFormat(file) })
     try {
       const OCR_LANG: Record<string, string> = { es: "spa", en: "eng", pt: "por", fr: "fra", da: "dan", zh: "chi_sim" }
       const lang = OCR_LANG[language] || "spa"
@@ -697,51 +750,66 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
         text = sheetRowsToLines(sheets[pickIngredientSheet(sheets)]?.rows ?? [])
       } else if (kind === "pdf") {
         const { openRecipePdf, ocrPdfPage } = await import("@/lib/recipe-import/pdf")
-        const info = await openRecipePdf(file, (p) => setCountProgress(p * 0.3))
+        const info = await openRecipePdf(file, (p) => progress(p * 0.3))
         text = info.pages.map((pg) => pg.text ?? "").join("\n").trim()
         if (!text) {
           logOcrRead("inventory")
-          text = (await ocrPdfPage(file, 1, lang, latin, (p) => setCountProgress(0.3 + p * 0.7), { layout: "receipt" })).text
+          text = (await ocrPdfPage(file, 1, lang, latin, (p) => progress(0.3 + p * 0.7), { layout: "receipt" })).text
         }
       } else if (kind === "image") {
         logOcrRead("inventory")
         const { recognizeWithLanguageCheck } = await import("@/lib/recipe-import/ocr")
         // Fila por fila, como un ticket: nombre y cantidad quedan en la misma línea
-        text = (await recognizeWithLanguageCheck(file, lang, latin, (p) => setCountProgress(p), { layout: "receipt" })).text
+        text = (await recognizeWithLanguageCheck(file, lang, latin, progress, { layout: "receipt" })).text
       } else {
         // Word, RTF, HTML, texto… (docs/345)
         const { documentText } = await import("@/lib/file-text")
         text = await documentText(file)
       }
-      const result = matchCountLines(text, ingredients, language)
-      setIngredientsWithQuantity((prev) =>
-        prev.map((ing) => {
-          const m = result.matched.find((x) => x.ingredientId === ing.id)
-          // La cantidad se guarda siempre en unidad base (igual en los dos modos, ver handleQuantityChange)
-          return m ? { ...ing, quantity: m.quantity, calculatedQuantity: m.quantity, counted: true } : ing
-        }),
-      )
-      setPresentationDrafts({})
+      if (!active()) return
+      // Match against this business; scope validation also prevents ambiguous
+      // cross-station names being guessed or hidden rows being filled.
+      const result = matchCountLines(text, scopeCountIngredients(ingredientsWithQuantity.filter(i => currentIngredientIds.has(i.id)), businessId, "Inventario Global", stations), language)
       setCountResult(result)
-      // Conteo importado (docs/208): /admin ve formato y productos reconocidos.
-      if (user && result.matched.length) {
-        logActivity({
-          user,
-          businessId: businessId && businessId !== "main" ? businessId : null,
-          module: "inventario",
-          action: "imported",
-          entityLabel: file.name,
-          metadata: { count: result.matched.length, unmatched: result.unmatched?.length ?? 0, format: importFormat(file) },
-        })
-      }
       if (!result.matched.length) {
         toast({ title: t("inventario_count_none_title"), description: t("inventario_count_none_desc"), variant: "destructive" })
       }
     } catch (error) {
+      if (!active()) return
       console.error("[inventario] Conteo desde archivo:", error)
       toast({ title: t("inventario_count_none_title"), description: t("inventario_count_error_desc"), variant: "destructive" })
     } finally {
-      setCountProgress(null)
+      if (active()) setCountProgress(null)
+    }
+  }
+
+  const currentIngredientIds = new Set(ingredients.map(i => i.id))
+  const scopedIngredients = scopeCountIngredients(ingredientsWithQuantity.filter(i => currentIngredientIds.has(i.id)), businessId, division, stations)
+  const countReview = countResult && !countApplied
+    ? reviewCountMatches(countResult, scopedIngredients, Object.keys(presentationDrafts))
+    : countResult
+  const applyCountReview = () => {
+    if (!countResult || countApplied) return
+    const review = reviewCountMatches(countResult, scopedIngredients, Object.keys(presentationDrafts))
+    const matched = new Map(review.matched.map(m => [m.ingredientId, m]))
+    // Both metric and presentation modes keep the base amount internally.
+    setIngredientsWithQuantity(prev => prev.map(ing => {
+      const match = matched.get(ing.id)
+      return match && !ing.counted && !ing.countTouched
+        ? { ...ing, quantity: match.quantity, calculatedQuantity: match.quantity, counted: true }
+        : ing
+    }))
+    setCountResult(review)
+    setCountApplied(true)
+    if (user && review.matched.length) {
+      logActivity({
+        user,
+        businessId: businessId && businessId !== "main" ? businessId : null,
+        module: "inventario",
+        action: "imported",
+        entityLabel: countSource?.name,
+        metadata: { count: review.matched.length, unmatched: review.issues.length, format: countSource?.format },
+      })
     }
   }
 
@@ -752,13 +820,14 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
           // Envases físicos: el contenido SIN merma (docs/136). pricing.netContent ya viene
           // reducido por la merma — contar 2 botellas de 750 ml con 5 % de merma daba 1,425 ml.
           const netContent = getPackageContent(ing)
-          if (inventoryMode === "presentation" && netContent > 0) {
+          if (inventoryMode === "presentation" && ing.presentation && netContent > 0) {
             const baseQuantity = value * netContent
             return {
               ...ing,
               quantity: baseQuantity,
               calculatedQuantity: baseQuantity,
               counted: true,
+              countTouched: true,
             }
           }
           // En modo métrico, la cantidad ingresada ya es la cantidad real
@@ -767,6 +836,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
             quantity: value,
             calculatedQuantity: value,
             counted: true,
+            countTouched: true,
           }
         }
         return ing
@@ -776,7 +846,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
 
   /** Borrar el campo deja el producto sin contar (docs/423): no es un 0. */
   const clearQuantity = (id: string) => {
-    setIngredientsWithQuantity((prev) => prev.map((ing) => (ing.id === id ? { ...ing, counted: false } : ing)))
+    setIngredientsWithQuantity((prev) => prev.map((ing) => (ing.id === id ? { ...ing, counted: false, countTouched: true } : ing)))
   }
 
   // Conteo por peso (docs/136, Fase 4): llega en envases con decimales. Se traduce a la
@@ -788,8 +858,39 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
       delete next[id]
       return next
     })
-    setIngredientsWithQuantity((prev) => prev.map((ing) => (ing.id === id ? { ...ing, bottleWeights: weights } : ing)))
-    handleQuantityChange(id, inventoryMode === "presentation" ? packages : packages * packageContent)
+    const quantity = packages * packageContent
+    setIngredientsWithQuantity(prev => prev.map(ing => ing.id === id
+      ? { ...ing, bottleWeights: weights, quantity, calculatedQuantity: quantity, counted: true, countTouched: true }
+      : ing))
+  }
+
+  const handleCountInput = (id: string, value: string) => {
+    const raw = value.replace(",", ".")
+    if (!/^\d*\.?\d*$/.test(raw)) return
+    const numeric = Number.parseFloat(raw)
+    if (raw && raw !== "." && !Number.isFinite(numeric)) return
+    setPresentationDrafts(prev => ({ ...prev, [id]: raw }))
+    if (raw === "" || raw === ".") clearQuantity(id)
+    else handleQuantityChange(id, numeric)
+  }
+  const finishCountInput = (id: string) => {
+    setPresentationDrafts(prev => {
+      const next = { ...prev }
+      delete next[id]
+      return next
+    })
+  }
+  // Existing draft only lives on this browser for 3 days. Verify it was really
+  // written before closing, rather than promising a server or offline backup.
+  const saveDraftAndClose = () => {
+    if (user?.id) {
+      const savedAt = saveFormDraft("inventory", user.id, businessId, inventoryDraftValue)
+      if (loadFormDraft<InventoryDraft>("inventory", user.id, businessId)?.savedAt === savedAt) {
+        onOpenChange(false)
+        return
+      }
+    }
+    toast({ title: t("inventario_count_draft_error"), variant: "destructive" })
   }
 
   // Precio pagado en ESTA compra — el único lugar del sistema donde se espera que el
@@ -863,9 +964,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
         if (ing.id === ingredientId) {
           // Recalcular la cantidad según el modo y el contenido neto
           const currentQuantity = ing.quantity || 0
-          const physicalContent = matchingIngredient?.originalNetContent || netContent
-          const calculatedQuantity =
-            inventoryMode === "presentation" && physicalContent > 0 ? currentQuantity * physicalContent : currentQuantity
+          const calculatedQuantity = currentQuantity
 
           return {
             ...ing,
@@ -931,16 +1030,17 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   }
 
   // Filter ingredients based on search term
-  const stationProducts = countedStation ? new Set(countedStation.productIds) : null
-  const filteredIngredients = ingredientsWithQuantity.filter(
+  const filteredIngredients = scopedIngredients.filter(
     (ingredient) =>
-      (!stationProducts || stationProducts.has(ingredient.id)) &&
+      (!isMobile || !pendingOnly || !ingredient.counted || Object.hasOwn(presentationDrafts, ingredient.id)) &&
       (ingredient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        ingredient.category.toLowerCase().includes(searchTerm.toLowerCase())),
+      ingredient.category.toLowerCase().includes(searchTerm.toLowerCase())),
   )
 
   // Lo contado en este registro (docs/423), también los 0.
-  const ingredientsWithValues = ingredientsWithQuantity.filter((ing) => ing.counted)
+  const ingredientsWithValues = scopedIngredients.filter((ing) => ing.counted)
+  const countPercent = scopedIngredients.length ? Math.round(100 * ingredientsWithValues.length / scopedIngredients.length) : 0
+  const canReview = countProgress === null && !(countResult && !countApplied && countReview?.matched.length)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -951,9 +1051,10 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
         }}
       >
         <DialogHeader className="border-b pb-3 flex-shrink-0">
-          <DialogTitle>{t("inventario_register_button")}</DialogTitle>
+          <DialogTitle>{t(isMobile && step === 2 ? "inventario_count_button" : "inventario_register_button")}</DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground mt-1">
-            {t("inventario_register_step_progress")
+            {isMobile && step === 2 ? divisionLabel(division) : (
+            t("inventario_register_step_progress")
               .replace("{step}", String(step))
               .replace(
                 "{stepName}",
@@ -962,7 +1063,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                   : step === 2
                     ? t("inventario_register_step2_name")
                     : t("inventario_register_step3_name"),
-              )}
+              ))}
           </DialogDescription>
         </DialogHeader>
 
@@ -983,7 +1084,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                 const item = inv.find((i: any) => i.id === ing.id || i.name === ing.name)
                 const stock = item?.currentStock || 0
                 const price = saved.find((x) => x.id === ing.id)?.pricing?.purchasePrice ?? ing.price
-                return { ...ing, quantity: stock, calculatedQuantity: stock, price, counted: false }
+                return { ...ing, quantity: stock, calculatedQuantity: stock, price, counted: false, countTouched: false }
               }),
             )
           }}
@@ -991,7 +1092,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
         />
 
         {/* Step Indicator */}
-        <div className="flex justify-center py-2 overflow-x-auto flex-shrink-0">
+        <div className={isMobile && step === 2 ? "hidden" : "flex justify-center py-2 overflow-x-auto flex-shrink-0"}>
           <div className="flex items-center min-w-max px-2">
             <StepIndicator active={step >= 1} completed={step > 1} label={t("inventario_register_step1_short")} />
             <StepConnector active={step > 1} />
@@ -1201,8 +1302,8 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
           )}
 
           {step === 2 && (
-            <Card className="border mt-2">
-              <CardHeader className="p-3 pb-0">
+            <Card className={isMobile ? "border-none shadow-none" : "border mt-2"}>
+              <CardHeader className={isMobile ? "p-0 pb-2" : "p-3 pb-0"}>
                 <input
                   ref={countFileRef}
                   type="file"
@@ -1235,31 +1336,52 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                     </span>
                   ) : (
                     <>
-                      <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={() => countCameraRef.current?.click()}>
+                      <Button type="button" size="sm" variant="outline" className={isMobile ? "min-h-11 flex-1 text-xs" : "h-7 text-xs"} onClick={() => countCameraRef.current?.click()}>
                         {t("inventario_count_photo")}
                       </Button>
-                      <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={() => countFileRef.current?.click()}>
+                      <Button type="button" size="sm" variant="outline" className={isMobile ? "min-h-11 flex-1 text-xs" : "h-7 text-xs"} onClick={() => countFileRef.current?.click()}>
                         {t("inventario_count_file")}
                       </Button>
                     </>
                   )}
                 </div>
-                {countResult && countResult.matched.length > 0 && (
-                  <div className="mb-2 rounded-md border bg-muted/30 p-2 text-xs space-y-1">
+                {countReview && (
+                  <div className="mb-2 rounded-md border bg-muted/30 p-2 text-xs space-y-2" role="status">
                     <div className="flex items-start justify-between gap-2">
                       <p className="flex items-center gap-1.5 font-medium text-foreground">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                        {t("inventario_count_applied").replace("{count}", String(countResult.matched.length))}
+                        {countApplied && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />}
+                        {t(countApplied ? "inventario_count_applied" : "inventario_count_review").replace("{count}", String(countReview.matched.length))}
                       </p>
                       <button type="button" onClick={() => setCountResult(null)} aria-label={t("common_close")}>
                         <X className="h-3.5 w-3.5 text-muted-foreground" />
                       </button>
                     </div>
-                    {countResult.unmatched.length > 0 && (
-                      <p className="text-warning">
-                        {t("inventario_count_unmatched").replace("{count}", String(countResult.unmatched.length))}{" "}
-                        <span className="text-muted-foreground">{countResult.unmatched.slice(0, 6).join(" · ")}</span>
-                      </p>
+                    {!countApplied && countReview.matched.length > 0 && (
+                      <>
+                        <ul className="max-h-36 overflow-auto space-y-1">
+                          {countReview.matched.map(m => (
+                            <li key={m.ingredientId} className="break-words">
+                              <span className="text-muted-foreground">{m.line} → </span>
+                              <strong>{m.ingredientName}: {m.quantity} {getUnitLabelFor(m.unit, language, m.quantity)}</strong>
+                            </li>
+                          ))}
+                        </ul>
+                        <Button type="button" size="sm" onClick={applyCountReview}>{t("inventario_count_apply_review")}</Button>
+                      </>
+                    )}
+                    {countReview.issues.length > 0 && (
+                      <div className="text-warning">
+                        <p>{t("inventario_count_unmatched").replace("{count}", String(countReview.issues.length))}</p>
+                        <ul className="max-h-36 overflow-auto space-y-1 mt-1">
+                          {countReview.issues.map((issue, index) => (
+                            <li key={index} className="break-words">
+                              <span className="text-muted-foreground">{issue.line}</span>{" — "}
+                              {t(`inventario_count_issue_${issue.reason}`)}
+                              {issue.candidates?.length ? ` (${issue.candidates.join(", ")})` : ""}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     )}
                   </div>
                 )}
@@ -1270,9 +1392,24 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                     placeholder={t("inventario_register_search_ingredients_placeholder")}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-8 h-9"
+                    className={isMobile ? "pl-8 h-12 text-base" : "pl-8 h-9"}
                   />
                 </div>
+                {isMobile ? (
+                  <div className="space-y-2" data-testid="inventory-count-progress">
+                    <div className="flex justify-between items-center text-sm font-medium gap-2">
+                      <span>{t("inventario_count_progress").replace("{count}", String(ingredientsWithValues.length)).replace("{total}", String(scopedIngredients.length))}</span>
+                      <span className="tabular-nums">{countPercent}%</span>
+                    </div>
+                    <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={countPercent} aria-label={t("inventario_count_progress").replace("{count}", String(ingredientsWithValues.length)).replace("{total}", String(scopedIngredients.length))} className="h-2 w-full bg-muted rounded-full overflow-hidden">
+                      <div className="h-full bg-primary rounded-full" style={{ width: `${countPercent}%` }} />
+                    </div>
+                    <div className="flex gap-2">
+                      <Button type="button" className="flex-1 min-h-11 whitespace-normal" size="sm" variant={!pendingOnly ? "default" : "outline"} onClick={() => setPendingOnly(false)} aria-pressed={!pendingOnly}>{t("inventario_count_all")}</Button>
+                      <Button type="button" className="flex-1 min-h-11 whitespace-normal" size="sm" variant={pendingOnly ? "default" : "outline"} onClick={() => setPendingOnly(true)} aria-pressed={pendingOnly}>{t("inventario_count_pending")}</Button>
+                    </div>
+                  </div>
+                ) : (
                 <div className="flex justify-between items-center mt-2 text-xs text-muted-foreground">
                   <span>
                     {t("inventario_register_ingredients_count")
@@ -1290,10 +1427,75 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                     <span className="italic">{t("inventario_register_scroll_hint")}</span>
                   </div>
                 </div>
+                )}
               </CardHeader>
 
               <CardContent className="p-0">
-                {/* Ingredients Container with fixed height */}
+                {isMobile ? (
+                  <div className="space-y-2 pb-2" data-testid="inventory-count-mobile-list">
+                    {filteredIngredients.map(ingredient => {
+                      const content = getPackageContent(ingredient)
+                      const byPackage = inventoryMode === "presentation" && !!ingredient.presentation && content > 0
+                      const shown = byPackage ? Math.round(ingredient.quantity / content * 10000) / 10000 : ingredient.quantity
+                      return (
+                        <div key={ingredient.id} data-count-mobile-row={ingredient.id} className="rounded-lg border bg-card p-3 space-y-2">
+                          <div className="flex items-start gap-2">
+                            <div className="min-w-0 flex-1">
+                              <p className="font-semibold text-sm leading-tight break-words">{ingredient.name}</p>
+                              <p className="mt-1 text-xs text-muted-foreground break-words">
+                                {byPackage
+                                  ? `${getPresentationLabel(ingredient.presentation || "", language)} · ${packageContentLabel({ content, unit: ingredient.unit })}`
+                                  : `${t("inventario_table_unit")}: ${getUnitLabel(ingredient.unit, language)}`}
+                              </p>
+                            </div>
+                            <Input
+                              type="text"
+                              inputMode="decimal"
+                              value={presentationDrafts[ingredient.id] ?? (ingredient.counted ? String(shown) : "")}
+                              onChange={e => handleCountInput(ingredient.id, e.target.value)}
+                              onBlur={() => finishCountInput(ingredient.id)}
+                              aria-label={t("inventario_count_field_label").replace("{name}", ingredient.name)}
+                              placeholder="—"
+                              className={`w-[5.5rem] h-12 shrink-0 text-lg font-semibold text-center tabular-nums ${ingredient.counted ? "" : "border-primary/60"}`}
+                            />
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs text-muted-foreground tabular-nums break-words">
+                              {!ingredient.counted ? t("inventario_count_not_counted") : byPackage
+                                ? `= ${Number(ingredient.quantity.toFixed(4))} ${getUnitLabelFor(ingredient.unit, language, ingredient.quantity)}`
+                                : t("inventario_count_recorded")}
+                            </span>
+                            {isBeverageCategory(ingredient.category) && content > 0 && (
+                              <WeighCountPopover ingredient={ingredient} packageContent={content} onApply={(packages, weights) => applyWeighCount(ingredient.id, packages, content, weights)} />
+                            )}
+                          </div>
+                          {inventoryMode === "presentation" && !ingredient.presentation && (
+                            <Select value="" onValueChange={value => handlePresentationChange(ingredient.id, value)}>
+                              <SelectTrigger className="w-full min-h-11 text-xs"><SelectValue placeholder={t("inventario_select_placeholder")} /></SelectTrigger>
+                              <SelectContent>
+                                {availablePresentations.map(p => <SelectItem key={p} value={p}>{getPresentationLabel(p, language)}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          )}
+                          {inventoryType === "nueva compra" && (
+                            <div className="grid grid-cols-2 gap-2 border-t pt-2">
+                              <label className="min-w-0 text-xs text-muted-foreground">
+                                {t("inventario_register_price_paid_header")}
+                                <Input type="number" step="0.01" value={ingredient.price || ""} onChange={e => handlePriceFieldChange(ingredient.id, Number.parseFloat(e.target.value) || 0)} inputMode="decimal" className="h-11 mt-1 text-base" />
+                              </label>
+                              <label className="min-w-0 text-xs text-muted-foreground">
+                                {t("purchase_tax_header")}
+                                <Input type="number" step="0.01" min={0} max={100} value={ingredient.taxPercent || ""} onChange={e => handleTaxFieldChange(ingredient.id, Number.parseFloat(e.target.value) || 0)} inputMode="decimal" className="h-11 mt-1 text-base" />
+                              </label>
+                              {!!ingredient.taxPercent && ingredient.price > 0 && <span className="col-span-2 text-xs text-muted-foreground">{t("purchase_tax_costs").replace("{amount}", formatCurrency(purchaseCostOf(ingredient)))}</span>}
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                    {filteredIngredients.length === 0 && <p className="text-sm text-muted-foreground text-center py-6">{searchTerm || pendingOnly ? t("inventario_register_empty_search") : t("inventario_register_empty_no_data")}</p>}
+                  </div>
+                ) : (
                 <div
                   className="overflow-y-auto scrollbar-thin scrollbar-thumb-rounded scrollbar-thumb-gray-300"
                   style={{ height: `${tableMaxHeight}px` }}
@@ -1396,21 +1598,8 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                                         type="text"
                                         inputMode="decimal"
                                         value={presentationDrafts[ingredient.id] ?? (ingredient.counted ? String(presentationCount) : "")}
-                                        onChange={(e) => {
-                                          const raw = e.target.value.replace(",", ".")
-                                          if (!/^\d*\.?\d*$/.test(raw)) return
-                                          setPresentationDrafts((prev) => ({ ...prev, [ingredient.id]: raw }))
-                                          // Vacío = sin contar; 0 = agotado (docs/423).
-                                          if (raw === "") clearQuantity(ingredient.id)
-                                          else handleQuantityChange(ingredient.id, Number.parseFloat(raw) || 0)
-                                        }}
-                                        onBlur={() =>
-                                          setPresentationDrafts((prev) => {
-                                            const next = { ...prev }
-                                            delete next[ingredient.id]
-                                            return next
-                                          })
-                                        }
+                                        onChange={(e) => handleCountInput(ingredient.id, e.target.value)}
+                                        onBlur={() => finishCountInput(ingredient.id)}
                                         title={t("inventario_presentation_decimal_hint")}
                                         className="w-16 h-8 text-center"
                                         placeholder="—"
@@ -1436,12 +1625,12 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                                           type="number"
                                           inputMode="decimal"
                                           value={ingredient.counted ? ingredient.quantity : ""}
-                                          onChange={(e) =>
-                                            // Vacío = sin contar; 0 = agotado (docs/423).
-                                            e.target.value === ""
-                                              ? clearQuantity(ingredient.id)
-                                              : handleQuantityChange(ingredient.id, Number.parseFloat(e.target.value) || 0)
-                                          }
+                                          onChange={(e) => {
+                                            const raw = e.target.value
+                                            if (raw === "") clearQuantity(ingredient.id)
+                                            else if (Number.isFinite(Number(raw)) && Number(raw) >= 0) handleQuantityChange(ingredient.id, Number(raw))
+                                          }}
+                                          min={0}
                                           className="w-16 h-8 text-center"
                                           placeholder="—"
                                           aria-label={t("inventario_count_field_label").replace("{name}", ingredient.name)}
@@ -1526,6 +1715,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                     </div>
                   )}
                 </div>
+                )}
               </CardContent>
             </Card>
           )}
@@ -1701,7 +1891,17 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
             </div>
           </DialogFooter>
         )}
-        {step === 2 && (
+        {step === 2 && isMobile && (
+          <div className="flex-shrink-0 border-t pt-2 space-y-2">
+            <p className="text-xs text-muted-foreground">{t("inventario_count_blank_zero")}</p>
+            <Button type="button" onClick={handleNext} disabled={!canReview || !ingredientsWithValues.length} className="w-full min-h-11">{t("inventario_count_review_action")}</Button>
+            <div className="flex justify-between gap-1">
+              <Button type="button" variant="ghost" onClick={handlePrevious} className="min-h-11 px-2 gap-1"><ChevronLeft className="h-4 w-4" />{t("inventario_previous_button")}</Button>
+              <Button type="button" variant="ghost" onClick={saveDraftAndClose} disabled={!canReview} className="min-h-11 px-2">{t("inventario_count_save_draft")}</Button>
+            </div>
+          </div>
+        )}
+        {step === 2 && !isMobile && (
           <div className="flex-shrink-0 border-t pt-3 mt-2 px-2 sm:px-4 pb-2">
             <div className="flex w-full justify-between">
               <Button
@@ -1714,7 +1914,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                 <ChevronLeft className="h-4 w-4" />
                 {t("inventario_previous_button")}
               </Button>
-              <Button onClick={handleNext} size="sm" className="gap-1">
+              <Button onClick={handleNext} disabled={countProgress !== null || (!!countResult && !countApplied && !!countReview?.matched.length)} size="sm" className="gap-1">
                 {t("inventario_continue_button")}
                 <ChevronRight className="h-4 w-4" />
               </Button>

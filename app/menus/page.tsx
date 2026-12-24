@@ -22,6 +22,8 @@ import {
   Store,
   Calendar,
   ListChecks,
+  ClipboardList,
+  Lock,
   ShoppingCart,
   CircleHelp,
 } from "lucide-react"
@@ -58,6 +60,7 @@ import { getMenuTypeLabel } from "@/lib/menu-type-labels"
 import { getRecipeStepLabel } from "@/lib/recipe-step-labels"
 import { getIngredients } from "@/lib/storage/ingredients"
 import type { DishLabelMode } from "@/lib/dish-tags"
+import { ServiceCardDialog } from "@/components/service-card-dialog"
 import { MenuPdfExportDialog } from "@/components/menu-pdf-export-dialog"
 import { FileDown } from "lucide-react"
 import { MenuWizard } from "@/components/menu-wizard"
@@ -76,6 +79,7 @@ import { formatDate } from "@/lib/date-format"
 import { recordPdfExport } from "@/lib/pdf/track-export"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { isMenuExportScopeCurrent } from "@/lib/menu-export-scope"
+import { consumeMenuEditParams } from "@/lib/mep-navigation"
 
 export default function MenusPage() {
   const searchParams = useSearchParams()
@@ -89,6 +93,8 @@ export default function MenusPage() {
 
 function MenusPageContent({ businessId, userId }: { businessId: string | null; userId: string | null }) {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const editQuery = consumeMenuEditParams(searchParams.toString())
   const scopeBusiness = businessId || "main"
   const mounted = useRef(false)
   useLayoutEffect(() => {
@@ -120,6 +126,7 @@ function MenusPageContent({ businessId, userId }: { businessId: string | null; u
   const [searchQuery, setSearchQuery] = useState("")
   // Una única ventana para elegir la copia de cliente o la copia interna.
   const [pdfAsk, setPdfAsk] = useState<Menu | null>(null)
+  const [serviceAsk, setServiceAsk] = useState<Menu | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
   const [menuToDelete, setMenuToDelete] = useState<string | null>(null)
   const [showEditor, setShowEditor] = useState(false)
@@ -163,7 +170,28 @@ function MenusPageContent({ businessId, userId }: { businessId: string | null; u
   useContinueParam(() => {
     setEditingMenu(null)
     setShowEditor(true)
-  }, !!userId)
+  }, !!userId && !editQuery)
+
+  // MEP → editar el menú exacto. No uses el primer menú ni un caché de otro ámbito.
+  // El componente se remonta por cuenta/negocio y loadMenus solo publica datos del ámbito validado.
+  const openedEditQuery = useRef<string | null>(null)
+  useEffect(() => {
+    if (!editQuery) {
+      openedEditQuery.current = null
+      return
+    }
+    const query = searchParams.toString()
+    if (!userId || isLoading || canAccessMenus !== true || !isActiveScope() || openedEditQuery.current === query) return
+    openedEditQuery.current = query
+    const menu = menus.find((m) => m.id === editQuery.menuId)
+    if (menu) {
+      setEditingMenu(menu)
+      setShowEditor(true)
+    } else {
+      toast({ title: t("menus_toast_edit_not_found"), variant: "destructive" })
+    }
+    router.replace(editQuery.remainingHref, { scroll: false })
+  }, [searchParams, editQuery, userId, isLoading, canAccessMenus, menus, router, t, toast])
 
   const handleEditMenu = (menu: Menu) => {
     setEditingMenu(menu)
@@ -658,9 +686,8 @@ function MenusPageContent({ businessId, userId }: { businessId: string | null; u
                     { key: "edit", label: t("menus_action_edit"), icon: Edit, onClick: () => handleEditMenu(detailMenu) },
                     ...(seeCosts && sellsByChannel ? [{ key: "channels", label: t("chprice_action"), icon: Store, onClick: () => setChannelMenu(detailMenu) }] : []),
                     { key: "duplicate", label: t("menus_action_duplicate"), icon: Copy, onClick: () => handleDuplicateMenu(detailMenu.id) },
-                    ...(canExportMenuPDF !== false
-                      ? [{ key: "pdf", label: t("panel_export_pdf"), icon: FileDown, disabled: canExportMenuPDF !== true, onClick: () => setPdfAsk(detailMenu) }]
-                      : []),
+                    { key: "pdf", label: t("panel_export_pdf") + (canExportMenuPDF === false ? " · " + t("service_card_no_permission") : ""), icon: canExportMenuPDF === false ? Lock : FileDown, disabled: canExportMenuPDF !== true, onClick: () => setPdfAsk(detailMenu) },
+                    { key: "service-card", label: t("service_card_title") + (canExportMenuPDF === false ? " · " + t("service_card_no_permission") : ""), icon: canExportMenuPDF === false ? Lock : ClipboardList, disabled: canExportMenuPDF !== true, onClick: () => setServiceAsk(detailMenu) },
                     { key: "mep", label: t("menus_open_mep"), icon: ListChecks, onClick: () => router.push(`/mep?menu=${detailMenu.id}${businessId ? `&business=${businessId}` : ""}`) },
                     { key: "order", label: t("menus_action_generate_order"), icon: ShoppingCart, onClick: () => router.push(`/business/${businessId || "main"}/ordenes-compra?fromMenu=${detailMenu.id}`) },
                   ]}
@@ -809,17 +836,23 @@ function MenusPageContent({ businessId, userId }: { businessId: string | null; u
                       })}
                     </div>
                   )}
-                  <DialogFooter>
+                  <DialogFooter className="sm:flex-wrap sm:gap-y-2">
                     <Button variant="outline" onClick={() => setShowPreview(false)}>
                       {t("menus_preview_close")}
                     </Button>
-                    {previewMenu && canExportMenuPDF === true && (
-                      <Button variant="outline" onClick={() => {
+                    {previewMenu && (
+                      <Button variant="outline" disabled={canExportMenuPDF !== true} className="whitespace-normal h-auto min-h-11" onClick={() => {
                         setShowPreview(false)
                         setPdfAsk(previewMenu)
                       }}>
-                        <FileDown className="mr-2 h-4 w-4" aria-hidden />
-                        {t("panel_export_pdf")}
+                        {canExportMenuPDF === false ? <Lock className="mr-2 h-4 w-4" aria-hidden /> : <FileDown className="mr-2 h-4 w-4" aria-hidden />}
+                        {t("panel_export_pdf")}{canExportMenuPDF === false && " · " + t("service_card_no_permission")}
+                      </Button>
+                    )}
+                    {previewMenu && (
+                      <Button variant="outline" disabled={canExportMenuPDF !== true} className="whitespace-normal h-auto min-h-11" onClick={() => { setShowPreview(false); setServiceAsk(previewMenu) }}>
+                        {canExportMenuPDF === false ? <Lock className="h-4 w-4" aria-hidden /> : <ClipboardList className="h-4 w-4" aria-hidden />}
+                        {t("service_card_title")}{canExportMenuPDF === false && " · " + t("service_card_no_permission")}
                       </Button>
                     )}
                     {previewMenu && (
@@ -835,6 +868,7 @@ function MenusPageContent({ businessId, userId }: { businessId: string | null; u
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
+              {serviceAsk && userId && <ServiceCardDialog key={serviceAsk.id} userId={userId} businessId={scopeBusiness} entry="menus" initialMenu={serviceAsk} recipes={recipes} onClose={() => setServiceAsk(null)} />}
               {pdfAsk && (
                 <MenuPdfExportDialog
                   key={pdfAsk.id}

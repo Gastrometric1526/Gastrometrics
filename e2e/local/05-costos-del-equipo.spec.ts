@@ -14,7 +14,7 @@
 
 import { test, expect } from "@playwright/test"
 import { createClient, type SupabaseClient } from "@supabase/supabase-js"
-import { isLocal, localEnv } from "./fixtures"
+import { isLocal, localEnv, quietOverlays } from "./fixtures"
 import { handleTeamData, type TeamRow } from "../../lib/services/team-data"
 
 test.describe.configure({ mode: "serial" })
@@ -251,4 +251,26 @@ test("fila 8 · horario del personal (docs/386): sin costos ni «Horario» no se
   } finally {
     await setFeatures(COOK)
   }
+})
+
+
+test("Dueño: el dashboard muestra PDF generado por el equipo sin revelar el cliente", async ({ page, context }) => {
+  const { member } = await asCook()
+  // Registro sintético del mismo tipo que recordPdfExport, con sesión real de invitado.
+  const { error } = await member.from("activity_log").insert({ business_id: BIZ, user_id: env.E2E_SECOND_ID, user_name: "Persona de Equipo", module: "pdf", action: "exported", entity_label: "invoice", metadata: { name: "Cliente privado sintético" }, is_notification: false })
+  if (error) throw error
+  await quietOverlays(context, env.E2E_OWNER_ID)
+  await page.goto("/dashboard", { waitUntil: "networkidle" })
+  await page.getByRole("button", { name: "Actividad del equipo", exact: true }).click()
+  const feed = page.getByTestId("team-activity-feed")
+  await expect(feed).toContainText("Persona de Equipo")
+  await expect(feed).toContainText("PDF generado/exportado")
+  await feed.getByLabel("Filtrar por negocio").selectOption(BIZ)
+  await expect(feed).toContainText("Costos del equipo")
+  await expect(feed).not.toContainText("Cliente privado sintético")
+  const response = await page.request.get(`/api/team/activity?business=${BIZ}`)
+  expect(response.ok()).toBe(true)
+  const body = await response.text()
+  expect(body).toContain("invoice")
+  expect(body).not.toContain("Cliente privado sintético")
 })

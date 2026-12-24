@@ -479,3 +479,6 @@ export function generateBookingsIngredientList(businessId: string, bookings: imp
   const compaxByRecipeId = forecastRecipeMultipliers(bookingDemand(bookings, day), getRecipes(businessId), getMenus(businessId))
   return buildPurchaseOrderData({ businessId, selectedRecipeIds: Object.keys(compaxByRecipeId), compaxByRecipeId, inventorySnapshot: currentStockByIngredientId(businessId) })
 }
+
+// Strict fresh read for report exports: a failed load must not appear as an empty report.
+export { fetchMenus as fetchMenusForReport }
