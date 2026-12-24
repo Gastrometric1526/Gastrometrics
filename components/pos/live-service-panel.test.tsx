@@ -50,7 +50,7 @@ describe("actual live service panel",()=>{
       {id:"item-a",recipeId:"fish",section:"fuerte",stepId:"main",enabled:true},
       {id:"item-b",recipeId:"beef",section:"fuerte",stepId:"main",enabled:true},
     ]}
-    const order={id:"order",tableLabel:"Table twelve",guests:12,items:[]} as PosOrder
+    const order:PosOrder={id:"order",tableId:null,tableLabel:"Table twelve",areaName:null,channel:"takeaway",guests:12,waiter:null,openedAt:at,status:"open",items:[],updatedAt:at,rev:1}
     act(()=>root.render(<LiveServicePanel userId="owner" businessId="main" roles={{orders:true,kitchen:true}} orders={[order]} menus={[menu]} recipes={recipes} canPrint={false}/>))
     await click(button("live_service_new"))
     const select=async(label:string,value:string)=>{
