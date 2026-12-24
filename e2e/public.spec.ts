@@ -377,8 +377,11 @@ test("portada: flujo conectado después de la demo, cinco pasos y planes claros"
     ["Entendé tu rentabilidad", "/caracteristicas/estadisticas", "Sous Chef"],
   ]
   for (const [title, href, plan] of expected) {
-    const link = workflow.getByRole("link").filter({ hasText: title })
-    await expect(link).toHaveAttribute("href", href)
+    // A description can repeat another step's verb (e.g. "prepará").
+    // Identify its unique destination, then verify the actual heading and plan.
+    const link = workflow.locator(`a[href="${href}"]`)
+    await expect(link).toHaveCount(1)
+    await expect(link.getByText(title, { exact: true })).toBeVisible()
     await expect(link).toContainText(plan)
   }
   expect(await page.locator("#demo").evaluate((demo) => demo.compareDocumentPosition(document.querySelector("#ecosistema")!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy()

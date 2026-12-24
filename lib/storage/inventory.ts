@@ -82,6 +82,9 @@ export function useInventoryHistory(businessId?: string | null): InventorySnapsh
   return historyCache.useCached(businessId, () => fetchHistory(businessId))
 }
 
+export function useInventoryLoaded(businessId?: string | null): boolean { return itemsCache.useLoaded(businessId) }
+export function useInventoryHistoryLoaded(businessId?: string | null): boolean { return historyCache.useLoaded(businessId) }
+
 export function ensureInventoryLoaded(businessId?: string | null): Promise<void> {
   return itemsCache.ensureLoaded(businessId, () => fetchInventory(businessId))
 }

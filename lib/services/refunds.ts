@@ -6,7 +6,7 @@
 import type { User } from "@supabase/supabase-js"
 import { getSupabaseAdminClient } from "@/lib/supabase/admin"
 import { getStripeClient, isStripeConfigured } from "@/lib/stripe/client"
-import { refundEligibility, type RefundKind, type RefundStatus } from "@/lib/refund-policy"
+import { refundEligibility, hasVerifiedRefundContract, type RefundKind, type RefundStatus } from "@/lib/refund-policy"
 import { getPlanBySlug } from "@/lib/plans"
 import { sendOwnerNotification } from "@/lib/services/notify-owner"
 import { adminAccountUrl } from "@/lib/admin/open-account"
@@ -24,8 +24,8 @@ export interface RefundRow {
   amount_cents: number
   currency: string
   paid_at: string | null
-  first_payment: boolean
-  eligible: boolean
+  first_payment: boolean | null
+  eligible: boolean | null
   refundable_cents: number
   status: RefundStatus
   refunded_cents: number
@@ -37,9 +37,14 @@ export interface RefundRow {
   created_at: string
 }
 
-/** Tabla de la migración 0053 todavía sin correr. */
+// Explicitly project every field the resolver will need to persist BEFORE moving money.
+// A wildcard SELECT on the legacy live schema succeeds while `note` is missing, then
+// fails only after Stripe has already refunded/credited. Never allow that sequence.
+const REFUND_COLUMNS = "id,account_id,email,plan_slug,billing_interval,kind,reason,invoice_id,payment_intent_id,amount_cents,currency,paid_at,first_payment,eligible,refundable_cents,status,refunded_cents,credit_cents,stripe_refund_id,resolved_by,resolved_at,note,created_at" as const
+
+/** Tabla/columnas de las migraciones 0053/0056 todavía sin correr. */
 export function isMissingTable(error: { code?: string; message?: string } | null | undefined): boolean {
-  return !!error && (error.code === "42P01" || error.code === "PGRST205" || /refund_requests/.test(error.message || ""))
+  return !!error && (error.code === "42P01" || error.code === "42703" || error.code === "PGRST204" || error.code === "PGRST205" || /refund_requests/.test(error.message || ""))
 }
 
 interface PaidCharge {
@@ -93,21 +98,28 @@ export async function refundStateFor(user: User, now = Date.now()): Promise<Refu
   const admin = getSupabaseAdminClient()
   const { data: last, error } = await admin
     .from("refund_requests")
-    .select("id, kind, status, amount_cents, refunded_cents, credit_cents, currency, created_at, resolved_at")
+    .select("id, kind, status, amount_cents, refunded_cents, credit_cents, currency, created_at, resolved_at, note,email,billing_interval,paid_at,first_payment,eligible")
     .eq("account_id", user.id)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle()
-  if (error && isMissingTable(error)) return { guaranteeAvailable: false, guaranteeUntil: null, hasCharge: false, request: null, ready: false }
+  if (error) return { guaranteeAvailable: false, guaranteeUntil: null, hasCharge: false, request: null, ready: false }
   const { data: plan } = await admin.from("account_plans").select("stripe_customer_id").eq("account_id", user.id).maybeSingle()
   const charge = plan?.stripe_customer_id && isStripeConfigured() ? await lastPaidCharge(plan.stripe_customer_id).catch(() => null) : null
   const guarantee = charge ? refundEligibility({ kind: "guarantee", firstPayment: charge.firstPayment, paidAt: charge.paidAt, amountCents: charge.amountCents, now }) : null
-  const alreadyAsked = (last as RefundRow | null)?.kind === "guarantee"
+  const requestRow = last as unknown as RefundState["request"]
+  const alreadyAsked = requestRow?.kind === "guarantee"
   return {
     guaranteeAvailable: Boolean(guarantee?.eligible) && !alreadyAsked,
     guaranteeUntil: charge?.firstPayment ? new Date(Date.parse(charge.paidAt) + 14 * 86_400_000).toISOString() : null,
     hasCharge: Boolean(charge),
-    request: (last as RefundState["request"]) ?? null,
+    // `note` is only selected to verify the migrated contract; never send admin notes
+    // to the customer's request-state endpoint.
+    request: requestRow ? {
+      id: requestRow.id, kind: requestRow.kind, status: requestRow.status,
+      amount_cents: requestRow.amount_cents, refunded_cents: requestRow.refunded_cents, credit_cents: requestRow.credit_cents,
+      currency: requestRow.currency, created_at: requestRow.created_at, resolved_at: requestRow.resolved_at,
+    } : null,
     ready: true,
   }
 }
@@ -116,7 +128,7 @@ export type CreateRefundResult = { ok: true; row: RefundRow } | { ok: false; rea
 
 export async function createRefundRequest(user: User, kind: RefundKind, reason: string, now = Date.now()): Promise<CreateRefundResult> {
   const admin = getSupabaseAdminClient()
-  const pending = await admin.from("refund_requests").select("id").eq("account_id", user.id).eq("status", "pending").limit(1)
+  const pending = await admin.from("refund_requests").select("id,note,email,billing_interval,paid_at,first_payment,eligible").eq("account_id", user.id).eq("status", "pending").limit(1)
   if (pending.error) return { ok: false, reason: isMissingTable(pending.error) ? "not_ready" : "error" }
   if ((pending.data ?? []).length > 0) return { ok: false, reason: "pending" }
   const { data: plan } = await admin.from("account_plans").select("plan_slug, stripe_customer_id").eq("account_id", user.id).maybeSingle()
@@ -155,7 +167,7 @@ export async function createRefundRequest(user: User, kind: RefundKind, reason: 
       ["Motivo", kind],
       ["Detalle", row.reason],
     ],
-    footnote: "Se aprueba o rechaza a mano en /admin → Números → Reembolsos y cancelaciones.",
+    footnote: "Solicitud pendiente de revisión. La ejecución monetaria en GastroMetrics está suspendida hasta verificar la conciliación; no se ha enviado dinero.",
     label: "devolución",
     url: adminAccountUrl({ userId: user.id }),
   }).catch(() => undefined)
@@ -163,52 +175,41 @@ export async function createRefundRequest(user: User, kind: RefundKind, reason: 
 }
 
 export type RefundAction = "full" | "partial" | "credit" | "reject"
-export type ResolveResult = { ok: true; row: RefundRow } | { ok: false; error: string; status: number }
+export type ResolveResult = { ok: true; row: RefundRow } | { ok: false; error: string; status: number; code?: string }
 
 export async function resolveRefund(id: string, action: RefundAction, opts: { amountCents?: number; note?: string; by: string }): Promise<ResolveResult> {
   const admin = getSupabaseAdminClient()
-  const { data, error } = await admin.from("refund_requests").select("*").eq("id", id).maybeSingle()
-  if (error) return { ok: false, error: "No se pudo leer la solicitud.", status: 500 }
+  const { data, error } = await admin.from("refund_requests").select(REFUND_COLUMNS).eq("id", id).maybeSingle()
+  if (error) return { ok: false, error: "No se pudo verificar el registro completo de devolución. No se realizó ninguna operación.", status: isMissingTable(error) ? 503 : 500 }
   const row = data as unknown as RefundRow | null
   if (!row) return { ok: false, error: "No existe.", status: 404 }
   if (row.status !== "pending") return { ok: false, error: "Ya se resolvió.", status: 409 }
-  const stripe = getStripeClient()
-  const patch: Partial<RefundRow> = { resolved_by: opts.by, resolved_at: new Date().toISOString(), note: opts.note?.slice(0, 1000) || null }
-  const amount = action === "full" ? row.amount_cents : Math.round(opts.amountCents ?? 0)
-  if (action !== "reject" && action !== "full" && !(amount > 0 && amount <= row.amount_cents)) {
-    return { ok: false, error: "Monto inválido.", status: 400 }
+  // External Stripe mutations are deliberately unavailable until an atomic claim,
+  // idempotency across action types and reconciliation after ambiguous responses
+  // are verified. Preserve the request pending; don't cancel subscriptions, credit,
+  // refund, or record money as moved. The support workflow can review the charge.
+  if (action !== "reject") return {
+    ok: false, status: 503, code: "refund_money_resolution_paused",
+    error: "La ejecución monetaria está temporalmente suspendida mientras verificamos la conciliación. La solicitud sigue pendiente; no se realizó ningún reembolso, crédito ni cancelación.",
   }
-  try {
-    if (action === "full" || action === "partial") {
-      if (!row.payment_intent_id) return { ok: false, error: "Ese cobro se pagó con saldo: ofrece crédito.", status: 409 }
-      const refund = await stripe.refunds.create({ payment_intent: row.payment_intent_id, amount, metadata: { refundRequestId: row.id } }, { idempotencyKey: `refund-request-${row.id}` })
-      Object.assign(patch, { status: action === "full" ? "refunded_full" : "refunded_partial", refunded_cents: amount, stripe_refund_id: refund.id })
-      // Garantía o renovación accidental devueltas por completo: vuelve a Foodie al momento (el
-      // webhook de la baja lo aplica). Un cobro duplicado no toca la suscripción.
-      if (action === "full" && (row.kind === "guarantee" || row.kind === "accidental_renewal") && row.account_id) {
-        const { data: plan } = await admin.from("account_plans").select("stripe_subscription_id").eq("account_id", row.account_id).maybeSingle()
-        if (plan?.stripe_subscription_id) await stripe.subscriptions.cancel(plan.stripe_subscription_id).catch((e) => console.error("[refunds] No se pudo cancelar la suscripción:", e))
-      }
-    } else if (action === "credit") {
-      const { data: plan } = await admin.from("account_plans").select("stripe_customer_id").eq("account_id", row.account_id || "").maybeSingle()
-      if (!plan?.stripe_customer_id) return { ok: false, error: "La cuenta ya no tiene cliente en Stripe.", status: 409 }
-      // Saldo negativo = crédito a favor en la próxima factura.
-      await stripe.customers.createBalanceTransaction(plan.stripe_customer_id, { amount: -amount, currency: row.currency || "usd", description: `GastroMetrics: crédito por la solicitud ${row.id}` }, { idempotencyKey: `refund-credit-${row.id}` })
-      Object.assign(patch, { status: "credited", credit_cents: amount })
-    } else {
-      Object.assign(patch, { status: "rejected" })
-    }
-  } catch (e) {
-    console.error("[refunds] Stripe rechazó la operación:", e)
-    return { ok: false, error: "Stripe no pudo hacerlo. Revisa el cobro en Stripe.", status: 502 }
+  if (!hasVerifiedRefundContract(row)) return { ok: false, error: "Solicitud histórica o incompleta. Revisa el cobro y su historial de forma asistida; no se realizó ninguna operación.", status: 409, code: "refund_review_unverified" }
+  // Explicit human rejection is non-monetary, and allowed only for a complete,
+  // untouched pending record. Compare-and-set prevents a concurrent rejection or
+  // a recorded resolution from being overwritten. Never record a refund as paid.
+  const patch: Partial<RefundRow> = {
+    status: "rejected", resolved_by: opts.by, resolved_at: new Date().toISOString(), note: opts.note?.slice(0, 1000) || null,
   }
-  const { data: saved, error: saveError } = await admin.from("refund_requests").update(patch as never).eq("id", id).select("*").single()
-  if (saveError || !saved) return { ok: false, error: "Se hizo en Stripe pero no se pudo guardar aquí. Revisa la solicitud.", status: 500 }
+  const { data: saved, error: saveError } = await admin.from("refund_requests").update(patch as never)
+    .eq("id", id).eq("status", "pending").eq("refunded_cents", 0).eq("credit_cents", 0)
+    .is("stripe_refund_id", null).is("resolved_at", null).is("resolved_by", null)
+    .select(REFUND_COLUMNS).maybeSingle()
+  if (saveError) return { ok: false, error: "No se pudo guardar la revisión. No se movió dinero.", status: 500 }
+  if (!saved) return { ok: false, error: "La solicitud cambió. Vuelve a revisar su estado.", status: 409 }
   return { ok: true, row: saved as unknown as RefundRow }
 }
 
 export async function listRefundRequests(): Promise<{ ready: boolean; rows: RefundRow[] }> {
-  const { data, error } = await getSupabaseAdminClient().from("refund_requests").select("*").order("created_at", { ascending: false }).limit(500)
-  if (error) return { ready: !isMissingTable(error), rows: [] }
+  const { data, error } = await getSupabaseAdminClient().from("refund_requests").select(REFUND_COLUMNS).order("created_at", { ascending: false }).limit(500)
+  if (error) return { ready: false, rows: [] }
   return { ready: true, rows: (data ?? []) as unknown as RefundRow[] }
 }

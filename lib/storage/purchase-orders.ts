@@ -47,6 +47,8 @@ export function usePurchaseOrders(businessId: string): PurchaseOrder[] {
   return cache.useCached(businessId, () => fetchOrders(businessId))
 }
 
+export function usePurchaseOrdersLoaded(businessId: string): boolean { return cache.useLoaded(businessId) }
+
 export function ensurePurchaseOrdersLoaded(businessId: string): Promise<void> {
   return cache.ensureLoaded(businessId, () => fetchOrders(businessId))
 }

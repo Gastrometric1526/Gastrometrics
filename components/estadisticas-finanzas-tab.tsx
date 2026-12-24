@@ -24,19 +24,18 @@ import {
   Calculator,
 } from "lucide-react"
 import { formatCurrency } from "@/lib/currency"
-import { ensureSellablesLoaded, getSellableRecipes } from "@/lib/storage/products"
-import { getMenus, ensureMenusLoaded } from "@/lib/menus"
-import { getIngredients, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
+import { ensureSellablesLoaded, getSellableRecipes, useSellableRecipes, useProductsLoaded } from "@/lib/storage/products"
+import { getMenus, ensureMenusLoaded, useMenus } from "@/lib/menus"
+import { useIngredients } from "@/lib/storage/ingredients"
 import {
-  getInventoryHistory,
-  getInventoryStats,
-  getInventory,
-  ensureInventoryLoaded,
+  useInventoryHistory,
+  useInventoryHistoryLoaded,
+  useInventory,
   ensureInventoryHistoryLoaded,
 } from "@/lib/storage/inventory"
-import { getPurchaseOrders, ensurePurchaseOrdersLoaded } from "@/lib/storage/purchase-orders"
-import { getBusinessById, getAllBusinesses, refreshBusinesses } from "@/lib/storage/businesses"
-import { getSalesImports, deleteSalesImport, ensureSalesImportsLoaded } from "@/lib/storage/sales-imports"
+import { usePurchaseOrders } from "@/lib/storage/purchase-orders"
+import { useAllBusinesses, useBusinessesLoaded, refreshBusinesses } from "@/lib/storage/businesses"
+import { getSalesImports, deleteSalesImport, ensureSalesImportsLoaded, useSalesImports } from "@/lib/storage/sales-imports"
 import {
   aggregateSalesByDish,
   classifyMenuEngineering,
@@ -117,101 +116,59 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
 
   const [isImportOpen, setIsImportOpen] = useState(false)
   const [isCalcInfoOpen, setIsCalcInfoOpen] = useState(false)
-  const [salesImports, setSalesImports] = useState<SalesImport[]>([])
+  const salesImports = useSalesImports(businessId)
+  const recipes = useSellableRecipes(businessId)
+  const menus = useMenus(businessId)
+  const ingredients = useIngredients(businessId)
+  const purchaseOrders = usePurchaseOrders(businessId)
+  const inventory = useInventory(businessId)
+  const inventoryHistory = useInventoryHistory(businessId)
+  const productsReady = useProductsLoaded(businessId)
+  const historyReady = useInventoryHistoryLoaded(businessId)
+  const businessesReady = useBusinessesLoaded()
+  const financialDataLoading = !(productsReady && historyReady && businessesReady)
+  const [financeTimedOut, setFinanceTimedOut] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
-
-  // BUG CORREGIDO: el estado inicial se cargaba una sola vez con un inicializador
-  // perezoso de useState (solo corre al montar) — al cambiar de negocio sin
-  // desmontar este componente (el sidebar solo cambia el query string, misma ruta),
-  // salesImports se quedaba con los datos del negocio anterior mientras el resto
-  // de los datos (recipes, ingredients, etc., todos useMemo con [businessId]) sí
-  // se actualizaban correctamente.
   useEffect(() => {
-    let cancelled = false
-    ensureSalesImportsLoaded(businessId).then(() => {
-      if (!cancelled) setSalesImports(getSalesImports(businessId))
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [businessId])
-
-  // Carga real desde Supabase (ver docs/52) — los useMemo de abajo siguen leyendo la
-  // caché en memoria de forma síncrona, así que necesitan que la carga real ya haya
-  // resuelto al menos una vez; refreshKey ya existía para forzar recálculo, se
-  // reutiliza aquí para que los useMemo se vuelvan a evaluar una vez la carga termina.
-  useEffect(() => {
-    let cancelled = false
-    Promise.all([
-      ensureSellablesLoaded(businessId),
-      ensureIngredientsLoaded(businessId),
-      ensurePurchaseOrdersLoaded(businessId),
-      ensureInventoryLoaded(businessId),
-      ensureInventoryHistoryLoaded(businessId),
-      ensureMenusLoaded(businessId),
-      refreshBusinesses(),
-    ]).then(() => {
-      if (!cancelled) setRefreshKey((k) => k + 1)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [businessId])
-
-  const recipes = useMemo(() => getSellableRecipes(businessId), [businessId, refreshKey])
-  const menus = useMemo(() => getMenus(businessId), [businessId, refreshKey])
-  const ingredients = useMemo(() => getIngredients(businessId), [businessId, refreshKey])
-  const purchaseOrders = useMemo(() => getPurchaseOrders(businessId), [businessId, refreshKey])
-  const inventoryHistory = useMemo(() => getInventoryHistory(businessId), [businessId, refreshKey])
-  const inventoryStats = useMemo(() => getInventoryStats(businessId), [businessId, refreshKey])
-  // Método de valoración del inventario del negocio (docs/313): valora el inventario actual y
-  // los conteos inicial y final del costo real. Por defecto, el de siempre.
+    setFinanceTimedOut(false)
+    if (!financialDataLoading) return
+    const timer = setTimeout(() => setFinanceTimedOut(true), 15_000)
+    return () => clearTimeout(timer)
+  }, [financialDataLoading, refreshKey])
+  const retryFinance = () => {
+    setRefreshKey(k => k + 1)
+    void Promise.all([ensureSellablesLoaded(businessId), ensureInventoryHistoryLoaded(businessId), refreshBusinesses()])
+  }
   const { user: authUser } = useAuth()
+  const businesses = useAllBusinesses()
   const [valuationMethod] = useValuationMethod(businessId, authUser?.user_metadata as Record<string, unknown> | undefined)
   const currentInventoryValue = useMemo(
-    () => valueInventory(getInventory(businessId), ingredients, buildPackageContentLookup(ingredients)).totals[valuationMethod],
-    [businessId, ingredients, valuationMethod, refreshKey],
+    () => valueInventory(inventory, ingredients, buildPackageContentLookup(ingredients)).totals[valuationMethod],
+    [inventory, ingredients, valuationMethod],
   )
-  const business = useMemo(() => getBusinessById(businessId || "main"), [businessId, refreshKey])
+  const business = businesses.find(b => b.id === businessId) ?? null
+  // Import dialog writes through the same cache, so do not insert a second local copy.
+  const handleImported = (_imp: SalesImport) => setRefreshKey(k => k + 1)
 
-  const handleImported = (imp: SalesImport) => {
-    setSalesImports((prev) => [imp, ...prev])
-    setRefreshKey((k) => k + 1)
-  }
-
-  // Datos combinados para el Historial de ventas (ver el bloque en el JSX de abajo):
-  // a nivel Dashboard (businessId === "main") se combinan main + todos los negocios
-  // reales de la cuenta; dentro de un negocio específico se comporta igual que el
-  // resto del panel (un solo negocio). Independiente del efecto de arriba (que solo
-  // carga el negocio actual) para no acoplar timing/carreras entre ambos — ensureX
-  // ya cachea, así que volver a pedir el mismo negocio acá no cuesta una carga extra.
-  const [combinedSalesImports, setCombinedSalesImports] = useState<SalesImport[]>([])
-  const [combinedRecipes, setCombinedRecipes] = useState<Recipe[]>([])
-  const [combinedMenus, setCombinedMenus] = useState<Menu[]>([])
-  const [combinedBusinessCount, setCombinedBusinessCount] = useState(1)
-
+  // Current scope is reactive. Only main may additionally aggregate the user's
+  // own businesses; never reuse an old list after the scope changes.
+  const ownScopeIds = useMemo(() => businessId === "main" ? ownBusinesses(businesses, authUser?.id).map(b => b.id) : [], [businessId, businesses, authUser?.id])
+  const [other, setOther] = useState<{key:string; sales:SalesImport[]; recipes:Recipe[]; menus:Menu[]} | null>(null)
+  const scopeKey = JSON.stringify(ownScopeIds)
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
-      let scopeIds = [businessId]
-      if (businessId === "main") {
-        await refreshBusinesses()
-        // Solo los negocios que creó esta cuenta (docs/428): antes también los ajenos donde es invitada.
-        scopeIds = ["main", ...ownBusinesses(getAllBusinesses(), authUser?.id).map((b) => b.id)]
-      }
-      await Promise.all(
-        scopeIds.flatMap((id) => [ensureSalesImportsLoaded(id), ensureSellablesLoaded(id), ensureMenusLoaded(id)]),
-      )
-      if (cancelled) return
-      setCombinedSalesImports(scopeIds.flatMap((id) => getSalesImports(id)))
-      setCombinedRecipes(scopeIds.flatMap((id) => getSellableRecipes(id)))
-      setCombinedMenus(scopeIds.flatMap((id) => getMenus(id)))
-      setCombinedBusinessCount(scopeIds.length)
-    })()
-    return () => {
-      cancelled = true
+    const read = async () => {
+      await Promise.all(ownScopeIds.flatMap(id => [ensureSalesImportsLoaded(id), ensureSellablesLoaded(id), ensureMenusLoaded(id)]))
+      if (!cancelled) setOther({key: scopeKey, sales: ownScopeIds.flatMap(id => getSalesImports(id)), recipes: ownScopeIds.flatMap(id => getSellableRecipes(id)), menus: ownScopeIds.flatMap(id => getMenus(id))})
     }
-  }, [businessId, refreshKey, authUser?.id])
+    void read()
+    return () => { cancelled = true }
+  }, [scopeKey, refreshKey])
+  const acceptedOther = other?.key === scopeKey ? other : null
+  const combinedSalesImports = useMemo(() => [...salesImports, ...(acceptedOther?.sales ?? [])], [salesImports, acceptedOther])
+  const combinedRecipes = useMemo(() => [...recipes, ...(acceptedOther?.recipes ?? [])], [recipes, acceptedOther])
+  const combinedMenus = useMemo(() => [...menus, ...(acceptedOther?.menus ?? [])], [menus, acceptedOther])
+  const combinedBusinessCount = 1 + (acceptedOther ? ownScopeIds.length : 0)
 
   // Borrar una importación quita todas sus ventas: se confirma antes (docs/204; antes era un
   // solo toque en un ícono sin nombre) y, si falla, la fila vuelve y se avisa.
@@ -221,13 +178,12 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
     if (!importToDelete) return
     const target = importToDelete
     setDeletingImport(true)
-    setSalesImports((prev) => prev.filter((i) => i.id !== target.id))
     try {
       await deleteSalesImport(target.id, businessId)
+      setRefreshKey(k => k + 1)
       toast({ title: t("finanzas_delete_import_done") })
     } catch (error) {
       console.error("[finanzas] No se pudo eliminar la importación:", error)
-      setSalesImports(getSalesImports(businessId))
       toast({ title: t("finanzas_delete_import_error"), variant: "destructive" })
     } finally {
       setDeletingImport(false)
@@ -385,6 +341,14 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
       : Math.abs(variance) < 5
         ? "text-chart-4"
         : "text-destructive"
+
+  if (financialDataLoading) return financeTimedOut ? (
+    <Card className="border-border bg-card"><CardContent className="flex flex-col items-center py-12 gap-3" role="alert">
+      <h3 className="font-bold">{t("estadisticas_toast_load_error_title")}</h3>
+      <p className="text-muted-foreground">{t("estadisticas_toast_load_error_desc")}</p>
+      <Button variant="outline" onClick={retryFinance}>{t("admin_ui_retry")}</Button>
+    </CardContent></Card>
+  ) : <div className="flex justify-center py-12" role="status"><div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary" /></div>
 
   return (
     <div className="space-y-6">

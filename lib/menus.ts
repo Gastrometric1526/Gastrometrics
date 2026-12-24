@@ -213,6 +213,8 @@ export function useMenus(businessId: string): Menu[] {
   return cache.useCached(businessId, () => fetchMenus(businessId))
 }
 
+export function useMenusLoaded(businessId: string): boolean { return cache.useLoaded(businessId) }
+
 export function ensureMenusLoaded(businessId: string): Promise<void> {
   return cache.ensureLoaded(businessId, () => fetchMenus(businessId))
 }

@@ -15,7 +15,7 @@ import { CalcHelp } from "@/components/calc-help"
 import { useCanSeeCosts } from "@/components/cost-gate"
 import { useLanguage } from "@/contexts/language-context"
 import { useAuth } from "@/contexts/auth-context"
-import { getAllBusinesses, refreshBusinesses } from "@/lib/storage/businesses"
+import { useAllBusinesses } from "@/lib/storage/businesses"
 import { getSalesImports, ensureSalesImportsLoaded } from "@/lib/storage/sales-imports"
 import { ensureSellablesLoaded, getSellableRecipes } from "@/lib/storage/products"
 import { getMenus, ensureMenusLoaded } from "@/lib/menus"
@@ -32,13 +32,13 @@ export function YourBusinessesReport({ refreshKey = 0 }: { refreshKey?: number }
   const { t } = useLanguage()
   const { user } = useAuth()
   const canSeeCosts = useCanSeeCosts()
+  const businesses = useAllBusinesses()
   const [rows, setRows] = useState<Row[] | null>(null)
 
   useEffect(() => {
     let cancelled = false
     ;(async () => {
-      await refreshBusinesses().catch(() => null)
-      const mine = ownBusinesses(getAllBusinesses(), user?.id)
+      const mine = ownBusinesses(businesses, user?.id)
       await Promise.all(
         mine.flatMap((b) => [
           ensureSalesImportsLoaded(b.id),
@@ -70,7 +70,7 @@ export function YourBusinessesReport({ refreshKey = 0 }: { refreshKey?: number }
     return () => {
       cancelled = true
     }
-  }, [user, refreshKey])
+  }, [user, businesses, refreshKey])
 
   if (!rows || rows.length === 0) return null
   const pct = (n: number | null) => (n === null ? "—" : `${n.toFixed(1)} %`)

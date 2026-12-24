@@ -249,5 +249,11 @@ export function createBusinessScopedCache<T>() {
     return useSyncExternalStore(subscribeKey, () => getSnapshot(businessId), () => EMPTY)
   }
 
-  return { getSnapshot, setSnapshot, mutateSnapshot, ensureLoaded, refresh, invalidate, isLoaded, useCached, subscribe, saveFailed }
+  function useLoaded(businessId: string | null | undefined): boolean {
+    const key = keyFor(businessId)
+    const subscribeKey = useCallback((listener: () => void) => subscribeScope(key, listener), [key])
+    return useSyncExternalStore(subscribeKey, () => isLoaded(businessId), () => false)
+  }
+
+  return { getSnapshot, setSnapshot, mutateSnapshot, ensureLoaded, refresh, invalidate, isLoaded, useCached, useLoaded, subscribe, saveFailed }
 }

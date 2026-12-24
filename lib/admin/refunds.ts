@@ -17,9 +17,11 @@ export function refundSummary(rows: { status: string; amount_cents: number; refu
       s.pendingCents += r.amount_cents || 0
       continue
     }
+    // Do not infer completion or moved money from an unknown legacy status.
+    if (!["refunded_full", "refunded_partial", "credited", "rejected"].includes(r.status)) continue
     s.resolved++
-    s.refundedCents += r.refunded_cents || 0
-    s.creditedCents += r.credit_cents || 0
+    if (r.status === "refunded_full" || r.status === "refunded_partial") s.refundedCents += r.refunded_cents || 0
+    if (r.status === "credited") s.creditedCents += r.credit_cents || 0
   }
   return s
 }

@@ -16,4 +16,8 @@ describe("resumen de devoluciones", () => {
   it("sin solicitudes, todo en cero", () => {
     expect(refundSummary([])).toEqual({ pending: 0, pendingCents: 0, refundedCents: 0, creditedCents: 0, resolved: 0 })
   })
+  it("unknown legacy status is not reported as resolved or money moved", () => {
+    expect(refundSummary([{ status: "legacy-approved", amount_cents: 500, refunded_cents: 500, credit_cents: 100 }])).toEqual({ pending: 0, pendingCents: 0, refundedCents: 0, creditedCents: 0, resolved: 0 })
+  })
+
 })

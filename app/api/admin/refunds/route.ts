@@ -1,7 +1,7 @@
 /**
  * /admin → Números → «Reembolsos y cancelaciones» (docs/457). GET: todas las solicitudes, lo más
  * reciente primero, con el total devuelto y acreditado. POST { id, action, amountCents?, note? }:
- * aprobar completa, parcial, crédito o rechazar. Mueve dinero: solo el dueño (o el código de
+ * aprobar completa, parcial, crédito o rechazar. La ejecución monetaria está pausada; solo el dueño (o el código de
  * emergencia) la resuelve.
  */
 import { NextResponse } from "next/server"
@@ -44,6 +44,6 @@ export async function POST(request: Request) {
     note: typeof body.note === "string" ? body.note : undefined,
     by,
   })
-  if (!result.ok) return NextResponse.json({ ok: false, error: result.error }, { status: result.status })
+  if (!result.ok) return NextResponse.json({ ok: false, error: result.error, ...(result.code ? { code: result.code } : {}) }, { status: result.status })
   return NextResponse.json({ ok: true, row: result.row })
 }

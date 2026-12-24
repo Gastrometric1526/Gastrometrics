@@ -25,16 +25,25 @@ export function RefundRequestCard() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const unavailable: RefundState = { ready: false, guaranteeAvailable: false, guaranteeUntil: null, hasCharge: false, request: null }
   const load = () =>
     fetch("/api/billing/refund-request")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => setState(j))
-      .catch(() => setState(null))
+      .then((r) => (r.ok ? r.json() : unavailable))
+      .then((j) => setState(j ?? unavailable))
+      .catch(() => setState(unavailable))
   useEffect(() => {
     void load()
   }, [])
 
-  if (!state?.ready || (!state.hasCharge && !state.request)) return null
+  if (!state) return null
+  if (!state.ready) return (
+    <div className="space-y-2 rounded-lg border border-border p-4" data-testid="refund-request-unavailable">
+      <p className="text-sm font-semibold">{t("refund_request_title")}</p>
+      <p className="text-sm text-muted-foreground">{t("refund_request_unavailable")}</p>
+      <a className="text-sm text-primary underline" href="/contacto">{t("refund_request_support")}</a>
+    </div>
+  )
+  if (!state.hasCharge && !state.request) return null
   const pending = state.request?.status === "pending"
 
   const send = async (k: RefundKind) => {
@@ -57,9 +66,10 @@ export function RefundRequestCard() {
         <Undo2 className="h-4 w-4 text-primary" />
         {t("refund_request_title")}
       </p>
+      <p className="text-sm text-muted-foreground">{t("refund_request_processing_paused")} <a className="text-primary underline" href="/contacto">{t("refund_request_support")}</a></p>
       {state.request && (
         <p className={`text-sm ${pending ? "text-foreground" : "text-muted-foreground"}`}>
-          {t(`refund_request_status_${state.request.status}`).replace("{date}", formatDate(state.request.created_at))}
+          {["pending", "refunded_full", "refunded_partial", "credited", "rejected"].includes(state.request.status) ? t(`refund_request_status_${state.request.status}`).replace("{date}", formatDate(state.request.created_at)) : t("refund_request_status_unverified")}
         </p>
       )}
       {!pending && (

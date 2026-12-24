@@ -49,6 +49,7 @@ async function fetchProducts(businessId?: string | null): Promise<Product[]> {
 export const productsAvailable = () => available
 export const getProducts = (businessId?: string | null): Product[] => cache.getSnapshot(businessId)
 export const useProducts = (businessId?: string | null): Product[] => cache.useCached(businessId, () => fetchProducts(businessId))
+export const useProductsLoaded = (businessId?: string | null): boolean => cache.useLoaded(businessId)
 export const ensureProductsLoaded = (businessId?: string | null): Promise<void> => cache.ensureLoaded(businessId, () => fetchProducts(businessId))
 
 export async function saveProduct(product: Product, businessId?: string | null): Promise<void> {

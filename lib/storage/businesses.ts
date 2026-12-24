@@ -86,6 +86,7 @@ export function refreshBusinesses(): Promise<void> {
 export function useAllBusinesses(): Business[] {
   return cache.useCached(CACHE_KEY, fetchAllBusinesses)
 }
+export function useBusinessesLoaded(): boolean { return cache.useLoaded(CACHE_KEY) }
 
 /**
  * Get all businesses (síncrono — lee la caché en memoria, ver el comentario de

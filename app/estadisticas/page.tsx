@@ -18,7 +18,6 @@ import { AuthGuard } from "@/components/auth-guard"
 import { EstadisticasFinanzasTab } from "@/components/estadisticas-finanzas-tab"
 import { EstadisticasProveedoresTab } from "@/components/estadisticas-proveedores-tab"
 import { EstadisticasMermaTab } from "@/components/estadisticas-merma-tab"
-import type { PurchaseOrder } from "@/types/purchase-order"
 import { Truck, Scale } from "lucide-react"
 import { GmReports, GmPlan, GmShifts } from "@/components/icons/gm-icons" // ícono propio del módulo (docs/307)
 import { EstadisticasPlanearTab } from "@/components/estadisticas-planear-tab"
@@ -28,7 +27,6 @@ import { FeatureLockedPage, FeatureLockedInline } from "@/components/feature-loc
 import { AdminRestrictedPage, AdminRestrictedInline } from "@/components/admin-restricted"
 import { getAccessBlockReason } from "@/lib/plan-access"
 import { useLanguage } from "@/contexts/language-context"
-import { useNotification } from "@/hooks/use-notification"
 import {
   ArrowLeft,
   BarChart3,
@@ -52,19 +50,17 @@ import {
   Tooltip,
   Legend,
 } from "recharts"
-import { isSubRecipe, getRecipes, ensureRecipesLoaded } from "@/lib/storage/recipes"
-import { getIngredients, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
-import { getInventory, getInventoryStats, ensureInventoryLoaded } from "@/lib/storage/inventory"
-import { getPurchaseOrders, ensurePurchaseOrdersLoaded } from "@/lib/storage/purchase-orders"
-import { getSalesImports, ensureSalesImportsLoaded } from "@/lib/storage/sales-imports"
-import { getMenus, ensureMenusLoaded } from "@/lib/menus"
-import { getPriceChangeHistory, type PriceChangeNotification } from "@/lib/recalculate"
+import { isSubRecipe, useRecipes, useRecipesLoaded, ensureRecipesLoaded } from "@/lib/storage/recipes"
+import { useIngredients, useIngredientsLoaded, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
+import { useInventory, useInventoryLoaded, getInventoryStats, ensureInventoryLoaded } from "@/lib/storage/inventory"
+import { usePurchaseOrders, usePurchaseOrdersLoaded, ensurePurchaseOrdersLoaded } from "@/lib/storage/purchase-orders"
+import { useSalesImports, useSalesImportsLoaded, ensureSalesImportsLoaded } from "@/lib/storage/sales-imports"
+import { useMenus, useMenusLoaded, ensureMenusLoaded } from "@/lib/menus"
+import { getPriceChangeHistory } from "@/lib/recalculate"
 import { formatCurrency } from "@/lib/currency"
 import type { Recipe, Classification } from "@/types/recipe"
 import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
-import type { Ingredient } from "@/types/ingredient"
 import { unitAbbreviations } from "@/types/ingredient"
-import type { InventoryItem } from "@/types/inventory"
 import { getClassificationLabel } from "@/lib/classification-labels"
 import { getCategoryLabel, getUnitLabel, getUnitLabelFor } from "@/lib/ingredient-labels"
 import { buildPackageContentLookup } from "@/lib/inventory-value"
@@ -192,66 +188,58 @@ function BreakdownBar({
 function EstadisticasContent() {
   const searchParams = useSearchParams()
   const businessId = searchParams.get("business") || "main"
+  const { authChecked, isLoggedIn, user } = useAuth()
+  const canAccessPanorama = useFeatureAccess("stats_panorama")
+  const { t } = useLanguage()
+  if (!authChecked || !isLoggedIn || !user) return <AuthGuard>{null}</AuthGuard>
+  if (canAccessPanorama === null) return null
+  if (!canAccessPanorama) return getAccessBlockReason("stats_panorama") === "admin" ? (
+    <AdminRestrictedPage sectionName={t("estadisticas_title")} />
+  ) : (
+    <FeatureLockedPage feature="stats_panorama" title={t("estadisticas_locked_title")} description={t("estadisticas_locked_desc")} />
+  )
+  return <ScopedEstadisticas key={JSON.stringify([user.id, businessId])} businessId={businessId} />
+}
+
+function ScopedEstadisticas({ businessId }: { businessId: string }) {
+  const searchParams = useSearchParams()
   const canAccessPanorama = useFeatureAccess("stats_panorama")
   const canAccessFinance = useFeatureAccess("stats_finance")
   const { t, language } = useLanguage()
-  const { showError } = useNotification()
-
-  const [recipes, setRecipes] = useState<Recipe[]>([])
-  const [ingredients, setIngredients] = useState<Ingredient[]>([])
-  const [menuCount, setMenuCount] = useState(0)
-  const [inventoryStats, setInventoryStats] = useState({ totalItems: 0, criticalItems: 0, lowItems: 0, totalValue: 0 })
-  const [purchaseOrdersTotal, setPurchaseOrdersTotal] = useState(0)
-  const [purchaseOrdersCount, setPurchaseOrdersCount] = useState(0)
-  // Órdenes completas para Proveedores y Merma (docs/202).
-  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([])
-  const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([])
-  const [salesImportsCount, setSalesImportsCount] = useState(0)
-  const [priceHistory, setPriceHistory] = useState<PriceChangeNotification[]>([])
-  const [isPanoramaInfoOpen, setIsPanoramaInfoOpen] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
-
+  // Subscribe to accepted cache snapshots. An early read can be superseded by
+  // auth reset or retry, so its completion alone is not evidence of loaded data.
+  const recipes = useRecipes(businessId)
+  const ingredients = useIngredients(businessId)
+  const menus = useMenus(businessId)
+  const inventoryItems = useInventory(businessId)
+  const purchaseOrders = usePurchaseOrders(businessId)
+  const salesImports = useSalesImports(businessId)
+  const recipesReady = useRecipesLoaded(businessId)
+  const ingredientsReady = useIngredientsLoaded(businessId)
+  const menusReady = useMenusLoaded(businessId)
+  const inventoryReady = useInventoryLoaded(businessId)
+  const ordersReady = usePurchaseOrdersLoaded(businessId)
+  const salesReady = useSalesImportsLoaded(businessId)
+  const isLoading = !(recipesReady && ingredientsReady && menusReady && inventoryReady && ordersReady && salesReady)
+  const [loadTimedOut, setLoadTimedOut] = useState(false)
+  const [loadAttempt, setLoadAttempt] = useState(0)
   useEffect(() => {
-    const load = async () => {
-    try {
-      await Promise.all([
-        ensureRecipesLoaded(businessId),
-        ensureIngredientsLoaded(businessId),
-        ensureMenusLoaded(businessId),
-        ensureInventoryLoaded(businessId),
-        ensurePurchaseOrdersLoaded(businessId),
-        ensureSalesImportsLoaded(businessId),
-      ])
-      setRecipes(getRecipes(businessId))
-      setIngredients(getIngredients(businessId))
-      setMenuCount(getMenus(businessId).length)
-      setInventoryStats(getInventoryStats(businessId))
-      setInventoryItems(getInventory(businessId))
-      const orders = getPurchaseOrders(businessId)
-      setPurchaseOrders(orders)
-      setPurchaseOrdersCount(orders.length)
-      setPurchaseOrdersTotal(orders.reduce((sum, order) => sum + (order.total || 0), 0))
-      // BUG CORREGIDO: hasAnyData no consideraba las ventas importadas del POS — un
-      // negocio que solo hubiera importado ventas (sin recetas/ingredientes/inventario
-      // propios) se quedaba atascado en el estado vacio de arriba, sin poder llegar
-      // nunca a la pestaña Finanzas.
-      setSalesImportsCount(getSalesImports(businessId).length)
-      // Historial de precios: reusa las notificaciones de cambio de precio ya generadas
-      // en cada compra/edición (ver lib/recalculate.ts) — no requiere una tabla nueva.
-      setPriceHistory(getPriceChangeHistory(businessId))
-    } catch (error) {
-      // BUG CORREGIDO: solo se registraba en consola — un error real (red, sesión
-      // vencida) se veía exactamente igual que un negocio genuinamente sin datos
-      // (todo en cero), sin ninguna pista de que algo falló y de que reintentar
-      // podría arreglarlo.
-      console.error("Error loading estadísticas:", error)
-      showError(t("estadisticas_toast_load_error_title"), t("estadisticas_toast_load_error_desc"))
-    } finally {
-      setIsLoading(false)
-    }
-    }
-    load()
-  }, [businessId])
+    setLoadTimedOut(false)
+    if (!isLoading) return
+    const timer = setTimeout(() => setLoadTimedOut(true), 15_000)
+    return () => clearTimeout(timer)
+  }, [isLoading, loadAttempt])
+  const retryLoad = () => {
+    setLoadAttempt(n => n + 1)
+    void Promise.all([ensureRecipesLoaded(businessId), ensureIngredientsLoaded(businessId), ensureMenusLoaded(businessId), ensureInventoryLoaded(businessId), ensurePurchaseOrdersLoaded(businessId), ensureSalesImportsLoaded(businessId)])
+  }
+  const menuCount = menus.length
+  const salesImportsCount = salesImports.length
+  const purchaseOrdersCount = purchaseOrders.length
+  const purchaseOrdersTotal = purchaseOrders.reduce((sum, order) => sum + (order.total || 0), 0)
+  const inventoryStats = useMemo(() => getInventoryStats(businessId), [businessId, inventoryItems, ingredients])
+  const priceHistory = useMemo(() => getPriceChangeHistory(businessId), [businessId, ingredients])
+  const [isPanoramaInfoOpen, setIsPanoramaInfoOpen] = useState(false)
 
   // Solo platos que se venden: una subreceta (la salsa) tiene precio sugerido pero no se
   // vende sola; contarla subía el costo % promedio y movía «Mejor/peor margen» (docs/218).
@@ -410,18 +398,6 @@ function EstadisticasContent() {
     purchaseOrdersCount > 0 ||
     salesImportsCount > 0
 
-  if (canAccessPanorama === null) {
-    return null
-  }
-
-  if (!canAccessPanorama) {
-    return getAccessBlockReason("stats_panorama") === "admin" ? (
-      <AdminRestrictedPage sectionName={t("estadisticas_title")} />
-    ) : (
-      <FeatureLockedPage feature="stats_panorama" title={t("estadisticas_locked_title")} description={t("estadisticas_locked_desc")} />
-    )
-  }
-
   return (
     <AuthGuard>
       <div className="flex min-h-screen bg-background">
@@ -451,8 +427,14 @@ function EstadisticasContent() {
                 {!isLoading && <div className="w-full sm:w-auto sm:ml-auto"><ReportExportDialog key={businessId} businessId={businessId} /></div>}
               </div>
 
-              {isLoading ? (
-                <div className="flex items-center justify-center py-16">
+              {isLoading && loadTimedOut ? (
+                <Card className="border-border bg-card"><CardContent className="flex flex-col items-center py-12 gap-3" role="alert">
+                  <h3 className="font-bold">{t("estadisticas_toast_load_error_title")}</h3>
+                  <p className="text-muted-foreground">{t("estadisticas_toast_load_error_desc")}</p>
+                  <Button variant="outline" onClick={retryLoad}>{t("admin_ui_retry")}</Button>
+                </CardContent></Card>
+              ) : isLoading ? (
+                <div className="flex items-center justify-center py-16" role="status">
                   <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
                 </div>
               ) : !hasAnyData ? (

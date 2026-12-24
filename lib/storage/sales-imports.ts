@@ -89,6 +89,13 @@ export function ensureSalesImportsLoaded(businessId?: string | null): Promise<vo
   return importsCache.ensureLoaded(businessId, () => fetchImports(dbId(businessId)))
 }
 
+export function useSalesImports(businessId?: string | null): SalesImport[] {
+  return importsCache.useCached(businessId, () => fetchImports(dbId(businessId)))
+}
+export function useSalesImportsLoaded(businessId?: string | null): boolean {
+  return importsCache.useLoaded(businessId)
+}
+
 export function getSalesImports(businessId?: string | null): SalesImport[] {
   return importsCache.getSnapshot(businessId)
 }
