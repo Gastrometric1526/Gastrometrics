@@ -95,16 +95,28 @@ const nextReleaseQueries={
 }
 for(const lang of languages) queries[lang].push(...nextReleaseQueries[lang])
 const expectedChapters=["inventario","menus","reportes","equipo","ingredientes","inventario","salon","ventas","cuenta"]
+const scannerReady=process.env.NEXT_PUBLIC_SCANNER_RELEASE_READY==="true"
+const scannerCopies=JSON.parse(fs.readFileSync(path.join(root,"lib/i18n/scanner-release-copy.json"),"utf8"))
+const scannerChapters=["ingredientes","inventario","compras","ventas","salon","ocr"]
 process.chdir(root)
 for(const lang of languages){
  const {default:content}=await import(`../content/${lang}.mjs`)
+ const langQueries=[...queries[lang],...(scannerReady?scannerChapters.map(context=>scannerCopies[lang].contexts[context].title):[])]
+ const langExpectedChapters=[...expectedChapters,...(scannerReady?scannerChapters.map(context=>context==="ocr"?"compras":context):[])]
+ if(scannerReady){
+  for(const name of ["catalog","inventory","receiving","receipt-review","sales","pos"]){
+   const image=`scanner-${name}.jpg`
+   assert.ok(fs.statSync(path.join(root,"manual/shots",lang,image)).size>=40000,`${lang}: missing real scanner capture`)
+   assert.ok(fs.statSync(path.join(root,"public/help/shots",lang,image)).size>5000,`${lang}: missing compressed scanner help capture`)
+  }
+ }
  const shape=content.chapters.map(ch=>[ch.id,!!ch.plan,ch.blocks.map(b=>[b[0],b.slice(1).find(Array.isArray)?.length||0])])
  if(reference) assert.deepEqual(shape,reference); else reference=shape
  const index=JSON.parse(fs.readFileSync(`public/help/manual-${lang}.json`,"utf8"))
  if(referenceCount===undefined)referenceCount=index.length;else assert.equal(index.length,referenceCount)
  assert.ok(index.length>=142)
- for(const [i,query] of queries[lang].entries()){
-  const entry=index.find(e=>e.chapterId===expectedChapters[i]&&e.section===query)
+ for(const [i,query] of langQueries.entries()){
+  const entry=index.find(e=>e.chapterId===langExpectedChapters[i]&&e.section===query)
   assert.ok(entry,`${lang}: missing help section ${query}`)
   assert.ok(entry.text.length>100&&entry.text.length<1400,`${lang}: new help section blank/truncated: ${query}`)
   assert.ok(searchHelp(index,query,null,5).some(e=>e.section===query),`${lang} actual searchHelp did not find ${query}`)
@@ -122,10 +134,18 @@ for(const lang of languages){
   const extracted=[]
   for(let page=1;page<=pdf.numPages;page++) extracted.push((await (await pdf.getPage(page)).getTextContent()).items.map(item=>item.str||"").join(" "))
   const body=normalize(extracted.slice(3).join(" "))
-  for(const [i,query] of queries[lang].entries()){
-   const entry=index.find(e=>e.chapterId===expectedChapters[i]&&e.section===query)
+  for(const [i,query] of langQueries.entries()){
+   const entry=index.find(e=>e.chapterId===langExpectedChapters[i]&&e.section===query)
    assert.ok(body.includes(normalize(query)),`${lang}: PDF body missing section title ${query}`)
-   assert.ok(body.includes(normalize(entry.text).slice(0,60)),`${lang}: PDF body missing updated section ${query}`)
+   const scannerContext=scannerReady?scannerChapters.find(context=>scannerCopies[lang].contexts[context].title===query):undefined
+   if(scannerContext){
+    // PDF text extraction may order a shaded info box ahead of list items.
+    // Assert all actual semantic text separately, not artificial concatenation.
+    const copy=scannerCopies[lang], guide=copy.contexts[scannerContext]
+    for(const semanticText of [guide.description,...copy.steps,copy.planGroup,copy.landingNote]){
+      assert.ok(body.includes(normalize(semanticText)),`${lang}: PDF body missing scanner text ${semanticText}`)
+    }
+   }else assert.ok(body.includes(normalize(entry.text).slice(0,60)),`${lang}: PDF body missing updated section ${query}`)
   }
   console.log(lang,`help entries=${index.length}, PDF pages=${pdf.numPages}, actual route bytes=${file.length}`)
  }finally{await pdf.destroy()}

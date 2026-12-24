@@ -84,8 +84,8 @@ async function persistRecipe(recipe: Recipe, businessId?: string | null): Promis
 }
 
 /** Hook reactivo — usar en vez de getRecipes(businessId) dentro de useMemo. */
-export function useRecipes(businessId?: string | null): Recipe[] {
-  return cache.useCached(businessId, () => fetchRecipes(businessId))
+export function useRecipes(businessId?: string | null, enabled = true): Recipe[] {
+  return cache.useCached(businessId, () => fetchRecipes(businessId), enabled)
 }
 
 /** Distingue la lista vacía cargada de una caché aún sin datos o con error. */

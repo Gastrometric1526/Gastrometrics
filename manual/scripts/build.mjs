@@ -152,7 +152,8 @@ function renderBlock(rawBlock, ctx) {
       // Una captura en blanco (página aún compilando) pesa ~17 KB: nunca publicarla.
       if (statSync(src).size < 40000) throw new Error(`Captura en blanco: ${src} — vuelve a tomarla (ver LEEME.md).`)
       const data = SHOT_DATA.get(src) ?? `data:image/jpeg;base64,${readFileSync(src).toString("base64")}`
-      return `<figure class="shot"><div class="frame"><div class="bar"><i></i><i></i><i></i></div><img src="${data}" alt=""></div><figcaption><b>${ctx.ui.figure} ${figureCounter}</b>${caption}</figcaption></figure>`
+      const scannerClass=file.startsWith("scanner-")?` scanner-shot${file==="scanner-receipt-review.jpg"?" scanner-tall":""}`:""
+      return `<figure class="shot${scannerClass}"><div class="frame"><div class="bar"><i></i><i></i><i></i></div><img src="${data}" alt="${esc(caption).replace(/"/g,"&quot;")}"></div><figcaption><b>${ctx.ui.figure} ${figureCounter}</b>${caption}</figcaption></figure>`
     }
     case "flow":
       return renderFlow(a[0])
@@ -235,9 +236,9 @@ function renderChapter(ch, index, ctx) {
   const aside = subs.length
     ? `<div class="chapter-aside"><div class="kicker">${ctx.ui.inThisChapter}</div><ol>${subs.map((s) => `<li>${s}</li>`).join("")}</ol></div>`
     : "<div></div>"
-  return `<section class="chapter" id="${ch.id}"><span class="marker">@@CH-${ch.id}@@</span>
+  return `<section class="chapter" id="${ch.id}">
     <header class="chapter-head"><div>
-      <div class="chapter-num">${num}</div>
+      <div class="chapter-num">${num}<span class="marker">@@CH-${ch.id}@@</span></div>
       ${ch.plan ? `<span class="plan-badge">${ch.plan}</span>` : ""}
       <h2>${ch.title}</h2>
       <p class="chapter-intro">${ch.intro}</p>
@@ -333,7 +334,7 @@ async function renderPdf(browser, html, options) {
   // «load» y no «networkidle0»: con las capturas de docs/388 (~40) la red de Chrome nunca quedaba
   // quieta y se pasaba de los 120 s. Las fuentes se esperan con document.fonts.ready.
   await page.setContent(html, { waitUntil: "load", timeout: 120000 })
-  await page.evaluate(() => document.fonts.ready)
+  await page.evaluate(async () => { await document.fonts.ready })
   // timeout: el PDF en chino (fuente CJK pesada) ya tarda más de los 30 s por defecto (docs/146).
   const pdf = await page.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true, timeout: 180000, ...options })
   await page.close()
@@ -347,7 +348,7 @@ async function renderPdf(browser, html, options) {
 const SHOT_DATA = new Map()
 {
   const sharp = createRequire(path.join(ROOT, "..", "package.json"))("sharp")
-  for (const lang of readdirSync(path.join(ROOT, "shots"))) {
+  for (const lang of new Set(["es", ...LANGS])) {
     const dir = path.join(ROOT, "shots", lang)
     if (!statSync(dir).isDirectory()) continue
     for (const file of readdirSync(dir).filter((f) => f.endsWith(".jpg"))) {
@@ -360,7 +361,14 @@ const SHOT_DATA = new Map()
 
 const reference = (await import(pathToFileURL(path.join(ROOT, "content", "es.mjs")).href)).default
 mkdirSync(OUT_DIR, { recursive: true })
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: "new" })
+// Use Playwright's pipe transport when the isolated Linux renderer cannot
+// expose a DevTools debugging port. Default Windows/Puppeteer workflow remains.
+const browser = process.env.MANUAL_BROWSER_DRIVER === "playwright"
+  ? await (await import("@playwright/test")).chromium.launch({
+    executablePath: CHROME,
+    args: ["--no-sandbox", "--disable-dev-shm-usage"],
+  })
+  : await puppeteer.launch({ executablePath: CHROME, headless: "new" })
 
 for (const lang of LANGS) {
   const content = (await import(pathToFileURL(path.join(ROOT, "content", `${lang}.mjs`)).href)).default

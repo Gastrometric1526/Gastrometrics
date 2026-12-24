@@ -112,7 +112,7 @@ export async function closeOpenSelects(page: Page) {
 /** Errores de la página o de la consola (sin el script de Vercel, que en local no existe). */
 export function collectErrors(page: Page): string[] {
   const errors: string[] = []
-  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`))
+  page.on("pageerror", (e) => errors.push(`pageerror [${new URL(page.url()).pathname}]: ${e.message}\n${e.stack ?? ""}`))
   page.on("console", (m) => {
     if (m.type() !== "error") return
     const t = m.text()

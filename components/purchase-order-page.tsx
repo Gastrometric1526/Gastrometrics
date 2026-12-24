@@ -1297,7 +1297,7 @@ export function PurchaseOrderPage() {
           open={standaloneReceiptOpen} onOpenChange={setStandaloneReceiptOpen} ingredients={ingredients} suppliers={receiptSuppliers}
           businessCurrency={getCurrentCurrencyCode()} allowCosts={true} allowOcr={["sous-chef","chef-ejecutivo"].includes(effectiveTier??"")} taxToCost={taxToCost}
           onConfirm={handleStandaloneConfirm}
-          renderScanner={(stage:(lines:StagedReceiptScan[])=>boolean,context?:{supplierId?:string|null;market?:string|null})=><ContextualScannerButton adapter={createReceiptScannerAdapter({businessId:businessId??null,scopeKey:JSON.stringify([standaloneKey,context?.supplierId??null,context?.market??null]),label:t("scanner_hint_receiving"),ingredients,active:()=>standaloneActive.current.active&&standaloneActive.current.key===standaloneKey,stage,...(context?.supplierId&&context.market?{privateContext:{providerId:context.supplierId,market:context.market}}:{})})}/>}
+          renderScanner={(stage:(lines:StagedReceiptScan[])=>boolean,context?:{supplierId?:string|null;market?:string|null})=><ContextualScannerButton adapter={createReceiptScannerAdapter({businessId:businessId??null,scopeKey:JSON.stringify([standaloneKey,context?.supplierId??null,context?.market??null]),label:t("nav_ordenes_compra"),ingredients,unitLabel:u=>getUnitLabel(u,language),active:()=>standaloneActive.current.active&&standaloneActive.current.key===standaloneKey,stage,...(context?.supplierId&&context.market?{privateContext:{providerId:context.supplierId,market:context.market}}:{})})}/>}
         />}
         <PurchaseReturnDialog order={returnOrder} open={!!returnOrder} onOpenChange={(o) => !o && setReturnOrder(null)} onConfirm={handleReturnConfirm} />
         <ActionHint

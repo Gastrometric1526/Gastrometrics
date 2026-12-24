@@ -18,7 +18,7 @@ import { getBusinessById, useAllBusinesses } from "@/lib/storage/businesses"
 
 export function useLockedBusinessIds(): string[] {
   const { isLoggedIn } = useAuth()
-  const businesses = useAllBusinesses()
+  const businesses = useAllBusinesses(isLoggedIn)
   const [locked, setLocked] = useState<string[]>([])
   const hasSeveral = businesses.length > 1
 

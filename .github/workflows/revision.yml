@@ -198,11 +198,19 @@ jobs:
         run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - name: Segunda vuelta integral desde datos nuevos
         run: node e2e/local/with-env.mjs npx playwright test --project=local
-      - name: Inventario de controles, cinco planes y panel administrativo
+      # Each module census has its own browser and edits only reversible drafts;
+      # no persistent domain operations or account plan changes are allowed here.
+      - name: Inventario de controles por módulo (dos tamaños)
         if: always() && !cancelled()
         env:
           GM_INTERACTION_AUDIT: "1"
-        run: node e2e/local/with-env.mjs npx playwright test --project=local e2e/local/24-interaction-audit.spec.ts
+        run: node e2e/local/with-env.mjs npx playwright test --project=local e2e/local/24-interaction-audit.spec.ts --grep "control census" --fully-parallel --workers=3 --output=test-results/module-audit
+      # Keep the five plan changes strictly sequential; they share the synthetic account.
+      - name: Cinco planes, panel administrativo y rutas públicas
+        if: always() && !cancelled()
+        env:
+          GM_INTERACTION_AUDIT: "1"
+        run: node e2e/local/with-env.mjs npx playwright test --project=local e2e/local/24-interaction-audit.spec.ts --grep-invert "control census" --workers=1 --output=test-results/plan-admin-audit
       - name: Matriz de controles y hallazgos
         if: always()
         uses: actions/upload-artifact@v5

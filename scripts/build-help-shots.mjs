@@ -16,17 +16,19 @@ import { chromium } from "@playwright/test"
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1")), "..")
 const SRC = path.join(ROOT, "manual", "shots")
 const OUT = path.join(ROOT, "public", "help", "shots")
+const PREFIX = process.env.HELP_SHOTS_PREFIX || ""
 const WIDTH = 720
 const QUALITY = 0.72
 
-const browser = await chromium.launch()
+const localBrowser=process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+const browser = await chromium.launch(localBrowser?{executablePath:localBrowser,args:["--no-sandbox","--disable-dev-shm-usage"]}:{})
 const page = await browser.newPage()
 let count = 0
 for (const lang of fs.readdirSync(SRC)) {
   const dir = path.join(SRC, lang)
   if (!fs.statSync(dir).isDirectory()) continue
   fs.mkdirSync(path.join(OUT, lang), { recursive: true })
-  for (const file of fs.readdirSync(dir).filter((f) => /\.jpe?g$/i.test(f))) {
+  for (const file of fs.readdirSync(dir).filter((f) => /\.jpe?g$/i.test(f) && f.startsWith(PREFIX))) {
     const src = `data:image/jpeg;base64,${fs.readFileSync(path.join(dir, file)).toString("base64")}`
     const out = await page.evaluate(
       async ({ src, width, quality }) => {

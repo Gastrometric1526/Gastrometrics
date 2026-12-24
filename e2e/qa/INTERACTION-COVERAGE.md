@@ -66,3 +66,35 @@ are tracked as audit-method findings, not counted as passed. The updated audit
 opens disclosures before enumerating, tests real constraints and exact active
 plans/admin blocks, and preserves compact individual ledgers. Re-run before
 drawing conclusions; a remaining real interaction failure must be investigated.
+
+### Second dedicated audit run (CI 143)
+
+Both independent authenticated suites: 249 passed, 1 intentionally skipped.
+The detailed audit: 36 passed, 5 failed, 3 retry-only successes. Its verified
+compact ledger contains 12,876 twice-actionable observations, 118 actual
+twice-opened disclosures, 39 twice-selected tabs, 64 restored draft field
+observations, 8 restored checkbox observations, and 9 repeatedly restored
+search observations, including retry records (not unique controls). It also
+contains 314 unresolved observations, largely repeated calendar children.
+No failed or flaky result is counted as a complete audit.
+
+Two actual defects reproduced with the application's unchanged Dialog,
+DateField and InfoHint in Chromium: the lockfile had separate Radix dialog
+and popover focus/dismissal runtimes (pointer-events none on the nested
+calendar), and the calendar's absolute arrows overlapped date cells.
+The compatible Dialog version now shares the same installed focus and
+dismissal modules as Popover, Select, Menu and AlertDialog; a dependency
+test prevents recurrence. DayPicker navigation is placed around the month
+caption, not over date cells. Selecting the already-selected date confirms
+it and closes the picker; clearing the optional text field remains possible.
+After the changes the isolated real-component Chromium harness successfully
+navigated forward/back, picked/reselected a date and opened/closed the
+nested help twice at 1280 and 360px, including standalone navigation.
+The new authenticated suite 27 asserts the actual wizard and team modal
+outcomes; it must pass in both complete CI runs.
+
+Intermittent React #418 hydration errors occurred in a few route/plan runs.
+They remain unresolved until an exact clean repeated run and, if recurring,
+root-cause analysis; error reporting now includes the route and stack.
+The audit's read-only/reversible module cases can run with three isolated
+browser workers, while changing synthetic tiers remains strictly sequential.

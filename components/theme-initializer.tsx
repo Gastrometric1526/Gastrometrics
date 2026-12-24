@@ -37,7 +37,7 @@ export function ThemeInitializer() {
   // clase "dark" en <html>.
   const { resolvedTheme, theme, setTheme } = useTheme()
   const { user } = useAuth()
-  const businesses = useAllBusinesses()
+  const businesses = useAllBusinesses(!!user)
   // Sube cuando cambia una preferencia (aquí o desde la cuenta) para volver a aplicar el color.
   const [prefsVersion, setPrefsVersion] = useState(0)
   useEffect(() => {

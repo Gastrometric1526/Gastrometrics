@@ -83,8 +83,8 @@ export function refreshBusinesses(): Promise<void> {
 }
 
 /** Hook reactivo — usar en vez de getAllBusinesses() dentro de useMemo en componentes. */
-export function useAllBusinesses(): Business[] {
-  return cache.useCached(CACHE_KEY, fetchAllBusinesses)
+export function useAllBusinesses(enabled = true): Business[] {
+  return cache.useCached(CACHE_KEY, fetchAllBusinesses, enabled)
 }
 export function useBusinessesLoaded(): boolean { return cache.useLoaded(CACHE_KEY) }
 

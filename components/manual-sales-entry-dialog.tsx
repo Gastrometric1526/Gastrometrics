@@ -217,7 +217,7 @@ export function ManualSalesEntryDialog({
   useEffect(()=>{appliedScanOperations.current.clear()},[scannerScope,open])
   const scannerRefs = sellables.filter(s=>s.sourceType==="recipe").map(s=>({id:`${s.sourceType}:${s.refId}`,refId:s.refId,label:s.name}))
   const localScanner: ScannerAdapter|undefined = scanScopeRef.current.enabled ? {
-    kind:"sale",scopeKey:scannerScope,telemetryBusinessId:businessId,label:t("scanner_hint_sale"),
+    kind:"sale",scopeKey:scannerScope,telemetryBusinessId:businessId,label:t("nav_ventas"),
     active:()=>scanScopeRef.current.enabled && scanScopeRef.current.scope===scannerScope,
     lookup:code=>lookupSaleBarcode(code,businessId,"sales",scannerRefs),
     confirm:async(lines,operationId)=>{

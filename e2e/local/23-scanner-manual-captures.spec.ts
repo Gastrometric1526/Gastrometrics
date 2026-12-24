@@ -14,6 +14,7 @@ import da from "../../lib/i18n/locales/da"
 import fr from "../../lib/i18n/locales/fr"
 import pt from "../../lib/i18n/locales/pt"
 import zh from "../../lib/i18n/locales/zh"
+import {getUnitLabel} from "../../lib/ingredient-labels"
 
 const dictionaries={es,en,da,fr,pt,zh}
 type Locale=keyof typeof dictionaries
@@ -99,7 +100,12 @@ for(const locale of Object.keys(dictionaries) as Locale[]){
       // The exact fixture label proves the real scoped RPC selected the correct
       // item. No fallback to a fabricated review component.
       await expect(d.getByRole("heading",{name:label,exact:true})).toBeVisible({timeout:20_000})
-      if(quantity!==undefined)await d.getByLabel(copy.scanner_quantity,{exact:true}).fill(quantity)
+      if(quantity!==undefined){
+        await d.getByLabel(copy.scanner_quantity,{exact:true}).fill(quantity)
+        const unit=kind==="sale"||kind==="pos"?"unidad":"mililitros"
+        await expect(d.locator('#scanner-mode option[value="base"]')).toHaveText(getUnitLabel(unit,locale))
+        if(kind==="receiving"||kind==="inventory")await expect(d.locator('#scanner-mode option[value="presentation"]')).toContainText(getUnitLabel("mililitros",locale))
+      }
       await expect(d.getByRole("button",{name:copy.scanner_finish,exact:true})).toBeEnabled()
       return d
     }

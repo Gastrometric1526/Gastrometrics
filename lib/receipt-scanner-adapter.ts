@@ -6,16 +6,16 @@ import { resolveCatalogBarcode } from "@/lib/storage/barcode-catalog"
 import { catalogIdentity } from "@/lib/barcode-sale-adapter"
 export type StagedReceiptScan={ingredientId:string;quantity:number;unit:string;package?:{presentationId:string;packageQuantity:number;packageContent:number;packageUnit:string}}
 type IngredientRef={id:string;name:string;unit:string}
-const candidateFor=(m:BarcodeMatch,ingredient:IngredientRef):ScannerCandidate=>{
+const candidateFor=(m:BarcodeMatch,ingredient:IngredientRef,unitLabel:(unit:string)=>string=(unit)=>unit):ScannerCandidate=>{
  const f=m.unit?physicalUnitFactor(m.unit,ingredient.unit):null
  const factor=!m.requiresQuantity&&m.presentationId&&m.content!==null&&f!==null&&Number.isFinite(m.content*f)&&m.content*f>0?m.content*f:null
- return {id:ingredient.id,label:ingredient.name,baseUnit:ingredient.unit,presentationId:m.presentationId??undefined,presentation:factor!==null?`${m.content} ${m.unit}`:undefined,factor}
+ return {id:ingredient.id,label:ingredient.name,baseUnit:ingredient.unit,presentationId:m.presentationId??undefined,presentation:factor!==null?`${m.content} ${unitLabel(m.unit!)}`:undefined,factor}
 }
-export function receiptLookup(r:BarcodeResolution,ingredients:readonly IngredientRef[]):ScannerLookup{
+export function receiptLookup(r:BarcodeResolution,ingredients:readonly IngredientRef[],unitLabel?:(unit:string)=>string):ScannerLookup{
  if(r.status==="limit"||r.status==="archived")return {kind:"unavailable",reason:r.status}
  if(r.status==="unknown")return {kind:"unknown"}
  const byId=new Map(ingredients.map(i=>[i.id,i]))
- const candidates=r.matches.flatMap(m=>{const ing=m.ingredientId?byId.get(m.ingredientId):null;return !m.archived&&ing&&m.ingredientUnit===ing.unit?[candidateFor(m,ing)]:[]})
+ const candidates=r.matches.flatMap(m=>{const ing=m.ingredientId?byId.get(m.ingredientId):null;return !m.archived&&ing&&m.ingredientUnit===ing.unit?[candidateFor(m,ing,unitLabel)]:[]})
  return candidates.length?{kind:candidates.length===1?"matched":"ambiguous",candidates}:{kind:"unavailable",reason:"scope"}
 }
 export function stageReceiptLine(line:ScannerLine,r:BarcodeResolution,ingredients:readonly IngredientRef[]):StagedReceiptScan|null{
@@ -30,11 +30,11 @@ export function stageReceiptLine(line:ScannerLine,r:BarcodeResolution,ingredient
  if(line.identity.requiresQuantity||match.requiresQuantity||!match.presentationId||!match.content||!match.unit||current.factor===null||line.quantity<=0||Math.abs(line.baseQuantity-line.quantity*current.factor)>1e-6*Math.max(1,line.baseQuantity))return null
  return {ingredientId:ing.id,quantity:line.baseQuantity,unit:ing.unit,package:{presentationId:match.presentationId,packageQuantity:line.quantity,packageContent:match.content,packageUnit:match.unit}}
 }
-export function createReceiptScannerAdapter(o:{businessId:string|null;scopeKey:string;label:string;ingredients:readonly IngredientRef[];privateContext?:PrivateCodeContext;active:()=>boolean;stage:(lines:StagedReceiptScan[])=>boolean}):ScannerAdapter{
+export function createReceiptScannerAdapter(o:{businessId:string|null;scopeKey:string;label:string;ingredients:readonly IngredientRef[];unitLabel?:(unit:string)=>string;privateContext?:PrivateCodeContext;active:()=>boolean;stage:(lines:StagedReceiptScan[])=>boolean}):ScannerAdapter{
  const resolve=(identity:BarcodeIdentity)=>resolveCatalogBarcode({op:"resolve",context:"purchase",businessId:o.businessId==="main"?null:o.businessId,identity:catalogIdentity(identity)})
  const applied=new Set<string>()
  return {kind:"receiving",scopeKey:o.scopeKey,telemetryBusinessId:o.businessId,recordConfirmation:true,label:o.label,privateContext:o.privateContext,active:o.active,
-  lookup:async(code)=>receiptLookup(await resolve(code),o.ingredients),
+  lookup:async(code)=>receiptLookup(await resolve(code),o.ingredients,o.unitLabel),
   confirm:async(lines,operationId)=>{
    if(!o.active()||!lines.length)return {status:"error"}
    if(applied.has(operationId))return {status:"confirmed"}
