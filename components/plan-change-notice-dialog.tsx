@@ -16,7 +16,7 @@ import { useLanguage } from "@/contexts/language-context"
 import { getPlanBySlug } from "@/lib/plans"
 import { diffPlanCapabilities } from "@/lib/plan-capabilities"
 import { EMAIL_DATE_LOCALES, normalizeEmailLang } from "@/lib/i18n/email-labels"
-import { PLAN_TOUR_PENDING_KEY, planTourId } from "@/lib/plan-tour"
+import { planTourPendingKey, planTourId } from "@/lib/plan-tour"
 import { formatDate as formatDMY } from "@/lib/date-format"
 import { attentionClosed, claimAttention } from "@/lib/attention"
 
@@ -42,7 +42,11 @@ function formatUsd(cents: number): string {
  * componente es la mitad "en la app" de ese mismo aviso, no un sistema aparte.
  */
 export function PlanChangeNoticeDialog() {
-  const { isLoggedIn } = useAuth()
+  const { isLoggedIn, user } = useAuth()
+  return isLoggedIn && user ? <AccountPlanChangeNoticeDialog key={user.id} ownerId={user.id} /> : null
+}
+
+function AccountPlanChangeNoticeDialog({ ownerId }: { ownerId: string }) {
   const { t, language } = useLanguage()
   const [notice, setNotice] = useState<PlanChangeNotice | null>(null)
 
@@ -61,7 +65,6 @@ export function PlanChangeNoticeDialog() {
   }, [notice, open])
 
   useEffect(() => {
-    if (!isLoggedIn) return
     let cancelled = false
     const load = () =>
       fetch("/api/plan/change-notice")
@@ -77,7 +80,7 @@ export function PlanChangeNoticeDialog() {
       cancelled = true
       window.removeEventListener("gm:plan-notice-refresh", load)
     }
-  }, [isLoggedIn])
+  }, [ownerId])
 
   if (!notice || !open) return null
 
@@ -91,12 +94,14 @@ export function PlanChangeNoticeDialog() {
 
   const handleClose = (withTour: boolean) => {
     // El recorrido del plan nuevo (components/plan-tour.tsx, docs/157) sale solo si la persona
-    // lo pide aquí (docs/436): antes empezaba solo al cerrar el aviso. Queda guardado como
-    // pendiente si todavía no terminó el tutorial de bienvenida.
+    // lo pide aquí (docs/436): antes empezaba solo al cerrar el aviso. La petición
+    // queda guardada exclusivamente para la cuenta que la hizo.
     if (withTour) try {
       localStorage.setItem(
-        PLAN_TOUR_PENDING_KEY,
+        planTourPendingKey(ownerId),
         JSON.stringify({
+          ownerId,
+          requestedAt: Date.now(),
           id: planTourId(notice.fromPlanSlug, notice.toPlanSlug, notice.changedAt),
           from: notice.fromPlanSlug,
           to: notice.toPlanSlug,
@@ -105,7 +110,7 @@ export function PlanChangeNoticeDialog() {
     } catch {
       /* sin almacenamiento: no hay tutorial, el aviso igual se cierra */
     }
-    if (withTour) window.dispatchEvent(new CustomEvent("gm:plan-tour"))
+    if (withTour) window.dispatchEvent(new CustomEvent("gm:plan-tour", { detail: { ownerId } }))
     attentionClosed(false)
     setOpen(false)
     setNotice(null)

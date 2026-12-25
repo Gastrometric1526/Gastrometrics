@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Sparkles } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
-import { PLAN_TOUR_PENDING_KEY } from "@/lib/plan-tour"
+import { planTourPendingKey } from "@/lib/plan-tour"
 import { LATEST_CHANGELOG_VERSION, changelogDate, getChangelogEntry } from "@/lib/changelog"
 import { parseTourHref, TOUR_KEY_PREFIX } from "@/lib/tour-links"
 import {GUIDANCE_RELEASE_VERSION} from "@/lib/changelog-version"
@@ -52,7 +52,7 @@ export function WhatsNewDialog() {
     if (!onboardingDone) return
     // Mismo criterio con el tutorial de plan nuevo (components/plan-tour.tsx, docs/157):
     // si hay uno pendiente, las novedades esperan a la próxima visita.
-    if (localStorage.getItem(PLAN_TOUR_PENDING_KEY)) return
+    if (localStorage.getItem(planTourPendingKey(user.id))) return
 
     const key = `${SEEN_KEY_PREFIX}${user.id}`
     const seenVersion = typeof window !== "undefined" ? localStorage.getItem(key) : LATEST_CHANGELOG_VERSION

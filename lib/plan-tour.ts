@@ -59,4 +59,7 @@ export function planTourId(fromSlug: string, toSlug: string, changedAt: string |
   return `${fromSlug}>${toSlug}@${changedAt || "?"}`
 }
 
-export const PLAN_TOUR_PENDING_KEY = "gm_plan_tour_pending"
+// La solicitud explícita pertenece únicamente a la cuenta que la hizo. Una vieja
+// llave sin dueño no prueba quién pidió verla; nunca se utiliza en otro usuario.
+export const planTourPendingKey = (ownerId: string) => `gm_plan_tour_pending:${ownerId}`
+export const planTourDoneKey = (ownerId: string, changeId: string) => `gm_plan_tour_done:${ownerId}:${changeId}`

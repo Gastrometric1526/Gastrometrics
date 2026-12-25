@@ -261,12 +261,12 @@ export function startJourney(existing: boolean, options: { imported?: boolean } 
 }
 
 /**
- * Al salir de la bienvenida (docs/427): si trajo datos, el recorrido queda empezado en modo
- * importado. Hace falta porque el recorrido puede arrancar vacío en el Dashboard un instante antes
- * de que la bienvenida redirija. Si ya se lo saltó o ya está en modo importado, no se toca (null).
+ * Al terminar voluntariamente la bienvenida (docs/427): si trajo datos, el recorrido queda
+ * empezado en modo importado. Saltar la bienvenida no inicia ningún recorrido, aunque ya haya
+ * traído datos. Si ya saltó el recorrido o está en modo importado, tampoco se toca (null).
  */
-export function journeyAfterWelcome(current: JourneyState | null, hasData: boolean): JourneyState | null {
-  if (!hasData || current?.skipped || current?.imported) return null
+export function journeyAfterWelcome(current: JourneyState | null, hasData: boolean, status: "done" | "skipped"): JourneyState | null {
+  if (status !== "done" || !hasData || current?.skipped || current?.imported) return null
   return startJourney(current?.existing ?? false, { imported: true })
 }
 

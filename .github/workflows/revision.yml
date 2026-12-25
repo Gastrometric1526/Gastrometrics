@@ -155,9 +155,9 @@ jobs:
       - name: Encoder de cámara sintética
         run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
 
-      - name: Ayuda contextual — verificación temprana de navegación, pausa, MEP y POS
+      - name: Ayuda contextual — bienvenida, navegación, pausa, MEP y POS
         id: contextual-check
-        run: node e2e/local/with-env.mjs npx playwright test --project=local e2e/local/32-contextual-guidance.spec.ts
+        run: node e2e/local/with-env.mjs npx playwright test --project=local e2e/local/08-bienvenida.spec.ts e2e/local/32-contextual-guidance.spec.ts
 
       - name: Evidencia del diagnóstico contextual temprano
         if: always() && !cancelled() && steps.contextual-check.conclusion == 'failure'
@@ -171,7 +171,19 @@ jobs:
           retention-days: 7
 
       - name: Pruebas de toda la app
+        id: app-complete-check
         run: node e2e/local/with-env.mjs npx playwright test --project=local
+
+      - name: Diagnóstico de toda la app antes de reiniciar datos desechables
+        if: always() && !cancelled() && steps.app-complete-check.conclusion == 'failure'
+        uses: actions/upload-artifact@v5
+        with:
+          name: app-completa-early-diagnostic
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Evidencia de ayuda contextual (solo datos sintéticos)
         if: always() && !cancelled() && steps.app-build.conclusion == 'success' && steps.app-browser.conclusion == 'success'

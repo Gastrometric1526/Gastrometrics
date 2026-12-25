@@ -146,8 +146,9 @@ function WelcomeContent() {
     setOnboardingActive(null)
     trackWelcome(status === "done" ? "done" : screen === 1 || screen === 2 ? (`skipped:${screen}` as const) : "skipped:hello")
     await saveOnboardingState(status)
-    // Trajo datos: el tutorial del Dashboard explica los módulos sin pedirle crear (docs/427).
-    const journey = journeyAfterWelcome(readJourney(), ingredients > 0 || recipes > 0)
+    // Solo si terminó voluntariamente: explica los módulos sin pedirle crear (docs/427).
+    // «Saltar» después de importar conserva los datos, pero no abre otro recorrido.
+    const journey = journeyAfterWelcome(readJourney(), ingredients > 0 || recipes > 0, status)
     if (journey) writeJourney(journey)
     try {
       if (user) sessionStorage.setItem(onboardingCheckedKey(user.id), "1")

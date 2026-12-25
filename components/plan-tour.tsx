@@ -1,26 +1,37 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Sparkles, Lock, PartyPopper } from "lucide-react"
 import { PageTour, type TourStep } from "@/components/page-tour"
 import { useLanguage } from "@/contexts/language-context"
 import { useModuleReveal } from "@/lib/module-reveal"
-import { getPlanBySlug } from "@/lib/plans"
+import { getPlanBySlug, plans } from "@/lib/plans"
+import { useAuth } from "@/contexts/auth-context"
+import { useActiveMembership, useCurrentPlanSlug } from "@/lib/plan-access"
 import { gainedCapabilities } from "@/lib/plan-capabilities"
-import { PLAN_TOUR_PENDING_KEY, planTourModules } from "@/lib/plan-tour"
+import { planTourPendingKey, planTourDoneKey, planTourModules } from "@/lib/plan-tour"
 
 interface PendingPlanTour {
+  ownerId: string
+  requestedAt: number
   id: string
   from: string
   to: string
 }
 
-function readPending(): PendingPlanTour | null {
+function readPending(ownerId: string, currentPlan: string | null): PendingPlanTour | null {
   try {
-    const raw = localStorage.getItem(PLAN_TOUR_PENDING_KEY)
+    if (!currentPlan) return null
+    const raw = localStorage.getItem(planTourPendingKey(ownerId))
     if (!raw) return null
     const parsed = JSON.parse(raw)
-    return parsed?.id && parsed?.from && parsed?.to ? parsed : null
+    // A previous explicit request can survive a reload, not indefinitely.
+    const age = Date.now() - parsed?.requestedAt
+    if (parsed?.ownerId !== ownerId || !Number.isFinite(age) || age < 0 || age > 15 * 60_000 ||
+        typeof parsed.id !== "string" || !parsed.id ||
+        parsed.to !== currentPlan || !plans.some(plan => plan.slug === parsed.from) ||
+        !plans.some(plan => plan.slug === parsed.to) || localStorage.getItem(planTourDoneKey(ownerId, parsed.id))) return null
+    return parsed
   } catch {
     return null
   }
@@ -33,23 +44,39 @@ function readPending(): PendingPlanTour | null {
  * explica cuándo se van a desbloquear en vez de señalar algo que no está. Al bajar de
  * plan, explica que los datos se conservan.
  *
- * Si el tutorial de bienvenida (components/onboarding-tour.tsx) todavía no se completó,
- * espera a la próxima visita para no encimar dos tutoriales.
+ * La persona ya eligió «Ver qué cambió». No depende del antiguo tutorial automático
+ * de bienvenida. La solicitud pendiente solo vale para esa cuenta y su plan actual.
  */
 export function PlanTour() {
+  const { user } = useAuth()
+  const { active: isMember } = useActiveMembership()
+  return user && !isMember ? <OwnerPlanTour key={user.id} ownerId={user.id} /> : null
+}
+
+function OwnerPlanTour({ ownerId }: { ownerId: string }) {
   const { t, language } = useLanguage()
+  const currentPlan = useCurrentPlanSlug()
   const reveal = useModuleReveal()
   const [pending, setPending] = useState<PendingPlanTour | null>(null)
+  const activeRef = useRef(false)
+  const stopTour = () => {
+    if (!activeRef.current) return
+    activeRef.current = false
+    window.dispatchEvent(new CustomEvent("gm:tour", { detail: { active: false } }))
+  }
+  // Restore the sidebar if access/plan/account changes mid-tour, when onClose will
+  // not run because the old PageTour is unmounted rather than dismissed.
+  useEffect(() => () => stopTour(), [pending?.id, currentPlan])
 
   useEffect(() => {
-    const check = () => {
-      const onboardingDone = localStorage.getItem("onboarding_completed") === "true"
-      setPending(onboardingDone ? readPending() : null)
+    const check = () => setPending(readPending(ownerId, currentPlan))
+    const requested = (event: Event) => {
+      if ((event as CustomEvent<{ ownerId?: string }>).detail?.ownerId === ownerId) check()
     }
     check()
-    window.addEventListener("gm:plan-tour", check)
-    return () => window.removeEventListener("gm:plan-tour", check)
-  }, [])
+    window.addEventListener("gm:plan-tour", requested)
+    return () => window.removeEventListener("gm:plan-tour", requested)
+  }, [ownerId, currentPlan])
 
   const steps = useMemo<TourStep[] | null>(() => {
     if (!pending || !reveal.ready) return null
@@ -107,23 +134,26 @@ export function PlanTour() {
     return list
   }, [pending, reveal.ready, reveal.recipeCount, reveal.showingAll, language, t])
 
-  if (!pending || !steps) return null
+  if (!pending || pending.to !== currentPlan || !steps) return null
 
   return (
     <PageTour
       key={pending.id}
       steps={steps}
-      storageKey={`gm_plan_tour_done:${pending.id}`}
+      storageKey={planTourDoneKey(ownerId, pending.id)}
       // Lo abre un cambio de plan: sale aunque el tutorial guiado esté activo (docs/221).
       ignoreJourney
       asked
       startDelay={500}
       finishLabel={t("plan_tour_finish")}
-      onStart={() => window.dispatchEvent(new CustomEvent("gm:tour", { detail: { active: true } }))}
+      onStart={() => {
+        activeRef.current = true
+        window.dispatchEvent(new CustomEvent("gm:tour", { detail: { active: true } }))
+      }}
       onClose={() => {
-        window.dispatchEvent(new CustomEvent("gm:tour", { detail: { active: false } }))
+        stopTour()
         try {
-          localStorage.removeItem(PLAN_TOUR_PENDING_KEY)
+          localStorage.removeItem(planTourPendingKey(ownerId))
         } catch {
           /* nada que limpiar */
         }

@@ -287,12 +287,17 @@ describe("recorrido después de importar en la bienvenida (docs/427)", () => {
 describe("al salir de la bienvenida (docs/427)", () => {
   it("con datos importados, el recorrido queda en modo importado aunque ya hubiera arrancado vacío", () => {
     const early = startJourney(false) // arrancó en el Dashboard antes de que la bienvenida redirigiera
-    expect(journeyAfterWelcome(early, true)?.imported).toBe(true)
-    expect(journeyAfterWelcome(null, true)?.imported).toBe(true)
+    expect(journeyAfterWelcome(early, true, "done")?.imported).toBe(true)
+    expect(journeyAfterWelcome(null, true, "done")?.imported).toBe(true)
+  })
+  it("un salto explícito tras importar no inicia otro recorrido ni modifica un recorrido manual anterior", () => {
+    expect(journeyAfterWelcome(null, true, "skipped")).toBeNull()
+    expect(journeyAfterWelcome(EMPTY_JOURNEY, true, "skipped")).toBeNull()
+    expect(journeyAfterWelcome(startJourney(false), true, "skipped")).toBeNull()
   })
   it("sin datos, o si ya se lo saltó, no lo toca", () => {
-    expect(journeyAfterWelcome(startJourney(false), false)).toBeNull()
-    expect(journeyAfterWelcome(skipJourney(startJourney(false)), true)).toBeNull()
-    expect(journeyAfterWelcome(startJourney(false, { imported: true }), true)).toBeNull()
+    expect(journeyAfterWelcome(startJourney(false), false, "done")).toBeNull()
+    expect(journeyAfterWelcome(skipJourney(startJourney(false)), true, "done")).toBeNull()
+    expect(journeyAfterWelcome(startJourney(false, { imported: true }), true, "done")).toBeNull()
   })
 })

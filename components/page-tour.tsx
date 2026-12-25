@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ArrowLeft, Lightbulb, X } from "lucide-react"
 import { useLanguage } from "@/contexts/language-context"
-import { requestedTourMatches, TOUR_PAGES, TOUR_KEY_PREFIX } from "@/lib/tour-links"
+import { requestedTourMatches } from "@/lib/tour-links"
 import { withTourFlows } from "@/lib/tour-flows"
 import { hintsOff, turnOffHints } from "@/lib/hints"
 import { pageTourWaits, readJourney } from "@/lib/journey"
@@ -205,9 +205,10 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
     // visto (botón «Ver el tutorial» de Novedades y del correo de novedades).
     const requested = requestedTourMatches(window.location.search, storageKey)
     if (sectionOnly) { setIsOpen(true); setStepIndex(0); return }
-    // Ordinary module tours no longer launch automatically; explicit links, restart and
-    // the guided journey still work unchanged. Settings, admin and important plan guides retain their own lifecycle.
-    if (!requested && !asked && !ignoreJourney && Object.keys(TOUR_PAGES).some(slug => storageKey === TOUR_KEY_PREFIX + slug)) return
+    // All ordinary tours are opt-in, including the legacy Dashboard and business-detail
+    // tours that do not have a public slug. Explicit links, restart and the guided journey
+    // still work. Settings/Admin and explicitly requested plan guides retain their lifecycle.
+    if (!requested && !asked && !ignoreJourney) return
     if (requested) {
       localStorage.removeItem(storageKey)
       const url = new URL(window.location.href)
@@ -224,7 +225,7 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
     // pistas de una acción nueva siguen (tienen su propio interruptor).
     // También para un invitado del equipo: desde docs/263 él hace el recorrido guiado, y su
     // tutorial de página se abría solo además del recorrido (docs/395).
-    if (!requested && pageTourWaits(journey, { isHint, ignoreJourney })) return
+    if (!requested && !asked && pageTourWaits(journey, { isHint, ignoreJourney })) return
     if (isHint && hintsOff()) return
     // Una pista nunca se abre encima de otro tutorial: espera a que se cierre (docs/219).
     const open = (attempts: number) => {
