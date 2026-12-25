@@ -9062,6 +9062,7 @@ const zh: Record<string, string> = {
   scanner_hint_sale: "将商品加入草稿，不会自动收款或登记销售。",
   scanner_read_help: "使用摄像头、照片或输入条码。键盘扫描器也可使用同一输入框。",
   scanner_camera: "打开摄像头",
+  scanner_frame_hint: "将条码对准取景框，并保持设备稳定。",
   scanner_stop_camera: "关闭摄像头",
   scanner_photo: "读取照片",
   scanner_manual: "手动条码或扫描器",

@@ -9101,6 +9101,7 @@ const fr: Record<string, string> = {
   scanner_hint_sale: "Ajoutez les produits au brouillon ; aucun paiement ni vente automatique.",
   scanner_read_help: "Utilisez l’appareil photo, une image ou saisissez le code. Un lecteur clavier utilise le même champ.",
   scanner_camera: "Ouvrir la caméra",
+  scanner_frame_hint: "Placez le code-barres dans le cadre et gardez votre appareil immobile.",
   scanner_stop_camera: "Fermer la caméra",
   scanner_photo: "Lire une photo",
   scanner_manual: "Code manuel ou lecteur",

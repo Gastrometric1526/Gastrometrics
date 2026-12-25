@@ -9097,6 +9097,7 @@ const da: Record<string, string> = {
   scanner_hint_sale: "Tilføj produkter til kladden; ingen automatisk betaling eller salg.",
   scanner_read_help: "Brug kameraet, et foto eller indtast koden. En tastaturscanner virker i samme felt.",
   scanner_camera: "Åbn kamera",
+  scanner_frame_hint: "Placér stregkoden i rammen, og hold enheden stille.",
   scanner_stop_camera: "Luk kamera",
   scanner_photo: "Læs foto",
   scanner_manual: "Manuel kode eller scanner",

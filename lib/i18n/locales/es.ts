@@ -9137,6 +9137,7 @@ const es = {
   scanner_hint_sale: "Agrega productos al borrador; no cobra ni registra una venta automáticamente.",
   scanner_read_help: "Usa la cámara, una foto o escribe el código. Un lector de teclado funciona en el mismo campo.",
   scanner_camera: "Abrir cámara",
+  scanner_frame_hint: "Coloca el código de barras dentro del recuadro. Mantén el teléfono firme.",
   scanner_stop_camera: "Cerrar cámara",
   scanner_photo: "Leer foto",
   scanner_manual: "Código manual o lector",

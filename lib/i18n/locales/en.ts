@@ -9113,6 +9113,7 @@ const en: Record<string, string> = {
   scanner_hint_sale: "Add products to the draft; no automatic payment or sale.",
   scanner_read_help: "Use the camera, a photo, or enter the code. A keyboard scanner works in the same field.",
   scanner_camera: "Open camera",
+  scanner_frame_hint: "Align the barcode inside the frame. Hold your device steady.",
   scanner_stop_camera: "Close camera",
   scanner_photo: "Read photo",
   scanner_manual: "Manual code or reader",

@@ -240,20 +240,36 @@ function ScannerDialog({adapter,decoder,onClose}:{adapter:ScannerAdapter;decoder
   const close=()=>{if(writing.current)return;cancelRead();if(lines.length||identity)setDiscard(true);else {metric("cancelled");onClose()}}
   const fmt=(n:number)=>new Intl.NumberFormat(language,{maximumFractionDigits:6}).format(n)
   const btn="min-h-11 whitespace-normal"
+  const cameraView=cameraOn&&step==="scan"&&!discard
+  const scanWorkspace=step==="scan"&&!discard
   const hint=adapter.kind==="catalog"?"scanner_hint_catalog":adapter.kind==="inventory"?"scanner_hint_inventory":adapter.kind==="receiving"?"scanner_hint_receiving":"scanner_hint_sale"
   return <Dialog open onOpenChange={v=>{if(!v)close()}}>
-    <DialogContent className="max-w-xl" data-testid="scanner-dialog" onInteractOutside={e=>e.preventDefault()} onEscapeKeyDown={e=>{e.preventDefault();close()}}>
-      <DialogHeader><DialogTitle>{t("scanner_open")} · {adapter.label}</DialogTitle><DialogDescription>{t(hint)}</DialogDescription></DialogHeader>
+    <DialogContent className="max-w-xl gm-scanner-workspace" data-testid="scanner-dialog" data-scanner-screen={scanWorkspace?"scan":"review"} data-camera-active={cameraView?"true":"false"} onInteractOutside={e=>e.preventDefault()} onEscapeKeyDown={e=>{e.preventDefault();close()}}>
+      <DialogHeader className={scanWorkspace?"gm-scanner-read-header":""}><DialogTitle className={cameraView?"text-white break-words":"break-words"}>{t("scanner_open")} · {adapter.label}</DialogTitle><DialogDescription className={cameraView?"sr-only":""}>{t(hint)}</DialogDescription></DialogHeader>
       {discard?<div className="space-y-3"><p role="alert">{t(protectedRetry?"scanner_uncertain":"scanner_discard_warning")}</p><div className="flex flex-wrap gap-2"><Button variant="outline" className={btn} onClick={()=>setDiscard(false)}>{t("scanner_continue")}</Button><Button variant="destructive" className={btn} onClick={()=>{metric("cancelled");onClose()}}>{t("scanner_discard")}</Button></div></div>:<>
       {error&&<p role="alert" className="rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm break-words">{t(`scanner_error_${error}`)}</p>}
-      <p className="text-sm font-medium text-muted-foreground" aria-live="polite">{t("scanner_draft_count").replace("{n}",String(lines.length))}</p>
-      {step==="scan"&&<div className="space-y-3 min-w-0">
-        <p className="text-sm text-muted-foreground">{t("scanner_read_help")}</p>
-        <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" className={btn} disabled={busy&&!cameraOn} onClick={cameraOn?cancelRead:startCamera}><Camera className="h-4 w-4 shrink-0"/>{t(cameraOn?"scanner_stop_camera":"scanner_camera")}</Button><Button type="button" variant="outline" className={btn} disabled={busy} onClick={()=>file.current?.click()}><ImagePlus className="h-4 w-4 shrink-0"/>{t("scanner_photo")}</Button></div>
+      <p className={`text-sm font-medium ${cameraView?"text-white/75":"text-muted-foreground"} ${scanWorkspace?"gm-scanner-draft-count":""}`} aria-live="polite">{t("scanner_draft_count").replace("{n}",String(lines.length))}</p>
+      {step==="scan"&&<div className={cameraView?"gm-scanner-camera-stage":"gm-scanner-picker space-y-4 min-w-0"}>
+        {!cameraView&&<p className="text-sm text-muted-foreground">{t("scanner_read_help")}</p>}
         <input ref={file} type="file" accept="image/*" className="hidden" onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)loadPhoto(f)}}/>
-        <div className={cameraOn?"relative overflow-hidden rounded-lg bg-black":"hidden"}><video ref={video} muted playsInline autoPlay className="aspect-video w-full object-contain"/><div className="pointer-events-none absolute inset-[20%] rounded-lg border-2 border-white/80" aria-hidden/></div>
-        <form className="space-y-2" onSubmit={e=>{e.preventDefault();loadManual()}}><label htmlFor="scanner-code" className="text-sm font-medium">{t("scanner_manual")}</label><Input id="scanner-code" value={raw} onChange={e=>setRaw(e.target.value)} autoComplete="off" maxLength={128} disabled={busy} className="min-h-11" placeholder={t("scanner_manual_placeholder")}/>{adapter.privateContext&&<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={privateInput} onChange={e=>setPrivateInput(e.target.checked)} disabled={busy}/>{t("scanner_private_code")}</label>}<Button type="submit" className={btn} disabled={busy||!raw.trim()}>{t("scanner_find")}</Button></form>
-        {busy&&<p role="status" className="text-sm">{t("scanner_working")}</p>}
+        {/* Keep the same video element mounted so requesting or restarting the camera
+            does not race a remount. The guide is visual only, never a decoding crop. */}
+        <div data-testid="scanner-viewfinder" className={cameraView?"gm-scanner-viewfinder":"hidden"}>
+          <video ref={video} muted playsInline autoPlay className="absolute inset-0 size-full object-contain"/>
+          <div className="gm-scanner-target" data-testid="scanner-frame" aria-hidden="true"><span/><span/><span/><span/><i/></div>
+        </div>
+        {cameraView&&<p className="gm-scanner-frame-hint text-sm text-center text-white" role="status">{busy?t("scanner_working"):t("scanner_frame_hint")}</p>}
+        <div className={cameraView?"gm-scanner-camera-controls":"grid gap-3 sm:grid-cols-2"}>
+          <Button type="button" variant={cameraView?"secondary":"default"} className="min-h-14 h-auto w-full gap-3 whitespace-normal px-4 py-3" disabled={busy&&!cameraOn} onClick={cameraOn?cancelRead:startCamera}><Camera className="h-5 w-5 shrink-0"/>{t(cameraOn?"scanner_stop_camera":"scanner_camera")}</Button>
+          {!cameraView&&<Button type="button" variant="outline" className="min-h-14 h-auto w-full gap-3 whitespace-normal px-4 py-3" disabled={busy} onClick={()=>file.current?.click()}><ImagePlus className="h-5 w-5 shrink-0"/>{t("scanner_photo")}</Button>}
+        </div>
+        <form className={cameraView?"hidden":"space-y-3 rounded-lg border bg-background p-4"} onSubmit={e=>{e.preventDefault();loadManual()}}>
+          <label htmlFor="scanner-code" className="text-sm font-medium">{t("scanner_manual")}</label>
+          <Input id="scanner-code" value={raw} onChange={e=>setRaw(e.target.value)} autoComplete="off" maxLength={128} disabled={busy} className="min-h-11" placeholder={t("scanner_manual_placeholder")}/>
+          {adapter.privateContext&&<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={privateInput} onChange={e=>setPrivateInput(e.target.checked)} disabled={busy}/>{t("scanner_private_code")}</label>}
+          <Button type="submit" className={`${btn} w-full`} disabled={busy||!raw.trim()}>{t("scanner_find")}</Button>
+        </form>
+        {busy&&!cameraView&&<p role="status" className="text-sm">{t("scanner_working")}</p>}
       </div>}
       {step==="review"&&lookup&&identity&&<div className="space-y-3 min-w-0">
         <p className="text-xs font-mono break-all text-muted-foreground">{identity.canonical}</p>
@@ -282,7 +298,7 @@ function ScannerDialog({adapter,decoder,onClose}:{adapter:ScannerAdapter;decoder
         {lines.map((l,i)=><div key={lineKey(l)} className="rounded-lg border p-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2 min-w-0"><div className="min-w-0"><p className="font-semibold break-words">{l.candidate.label}</p><p className="text-xs text-muted-foreground break-words">{[l.candidate.presentation,l.candidate.provider].filter(Boolean).join(" · ")}</p>{adapter.kind!=="catalog"&&<><label className="text-xs text-muted-foreground" htmlFor={`scanner-summary-${i}`}>{t("scanner_quantity")} · {l.unitMode==="presentation"?(l.candidate.presentation||t("scanner_package")):unitLabel(l.candidate)}</label><Input id={`scanner-summary-${i}`} type="number" step={(adapter.kind==="pos"||adapter.kind==="sale")?1:"any"} min={adapter.kind==="inventory"?0:(adapter.kind==="pos"||adapter.kind==="sale")?1:0.000001} value={summaryDraft[lineKey(l)]??String(l.quantity)} disabled={busy||protectedRetry} onChange={e=>setSummaryDraft(prev=>({...prev,[lineKey(l)]:e.target.value}))} aria-invalid={!reviewLines[i]} className="min-h-11 w-28 max-w-full"/><p className="text-sm tabular-nums">{reviewLines[i]?fmt(reviewLines[i]!.baseQuantity):"—"} {unitLabel(l.candidate,reviewLines[i]?.baseQuantity)}</p></>}</div><Button variant="ghost" size="icon" className="min-h-11 min-w-11" disabled={busy||protectedRetry} aria-label={t("scanner_remove")} onClick={()=>{setLines(x=>x.filter((_,j)=>i!==j));setSummaryDraft(prev=>{const next={...prev};delete next[lineKey(l)];return next})}}><Trash2 className="h-4 w-4"/></Button></div>)}
         {!protectedRetry&&<Button variant="outline" className={btn} disabled={busy||invalidSummary} onClick={()=>{setLines(reviewLines.filter((l):l is ScannerLine=>!!l));setSummaryDraft({});resetRead()}}>{t("scanner_add_more")}</Button>}
       </div>}
-      <DialogFooter className="gap-2"><Button variant="outline" className={btn} disabled={writing.current} onClick={close}>{t("common_cancel")}</Button>{step==="scan"&&lines.length>0&&<Button className={btn} disabled={busy} onClick={()=>{stopCamera();setStep("summary")}}>{t("scanner_finish")}</Button>}{step==="summary"&&<Button className={btn} disabled={busy||!lines.length||invalidSummary||!active()} onClick={confirm}>{t(protectedRetry?"scanner_retry":"scanner_confirm")}</Button>}</DialogFooter>
+      <DialogFooter className={cameraView?"hidden":scanWorkspace?"gm-scanner-picker gap-2":"gap-2"}><Button variant="outline" className={btn} disabled={writing.current} onClick={close}>{t("common_cancel")}</Button>{step==="scan"&&lines.length>0&&<Button className={btn} disabled={busy} onClick={()=>{stopCamera();setStep("summary")}}>{t("scanner_finish")}</Button>}{step==="summary"&&<Button className={btn} disabled={busy||!lines.length||invalidSummary||!active()} onClick={confirm}>{t(protectedRetry?"scanner_retry":"scanner_confirm")}</Button>}</DialogFooter>
       </>}
     </DialogContent>
   </Dialog>

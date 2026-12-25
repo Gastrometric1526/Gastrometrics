@@ -9100,6 +9100,7 @@ const pt: Record<string, string> = {
   scanner_hint_sale: "Adicione produtos ao rascunho; sem pagamento ou venda automática.",
   scanner_read_help: "Use a câmera, uma foto ou digite o código. Um leitor de teclado funciona no mesmo campo.",
   scanner_camera: "Abrir câmera",
+  scanner_frame_hint: "Posicione o código de barras dentro da moldura e mantenha o dispositivo firme.",
   scanner_stop_camera: "Fechar câmera",
   scanner_photo: "Ler foto",
   scanner_manual: "Código manual ou leitor",

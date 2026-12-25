@@ -865,3 +865,71 @@ body:has([data-bulk-bar]) [data-support-fab] {
 @media (prefers-reduced-motion: reduce) {
   .gm-field-missing { animation: none; }
 }
+
+/* Barcode workspace: do not alter any of the shared dialog primitives. The
+   dedicated scan picker and camera are viewport-sized; review preserves the
+   existing desktop surface and becomes a native-feeling page on phones. */
+.gm-scanner-workspace[data-scanner-screen="scan"] {
+  position: fixed;
+  inset: 0;
+  transform: none;
+  translate: none;
+  width: 100%; max-width: none;
+  height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh;
+  border: 0; border-radius: 0;
+  display: flex; flex-direction: column;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  animation: none !important;
+}
+.gm-scanner-read-header, .gm-scanner-picker, .gm-scanner-draft-count {
+  width: 100%; max-width: 36rem; margin-inline: auto;
+}
+.gm-scanner-workspace[data-scanner-screen="scan"] > button:last-child {
+  top: max(.75rem, env(safe-area-inset-top)); right: max(.75rem, env(safe-area-inset-right));
+}
+.gm-scanner-workspace[data-camera-active="true"] {
+  background: #080808; color: white; gap: .75rem;
+}
+.gm-scanner-workspace[data-camera-active="true"] > button:last-child { color: white; }
+.gm-scanner-camera-stage {
+  display: flex; flex-direction: column; flex: 1 1 0; gap: .75rem; min-height: 0;
+}
+.gm-scanner-viewfinder {
+  position: relative; flex: 1 1 0; min-height: min(38vh, 12rem);
+  overflow: hidden; background: #000; border-radius: .75rem;
+}
+.gm-scanner-target {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(86%, 30rem); aspect-ratio: 2.2; max-height: 55%;
+  border-radius: .65rem; box-shadow: 0 0 0 100vmax rgb(0 0 0 / 25%);
+  pointer-events: none;
+}
+.gm-scanner-target > span {
+  position: absolute; width: min(13%, 2.25rem); height: min(27%, 2.25rem);
+  border: 3px solid white;
+  /* White and dark edges remain legible on white packaging and dark labels. */
+  filter: drop-shadow(0 1px 1px #000) drop-shadow(0 -1px 1px #000);
+}
+.gm-scanner-target > span:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-top-left-radius: .65rem; }
+.gm-scanner-target > span:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-top-right-radius: .65rem; }
+.gm-scanner-target > span:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-bottom-left-radius: .65rem; }
+.gm-scanner-target > span:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; border-bottom-right-radius: .65rem; }
+.gm-scanner-target > i {
+  position: absolute; top: 50%; left: 8%; right: 8%; height: 2px;
+  background: hsl(var(--primary)); box-shadow: 0 0 6px rgb(255 255 255 / 50%);
+}
+.gm-scanner-camera-controls { flex: 0 0 auto; width: 100%; max-width: 28rem; margin-inline: auto; }
+.gm-scanner-frame-hint { flex: 0 0 auto; overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  .gm-scanner-workspace[data-scanner-screen="review"] {
+    position: fixed; inset: 0; transform: none; translate: none;
+    width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh;
+    border: 0; border-radius: 0; display: flex; flex-direction: column;
+    padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; animation: none !important;
+  }
+  .gm-scanner-workspace[data-scanner-screen="review"] > button:last-child {
+    top: max(.75rem, env(safe-area-inset-top)); right: max(.75rem, env(safe-area-inset-right));
+  }
+}

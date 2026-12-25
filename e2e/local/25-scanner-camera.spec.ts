@@ -34,7 +34,13 @@ test("camera and photo decode the same scoped product twice; media tracks stop a
   const requests:MediaStreamConstraints[]=[]
   Object.defineProperty(window,"__qaMediaStreams",{value:observed})
   Object.defineProperty(window,"__qaMediaRequests",{value:requests})
-  media.getUserMedia=async constraints=>{requests.push(constraints??{});const stream=await get(constraints);observed.push(stream);return stream}
+  media.getUserMedia=async constraints=>{
+   requests.push(constraints??{})
+   // Hold completion of the real API call just long enough to inspect the
+   // camera workspace deterministically; the actual video/decoder stay real.
+   const gate=new Promise<void>(resolve=>{(window as unknown as {__qaReleaseCamera:()=>void}).__qaReleaseCamera=resolve})
+   const stream=await get(constraints);observed.push(stream);await gate;return stream
+  }
  })
  const page=await context.newPage()
  const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message))
@@ -77,13 +83,32 @@ test("camera and photo decode the same scoped product twice; media tracks stop a
    await expect(dialog).toHaveCount(0)
   }
   for(const entry of ["sidebar","direct"]){
-   if(entry==="direct")await page.goto("/ingredientes?business="+business,{waitUntil:"networkidle"})
+   if(entry==="direct"){
+    await page.setViewportSize({width:1280,height:900})
+    await page.goto("/ingredientes?business="+business,{waitUntil:"networkidle"})
+   }
    expect(await mediaRequests()).toEqual([])
    for(let i=0;i<2;i++){
     await open.click()
     // The modal itself must never start the camera or ask permission.
     expect(await mediaRequests()).toHaveLength(i)
+    await expect(dialog).toHaveAttribute("data-scanner-screen","scan")
+    await expect(dialog.getByLabel(es.scanner_manual,{exact:true})).toBeVisible()
+    await expect(dialog.getByRole("button",{name:es.scanner_camera,exact:true})).toBeInViewport()
+    await expect.poll(()=>dialog.evaluate(e=>{const r=e.getBoundingClientRect();return Math.abs(r.x)<2&&Math.abs(r.y)<2&&Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2})).toBe(true)
     await dialog.getByRole("button",{name:"Abrir cámara",exact:true}).click()
+    const viewfinder=dialog.getByTestId("scanner-viewfinder"),frame=dialog.getByTestId("scanner-frame")
+    await expect(viewfinder).toBeVisible();await expect(frame).toBeVisible()
+    await expect(dialog).toHaveAttribute("data-camera-active","true")
+    await expect.poll(()=>dialog.evaluate(e=>{const r=e.getBoundingClientRect();return Math.abs(r.x)<2&&Math.abs(r.y)<2&&Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2})).toBe(true)
+    const viewport=page.viewportSize()!,vr=await viewfinder.boundingBox(),fr=await frame.boundingBox()
+    expect(vr).not.toBeNull();expect(fr).not.toBeNull()
+    expect(vr!.height).toBeGreaterThan(viewport.height*.45)
+    expect(fr!.x).toBeGreaterThanOrEqual(vr!.x);expect(fr!.x+fr!.width).toBeLessThanOrEqual(vr!.x+vr!.width+1)
+    await expect(dialog.getByLabel(es.scanner_manual,{exact:true})).toBeHidden()
+    await expect(dialog.getByRole("button",{name:es.scanner_stop_camera,exact:true})).toBeInViewport()
+    await expect.poll(mediaRequests).toHaveLength(i+1)
+    await page.evaluate(()=>(window as unknown as {__qaReleaseCamera:()=>void}).__qaReleaseCamera())
     await expect(dialog.getByRole("heading",{name:label,exact:true})).toBeVisible({timeout:30000})
     const requests=await mediaRequests()
     expect(requests).toHaveLength(i+1)
