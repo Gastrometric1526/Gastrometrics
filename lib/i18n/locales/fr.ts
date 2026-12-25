@@ -6329,7 +6329,7 @@ const fr: Record<string, string> = {
   admin_refdoc_uploaded: "C’est fait : c’est maintenant cette version qui se télécharge.",
   admin_refdoc_error: "L’envoi a échoué. Réessayez.",
   admin_refdoc_invalid: "Choisissez le PDF du document (jusqu’à 50 Mo).",
-  admin_howto_resumen: "Commencez par « {today} » : chaque ligne est une chose en attente et vous mène là où elle se règle.\nLes chiffres du haut montrent l'état général ; touchez-en un pour voir le détail.\nSi la liste indique qu'il n'y a rien en attente, vous avez terminé pour aujourd'hui.",
+  admin_howto_resumen: "Commencez par «{today}» : chaque alerte mène à l’endroit où la résoudre.\nConsultez les indicateurs en haut : chacun ouvre ses détails ; la période et les filtres du suivi sont indiqués séparément.\nTout est à jour uniquement si les éléments en attente ont pu être vérifiés.",
   admin_howto_buzon: "Dans « {chat} » se trouvent les conversations qui attendent une réponse ; le chiffre à côté de la section indique combien.\nDans « {feedback} », vous répondez aux messages de /contacto et archivez ceux que vous avez réglés.\nDans « {surveys} », vous voyez chaque réponse aux questions courtes, et dans « {reviews} », vous choisissez lesquels apparaissent sur le site.",
   admin_howto_cuentas: "Cherchez par e-mail ou par nom, ou filtrez et triez la liste (par exemple, par échéance).\nTouchez un compte pour ouvrir sa fiche : tout ce qui concerne ce compte s'y trouve, en onglets (forfait, accès, établissements, sauvegardes…).\nDans « {history} », vous voyez les inscriptions, changements de forfait, suppressions et résiliations de tous les comptes.",
   admin_howto_ingresos: "En haut, vous voyez ce que Stripe a réellement encaissé et le revenu mensuel récurrent.\nVérifiez les paiements échoués et les résiliations programmées : ce sont les comptes auxquels il vaut la peine d'écrire.\nTouchez un compte pour ouvrir sa fiche.",
@@ -6685,7 +6685,7 @@ const fr: Record<string, string> = {
   admin_today_map: "Où se trouve chaque chose",
   admin_today_map_desc: "Touchez une partie pour y aller directement. Les 5 espaces sont toujours en haut (en bas sur mobile).",
   admin_tour_spaces_title: "Les 5 espaces",
-  admin_tour_spaces_desc: "Tout le panneau tient dans ces 5 espaces : Aujourd'hui, Messages, Personnes, Chiffres et Système. Ils sont toujours visibles ; dans chacun, toutes ses parties sont des boutons et celle choisie s'affiche en dessous.",
+  admin_tour_spaces_desc: "Les cinq espaces sont toujours en haut sur ordinateur et en bas sur mobile. Choisissez un espace et sa section dans la liste latérale, ou ouvrez le groupe correspondant sur mobile. Tous les accès, le guide et la recherche restent disponibles.",
   admin_page_title: "Panneau d'administration",
   admin_page_subtitle: "Vue interne, non accessible depuis la navigation normale de l'application.",
   admin_stat_businesses: "Établissements au total",
@@ -9159,6 +9159,13 @@ const fr: Record<string, string> = {
   receipt_history_failed: "Le retour n’a pas pu être enregistré. Actualisez l’historique et vérifiez les quantités et les autorisations.",
   receipt_history_uncertain: "Confirmation incertaine. Réessayez la même opération, sans enregistrer un nouveau retour.",
   receipt_history_return_note: "Seule la quantité retournée sera enregistrée. Les prix en attente ne sont pas convertis en zéro.",
+  // Admin dashboard: distinguish verified state from missing data.
+  admin_today_subscriptions: "Abonnements actifs",
+  admin_todo_incomplete: "Tous les éléments en attente n’ont pas pu être vérifiés. Consultez les sections ou actualisez les données.",
+  admin_health_unverified: "L’état complet du système n’a pas pu être vérifié.",
+  admin_live_requested: "Actualisation demandée à {time}",
+  admin_overview_account_period: "Période d’activité et d’inscription (sans modifier les paiements)",
+  admin_page_short: "Admin",
 }
 
 export default fr

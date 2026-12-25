@@ -55,6 +55,7 @@ import { AppOverviewPanel } from "@/components/admin/app-overview-panel"
 import { PdfExportsPanel } from "@/components/admin/pdf-exports-panel"
 import { AdminCard, useAdminData } from "@/components/admin/ui"
 import type { HealthResponse } from "@/components/admin/health-panel"
+import type { CheckCoverage } from "@/lib/admin/dashboard-status"
 import { ADMIN_GO_EVENT, OPEN_ACCOUNT_EVENT, accountFromSearch, openAdminAccountFromLink, withoutAccountParams } from "@/lib/admin/open-account"
 import { ADMIN_SPACES, locate, resolveAdminTab, spaceParts, taskSteps, type AdminSpaceId, type AdminTab, type AdminTask } from "@/lib/admin/nav"
 
@@ -108,6 +109,7 @@ function AdminPageInner() {
   const [recoveryPending, setRecoveryPending] = useState(0)
   const [stats, setStats] = useState<AdminStats | null>(null)
   const [legalPending, setLegalPending] = useState<number | null>(null)
+  const [countCoverage, setCountCoverage] = useState<CheckCoverage>("loading")
   const [tab, setTab] = useState<AdminTab>("resumen")
   // Bloque al que hay que bajar dentro del área (de ?sub=, una tarea o un aviso).
   const [scrollTo, setScrollTo] = useState<{ tab: AdminTab; sub: string; n: number } | null>(null)
@@ -192,47 +194,53 @@ function AdminPageInner() {
   // Contadores y pendientes desde el inicio (docs/191): antes «sin revisar», «reportes
   // de error» y el número de la pestaña Buzón quedaban en 0 hasta abrir el Buzón.
   useEffect(() => {
-    if (!unlocked) return
-    fetch("/api/admin/stats")
-      .then((res) => res.json())
-      .then((data) => {
-        if (!data.error) setStats(data)
-      })
-      .catch(() => {})
-    // Conversaciones del chat de soporte esperando respuesta (docs/204).
-    fetch("/api/admin/support")
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data.conversations)) setSupportWaiting(data.conversations.filter((c: { status: string }) => c.status === "waiting").length)
-      })
-      .catch(() => {})
-    fetch("/api/admin/feedback")
-      .then((res) => res.json())
-      .then((data) => {
-        if (!Array.isArray(data.feedback)) return
+    if (!unlocked || !checkedSession) return
+    let cancelled = false
+    setCountCoverage("loading")
+    // Keep previously observed counts if a refresh fails, but never declare all clear
+    // unless all five sources returned valid responses for the current refresh.
+    const read = async (path: string, apply: (data: any) => boolean) => {
+      try {
+        const res = await fetch(path)
+        const data = await res.json()
+        return !cancelled && res.ok && !data?.error && apply(data)
+      } catch {
+        return false
+      }
+    }
+    void Promise.all([
+      read("/api/admin/stats", (data) => {
+        if (!Array.isArray(data?.expiringSoon)) return false
+        setStats(data)
+        return true
+      }),
+      read("/api/admin/support", (data) => {
+        if (data?.available === false || !Array.isArray(data?.conversations)) return false
+        setSupportWaiting(data.conversations.filter((c: { status: string }) => c.status === "waiting").length)
+        return true
+      }),
+      read("/api/admin/feedback", (data) => {
+        if (!Array.isArray(data?.feedback)) return false
         const archived = new Set<string>(Array.isArray(data.archivedIds) ? data.archivedIds : [])
         const inbox = data.feedback.filter((f: { id: string }) => !archived.has(f.id))
-        const nuevo = inbox.filter((f: { status?: string }) => f.status === "nuevo").length
-        setFeedbackCounts({
-          total: inbox.length,
-          nuevo,
-          bug: inbox.filter((f: { type?: string }) => f.type === "bug").length,
-        })
-        // El aviso emergente de mensaje nuevo (docs/192) lo da ahora la campana de
-        // notificaciones para todo tipo de aviso (docs/267).
-      })
-      .catch(() => {})
-    fetch("/api/admin/recovery")
-      .then((res) => res.json())
-      .then((data) => typeof data.pending === "number" && setRecoveryPending(data.pending))
-      .catch(() => {})
-    fetch("/api/admin/legal-update-email")
-      .then((res) => res.json())
-      .then((data) => {
-        if (!data.error && typeof data.pendingCount === "number") setLegalPending(data.pendingCount)
-      })
-      .catch(() => {})
-  }, [unlocked, tick])
+        setFeedbackCounts({ total: inbox.length, nuevo: inbox.filter((f: { status?: string }) => f.status === "nuevo").length, bug: inbox.filter((f: { type?: string }) => f.type === "bug").length })
+        return true
+      }),
+      read("/api/admin/recovery", (data) => {
+        if (data?.ready === false || !Number.isFinite(data?.pending) || data.pending < 0) return false
+        setRecoveryPending(data.pending)
+        return true
+      }),
+      read("/api/admin/legal-update-email", (data) => {
+        if (!Number.isFinite(data?.pendingCount) || data.pendingCount < 0) return false
+        setLegalPending(data.pendingCount)
+        return true
+      }),
+    ]).then((results) => {
+      if (!cancelled) setCountCoverage(results.every(Boolean) ? "ready" : "unknown")
+    })
+    return () => { cancelled = true }
+  }, [unlocked, checkedSession, tick])
 
   // La cookie httpOnly no se puede leer desde JS: se le pregunta al servidor si hay sesión
   // del panel, de quién es y qué cuenta de la app está abierta (docs/282). sessionStorage
@@ -295,6 +303,8 @@ function AdminPageInner() {
         feedbackCounts={feedbackCounts}
         expiringSoon={stats?.expiringSoon?.length ?? 0}
         legalPending={legalPending ?? 0}
+        countCoverage={countCoverage}
+        health={health}
         onGo={goTo}
         onTask={runTask}
       />
@@ -369,24 +379,24 @@ function AdminPageInner() {
   }
 
   return (
-    <div className="min-h-screen bg-muted/30">
+    <div className="min-h-screen bg-background">
       {/* Encabezado fijo (docs/292): volver a la app, el nombre del panel, el buscador y, a la
           derecha, en línea, la Guía, notificaciones y salir. Debajo, los 5 espacios (en el
           celular van abajo, como una app). */}
       <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
-          <Link href="/dashboard" aria-label={t("common_back")}>
+        <div className="mx-auto flex max-w-[1440px] min-w-0 items-center gap-1.5 px-3 py-2.5 sm:gap-3 sm:px-6 xl:px-8">
+          <Link href="/dashboard" aria-label={t("common_back")} className="shrink-0">
             <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0">
               <ArrowLeft className="h-4 w-4" />
             </Button>
           </Link>
-          <button type="button" onClick={() => openSpace("hoy")} className="min-w-0 text-left md:w-48 md:shrink-0">
-            <h1 className="truncate text-base font-semibold text-foreground">{t("admin_page_title")}</h1>
+          <button type="button" onClick={() => openSpace("hoy")} className="min-w-0 flex-1 text-left md:max-w-40 md:flex-initial lg:max-w-48">
+            <h1 className="truncate text-sm font-semibold text-foreground sm:text-base"><span className="sm:hidden">{t("admin_page_short")}</span><span className="hidden sm:inline">{t("admin_page_title")}</span></h1>
           </button>
           <AdminSearch onGo={goTo} onTask={runTask} className="hidden flex-1 md:block md:max-w-lg" data-tour="admin-search" />
-          <div className="ml-auto flex shrink-0 items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
             <OnlineNow onOpenAccounts={() => goTo("cuentas", "lista")} />
-            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => goTo("guia", "guia")} aria-label={t("admin_tab_guide")} title={t("admin_tab_guide")}>
+            <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => goTo("guia", "guia")} aria-label={t("admin_tab_guide")} title={t("admin_tab_guide")}>
               <HelpCircle className="h-4 w-4" />
             </Button>
             {/* Centro de notificaciones: mensajes, encuestas, cuentas nuevas… (docs/267) */}
@@ -398,20 +408,20 @@ function AdminPageInner() {
                 {session.identity.name || session.identity.email}
               </span>
             )}
-            <Button variant="ghost" size="sm" className="gap-1.5" onClick={logout} aria-label={t("admin_logout")} data-tour="admin-logout">
+            <Button variant="ghost" size="sm" className="h-9 min-w-9 shrink-0 gap-1.5 px-2 lg:px-3" onClick={logout} aria-label={t("admin_logout")} data-tour="admin-logout">
               <LogOut className="h-4 w-4" />
               <span className="hidden lg:inline">{t("admin_logout")}</span>
             </Button>
           </div>
         </div>
         <div className="px-4 pb-3 md:hidden">
-          <AdminSearch onGo={goTo} onTask={runTask} />
+          <AdminSearch onGo={goTo} onTask={runTask} data-tour="admin-search-mobile" />
         </div>
         <SpaceTabs current={here.space.id} badges={badges} onGo={openSpace} />
       </header>
 
       {/* `admin-tables`: un solo diseño para todas las tablas del panel (docs/293). */}
-      <main ref={mainRef} className="admin-tables mx-auto max-w-6xl space-y-6 px-4 pb-28 pt-6 sm:px-6 sm:pt-8 md:pb-16">
+      <main ref={mainRef} className="admin-tables mx-auto max-w-[1440px] space-y-5 px-4 pb-28 pt-4 sm:px-6 sm:pt-6 md:pb-16 xl:px-8">
         <div className="flex justify-end">
           <LiveIndicator lastUpdatedAt={lastUpdatedAt} onRefresh={refreshNow} />
         </div>
@@ -471,10 +481,10 @@ function LiveIndicator({ lastUpdatedAt, onRefresh }: { lastUpdatedAt: number; on
   return (
     <button type="button" onClick={onRefresh} title={t("admin_live_refresh")} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
       <span className="relative flex h-2 w-2 shrink-0">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
-        <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-muted-foreground opacity-40" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-muted-foreground" />
       </span>
-      <span className="truncate">{t("admin_live_updated").replace("{time}", time)}</span>
+      <span className="truncate">{t("admin_live_requested").replace("{time}", time)}</span>
       <RefreshCw className="h-3 w-3 shrink-0" />
     </button>
   )

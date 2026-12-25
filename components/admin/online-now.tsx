@@ -55,17 +55,17 @@ export function OnlineNow({ onOpenAccounts }: { onOpenAccounts: () => void }) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium transition-colors hover:bg-accent ${
+          className={`inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-full border px-2 py-1 text-xs font-medium lg:gap-2 lg:px-3 lg:text-sm transition-colors hover:bg-accent ${
             online ? "border-success/40 bg-success-soft text-success" : "border-border text-muted-foreground"
           }`}
-          aria-label={t("admin_online_now_label").replace("{count}", String(count ?? 0))}
+          aria-label={count === null ? t("admin_health_unknown") + " · " + t("admin_online_now") : t("admin_online_now_label").replace("{count}", String(count))}
         >
           <span className="relative flex h-2.5 w-2.5">
             {online && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />}
             <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${online ? "bg-success" : "bg-muted-foreground/40"}`} />
           </span>
           <span className="tabular-nums">{count === null ? "…" : count}</span>
-          {t("admin_online_now")}
+          <span className="hidden lg:inline">{t("admin_online_now")}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 space-y-3">

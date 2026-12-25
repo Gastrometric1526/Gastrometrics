@@ -34,7 +34,7 @@ export function AdminPanelTour({ autoStart, forceStart }: { autoStart: boolean; 
   })
   const steps: TourStep[] = [
     step("welcome", '[data-tour="admin-title"]'),
-    step("search", '[data-tour="admin-search"]'),
+    step("search", typeof window !== "undefined" && window.innerWidth < 768 ? '[data-tour="admin-search-mobile"]' : '[data-tour="admin-search"]'),
     step("today", '[data-tour="admin-todo"]'),
     // Los 5 espacios (docs/292): arriba en la computadora, abajo en el celular.
     step("spaces", typeof window !== "undefined" && window.innerWidth < 768 ? "[data-admin-bottom-bar]" : '[data-tour="admin-spaces"]'),

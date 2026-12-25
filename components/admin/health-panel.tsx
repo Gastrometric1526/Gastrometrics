@@ -11,6 +11,7 @@ import { AdminResendConfirmation } from "@/components/admin/admin-resend-confirm
 import { EMAIL_LABELS } from "@/lib/i18n/email-labels"
 import { AccountLink } from "@/components/admin/account-link"
 import { Button } from "@/components/ui/button"
+import { healthOverview } from "@/lib/admin/dashboard-status"
 import { emailProblemsNeedAttention } from "@/lib/admin/email-problems"
 import { useState } from "react"
 import type { FounderDeliveryAudit } from "@/lib/services/founder-delivery-audit"
@@ -50,11 +51,13 @@ export function HealthPanel() {
   if (!data) return null
 
   const tt = (k: string) => t(k as TranslationKey)
+  const overview = healthOverview(data, error)
+  // Preserve the last successful detail during a refresh failure, prominently marked as unverified.
   const webhook = data.webhook
   const webhookStatus: Status = "error" in webhook ? "unknown" : !webhook.configured ? "unknown" : webhook.healthy ? "ok" : "bad"
   // Mismo criterio que el aviso: solo los problemas de los últimos 7 días (docs/390).
   const emailStatus: Status = !data.provider.available ? "unknown" : emailProblemsNeedAttention(data.provider.problems) ? "warn" : "ok"
-  const cronStatus: Status = data.crons.some((c) => c.ok === false || c.late) ? "bad" : data.crons.some((c) => c.ok === null) ? "unknown" : "ok"
+  const cronStatus: Status = data.crons.some((c) => c.ok === false || c.late) ? "bad" : !data.crons.length || data.crons.some((c) => c.ok === null) ? "unknown" : "ok"
   const configMissing = data.config.items.filter((i) => !i.set)
 
   const problemLabel = (p: string) => {
@@ -67,11 +70,11 @@ export function HealthPanel() {
   return (
     <div className="space-y-6">
       {/* Estado general */}
-      <div className={`rounded-xl border px-4 py-3 flex items-start gap-3 ${data.problems.length === 0 ? "border-success/40 bg-success/10" : "border-warning/40 bg-warning/10"}`}>
-        {data.problems.length === 0 ? <CheckCircle2 className="h-5 w-5 text-success shrink-0 mt-0.5" /> : <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5" />}
+      <div className={`rounded-xl border px-4 py-3 flex items-start gap-3 ${overview === "ok" ? "border-success/40 bg-success/10" : "border-warning/40 bg-warning/10"}`}>
+        {overview === "ok" ? <CheckCircle2 className="h-5 w-5 text-success shrink-0 mt-0.5" /> : <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5" />}
         <div className="space-y-1">
           <p className="text-sm font-semibold text-foreground">
-            {data.problems.length === 0 ? t("admin_health_all_ok") : t("admin_health_n_problems").replace("{count}", String(data.problems.length))}
+            {overview === "unknown" ? t("admin_health_unverified") : overview === "ok" ? t("admin_health_all_ok") : t("admin_health_n_problems").replace("{count}", String(data.problems.length))}
           </p>
           {data.problems.length > 0 && (
             <ul className="text-sm text-foreground list-disc pl-5 space-y-0.5">

@@ -6341,7 +6341,7 @@ const en: Record<string, string> = {
   admin_refdoc_uploaded: "Done: this is now the version that downloads.",
   admin_refdoc_error: "Couldn't upload. Try again.",
   admin_refdoc_invalid: "Choose the document's PDF (up to 50 MB).",
-  admin_howto_resumen: "Start with “{today}”: each line is something pending and takes you to where it's solved.\nThe numbers at the top are the overall status; tap any of them to see its detail.\nIf the list says there's nothing pending, you're done for today.",
+  admin_howto_resumen: "Start with «{today}»: each notice takes you to where it can be resolved.\nCheck the indicators at the top: each opens its details; the pulse period and filters are shown separately.\nAll clear is shown only when the pending items could be verified.",
   admin_howto_buzon: "“{chat}” has the conversations waiting for a reply; the number next to the section says how many.\nIn “{feedback}” you reply to messages from /contacto and archive the ones you've solved.\nIn “{surveys}” you see each answer to the short questions, and in “{reviews}” you choose which ones are shown on the site.",
   admin_howto_cuentas: "Search by email or name, or filter and sort the list (for example, by expiry).\nTap an account to open its record: everything about that account is there, in tabs (plan, access, businesses, backups…).\nIn “{history}” you see sign-ups, plan changes, deletions and cancellations for all accounts.",
   admin_howto_ingresos: "At the top you see what Stripe actually collected and the monthly recurring revenue.\nCheck failed payments and scheduled cancellations: those are the accounts worth writing to.\nTap an account to open its record.",
@@ -6697,7 +6697,7 @@ const en: Record<string, string> = {
   admin_today_map: "Where each thing is",
   admin_today_map_desc: "Tap any part to go straight there. The 5 spaces are always at the top (at the bottom on a phone).",
   admin_tour_spaces_title: "The 5 spaces",
-  admin_tour_spaces_desc: "The whole panel lives in these 5 spaces: Today, Messages, People, Numbers and System. They're always visible; inside each one you see all its parts as buttons and the chosen one below.",
+  admin_tour_spaces_desc: "The five spaces are always at the top on desktop and at the bottom on mobile. Choose a space and its section in the side list, or open the corresponding group on mobile. All links, the Guide and search remain available.",
   admin_page_title: "Admin Panel",
   admin_page_subtitle: "Internal view, not accessible from the app's normal navigation.",
   admin_stat_businesses: "Total businesses",
@@ -9171,6 +9171,13 @@ const en: Record<string, string> = {
   receipt_history_failed: "The return could not be completed. Refresh history and check quantities and permissions.",
   receipt_history_uncertain: "Confirmation is uncertain. Retry the same operation; do not record a new return.",
   receipt_history_return_note: "Only the returned quantity will be recorded. Pending prices are not converted to zero.",
+  // Admin dashboard: distinguish verified state from missing data.
+  admin_today_subscriptions: "Active subscriptions",
+  admin_todo_incomplete: "Not all pending items could be verified. Check the sections or refresh the data.",
+  admin_health_unverified: "Full system status could not be verified.",
+  admin_live_requested: "Refresh requested at {time}",
+  admin_overview_account_period: "Activity and sign-up period (does not change payments)",
+  admin_page_short: "Admin",
 }
 
 export default en

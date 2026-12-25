@@ -6365,7 +6365,7 @@ const es = {
   admin_refdoc_uploaded: "Listo: esta es ahora la versión que se descarga.",
   admin_refdoc_error: "No se pudo subir. Inténtalo de nuevo.",
   admin_refdoc_invalid: "Elige el PDF del documento (hasta 50 MB).",
-  admin_howto_resumen: "Empieza por «{today}»: cada línea es algo pendiente y te lleva a donde se resuelve.\nLos números de arriba son el estado general; toca cualquiera para ver su detalle.\nSi la lista dice que no hay nada pendiente, ya terminaste por hoy.",
+  admin_howto_resumen: "Empieza por «{today}»: cada aviso te lleva a donde se resuelve.\nConsulta los indicadores de arriba: cada uno abre su detalle; el período y los filtros del pulso se indican por separado.\nSolo se muestra «todo al día» si se pudieron verificar los pendientes.",
   admin_howto_buzon: "En «{chat}» están las conversaciones que esperan respuesta; el número junto a la sección dice cuántas.\nEn «{feedback}» respondes los mensajes de /contacto y archivas los que ya resolviste.\nEn «{surveys}» ves cada respuesta a las preguntas cortas, y en «{reviews}» eliges cuáles se muestran en el sitio.",
   admin_howto_cuentas: "Busca por correo o nombre, o filtra y ordena la lista (por ejemplo, por vencimiento).\nToca una cuenta para abrir su ficha: ahí está todo lo de esa cuenta, en pestañas (plan, acceso, negocios, respaldos…).\nEn «{history}» ves las altas, los cambios de plan, los borrados y las cancelaciones de todas las cuentas.",
   admin_howto_ingresos: "Arriba ves lo cobrado de verdad en Stripe y el ingreso mensual recurrente.\nRevisa los cobros fallidos y las cancelaciones programadas: son las cuentas a las que conviene escribir.\nToca una cuenta para abrir su ficha.",
@@ -6721,7 +6721,7 @@ const es = {
   admin_today_map: "Dónde está cada cosa",
   admin_today_map_desc: "Toca cualquier parte para ir directo. Los 5 espacios siempre están arriba (abajo en el celular).",
   admin_tour_spaces_title: "Los 5 espacios",
-  admin_tour_spaces_desc: "Todo el panel está en estos 5 espacios: Hoy, Mensajes, Personas, Números y Sistema. Siempre están a la vista; dentro de cada uno ves todas sus partes en botones y la elegida debajo.",
+  admin_tour_spaces_desc: "Los cinco espacios están siempre arriba en computadora y abajo en el celular. Elige un espacio y su sección en la lista lateral o abre el grupo correspondiente en el celular. Todos los accesos, la Guía y el buscador siguen disponibles.",
   admin_page_title: "Panel administrativo",
   admin_page_subtitle: "Vista interna, no accesible desde la navegación normal de la app.",
   admin_stat_businesses: "Negocios totales",
@@ -9195,6 +9195,13 @@ const es = {
   receipt_history_failed: "No se pudo completar la devolución. Actualiza el historial y revisa cantidades y permisos.",
   receipt_history_uncertain: "Resultado sin confirmar. Reintenta la misma operación; no registres una nueva devolución.",
   receipt_history_return_note: "Se registrará solo la cantidad devuelta. Los precios pendientes no se convierten en cero.",
+  // Admin dashboard: distinguish verified state from missing data.
+  admin_today_subscriptions: "Suscripciones activas",
+  admin_todo_incomplete: "No fue posible verificar todos los pendientes. Revisa las secciones o actualiza los datos.",
+  admin_health_unverified: "No se pudo confirmar el estado completo del sistema.",
+  admin_live_requested: "Actualización solicitada a las {time}",
+  admin_overview_account_period: "Período de actividad y registros (no cambia los cobros)",
+  admin_page_short: "Admin",
 }
 
 export default es

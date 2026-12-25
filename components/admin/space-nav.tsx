@@ -42,7 +42,7 @@ export function SpaceTabs({ current, badges, onGo }: { current: AdminSpaceId; ba
   const { t } = useLanguage()
   return (
     <nav aria-label={t("admin_page_title")} className="hidden md:block" data-tour="admin-spaces">
-      <div className="mx-auto flex max-w-6xl gap-1 px-4 sm:px-6">
+      <div className="mx-auto flex max-w-[1440px] gap-1 px-4 sm:px-6 xl:px-8">
         {ADMIN_SPACES.map((s) => {
           const Icon = SPACE_ICONS[s.id]
           const active = s.id === current
@@ -54,8 +54,8 @@ export function SpaceTabs({ current, badges, onGo }: { current: AdminSpaceId; ba
               aria-current={active ? "page" : undefined}
               onClick={() => onGo(s.id)}
               className={cn(
-                "flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors",
-                active ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
+                "flex items-center gap-2 border-b-2 min-h-12 px-4 py-3 text-sm font-medium transition-colors",
+                active ? "border-primary bg-primary/5 font-semibold text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
               <Icon className="h-4 w-4" />
@@ -89,7 +89,7 @@ export function SpaceBottomBar({ current, badges, onGo }: { current: AdminSpaceI
               data-admin-space-mobile={s.id}
               aria-current={active ? "page" : undefined}
               onClick={() => onGo(s.id)}
-              className={cn("flex flex-col items-center gap-1 py-2.5 text-xs font-medium", active ? "text-primary" : "text-muted-foreground")}
+              className={cn("flex min-h-14 min-w-0 flex-col items-center gap-1 px-0.5 py-2.5 text-xs font-medium", active ? "text-primary" : "text-muted-foreground")}
             >
               <span className="relative">
                 <Icon className="h-5 w-5" />

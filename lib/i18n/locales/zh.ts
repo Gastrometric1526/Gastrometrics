@@ -6296,7 +6296,7 @@ const zh: Record<string, string> = {
   admin_refdoc_uploaded: "完成：现在下载的就是这个版本。",
   admin_refdoc_error: "上传失败，请重试。",
   admin_refdoc_invalid: "请选择文档的 PDF（最大 50 MB）。",
-  admin_howto_resumen: "先看「{today}」：每一行都是待处理事项，点击即可前往处理。\n上方的数字是整体状况；点击任意一个查看详情。\n如果列表显示没有待处理事项，今天就完成了。",
+  admin_howto_resumen: "先查看「{today}」：每条提醒都能带你到处理位置。\n查看顶部指标：每项都可打开详情；动态数据的时间范围和筛选条件单独显示。\n只有在待处理事项均已核实后才显示一切正常。",
   admin_howto_buzon: "「{chat}」里是等待回复的对话；版块旁的数字表示数量。\n在「{feedback}」中回复 /contacto 的消息，并归档已处理的消息。\n在「{surveys}」中查看简短问题的每条回答，在「{reviews}」中选择哪些在网站上展示。",
   admin_howto_cuentas: "按邮箱或姓名搜索，或筛选、排序列表（例如按到期时间）。\n点击账户打开详情：该账户的所有内容都在这里，按标签分开（套餐、访问、门店、备份…）。\n在「{history}」中查看所有账户的注册、套餐变更、删除和取消。",
   admin_howto_ingresos: "上方显示 Stripe 实际收取的金额和每月经常性收入。\n查看扣款失败和已安排的取消：这些是值得联系的账户。\n点击账户打开详情。",
@@ -6652,7 +6652,7 @@ const zh: Record<string, string> = {
   admin_today_map: "每样东西在哪里",
   admin_today_map_desc: "点按任一部分即可直接前往。5 个空间始终在顶部（手机上在底部）。",
   admin_tour_spaces_title: "5 个空间",
-  admin_tour_spaces_desc: "整个面板都在这 5 个空间里：今天、消息、用户、数据和系统。它们始终可见；在每个空间里，所有部分以按钮显示，选中的部分显示在下方。",
+  admin_tour_spaces_desc: "五个空间始终显示在电脑顶部和手机底部。选择空间和侧边列表中的对应栏目，或在手机上展开相应分组。所有入口、指南和搜索功能均保留。",
   admin_page_title: "管理面板",
   admin_page_subtitle: "内部视图，无法通过应用的常规导航访问。",
   admin_stat_businesses: "商家总数",
@@ -9120,6 +9120,13 @@ const zh: Record<string, string> = {
   receipt_history_failed: "未能完成退货。请刷新历史记录，检查数量和权限。",
   receipt_history_uncertain: "确认结果不明确。请重试同一操作，不要重新登记退货。",
   receipt_history_return_note: "仅登记退货数量。待确认价格不会被视为零。",
+  // Admin dashboard: distinguish verified state from missing data.
+  admin_today_subscriptions: "有效订阅",
+  admin_todo_incomplete: "无法核实所有待处理事项。请查看相关部分或刷新数据。",
+  admin_health_unverified: "无法确认系统的完整状态。",
+  admin_live_requested: "已于 {time} 请求刷新",
+  admin_overview_account_period: "活动和注册时间范围（不影响付款数据）",
+  admin_page_short: "管理",
 }
 
 export default zh

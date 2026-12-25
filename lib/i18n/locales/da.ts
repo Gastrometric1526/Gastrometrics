@@ -6325,7 +6325,7 @@ const da: Record<string, string> = {
   admin_refdoc_uploaded: "Færdig: det er nu denne version, der downloades.",
   admin_refdoc_error: "Kunne ikke uploade. Prøv igen.",
   admin_refdoc_invalid: "Vælg dokumentets PDF (op til 50 MB).",
-  admin_howto_resumen: "Start med »{today}«: hver linje er noget, der venter, og fører dig derhen, hvor det løses.\nTallene øverst er den samlede status; tryk på et af dem for at se detaljerne.\nHvis listen siger, at der ikke er noget, er du færdig for i dag.",
+  admin_howto_resumen: "Begynd med «{today}»: hver besked fører dig til det sted, hvor den kan løses.\nSe indikatorerne øverst: hver åbner sine detaljer; pulsens periode og filtre vises separat.\nAlt er kun ajour, hvis de udestående punkter kunne bekræftes.",
   admin_howto_buzon: "I »{chat}« er de samtaler, der venter på svar; tallet ved sektionen viser hvor mange.\nI »{feedback}« svarer du på beskeder fra /contacto og arkiverer dem, du har løst.\nI »{surveys}« ser du hvert svar på de korte spørgsmål, og i »{reviews}« vælger du, hvilke der vises på siden.",
   admin_howto_cuentas: "Søg på e-mail eller navn, eller filtrér og sortér listen (for eksempel efter udløb).\nTryk på en konto for at åbne dens kort: alt om kontoen er der, i faner (plan, adgang, virksomheder, backups…).\nI »{history}« ser du oprettelser, planskift, sletninger og opsigelser for alle konti.",
   admin_howto_ingresos: "Øverst ser du, hvad Stripe faktisk har opkrævet, og den månedlige tilbagevendende omsætning.\nTjek mislykkede betalinger og planlagte opsigelser: det er de konti, det er værd at skrive til.\nTryk på en konto for at åbne dens kort.",
@@ -6681,7 +6681,7 @@ const da: Record<string, string> = {
   admin_today_map: "Hvor alt findes",
   admin_today_map_desc: "Tryk på en del for at gå direkte dertil. De 5 områder er altid øverst (nederst på mobilen).",
   admin_tour_spaces_title: "De 5 områder",
-  admin_tour_spaces_desc: "Hele panelet findes i disse 5 områder: I dag, Beskeder, Personer, Tal og System. De er altid synlige; i hvert område ser du alle dele som knapper og den valgte nedenunder.",
+  admin_tour_spaces_desc: "De fem områder findes altid øverst på computeren og nederst på mobilen. Vælg et område og dets sektion i sidelisten, eller åbn den relevante gruppe på mobilen. Alle links, vejledningen og søgningen er fortsat tilgængelige.",
   admin_page_title: "Adminpanel",
   admin_page_subtitle: "Intern visning, ikke tilgængelig fra appens normale navigation.",
   admin_stat_businesses: "Virksomheder i alt",
@@ -9155,6 +9155,13 @@ const da: Record<string, string> = {
   receipt_history_failed: "Returen kunne ikke gennemføres. Opdater historikken og kontroller mængder og tilladelser.",
   receipt_history_uncertain: "Bekræftelsen er usikker. Prøv den samme handling igen; registrer ikke en ny retur.",
   receipt_history_return_note: "Kun den returnerede mængde registreres. Afventende priser bliver ikke til nul.",
+  // Admin dashboard: distinguish verified state from missing data.
+  admin_today_subscriptions: "Aktive abonnementer",
+  admin_todo_incomplete: "Ikke alle udestående punkter kunne bekræftes. Kontrollér sektionerne eller opdatér dataene.",
+  admin_health_unverified: "Systemets fulde status kunne ikke bekræftes.",
+  admin_live_requested: "Opdatering anmodet kl. {time}",
+  admin_overview_account_period: "Periode for aktivitet og tilmeldinger (ændrer ikke betalinger)",
+  admin_page_short: "Admin",
 }
 
 export default da

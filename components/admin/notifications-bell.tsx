@@ -144,14 +144,14 @@ export function AdminNotificationsBell({ onNavigate }: { onNavigate: (tab: strin
       <Button
         variant="outline"
         size="sm"
-        className="relative gap-1.5"
+        className="relative h-9 min-w-9 gap-1.5 px-2.5 lg:px-3"
         onClick={() => setOpen(true)}
         aria-label={t("admin_notices_button_label").replace("{count}", String(unread))}
       >
         <Bell className="h-4 w-4" />
-        {t("admin_notices_title")}
+        <span className="hidden lg:inline">{t("admin_notices_title")}</span>
         {unread > 0 && (
-          <span className="ml-0.5 rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-5 text-primary-foreground tabular-nums">
+          <span className="absolute -right-1 -top-1 rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-4 text-primary-foreground tabular-nums lg:static lg:ml-0.5 lg:text-[11px] lg:leading-5">
             {unread > 99 ? "99+" : unread}
           </span>
         )}

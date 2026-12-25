@@ -6328,7 +6328,7 @@ const pt: Record<string, string> = {
   admin_refdoc_uploaded: "Pronto: esta agora é a versão que se baixa.",
   admin_refdoc_error: "Não foi possível enviar. Tente de novo.",
   admin_refdoc_invalid: "Escolha o PDF do documento (até 50 MB).",
-  admin_howto_resumen: "Comece por «{today}»: cada linha é algo pendente e leva você aonde se resolve.\nOs números de cima são o estado geral; toque em qualquer um para ver o detalhe.\nSe a lista disser que não há nada pendente, você terminou por hoje.",
+  admin_howto_resumen: "Comece por «{today}»: cada aviso leva ao local onde pode ser resolvido.\nConfira os indicadores no topo: cada um abre seus detalhes; o período e os filtros do pulso aparecem separadamente.\nTudo em dia só aparece quando foi possível verificar as pendências.",
   admin_howto_buzon: "Em «{chat}» estão as conversas esperando resposta; o número ao lado da seção diz quantas.\nEm «{feedback}» você responde às mensagens de /contacto e arquiva as que já resolveu.\nEm «{surveys}» você vê cada resposta às perguntas rápidas, e em «{reviews}» escolhe quais aparecem no site.",
   admin_howto_cuentas: "Busque por e-mail ou nome, ou filtre e ordene a lista (por exemplo, por vencimento).\nToque em uma conta para abrir a ficha: tudo dessa conta está ali, em abas (plano, acesso, negócios, backups…).\nEm «{history}» você vê cadastros, mudanças de plano, exclusões e cancelamentos de todas as contas.",
   admin_howto_ingresos: "No alto você vê o que o Stripe cobrou de verdade e a receita mensal recorrente.\nConfira os pagamentos que falharam e os cancelamentos programados: são as contas para as quais vale escrever.\nToque em uma conta para abrir a ficha.",
@@ -6684,7 +6684,7 @@ const pt: Record<string, string> = {
   admin_today_map: "Onde fica cada coisa",
   admin_today_map_desc: "Toque em qualquer parte para ir direto. Os 5 espaços estão sempre no alto (embaixo no celular).",
   admin_tour_spaces_title: "Os 5 espaços",
-  admin_tour_spaces_desc: "Todo o painel está nestes 5 espaços: Hoje, Mensagens, Pessoas, Números e Sistema. Estão sempre visíveis; dentro de cada um você vê todas as partes em botões e a escolhida embaixo.",
+  admin_tour_spaces_desc: "Os cinco espaços ficam sempre no topo no computador e embaixo no celular. Escolha um espaço e sua seção na lista lateral, ou abra o grupo correspondente no celular. Todos os acessos, o guia e a busca permanecem disponíveis.",
   admin_page_title: "Painel administrativo",
   admin_page_subtitle: "Visualização interna, não acessível pela navegação normal do app.",
   admin_stat_businesses: "Negócios totais",
@@ -9158,6 +9158,13 @@ const pt: Record<string, string> = {
   receipt_history_failed: "Não foi possível registrar a devolução. Atualize o histórico e verifique quantidades e permissões.",
   receipt_history_uncertain: "Confirmação incerta. Repita a mesma operação; não registre uma nova devolução.",
   receipt_history_return_note: "Apenas a quantidade devolvida será registrada. Preços pendentes não são convertidos em zero.",
+  // Admin dashboard: distinguish verified state from missing data.
+  admin_today_subscriptions: "Assinaturas ativas",
+  admin_todo_incomplete: "Não foi possível verificar todas as pendências. Consulte as seções ou atualize os dados.",
+  admin_health_unverified: "Não foi possível confirmar o estado completo do sistema.",
+  admin_live_requested: "Atualização solicitada às {time}",
+  admin_overview_account_period: "Período de atividade e cadastros (não altera os pagamentos)",
+  admin_page_short: "Admin",
 }
 
 export default pt
