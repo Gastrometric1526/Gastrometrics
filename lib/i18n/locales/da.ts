@@ -9133,7 +9133,7 @@ const da: Record<string, string> = {
   scanner_uncertain: "Resultatet er ikke bekræftet. Kontrollér handlingen, før den oprettes igen.",
   scanner_error_invalid: "Ugyldig kode, ingen kode i billedet eller tvetydig læsning.",
   scanner_error_lookup: "Kunne ikke slå varen op. Prøv igen.",
-  scanner_error_camera: "Kameraet er ikke tilgængeligt. Hvis det er blokeret, skal du bekræfte eller gemme kladden, før du genindlæser dette modul. Du kan også bruge et foto eller indtaste koden manuelt.",
+  scanner_error_camera: "Kameraet er ikke tilgængeligt. Hvis browseren har blokeret tilladelsen, skal du tillade kameraadgang for dette websted og prøve igen. Hvis du skal genindlæse, skal du først bekræfte eller gemme kladden. Du kan også bruge et foto eller indtaste koden manuelt.",
   scanner_error_commit: "Kladden blev ikke anvendt. Gennemgå og prøv igen.",
   scanner_error_uncertain: "Usikkert resultat: behold kladden og prøv med samme reference.",
   scanner_error_duplicate: "Ugyldig mængde eller linjegrænse; gennemgå kladden.",

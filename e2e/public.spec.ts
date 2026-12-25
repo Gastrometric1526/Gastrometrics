@@ -81,6 +81,31 @@ test("la imagen social pública se sirve como PNG válido y conserva su tamaño 
   expect(await second.body()).toEqual(await first.body())
 })
 
+test("camera permission is consistent across SPA entry documents without requesting it", async ({ page, request }) => {
+  // Paths reachable from the shared document/root layout must have the same camera
+  // policy; a later RSC response cannot relax the original document's policy.
+  const allowed = "camera=(self), microphone=(), geolocation=()"
+  for (const route of ["/", "/login", "/signup", "/dashboard", "/business/qa-policy-only", "/mis-recetas", "/ingredientes", "/inventario", "/menu-y-compras", "/ordenes-compra", "/ventas", "/salon"]) {
+    const response = await request.get(route)
+    expect(response.status(),route).toBeLessThan(400)
+    expect(response.headers()["permissions-policy"],route).toBe(allowed)
+  }
+  const api = await request.get("/api/barcode/catalog")
+  expect(api.headers()["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=()")
+  await page.addInitScript(() => {
+    const media = navigator.mediaDevices
+    if (!media) return
+    const original = media.getUserMedia.bind(media)
+    const calls: MediaStreamConstraints[] = []
+    Object.defineProperty(window,"__qaPublicMediaCalls",{value:calls})
+    media.getUserMedia = constraints => { calls.push(constraints??{}); return original(constraints) }
+  })
+  await page.goto("/", { waitUntil: "networkidle" })
+  expect(await page.evaluate(() => (window as unknown as {__qaPublicMediaCalls:MediaStreamConstraints[]}).__qaPublicMediaCalls)).toEqual([])
+  // Browser's permission state is not changed by the HTTP header.
+  expect(await page.evaluate(async () => (await navigator.permissions.query({name:"camera" as PermissionName})).state)).not.toBe("granted")
+})
+
 /** Pantallas de la app: sin sesión, todas mandan a entrar (docs/440). */
 const APP_ROUTES = ["/dashboard", "/ingredientes", "/mis-recetas", "/ficha-tecnica", "/inventario", "/menus", "/mep", "/ordenes-compra", "/procesar-ordenes", "/ventas", "/salon", "/estadisticas", "/equipo", "/negocios", "/mi-plan"]
 

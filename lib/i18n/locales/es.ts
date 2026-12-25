@@ -9173,7 +9173,7 @@ const es = {
   scanner_uncertain: "El resultado aún no se confirmó. Consulta la operación antes de volver a crearla.",
   scanner_error_invalid: "Código inválido, no encontrado en la foto o lectura ambigua.",
   scanner_error_lookup: "No se pudo consultar el catálogo. Vuelve a intentarlo.",
-  scanner_error_camera: "No se pudo usar la cámara. Si está bloqueada, confirma o guarda el borrador antes de recargar este módulo. También puedes usar una foto o escribir el código.",
+  scanner_error_camera: "No se pudo usar la cámara. Si el navegador bloqueó el permiso, habilita la cámara para este sitio y vuelve a intentar. Si necesitas recargar, confirma o guarda primero tu borrador. También puedes usar una foto o escribir el código.",
   scanner_error_commit: "No se aplicó el borrador. Revisa y vuelve a intentar.",
   scanner_error_uncertain: "Resultado incierto: conserva el borrador y reintenta con la misma referencia.",
   scanner_error_duplicate: "Cantidad o límite de líneas no válido; revisa el borrador.",

@@ -9137,7 +9137,7 @@ const fr: Record<string, string> = {
   scanner_uncertain: "Le résultat n’est pas confirmé. Vérifiez l’opération avant de la recréer.",
   scanner_error_invalid: "Code invalide, absent de la photo ou lecture ambiguë.",
   scanner_error_lookup: "Impossible de consulter le catalogue. Réessayez.",
-  scanner_error_camera: "Caméra indisponible. Si elle est bloquée, confirmez ou enregistrez le brouillon avant de recharger ce module. Vous pouvez aussi utiliser une photo ou saisir le code manuellement.",
+  scanner_error_camera: "Caméra indisponible. Si le navigateur a bloqué l’autorisation, autorisez la caméra pour ce site et réessayez. Si vous devez recharger la page, confirmez ou enregistrez d’abord votre brouillon. Vous pouvez aussi utiliser une photo ou saisir le code manuellement.",
   scanner_error_commit: "Le brouillon n’a pas été appliqué. Vérifiez et réessayez.",
   scanner_error_uncertain: "Résultat incertain : gardez le brouillon et réessayez avec la même référence.",
   scanner_error_duplicate: "Quantité ou limite de lignes invalide ; vérifiez le brouillon.",

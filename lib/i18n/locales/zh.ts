@@ -9098,7 +9098,7 @@ const zh: Record<string, string> = {
   scanner_uncertain: "结果尚未确认，请先查询该操作，再重新创建。",
   scanner_error_invalid: "条码无效、照片无条码或读取结果不明确。",
   scanner_error_lookup: "无法查询目录，请重试。",
-  scanner_error_camera: "摄像头不可用。如果摄像头被阻止，请先确认或保存草稿，再重新加载此模块。也可以使用照片或手动输入代码。",
+  scanner_error_camera: "摄像头不可用。如果浏览器阻止了权限，请在此网站的设置中允许摄像头访问，然后重试。如需重新加载页面，请先确认或保存草稿。也可以使用照片或手动输入代码。",
   scanner_error_commit: "草稿未应用，请核对后重试。",
   scanner_error_uncertain: "结果不确定：保留草稿并使用同一操作编号重试。",
   scanner_error_duplicate: "数量或行数限制无效，请核对草稿。",

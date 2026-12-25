@@ -9149,7 +9149,7 @@ const en: Record<string, string> = {
   scanner_uncertain: "The outcome is unconfirmed. Check the operation before creating it again.",
   scanner_error_invalid: "Invalid code, no code found in photo, or ambiguous reading.",
   scanner_error_lookup: "Could not look up the catalog. Try again.",
-  scanner_error_camera: "Camera unavailable. If blocked, confirm or save your draft before reloading this module. You can also use a photo or enter the code manually.",
+  scanner_error_camera: "Camera unavailable. If your browser blocked permission, allow camera access for this site and try again. If you need to reload, confirm or save your draft first. You can also use a photo or enter the code manually.",
   scanner_error_commit: "Draft was not applied. Review and retry.",
   scanner_error_uncertain: "Uncertain result: keep the draft and retry with the same reference.",
   scanner_error_duplicate: "Invalid quantity or line limit; review the draft.",

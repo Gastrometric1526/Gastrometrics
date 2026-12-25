@@ -9136,7 +9136,7 @@ const pt: Record<string, string> = {
   scanner_uncertain: "O resultado não está confirmado. Consulte a operação antes de recriá-la.",
   scanner_error_invalid: "Código inválido, não encontrado na foto ou leitura ambígua.",
   scanner_error_lookup: "Não foi possível consultar o catálogo. Tente novamente.",
-  scanner_error_camera: "Câmera indisponível. Se estiver bloqueada, confirme ou salve o rascunho antes de recarregar este módulo. Você também pode usar uma foto ou digitar o código.",
+  scanner_error_camera: "Câmera indisponível. Se o navegador bloqueou a permissão, permita o acesso à câmera neste site e tente novamente. Se precisar recarregar a página, confirme ou salve o rascunho primeiro. Você também pode usar uma foto ou digitar o código.",
   scanner_error_commit: "Rascunho não aplicado. Reveja e tente novamente.",
   scanner_error_uncertain: "Resultado incerto: mantenha o rascunho e tente com a mesma referência.",
   scanner_error_duplicate: "Quantidade ou limite de linhas inválido; reveja o rascunho.",

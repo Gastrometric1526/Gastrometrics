@@ -88,9 +88,12 @@ const nextConfig = {
           // dominio — evita filtrar rutas internas (ids de negocio, tokens en la URL)
           // en el header Referer de un link saliente.
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          // Deny camera/microphone/location by default; only the private contextual
-          // scanner document routes below can request their own camera.
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          // Next's client-side navigation retains the original document's policy,
+          // including when the user enters from the dashboard, login or landing page.
+          // Let this same-origin document REQUEST camera permission on explicit scanner
+          // action; this does not grant browser permission or allow a cross-origin frame.
+          // The scanner remains plan/role/scope gated and never starts on page mount.
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
           // Fuerza HTTPS en cada visita futura una vez que el navegador vio esta
           // cabecera una vez — preload requiere estar en la lista de Chrome, no se
           // pide automáticamente por incluir el header.
@@ -121,10 +124,8 @@ const nextConfig = {
           },
         ],
       },
-      // A document served by a public route remains camera-denied. If Next's client-side
-      // route transition inherits that policy, the scanner offers photo/manual or an
-      // explicit reload after saving the draft. No permission request on module mount.
-      ...["/ingredientes/:path*","/inventario/:path*","/ordenes-compra/:path*","/business/:id/ordenes-compra/:path*","/menu-y-compras/:path*","/ventas/:path*","/salon/:path*"].map(source=>({source,headers:[{key:"Permissions-Policy",value:"camera=(self), microphone=(), geolocation=()"}]})),
+      // Non-app resources cannot start the scanner; retain explicit denial there.
+      ...["/api/:path*", "/_next/:path*"].map(source => ({ source, headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" }] })),
     ]
   },
 }
