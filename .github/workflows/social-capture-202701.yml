@@ -26,7 +26,7 @@ jobs:
         run: |
           test "$GITHUB_REF" = "refs/heads/dot/social-capture-202701"
           git fetch origin e77775c0869756528120fc3a7dae72fd7ed3a422 --depth=1
-          test "$(git diff --name-only e77775c0869756528120fc3a7dae72fd7ed3a422 HEAD | sort | tr '\n' ' ')" = ".github/workflows/social-capture-202701.yml e2e/local/33-social-capture.spec.ts "
+          test "$(git diff --name-only e77775c0869756528120fc3a7dae72fd7ed3a422 HEAD | sort | tr '\n' ' ')" = ".github/workflows/social-capture-202701.yml e2e/local/33-social-capture.spec.ts e2e/local/34-social-capture-mobile.spec.ts "
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
@@ -41,7 +41,7 @@ jobs:
         run: npx playwright install --with-deps chromium || (sleep 20 && npx playwright install --with-deps chromium)
       - name: Record actual demo workflows and verify persisted outcomes
         id: record
-        run: node e2e/local/with-env.mjs npx playwright test --project=local e2e/local/33-social-capture.spec.ts --output=test-results/social-capture --workers=1 --retries=0
+        run: node e2e/local/with-env.mjs npx playwright test --project=local e2e/local/33-social-capture.spec.ts e2e/local/34-social-capture-mobile.spec.ts --output=test-results/social-capture --workers=1 --retries=0
       - name: Video and synthetic outcome proof only (never auth state)
         if: always() && !cancelled() && steps.record.outcome != 'skipped'
         uses: actions/upload-artifact@v5
