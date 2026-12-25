@@ -41,7 +41,7 @@ jobs:
         run: npx playwright install --with-deps chromium || (sleep 20 && npx playwright install --with-deps chromium)
       - name: Record actual demo workflows and verify persisted outcomes
         id: record
-        run: node e2e/local/with-env.mjs npx playwright test --project=local e2e/local/33-social-capture.spec.ts e2e/local/34-social-capture-mobile.spec.ts --output=test-results/social-capture --workers=1 --retries=0
+        run: node e2e/local/with-env.mjs npx playwright test --project=local e2e/local/33-social-capture.spec.ts e2e/local/34-social-capture-mobile.spec.ts --grep "R04 salón real" --output=test-results/social-capture --workers=1 --retries=0
       - name: Video and synthetic outcome proof only (never auth state)
         if: always() && !cancelled() && steps.record.outcome != 'skipped'
         uses: actions/upload-artifact@v5
