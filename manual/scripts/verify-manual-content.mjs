@@ -6,6 +6,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { createRequire } from "node:module"
+import { quickScanTitles, quickScanGuidance } from "../content/scanner-guide.mjs"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const require = createRequire(path.join(root,"package.json"))
@@ -101,8 +102,8 @@ const scannerChapters=["ingredientes","inventario","compras","ventas","salon","o
 process.chdir(root)
 for(const lang of languages){
  const {default:content}=await import(`../content/${lang}.mjs`)
- const langQueries=[...queries[lang],...(scannerReady?scannerChapters.map(context=>scannerCopies[lang].contexts[context].title):[])]
- const langExpectedChapters=[...expectedChapters,...(scannerReady?scannerChapters.map(context=>context==="ocr"?"compras":context):[])]
+ const langQueries=[...queries[lang],...(scannerReady?[...scannerChapters.map(context=>scannerCopies[lang].contexts[context].title),quickScanTitles[lang]]:[])]
+ const langExpectedChapters=[...expectedChapters,...(scannerReady?[...scannerChapters.map(context=>context==="ocr"?"compras":context),"ingredientes"]:[])]
  if(scannerReady){
   for(const name of ["catalog","inventory","receiving","receipt-review","sales","pos"]){
    const image=`scanner-${name}.jpg`
@@ -145,6 +146,9 @@ for(const lang of languages){
     for(const semanticText of [guide.description,...copy.steps,copy.planGroup,copy.landingNote]){
       assert.ok(body.includes(normalize(semanticText)),`${lang}: PDF body missing scanner text ${semanticText}`)
     }
+   }else if(scannerReady && query===quickScanTitles[lang]){
+    assert.equal(entry.text,quickScanGuidance[lang],`${lang}: quick scan help text mismatch`)
+    assert.ok(body.includes(normalize(quickScanGuidance[lang])),`${lang}: PDF quick scan text missing`)
    }else assert.ok(body.includes(normalize(entry.text).slice(0,60)),`${lang}: PDF body missing updated section ${query}`)
   }
   console.log(lang,`help entries=${index.length}, PDF pages=${pdf.numPages}, actual route bytes=${file.length}`)

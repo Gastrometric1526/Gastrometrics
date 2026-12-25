@@ -609,15 +609,15 @@ export default function BusinessDashboard(props: { params: Promise<{ id: string 
                     )}
                   </div>
                   <div className="min-w-0">
-                    <h1 className="text-2xl md:text-3xl font-bold text-foreground truncate">{business?.name}</h1>
+                    <h1 className="text-2xl md:text-3xl font-bold text-foreground [overflow-wrap:anywhere]">{business?.name}</h1>
                     <p className="text-base text-foreground/80 font-medium">{t("business_header_subtitle")}</p>
                   </div>
                 </div>
               </div>
-              <div className="flex items-center gap-3 flex-shrink-0">
-                <Link href={`/ficha-tecnica?business=${business?.id}`}>
-                  <Button className="px-6 py-3 h-auto font-semibold text-base">
-                    <FileText className="h-5 w-5 mr-2" />
+              <div className="flex w-full min-w-0 items-center gap-3 lg:w-auto">
+                <Link href={`/ficha-tecnica?business=${business?.id}`} className="min-w-0 flex-1 lg:flex-none">
+                  <Button className="h-auto min-h-11 w-full gap-2 whitespace-normal px-3 py-2 text-sm font-semibold [overflow-wrap:anywhere] sm:px-6 sm:text-base">
+                    <FileText className="h-5 w-5" />
                     {t("business_header_new_recipe_button")}
                   </Button>
                 </Link>
@@ -686,21 +686,21 @@ export default function BusinessDashboard(props: { params: Promise<{ id: string 
             <BringFromMainDialog business={bringOpen && business ? { id: business.id, name: business.name } : null} onClose={() => setBringOpen(false)} />
 
             {/* Stats Grid - Tarjetas de módulos optimizadas */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6" data-tour="business-modules">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3" data-tour="business-modules">
               {menuItems.map((action, index) => (
-                <Link key={index} href={action.href}>
-                  <Card className={`border-border transition-all duration-300 bg-card group cursor-pointer h-56 overflow-hidden ${action.locked ? "opacity-70" : ""}`}>
-                    <CardContent className="p-6 h-full flex flex-col justify-between">
-                      <div className="space-y-4">
-                        <div className={`p-4 rounded-lg ${action.bgColor} w-fit transition-all duration-300`}>
-                          <action.icon className={`h-8 w-8 ${action.textColor}`} />
+                <Link key={index} href={action.href} className="min-w-0">
+                  <Card className={`border-border transition-all duration-300 bg-card group h-full min-w-0 cursor-pointer ${action.locked ? "opacity-70" : ""}`}>
+                    <CardContent className="flex h-full flex-col justify-between gap-3 p-4 sm:p-5">
+                      <div className="flex min-w-0 items-start gap-3 sm:flex-col">
+                        <div className={`shrink-0 rounded-lg p-2.5 ${action.bgColor} w-fit`}>
+                          <action.icon className={`h-6 w-6 sm:h-8 sm:w-8 ${action.textColor}`} />
                         </div>
-                        <div className="space-y-3 min-w-0">
-                          <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors leading-tight flex items-center gap-1.5">
+                        <div className="min-w-0 space-y-1">
+                          <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors flex min-w-0 items-center gap-1.5 leading-tight [overflow-wrap:anywhere]">
                             {action.text}
                             {action.locked && <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />}
                           </h3>
-                          <p className="text-sm text-foreground/70 font-medium leading-relaxed line-clamp-3">
+                          <p className="text-sm text-foreground/70 leading-relaxed [overflow-wrap:anywhere]">
                             {action.locked
                               ? (() => {
                                   // Bloqueado por plan: mismo aviso que el menú lateral (la página dice cómo desbloquearlo).
@@ -711,7 +711,7 @@ export default function BusinessDashboard(props: { params: Promise<{ id: string 
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center text-primary group-hover:translate-x-1 transition-transform mt-4 pt-4 border-t border-border/50">
+                      <div className="flex items-center text-primary group-hover:translate-x-1 transition-transform pt-2 border-t border-border/50">
                         <span className="text-sm font-bold">{t("business_module_access_now")}</span>
                         <ArrowLeft className="h-4 w-4 ml-2 flex-shrink-0 rotate-180" />
                       </div>

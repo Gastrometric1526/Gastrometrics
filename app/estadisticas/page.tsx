@@ -454,7 +454,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
                   defaultValue={["panorama", "finanzas", "planear", ...(businessId !== "main" ? ["personal"] : []), "proveedores", "merma"].includes(searchParams.get("tab") || "") ? searchParams.get("tab")! : "panorama"}
                   className="w-full"
                 >
-                  <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 sm:w-fit">
+                  <TabsList className="flex h-auto w-full flex-wrap justify-start gap-x-1 gap-y-0 sm:w-fit [&>[role=tab]]:min-h-11 [&>[role=tab]]:min-w-0 [&>[role=tab]]:max-w-full [&>[role=tab]]:whitespace-normal [&>[role=tab]]:break-words">
                     <TabsTrigger id="stats-tab-panorama" value="panorama" className="gap-2">
                       <BarChart3 className="hidden h-4 w-4 sm:block" />
                       {t("estadisticas_tab_panorama")}

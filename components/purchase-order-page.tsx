@@ -1021,10 +1021,10 @@ export function PurchaseOrderPage() {
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
-      <div className="flex-1 container mx-auto py-6 space-y-6">
+      <div className="container mx-auto min-w-0 flex-1 space-y-6 px-4 py-6 md:px-6 lg:px-8">
         <OrdenesCompraTour />
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3" data-tour="ordenes-header">
-          <div className="flex flex-col items-start sm:flex-row sm:items-center gap-2 md:gap-4">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between" data-tour="ordenes-header">
+          <div className="flex min-w-0 items-center gap-2 md:gap-4">
             <Link href={businessId && businessId !== "main" ? `/business/${businessId}` : "/dashboard"}>
               <Button
                 variant="ghost"
@@ -1035,14 +1035,16 @@ export function PurchaseOrderPage() {
                 {t("common_back")}
               </Button>
             </Link>
-            <h1 className="text-3xl font-bold">{t("ordenes_title")}</h1>
+            <h1 className="min-w-0 text-2xl font-bold tracking-tight text-foreground [overflow-wrap:anywhere] md:text-3xl">{t("ordenes_title")}</h1>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 xl:justify-end">
+            <Button data-tour="ordenes-new" onClick={handleCreateOrder} className="min-h-11 w-full whitespace-normal sm:w-auto">{t("ordenes_new_button")}</Button>
+            <div className="flex min-w-0 flex-wrap items-center gap-1">
             <Button
               data-tour="ordenes-auto-suggest"
               variant="outline"
               onClick={canAccessAutoOrders ? handleAutoSuggestOrder : handleAutoSuggestLocked}
-              className="gap-2"
+              className="h-auto min-h-11 gap-2 whitespace-normal py-2 text-left"
             >
               <PackageSearch className="h-4 w-4" />
               {t("ordenes_auto_suggest_button")}
@@ -1063,25 +1065,22 @@ export function PurchaseOrderPage() {
                 <CircleHelp className="h-4 w-4" />
               </Button>
             )}
+            </div>
             {/* La pantalla de PDFs de proveedores existía pero no tenía ningún enlace (docs/134). */}
             <Link href={`/procesar-ordenes${businessId && businessId !== "main" ? `?business=${businessId}` : ""}`}>
-              <Button variant="outline" className="gap-2">
+              <Button variant="outline" className="h-auto min-h-11 gap-2 whitespace-normal py-2 text-left">
                 <FileUp className="h-4 w-4" />
                 {t("ordenes_import_pdf_button")}
               </Button>
             </Link>
-            {canAtomicReceipt&&<Button variant="outline" className="gap-2" data-testid="receipt-review-open" onClick={()=>setStandaloneReceiptOpen(true)}><PackageCheck className="h-4 w-4"/>{receiptValuationCopy[language].newReceipt}</Button>}
-            <Button data-tour="ordenes-new" onClick={handleCreateOrder}>{t("ordenes_new_button")}</Button>
+            {canAtomicReceipt&&<Button variant="outline" className="h-auto min-h-11 max-w-full gap-2 whitespace-normal py-2 text-left" data-testid="receipt-review-open" onClick={()=>setStandaloneReceiptOpen(true)}><PackageCheck className="h-4 w-4"/>{receiptValuationCopy[language].newReceipt}</Button>}
           </div>
         </div>
 
-        <Card data-tour="ordenes-search">
-          <CardHeader>
-            <CardTitle>{t("ordenes_search_title")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex gap-4">
-              <div className="flex-1">
+        <section data-tour="ordenes-search" aria-labelledby="ordenes-search-title" className="space-y-2 border-y border-border py-3">
+          <h2 id="ordenes-search-title" className="text-sm font-semibold text-foreground">{t("ordenes_search_title")}</h2>
+            <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)]">
+              <div className="min-w-0 space-y-1">
                 <Label htmlFor="search">{t("ordenes_search_name_label")}</Label>
                 <Input
                   id="search"
@@ -1090,7 +1089,7 @@ export function PurchaseOrderPage() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
-              <div className="w-48">
+              <div className="min-w-0 space-y-1">
                 <Label htmlFor="status-filter">{t("ordenes_status_label")}</Label>
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
                   <SelectTrigger id="status-filter">
@@ -1107,8 +1106,7 @@ export function PurchaseOrderPage() {
                 </Select>
               </div>
             </div>
-          </CardContent>
-        </Card>
+        </section>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4" data-tour="ordenes-insights">
           <Card>

@@ -796,7 +796,7 @@ export default function InventoryPage() {
             </StatStrip>
 
             <Tabs defaultValue="inventory" value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="mb-4 w-full max-w-full justify-start overflow-x-auto no-scrollbar sm:w-auto">
+              <TabsList className="mb-4 flex h-auto w-full max-w-full flex-wrap justify-start gap-x-1 gap-y-0 sm:w-fit [&>[role=tab]]:min-h-11 [&>[role=tab]]:min-w-0 [&>[role=tab]]:max-w-full [&>[role=tab]]:whitespace-normal [&>[role=tab]]:break-words [&>[role=tab]]:px-2 sm:[&>[role=tab]]:px-3">
                 <TabsTrigger value="inventory">{t("inventario_tab_stock")}</TabsTrigger>
                 {hasStations && (
                   <TabsTrigger value="stations" data-tour="inv-stations-tab">

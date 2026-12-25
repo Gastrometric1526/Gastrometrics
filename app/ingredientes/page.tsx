@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { IngredientBarcodeScanner } from "@/components/ingredients/ingredient-barcode-scanner"
 import { IngredientBarcodePanel } from "@/components/ingredients/ingredient-barcode-panel"
 import { IngredientBarcodeWorkbook } from "@/components/ingredients/ingredient-barcode-workbook"
+import { QuickScannedIngredient } from "@/components/ingredients/quick-scanned-ingredient"
 import { PendingBarcodeLink, type PendingIngredientCode } from "@/components/ingredients/pending-barcode-link"
 import { Input } from "@/components/ui/input"
 import { NumericInput } from "@/components/ui/numeric-input"
@@ -250,6 +251,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
   const [showAddDialog, setShowAddDialog] = useState(false)
   const [pendingCode,setPendingCode]=useState<PendingIngredientCode|null>(null)
   const [newCodeIngredient,setNewCodeIngredient]=useState<Ingredient|null>(null)
+  const [scanRequest,setScanRequest]=useState(0)
   const pendingCodeRef=useRef<PendingIngredientCode|null>(null),pendingSaveRunning=useRef(false)
   const clearPendingCode=useCallback(()=>{pendingCodeRef.current=null;setPendingCode(null);setNewCodeIngredient(null)},[])
   const [showEditDialog, setShowEditDialog] = useState(false)
@@ -371,7 +373,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
   const ingredientDraft = useFormDraft<IngredientDraft>({
     kind: "ingredient",
     businessId,
-    active: showAddDialog && !showEditDialog,
+    active: showAddDialog && !showEditDialog && !pendingCode,
     value: ingredientDraftValue,
     isMeaningful: isIngredientDraftMeaningful,
     onRestore: (d) => {
@@ -809,7 +811,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
         }
 
         showSuccess(t("ingredientes_toast_created_title"), t("ingredientes_toast_created_desc"))
-        ingredientDraft.clear()
+        if(!pendingCode)ingredientDraft.clear()
         if(pendingCode&&pendingCodeRef.current===pendingCode&&mounted.current&&activeAccountRef.current===user?.id)setNewCodeIngredient(newIngredient)
         setShowAddDialog(false)
         trackEvent("first_ingredient_created", businessId)
@@ -821,6 +823,19 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
       console.error("Error saving ingredient:", error)
       showError(t("ingredientes_toast_save_error_title"), t("ingredientes_toast_save_error_desc"))
     } finally {pendingSaveRunning.current=false}
+  }
+
+  // Same storage, scope, activity and cost conventions as the full wizard.
+  // The quick dialog supplies a stable ID for uncertain retries and separately
+  // confirms the scoped barcode link with its own immutable operation ID.
+  const persistQuickIngredient = async (item: Ingredient) => {
+    if (!pendingCode || pendingCodeRef.current !== pendingCode || !ingredientsLoaded || !mounted.current || !user || activeAccountRef.current !== user.id || !hasFeatureAccess("ingredients")) throw Error("scope")
+    await saveIngredientRows([item], businessId, user.id)
+    if(!mounted.current||activeAccountRef.current!==user.id||pendingCodeRef.current!==pendingCode)throw Error("scope")
+    window.dispatchEvent(new CustomEvent("ingredientsUpdated",{detail:{businessId:businessId||"main",action:"create",ingredientId:item.id}}))
+    ActivityTracker.addActivity(t("ingredientes_activity_created").replace("{name}",item.name),"ingredient",businessId||undefined,{action:"create",ingredientId:item.id})
+    logActivity({user,businessId:businessId&&businessId!=="main"?businessId:null,module:"ingredientes",action:"created",entityLabel:item.name})
+    trackEvent("first_ingredient_created",businessId)
   }
 
   // Reset form
@@ -1201,7 +1216,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
                   <Plus className="h-4 w-4" />
                   {t("ingredientes_new_ingredient_button")}
                 </Button>
-                {user && !bulkTeamPreview && <IngredientBarcodeScanner key={JSON.stringify([user.id,businessId])} userId={user.id} businessId={businessId} ingredients={ingredients} disabled={isLoading} onCreate={(identity,provider)=>{if(showAddDialog||showEditDialog||!mounted.current||pendingSaveRunning.current)return false;const parked={identity,provider};pendingCodeRef.current=parked;setPendingCode(parked);setNewCodeIngredient(null);resetForm();setShowAddDialog(true);return true}}/>}
+                {user && !bulkTeamPreview && <IngredientBarcodeScanner key={JSON.stringify([user.id,businessId])} userId={user.id} businessId={businessId} ingredients={ingredients} disabled={isLoading||!!pendingCode} openRequest={scanRequest} onCreate={(identity,provider)=>{if(showAddDialog||showEditDialog||pendingCodeRef.current||!mounted.current||pendingSaveRunning.current)return false;const parked={identity,provider};pendingCodeRef.current=parked;setPendingCode(parked);setNewCodeIngredient(null);return true}}/>}
                 <Button
                   data-tour="ing-import"
                   variant="outline"
@@ -1211,20 +1226,6 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
                 >
                   <Upload className="h-4 w-4" />
                   {t("ingredientes_import_excel_button")}
-                </Button>
-                <details className="relative min-w-0 col-span-2 sm:col-span-1" data-tour="ing-more-actions">
-                  <summary className="flex cursor-pointer list-none items-center justify-center gap-2 min-h-11 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden" role="button" data-testid="ingredients-more-actions">
-                    {t("scanner_more_actions")}<ChevronDown className="h-4 w-4 shrink-0" aria-hidden/>
-                  </summary>
-                  <div className="mt-2 grid min-w-0 gap-2 rounded-lg border bg-card p-2 shadow-sm sm:absolute sm:right-0 sm:z-20 sm:w-64" onClick={e=>{if((e.target as HTMLElement).closest("button:not(:disabled)"))e.currentTarget.closest("details")?.removeAttribute("open")}}>
-                <Button
-                  variant="outline"
-                  onClick={handleExport}
-                  className="gap-2"
-                  disabled={ingredients.length === 0}
-                >
-                  <Download className="h-4 w-4" />
-                  {t("common_export")}
                 </Button>
                 <Button
                   variant="outline"
@@ -1240,6 +1241,20 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
                   <Settings className="h-4 w-4" />
                   {t("ingredientes_manage_merma_button")}
                   {canAccessMerma === false && <Lock className="h-3.5 w-3.5 opacity-60" />}
+                </Button>
+                <details className="relative min-w-0 col-span-2 sm:col-span-1" data-tour="ing-more-actions">
+                  <summary className="flex cursor-pointer list-none items-center justify-center gap-2 min-h-11 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden" role="button" data-testid="ingredients-more-actions">
+                    {t("scanner_more_actions")}<ChevronDown className="h-4 w-4 shrink-0" aria-hidden/>
+                  </summary>
+                  <div className="mt-2 grid min-w-0 gap-2 rounded-lg border bg-card p-2 shadow-sm sm:absolute sm:right-0 sm:z-20 sm:w-64" onClick={e=>{if((e.target as HTMLElement).closest("button:not(:disabled)"))e.currentTarget.closest("details")?.removeAttribute("open")}}>
+                <Button
+                  variant="outline"
+                  onClick={handleExport}
+                  className="gap-2"
+                  disabled={ingredients.length === 0}
+                >
+                  <Download className="h-4 w-4" />
+                  {t("common_export")}
                 </Button>
                 {ingredients.length > 0 && (
                   <Button
@@ -1545,6 +1560,16 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
         </div>
       </div>
 
+      {pendingCode&&!newCodeIngredient&&user&&!showAddDialog&&!showEditDialog&&<QuickScannedIngredient key={JSON.stringify([pendingCode.identity.kind,pendingCode.identity.canonical])} pending={pendingCode} userId={user.id} businessId={businessId} ingredients={ingredients}
+        onSave={persistQuickIngredient} onClose={clearPendingCode}
+        onDone={next=>{showSuccess(t("ingredientes_toast_created_title"),t("barcode_catalog_saved"));clearPendingCode();if(next)setScanRequest(n=>n+1)}}
+        onAdvanced={value=>{
+          const now=new Date().toISOString()
+          setFormData({name:value.name,category:value.category,unit:value.unit||"gramos",presentation:value.presentation,supplier:value.supplier,notes:"",
+            pricing:{purchasePrice:value.price,netContent:value.content,pricePerUnit:0,lastUpdated:now},
+            metadata:{createdAt:now,updatedAt:now,version:1}})
+          setCurrentStep(0);setShowAddDialog(true)
+        }}/>}
       {pendingCode&&newCodeIngredient&&user&&!showAddDialog&&<PendingBarcodeLink key={newCodeIngredient.id} pending={pendingCode} ingredient={newCodeIngredient} userId={user.id} businessId={businessId} onClose={clearPendingCode}/>}
       {/* Add/Edit Ingredient Dialog - Wizard Style */}
       <Dialog
@@ -1572,7 +1597,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
           </DialogHeader>
 
           {pendingCode&&!ingredientToEdit&&<div className="rounded border p-2 text-sm"><p>{t("barcode_catalog_parked")}</p><code className="break-all text-xs">{pendingCode.identity.canonical}</code></div>}
-          {!ingredientToEdit && (
+          {!ingredientToEdit && !pendingCode && (
             <DraftRestoredNotice
               kind="ingredient"
               restoredAt={ingredientDraft.restoredAt}

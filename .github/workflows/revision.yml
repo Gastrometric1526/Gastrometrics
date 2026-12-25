@@ -158,6 +158,15 @@ jobs:
       - name: Pruebas de toda la app
         run: node e2e/local/with-env.mjs npx playwright test --project=local
 
+      - name: Evidencia del formulario rápido (solo datos sintéticos)
+        if: always() && !cancelled() && steps.app-build.conclusion == 'success' && steps.app-browser.conclusion == 'success'
+        uses: actions/upload-artifact@v5
+        with:
+          name: quick-onboarding-ui-captures
+          path: test-results/**/quick-scan-visible.png
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Reiniciar solo el Supabase desechable antes de fotografiar los manuales
         id: capture-reset
         if: always() && !cancelled() && steps.app-build.conclusion == 'success' && steps.app-browser.conclusion == 'success'

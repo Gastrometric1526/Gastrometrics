@@ -763,7 +763,7 @@ export default function MisRecetasPage() {
               {/* En el teléfono, rejilla de 2 columnas con «Nueva receta» a todo el ancho (docs/371). */}
               <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center lg:w-auto lg:justify-end">
                 <Link href={`/ficha-tecnica${businessId ? `?business=${businessId}` : ""}`} className="col-span-2 sm:col-span-1">
-                  <Button data-tour="recetas-new" className="w-full gap-2">
+                  <Button data-tour="recetas-new" className="h-auto min-h-11 w-full gap-2 whitespace-normal py-2 [overflow-wrap:anywhere]">
                     <Plus className="h-4 w-4" />
                     {t("dashboard_new_recipe")}
                   </Button>
@@ -778,10 +778,10 @@ export default function MisRecetasPage() {
                   variant="outline"
                   size="sm"
                   onClick={() => setShowRecipeImport(true)}
-                  className="h-10 gap-2"
+                  className="h-auto min-h-11 min-w-0 gap-1.5 whitespace-normal px-2 py-2 [overflow-wrap:anywhere] sm:px-3"
                 >
                   <Upload className="h-4 w-4" />
-                  <span>{t("recipe_import_button")}</span>
+                  <span className="min-w-0">{t("recipe_import_button")}</span>
                 </Button>
                 )}
 
@@ -793,10 +793,10 @@ export default function MisRecetasPage() {
                   variant="outline"
                   size="sm"
                   onClick={openTrash}
-                  className="h-10 gap-2"
+                  className="h-auto min-h-11 min-w-0 gap-1.5 whitespace-normal px-2 py-2 [overflow-wrap:anywhere] sm:px-3"
                 >
                   <Trash2 className="h-4 w-4" />
-                  <span>{t("misrecetas_trash")}</span>
+                  <span className="min-w-0">{t("misrecetas_trash")}</span>
                 </Button>
 
                 {recipes.length > 0 && (
@@ -806,10 +806,10 @@ export default function MisRecetasPage() {
                     size="sm"
                     onClick={bulk.active ? bulk.stop : bulk.start}
                     aria-pressed={bulk.active}
-                    className="h-10 gap-2"
+                    className="h-auto min-h-11 min-w-0 gap-1.5 whitespace-normal px-2 py-2 [overflow-wrap:anywhere] sm:px-3"
                   >
                     <ListChecks className="h-4 w-4" />
-                    <span>{t("bulk_select")}</span>
+                    <span className="min-w-0">{t("bulk_select")}</span>
                   </Button>
                 )}
 
@@ -820,10 +820,10 @@ export default function MisRecetasPage() {
                     size="sm"
                     onClick={() => setShowFilters(!showFilters)}
                     aria-expanded={showFilters}
-                    className="h-10 gap-2"
+                    className="h-auto min-h-11 min-w-0 gap-1.5 whitespace-normal px-2 py-2 [overflow-wrap:anywhere] sm:px-3"
                   >
                     <Filter className="h-4 w-4" />
-                    {t("misrecetas_filters_button")}
+                    <span className="min-w-0">{t("misrecetas_filters_button")}</span>
                     {showFilters ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                   </Button>
                 )}

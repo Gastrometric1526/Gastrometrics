@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Armchair, UploadCloud } from "lucide-react"
 import { InfoHint } from "@/components/info-hint"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { ManualSalesTab } from "@/components/manual-sales-tab"
 import { POSSalesImportDialog } from "@/components/pos-sales-import-dialog"
 import { SalesHistoryBreakdown } from "@/components/sales-history-breakdown"
@@ -62,22 +62,22 @@ function ScopedRegistration({ businessId, canAccessPos, canImport, canRecord, ca
   }
 
   return <>
-    {canAccessPos && <Card>
-      <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
-        <CardTitle className="text-base">{t("ventas_pos_own_title")} {" "}<InfoHint about={t("ventas_pos_own_title")}>{t("ventas_pos_own_desc")}</InfoHint></CardTitle>
-        <Link href={businessId !== "main" ? `/salon?business=${encodeURIComponent(businessId)}` : "/salon"} className="shrink-0">
-          <Button variant="outline" className="gap-2"><Armchair className="h-4 w-4" />{t("ventas_pos_own_open")}</Button>
-        </Link>
-      </CardHeader>
-    </Card>}
-    {canImport && <Card>
-      <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
-        <CardTitle className="text-base">{t("ventas_pos_section_title")} {" "}<InfoHint about={t("ventas_pos_section_title")}>{t("ventas_pos_section_desc")}</InfoHint></CardTitle>
-        <Button variant="outline" disabled={!ready} onClick={() => setIsImportOpen(true)} className="gap-2 shrink-0">
-          <UploadCloud className="h-4 w-4" />{t("finanzas_import_button")}
-        </Button>
-      </CardHeader>
-    </Card>}
+    {(canAccessPos || canImport) && (
+      <div className="divide-y divide-border rounded-lg border border-border">
+        {canAccessPos && <section className="flex min-w-0 flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+          <h2 className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">{t("ventas_pos_own_title")} {" "}<InfoHint about={t("ventas_pos_own_title")}>{t("ventas_pos_own_desc")}</InfoHint></h2>
+          <Link href={businessId !== "main" ? `/salon?business=${encodeURIComponent(businessId)}` : "/salon"} className="self-start sm:shrink-0">
+            <Button variant="outline" className="h-auto min-h-11 max-w-full gap-2 whitespace-normal py-2 text-left"><Armchair className="h-4 w-4" />{t("ventas_pos_own_open")}</Button>
+          </Link>
+        </section>}
+        {canImport && <section className="flex min-w-0 flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+          <h2 className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">{t("ventas_pos_section_title")} {" "}<InfoHint about={t("ventas_pos_section_title")}>{t("ventas_pos_section_desc")}</InfoHint></h2>
+          <Button variant="outline" disabled={!ready} onClick={() => setIsImportOpen(true)} className="h-auto min-h-11 max-w-full gap-2 self-start whitespace-normal py-2 text-left sm:shrink-0">
+            <UploadCloud className="h-4 w-4" />{t("finanzas_import_button")}
+          </Button>
+        </section>}
+      </div>
+    )}
     {!ready ? (
       <Card><CardContent className="flex flex-col items-center gap-3 py-12 text-center" role={timedOut ? "alert" : "status"}>
         {timedOut ? <>
