@@ -119,7 +119,7 @@ function ScopedVentas({ businessId }: { businessId: string }) {
               <NextStepCard place="sales" businessId={businessId} />
 
               <Tabs key={defaultTab} defaultValue={defaultTab} className="w-full">
-                <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 sm:w-fit">
+                <TabsList className="flex h-auto w-full flex-wrap justify-start gap-x-1 gap-y-0 sm:w-fit [&>[role=tab]]:min-h-11 [&>[role=tab]]:min-w-0 [&>[role=tab]]:max-w-full [&>[role=tab]]:whitespace-normal [&>[role=tab]]:break-words">
                   {tabs.includes("registrar") && <TabsTrigger id="ventas-tab-registrar" value="registrar" className="gap-1.5 px-2 sm:gap-2 sm:px-3">
                     <ClipboardList className="h-4 w-4" />
                     {t("ventas_tab_registrar")}

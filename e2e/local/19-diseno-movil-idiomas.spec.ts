@@ -22,6 +22,21 @@ for (const language of languages) {
         await expect(page.locator("main").first()).toBeVisible()
         await expectNoHorizontalOverflow(page)
         await expectCleanLayout(page)
+        if (["/inventario", "/salon", "/ventas", "/estadisticas"].includes(path)) {
+          // No horizontal tab strip hides another module on a narrow device.
+          // Each existing tab stays reachable without guessing it is off-screen.
+          const list = page.getByRole("tablist").first()
+          if (await list.isVisible()) {
+            const tabs = list.getByRole("tab")
+            for (const tab of await tabs.all()) {
+              const box = await tab.boundingBox()
+              if (box) {
+                expect(box.x).toBeGreaterThanOrEqual(-1)
+                expect(box.x + box.width).toBeLessThanOrEqual(361)
+              }
+            }
+          }
+        }
         expect(errors, `errores en ${path} (${language})`).toEqual([])
       })
     }

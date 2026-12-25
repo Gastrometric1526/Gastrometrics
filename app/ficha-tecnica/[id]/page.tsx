@@ -172,8 +172,8 @@ export default function FichaTecnicaEditPage({
       <Sidebar />
       <div className="flex-1 min-w-0 p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-between gap-4 mb-4" data-tour="ficha-header">
-            <div className="flex flex-col items-start sm:flex-row sm:items-center gap-4">
+          <div className="mb-4 flex min-w-0 flex-col gap-3 xl:flex-row xl:items-start xl:justify-between" data-tour="ficha-header">
+            <div className="flex min-w-0 items-start gap-2 sm:items-center sm:gap-4">
               <Link href={`/mis-recetas${businessId !== "main" ? `?business=${businessId}` : ""}`}>
                 <Button
                   variant="ghost"
@@ -184,26 +184,26 @@ export default function FichaTecnicaEditPage({
                   {t("common_back")}
                 </Button>
               </Link>
-              <div>
-                <h1 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight">
+              <div className="min-w-0">
+                <h1 className="text-2xl font-bold tracking-tight text-foreground [overflow-wrap:anywhere] md:text-3xl">
                   {mode === "view" ? t("ficha_tecnica_view_recipe_title") : t("ficha_tecnica_edit_recipe_title")}: {recipe.name}
                 </h1>
                 <p className="text-sm text-muted-foreground">{t("nav_ficha_tecnica")}</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 xl:justify-end">
               {mode === "view" && (
                 <Button
                   onClick={() => router.push(`/ficha-tecnica/${recipeId}?business=${businessId}&mode=edit`)}
                   variant="outline"
-                  className="gap-2"
+                  className="h-auto min-h-11 max-w-full gap-2 whitespace-normal py-2 text-left [overflow-wrap:anywhere]"
                 >
                   <Pencil className="h-4 w-4" />
                   {t("common_edit")}
                 </Button>
               )}
-              <Button onClick={() => setShowPDFExport(true)} variant="outline" className="gap-2">
+              <Button onClick={() => setShowPDFExport(true)} variant="outline" className="h-auto min-h-11 max-w-full gap-2 whitespace-normal py-2 text-left [overflow-wrap:anywhere]">
                 <FileDown className="h-4 w-4" />
                 {t("ficha_tecnica_export_pdf")}
                 {previewRecipe && (
@@ -220,7 +220,7 @@ export default function FichaTecnicaEditPage({
                   router.push(`/business/${businessId}/ordenes-compra?fromRecipe=${recipeId}${compaxParam}`)
                 }}
                 variant="outline"
-                className="gap-2"
+                className="h-auto min-h-11 max-w-full gap-2 whitespace-normal py-2 text-left [overflow-wrap:anywhere]"
               >
                 <ShoppingCart className="h-4 w-4" />
                 {t("ficha_tecnica_generate_purchase_order")}
@@ -233,6 +233,7 @@ export default function FichaTecnicaEditPage({
               )}
               <Button
                 variant="outline"
+                className="h-auto min-h-11 max-w-full whitespace-normal py-2 [overflow-wrap:anywhere]"
                 data-tour="ficha-ingredientes-btn"
                 onClick={() => router.push(`/ingredientes${businessId !== "main" ? `?business=${businessId}` : ""}`)}
               >

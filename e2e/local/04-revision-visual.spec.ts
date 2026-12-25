@@ -48,7 +48,7 @@ async function checkDialog(page: Page, path: string, open: (page: Page) => Promi
 const DIALOGS: { name: string; path: string; open: (page: Page) => Promise<void> }[] = [
   { name: "Nuevo ingrediente", path: "/ingredientes", open: (p) => p.locator('[data-tour="ing-new"]').click() },
   { name: "Importar lista de ingredientes", path: "/ingredientes", open: (p) => p.locator('[data-tour="ing-import"]').click() },
-  { name: "Gestionar mermas", path: "/ingredientes", open: async (p) => { await p.getByTestId("ingredients-more-actions").click(); await p.locator('[data-tour="ingredientes-merma-button"]').click() } },
+  { name: "Gestionar mermas", path: "/ingredientes", open: async (p) => { await p.locator('[data-tour="ingredientes-merma-button"]').click() } },
   { name: "Crear nuevo negocio", path: "/negocios", open: (p) => p.locator('[data-tour="negocios-new"]').click() },
   // docs/392: en el celular Configuración está en el cajón del menú; antes esta prueba se
   // saltaba ahí. Ahora abre el cajón, espera a que el botón entre en pantalla y lo toca.

@@ -28,6 +28,12 @@ beforeEach(()=>{
 })
 afterEach(()=>{act(()=>root.unmount());host.remove();cameraEmit=undefined})
 describe("contextual barcode dialog",()=>{
+  it("a confirmed quick-entry next request reopens the picker, even after a brief disabled load, without turning on camera",async()=>{
+    render({openRequest:0});expect(dialog()).toBeNull()
+    render({openRequest:1,disabled:true});expect(dialog()).toBeNull()
+    render({openRequest:1,disabled:false});expect(dialog()).not.toBeNull()
+    expect(decoder.camera).not.toHaveBeenCalled()
+  })
   it("only requests camera after explicit click; lookup and summary never commit, physical quantity and inventory duplicate replacement confirmed once",async()=>{
     render();expect(decoder.camera).not.toHaveBeenCalled();await click(es.scanner_open)
     expect(decoder.camera).not.toHaveBeenCalled();await click(es.scanner_camera);expect(cameraStart).toHaveBeenCalledOnce()

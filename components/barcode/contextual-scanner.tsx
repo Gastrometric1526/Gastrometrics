@@ -98,14 +98,18 @@ function makeLine(identity:BarcodeIdentity,p:ScannerCandidate,q:number,unitMode:
   return {identity,candidate:p,quantity:q,unitMode,baseQuantity}
 }
 
-export function ContextualScannerButton({adapter,disabled=false,className,decoder=defaultDecoder}:{adapter?:ScannerAdapter|null;disabled?:boolean;className?:string;decoder?:Decoder}){
+export function ContextualScannerButton({adapter,disabled=false,className,decoder=defaultDecoder,openRequest}:{adapter?:ScannerAdapter|null;disabled?:boolean;className?:string;decoder?:Decoder;openRequest?:number}){
   if(!adapter)return null
   // A context change immediately unmounts the active camera and draft.
-  return <ScannerLauncher key={adapter.scopeKey} adapter={adapter} disabled={disabled} className={className} decoder={decoder}/>
+  return <ScannerLauncher key={adapter.scopeKey} adapter={adapter} disabled={disabled} className={className} decoder={decoder} openRequest={openRequest}/>
 }
-function ScannerLauncher({adapter,disabled,className,decoder}:{adapter:ScannerAdapter;disabled:boolean;className?:string;decoder:Decoder}){
+function ScannerLauncher({adapter,disabled,className,decoder,openRequest}:{adapter:ScannerAdapter;disabled:boolean;className?:string;decoder:Decoder;openRequest?:number}){
   const {t}=useLanguage(),[open,setOpen]=useState(false)
-  useEffect(()=>{if(disabled)setOpen(false)},[disabled])
+  const lastRequest=useRef(openRequest)
+  useEffect(()=>{
+    if(disabled)setOpen(false)
+    if(!disabled&&openRequest!==lastRequest.current){lastRequest.current=openRequest;setOpen(true)}
+  },[disabled,openRequest])
   return <>
     <Button type="button" variant="outline" className={`min-h-11 gap-2 whitespace-normal ${className??""}`} disabled={disabled} onClick={()=>setOpen(true)} data-testid={`scanner-open-${adapter.kind}`}><Barcode className="h-4 w-4 shrink-0" aria-hidden/>{t("scanner_open")}</Button>
     {open&&!disabled&&<ScannerDialog adapter={adapter} decoder={decoder} onClose={()=>setOpen(false)}/>}
@@ -273,7 +277,7 @@ function ScannerDialog({adapter,decoder,onClose}:{adapter:ScannerAdapter;decoder
       </div>}
       {step==="review"&&lookup&&identity&&<div className="space-y-3 min-w-0">
         <p className="text-xs font-mono break-all text-muted-foreground">{identity.canonical}</p>
-        {lookup.kind==="unknown"&&<><p>{t("scanner_unknown")}</p>{(adapter.resolveUnknown||adapter.parkCreate)&&<div className="flex flex-wrap gap-2">{adapter.unknownActions?.filter(a=>a!=="create"||!adapter.parkCreate||(!lines.length&&identity.kind!=="internal")).map(a=><Button variant="outline" className={btn} key={a} disabled={busy} onClick={()=>resolve(a)}>{t(a==="link"?"scanner_link":"scanner_create")}</Button>)}</div>}</>}
+        {lookup.kind==="unknown"&&<><p>{t("scanner_unknown")}</p>{(adapter.resolveUnknown||adapter.parkCreate)&&<div className="flex flex-wrap gap-2">{adapter.unknownActions?.filter(a=>a!=="create"||!adapter.parkCreate||(!lines.length&&identity.kind!=="internal")).map(a=><Button variant="outline" className={btn} key={a} data-testid={`scanner-unknown-${a}`} disabled={busy} onClick={()=>resolve(a)}>{t(a==="link"?"scanner_link":"scanner_create")}</Button>)}</div>}</>}
         {lookup.kind==="unavailable"&&<p role="alert">{t(`scanner_unavailable_${lookup.reason}`)}</p>}
         {(lookup.kind==="matched"||lookup.kind==="ambiguous")&&!candidate&&<div className="space-y-2"><p>{t("scanner_choose")}</p>
           {options.length>8&&<><label htmlFor="scanner-candidate-query" className="text-sm font-medium">{t("scanner_candidate_search")}</label><Input id="scanner-candidate-query" value={candidateQuery} onChange={e=>{setCandidateQuery(e.target.value);setCandidateLimit(12)}} className="min-h-11" autoComplete="off"/><p className="text-xs text-muted-foreground" aria-live="polite">{t("scanner_candidate_results").replace("{n}",String(filteredOptions.length))}</p></>}

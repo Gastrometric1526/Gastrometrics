@@ -158,7 +158,7 @@ export function IngredientesTour({
     { id: "select", title: t("tour_ing_select_title"), description: t("tour_ing_select_desc"), selector: '[data-tour="ing-more-actions"]' },
     // Merma (docs/272, docs/279): por categoría en todos los planes; antes el recorrido de la
     // página no la mencionaba y solo la enseñaba el tutorial guiado.
-    { id: "merma", title: t("tour_ing_merma_title"), description: t("tour_ing_merma_desc"), selector: '[data-tour="ing-more-actions"]' },
+    { id: "merma", title: t("tour_ing_merma_title"), description: t("tour_ing_merma_desc"), selector: '[data-tour="ingredientes-merma-button"]' },
     // Alérgenos sugeridos (docs/324): en el formulario y la revisión de todos a la vez.
     { id: "allergens", title: t("tour_ing_allergens_title"), description: t("tour_ing_allergens_desc"), selector: '[data-tour="ing-allergen-review"]' },
     // Último paso (docs/145): carga masiva primero, sin esconder la opción manual.

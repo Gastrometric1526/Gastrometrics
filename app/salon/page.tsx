@@ -1083,7 +1083,7 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
                 </Card>
               ) : (
                 <Tabs value={activeTab} onValueChange={setTab} className="w-full">
-                  <TabsList className="max-w-full overflow-x-auto no-scrollbar">
+                  <TabsList className="mb-4 flex h-auto w-full max-w-full flex-wrap justify-start gap-x-1 gap-y-0 sm:w-fit [&>[role=tab]]:min-h-11 [&>[role=tab]]:min-w-0 [&>[role=tab]]:max-w-full [&>[role=tab]]:whitespace-normal [&>[role=tab]]:break-words [&>[role=tab]]:px-2 sm:[&>[role=tab]]:px-3">
                     {showSalon && (
                     <TabsTrigger id="salon-tab-salon" value="salon" className="gap-2">
                       <LayoutGrid className="h-4 w-4" />

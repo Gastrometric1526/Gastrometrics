@@ -84,4 +84,30 @@ describe("panel de acciones (docs/219)", () => {
     click(danger)
     expect(del).toHaveBeenCalled()
   })
+
+  it("allows long labels and amounts to wrap while preserving all action behaviors", () => {
+    const onOpenChange = vi.fn()
+    const edit = vi.fn()
+    const disabled = vi.fn()
+    const label = "Enregistrer cette préparation pour plusieurs établissements"
+    act(() => root.render(<DetailPanel open onOpenChange={onOpenChange}
+      title="Une préparation avec un nom exceptionnellement long"
+      badges={[{ label: "Unité de présentation exceptionnellement longue" }]}
+      stats={[{ label: "Montant total", value: "DKK 123456789012345.00" }]}
+      actions={[
+        { key: "edit", label, icon: Pencil, onClick: edit, closeOnClick: false },
+        { key: "disabled", label: "Unavailable", icon: Eye, onClick: disabled, disabled: true },
+      ]}
+    />))
+    const panel = document.querySelector("[data-detail-panel]")!
+    expect(panel.textContent).toContain("DKK 123456789012345.00")
+    const actions = Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-tour="detail-panel-actions"] button'))
+    expect(actions[0].className).toContain("whitespace-normal")
+    expect(actions[0].className).not.toContain("whitespace-nowrap")
+    expect(actions[0].className).toContain("min-h-11")
+    expect(actions[1].disabled).toBe(true)
+    click(actions[0])
+    expect(edit).toHaveBeenCalledTimes(1)
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
 })

@@ -26,7 +26,7 @@ export interface DetailAction {
 
 /**
  * Panel de acciones de un elemento (docs/219), con el mismo diseño que el de una receta en
- * Mis Recetas: título y etiquetas, tarjetas de datos en 2 columnas, separador, acciones
+ * Mis Recetas: título y etiquetas, datos legibles en una franja de 2 columnas, separador, acciones
  * apiladas (la principal primero) y abajo la acción de borrar. Se abre con un clic (o un
  * toque en el celular) sobre el elemento, en todas las secciones: reemplaza los menús de
  * tres puntos. Lleva `data-tour="detail-panel-actions"` para la pista de la primera vez.
@@ -62,7 +62,7 @@ export function DetailPanel({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-md flex flex-col overflow-y-auto"
+        className="w-full min-w-0 flex flex-col gap-3 overflow-y-auto sm:max-w-md"
         data-detail-panel=""
         // La pista de la primera vez vive en su propio portal (components/page-tour.tsx):
         // tocarla no es «tocar afuera», así que no cierra el panel (mismo arreglo que
@@ -72,7 +72,7 @@ export function DetailPanel({
         }}
       >
         <SheetHeader>
-          <SheetTitle className="pr-6">{title}</SheetTitle>
+          <SheetTitle className="pr-6 [overflow-wrap:anywhere]">{title}</SheetTitle>
           {badges.length > 0 ? (
             <SheetDescription asChild>
               <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -80,7 +80,7 @@ export function DetailPanel({
                   <Badge
                     key={b.label}
                     variant={b.tone === "accent" ? "secondary" : "outline"}
-                    className={cn("text-xs", b.tone !== "accent" && "bg-muted text-muted-foreground")}
+                    className={cn("max-w-full whitespace-normal text-xs [overflow-wrap:anywhere]", b.tone !== "accent" && "bg-muted text-muted-foreground")}
                   >
                     {b.label}
                   </Badge>
@@ -93,11 +93,11 @@ export function DetailPanel({
         </SheetHeader>
 
         {stats.length > 0 && (
-          <div className="grid grid-cols-2 gap-3 py-4">
+          <div className="grid grid-cols-2 gap-x-4 border-y border-border py-1">
             {stats.map((s) => (
-              <div key={s.label} className="rounded-lg border border-border p-3 min-w-0">
-                <p className="text-xs text-muted-foreground">{s.label}</p>
-                <div className="truncate text-lg font-semibold text-foreground">{s.value}</div>
+              <div key={s.label} className="min-w-0 py-2">
+                <p className="text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{s.label}</p>
+                <div className="text-lg font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">{s.value}</div>
               </div>
             ))}
           </div>
@@ -108,12 +108,12 @@ export function DetailPanel({
         {(actions.length > 0 || actionsExtra) && (
           <>
             <Separator />
-            <div className="flex flex-col gap-2 py-4" data-tour="detail-panel-actions">
+            <div className="flex min-w-0 flex-col gap-2 py-1" data-tour="detail-panel-actions">
               {actions.map((a) => (
                 <Button
                   key={a.key}
                   variant={a.primary ? "default" : "outline"}
-                  className="w-full justify-start gap-2"
+                  className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal py-2 text-left [overflow-wrap:anywhere]"
                   disabled={a.disabled}
                   onClick={() => run(a)}
                 >
@@ -128,7 +128,7 @@ export function DetailPanel({
 
         {danger && (
           <SheetFooter className="mt-auto">
-            <Button variant="destructive" className="w-full justify-start gap-2" disabled={danger.disabled} onClick={() => run(danger)}>
+            <Button variant="destructive" className="h-auto min-h-11 w-full justify-start gap-2 whitespace-normal py-2 text-left [overflow-wrap:anywhere]" disabled={danger.disabled} onClick={() => run(danger)}>
               <danger.icon className="h-4 w-4" />
               {danger.label}
             </Button>

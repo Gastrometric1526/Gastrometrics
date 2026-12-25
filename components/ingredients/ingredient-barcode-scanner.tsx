@@ -13,7 +13,7 @@ import {useToast} from "@/hooks/use-toast"
 import {getSupabaseBrowserClient} from "@/lib/supabase/client"
 import {hasFeatureAccess} from "@/lib/plan-access"
 
-export function IngredientBarcodeScanner({userId,businessId,ingredients,disabled,ingredientId,onSaved,onCreate}:{userId:string;businessId:string|null;ingredients:readonly Ingredient[];disabled?:boolean;ingredientId?:string;onSaved?:()=>void;onCreate?:(code:BarcodeIdentity,provider?:{id:string;name:string})=>boolean}){
+export function IngredientBarcodeScanner({userId,businessId,ingredients,disabled,ingredientId,onSaved,onCreate,openRequest}:{userId:string;businessId:string|null;ingredients:readonly Ingredient[];disabled?:boolean;openRequest?:number;ingredientId?:string;onSaved?:()=>void;onCreate?:(code:BarcodeIdentity,provider?:{id:string;name:string})=>boolean}){
  const {t,language}=useLanguage(),{toast}=useToast()
  const [providers,setProviders]=useState<BarcodeProviderRow[]>([]),[providerId,setProviderId]=useState(""),[market,setMarket]=useState("")
  const [loading,setLoading]=useState(false),[providerError,setProviderError]=useState(false),[providerName,setProviderName]=useState("")
@@ -62,7 +62,7 @@ export function IngredientBarcodeScanner({userId,businessId,ingredients,disabled
   onError:code=>toast({title:t(code==="barcode_trial_limit"?"scanner_unavailable_limit":code==="barcode_conflict"?"barcode_catalog_conflict":"barcode_catalog_error"),variant:"destructive"})
  })
  return <div className="min-w-0 space-y-1">
-  <ContextualScannerButton adapter={adapter} disabled={disabled||(!ingredients.length&&!onCreate)} className="w-full"/>
+  <ContextualScannerButton adapter={adapter} disabled={disabled||(!ingredients.length&&!onCreate)} className="w-full" openRequest={openRequest}/>
   <details onToggle={e=>{if(e.currentTarget.open)void loadProviders()}} className="min-w-0">
    <summary className="cursor-pointer text-xs text-muted-foreground min-h-8 flex items-center justify-center break-words">{provider?provider.name:t("barcode_catalog_provider_optional")}</summary>
    <div className="border rounded-md p-2 bg-card grid gap-2 min-w-0">
