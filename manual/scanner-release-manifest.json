@@ -720,13 +720,13 @@
     },
     {
       "path": "lib/assets/manual-es.pdf",
-      "bytes": 5050399,
-      "sha256": "432a5333bbbd1dc2c709a074e4a6c935c1604f02d13d5e8d09d48f583c97f120"
+      "bytes": 5051695,
+      "sha256": "9bf7f5e52b2fd998fb7fae7d18d94e33cbf944135b4478636304bc321ed69b52"
     },
     {
       "path": "public/help/manual-es.json",
-      "bytes": 127385,
-      "sha256": "1dc35740e1987adce20c78cce6be49b81fc30691997676c675973176870a34c3"
+      "bytes": 128003,
+      "sha256": "7f4a8a680e5a166541efbf06ad69567666d7c9f5db1482586560c5c6f4088cbd"
     },
     {
       "path": "manual/shots/en/scanner-catalog.jpg",
@@ -790,13 +790,13 @@
     },
     {
       "path": "lib/assets/manual-en.pdf",
-      "bytes": 4908238,
-      "sha256": "a83c45b3e7b3794b5bce826c66ea9f80094c717cd4b0da04cfa568989913f08f"
+      "bytes": 4909553,
+      "sha256": "404c68f6b8251f39d22bd1806369a82cd903b913d31ba6b522948316db0eced8"
     },
     {
       "path": "public/help/manual-en.json",
-      "bytes": 123382,
-      "sha256": "06ab68b45da998531dbaae5cbc10a3150406ccfb40538c131a885ec01521a4d6"
+      "bytes": 123953,
+      "sha256": "3409523a7ec85cbc9b607c3d090a92fcc11496b034f8817aed7d3b2de95346ce"
     },
     {
       "path": "manual/shots/da/scanner-catalog.jpg",
@@ -860,13 +860,13 @@
     },
     {
       "path": "lib/assets/manual-da.pdf",
-      "bytes": 4964193,
-      "sha256": "8877f94a990dee6d770becba03f0842b73da304f48d9a88e597724a74493ea93"
+      "bytes": 4965549,
+      "sha256": "9bf2b679842b908d46c4f76032b203381cc838f1fa34fcba32311eb6bdfb68ef"
     },
     {
       "path": "public/help/manual-da.json",
-      "bytes": 126266,
-      "sha256": "d5467350ca875cf0cad748b7ad942145849298998bda07aee5181ca6c326d679"
+      "bytes": 126866,
+      "sha256": "115a8bc1a81494980f2f9f8910161b31d66f385fd5631dd93f17204d7d207009"
     },
     {
       "path": "manual/shots/fr/scanner-catalog.jpg",
@@ -930,13 +930,13 @@
     },
     {
       "path": "lib/assets/manual-fr.pdf",
-      "bytes": 5103037,
-      "sha256": "a3b1b560d2ea793830c62ad0878e0a8d46d49c611986bb0e21d70e6a6c1f1522"
+      "bytes": 5104448,
+      "sha256": "b1509548cccfba1c6062bce5b6da6f3d9661d8209616c42c6e5f45f8d722798d"
     },
     {
       "path": "public/help/manual-fr.json",
-      "bytes": 136408,
-      "sha256": "93a9e07e95796b955330cdc1a72415a3e66fc96f17c20c0a2a826a0d7b7ef76f"
+      "bytes": 137096,
+      "sha256": "3bdacc9c8a63cb475ce1e6cd6a7f39e2071df5da6716c03b767c4e7c60b3c25e"
     },
     {
       "path": "manual/shots/pt/scanner-catalog.jpg",
@@ -1000,13 +1000,13 @@
     },
     {
       "path": "lib/assets/manual-pt.pdf",
-      "bytes": 5051313,
-      "sha256": "778c0348adb5bcc97af8aaf623a03aad2b683762b9cfb1fb7c95c8690b744602"
+      "bytes": 5052622,
+      "sha256": "c7b8877b7af370d960da1f5f59ee4a31aec0ea09312dc3e9627f0ca244cde860"
     },
     {
       "path": "public/help/manual-pt.json",
-      "bytes": 128012,
-      "sha256": "d1abe637af5251441de6a666a1029c3c938547e7e8803e5679334bb8f2e53a63"
+      "bytes": 128634,
+      "sha256": "ffb5f6f5fa807ed091d26766b95fea20f423b755ecbb62917c4c90cda8cd2426"
     },
     {
       "path": "manual/shots/zh/scanner-catalog.jpg",
@@ -1070,13 +1070,13 @@
     },
     {
       "path": "lib/assets/manual-zh.pdf",
-      "bytes": 4971729,
-      "sha256": "3e075eed623970c0e7cdf93b3ad483455ebb1dc379ff3dfe5a07d30f45141c45"
+      "bytes": 4972670,
+      "sha256": "f34435081d73ee9cf2ae327a795c782a5c3ae78a85461bac2830a44306528b14"
     },
     {
       "path": "public/help/manual-zh.json",
-      "bytes": 138565,
-      "sha256": "49961bb3bcc7dc839acad5a27b5890382dc1dc1e2c153e162d926f9731c0248d"
+      "bytes": 139085,
+      "sha256": "531e2a3438c368757a282a0b016d3e436f436b1ad596841b07086fc519c796b6"
     }
   ]
 }

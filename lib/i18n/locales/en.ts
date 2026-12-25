@@ -9191,6 +9191,7 @@ const en: Record<string, string> = {
   quick_scan_partial: "Partial information",
   quick_scan_verify_label: "Check the name and total quantity on the actual package.",
   quick_scan_use_verified: "Matches my label: fill in",
+  quick_scan_review_hint: "Review label suggestion",
   quick_scan_details: "Category and presentation",
   quick_scan_full_form: "Open full form",
   quick_scan_price_later: "Add price later (remains pending)",

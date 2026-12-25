@@ -36,6 +36,7 @@ export function QuickScannedIngredient({ pending, userId, businessId, ingredient
   const [stage, setStage] = useState<Stage>("editing")
   const [hint, setHint] = useState<ProductHintResult | null>(null)
   const [looking, setLooking] = useState(false)
+  const [hintCollapsed, setHintCollapsed] = useState(false)
   const [reading, setReading] = useState(false)
   const [ocrText, setOcrText] = useState("")
   const [ocrNames,setOcrNames]=useState<string[]>([]),[ocrQuantities,setOcrQuantities]=useState<LabelQuantityHint[]>([])
@@ -82,7 +83,8 @@ export function QuickScannedIngredient({ pending, userId, businessId, ingredient
     // User explicitly confirms against the label. Fill missing fields only.
     // No provider/price/allergen/recipe/stock comes from this suggestion.
     setForm(prev => ({ ...prev, name: prev.name || [product.name, product.brand && !product.name?.toLocaleLowerCase().includes(product.brand.toLocaleLowerCase()) ? product.brand : null].filter(Boolean).join(" · ").slice(0,200),
-      ...(prev.content === 0 && product.content ? { content: product.content.amount, unit: product.content.unit } : {}) }))
+      ...(prev.content === 0 && product.content && (!prev.unit || prev.unit === product.content.unit) ? { content: product.content.amount, unit: product.content.unit } : {}) }))
+    setHintCollapsed(true)
   }
   const readLabel = async (file: File) => {
     if (!editing || reading || !live.current || file.size > 15 * 1024 * 1024 || !/^image\/(jpeg|png|webp)$/.test(file.type)) { setOcrFailed(true); return }
@@ -138,13 +140,15 @@ export function QuickScannedIngredient({ pending, userId, businessId, ingredient
   const publicStatus = hint && hint.status !== "found" ? t(hint.status === "not_found" ? "quick_scan_not_found" : hint.status === "already_linked" ? "quick_scan_already_linked" : hint.status === "disabled" ? "quick_scan_disabled" : hint.status === "limited" ? "quick_scan_limited" : "quick_scan_unavailable") : null
 
   return <Dialog open onOpenChange={v => { if (!v && !busy) onClose() }}>
-    <DialogContent className="sm:max-w-lg max-h-[90dvh] overflow-y-auto gm-scanner-workspace" data-scanner-screen="review" data-testid="quick-scanned-ingredient" onInteractOutside={e=>e.preventDefault()}>
-      <DialogHeader><DialogTitle>{t("quick_scan_title")}</DialogTitle><DialogDescription>{t("quick_scan_description")}</DialogDescription></DialogHeader>
+    <DialogContent className="sm:max-w-lg max-h-[90dvh] flex flex-col gap-3 overflow-hidden gm-scanner-workspace" data-scanner-screen="review" data-testid="quick-scanned-ingredient" onInteractOutside={e=>e.preventDefault()}>
+      <DialogHeader className="shrink-0"><DialogTitle>{t("quick_scan_title")}</DialogTitle><DialogDescription>{t("quick_scan_description")}</DialogDescription></DialogHeader>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-3 pr-1" data-testid="quick-scan-body">
       <code className="text-xs break-all text-muted-foreground" data-testid="quick-scan-code">{pending.identity.canonical}</code>
       {eligible && editing && <div className="space-y-2 border-b pb-3">
-        <Button type="button" variant="outline" className="min-h-11 w-full whitespace-normal" disabled={looking||hint?.status==="found"} onClick={lookup}><Search className="mr-2 h-4 w-4 shrink-0" />{t(looking ? "scanner_working" : "quick_scan_lookup")}</Button>
+        {hint?.status !== "found" && <Button type="button" variant="outline" className="min-h-11 w-full whitespace-normal" disabled={looking} onClick={lookup}><Search className="mr-2 h-4 w-4 shrink-0" />{t(looking ? "scanner_working" : "quick_scan_lookup")}</Button>}
+        {hint?.status === "found" && hintCollapsed && <Button type="button" variant="ghost" className="min-h-9 w-full justify-start whitespace-normal" onClick={()=>setHintCollapsed(false)} data-testid="quick-scan-review-hint">{t("quick_scan_review_hint")}</Button>}
         <p className="text-xs text-muted-foreground">{t("quick_scan_lookup_help")} <a href={PUBLIC_PRODUCT_SOURCE} target="_blank" rel="noreferrer" className="underline">Open Food Facts</a> · <a href={PUBLIC_PRODUCT_LICENSE} target="_blank" rel="noreferrer" className="underline">ODbL</a></p>
-        {hint?.status === "found" && <div className="space-y-2 rounded-lg border p-3" data-testid="quick-scan-public-hint">
+        {hint?.status === "found" && !hintCollapsed && <div className="space-y-2 rounded-lg border p-3" data-testid="quick-scan-public-hint">
           <p className="font-medium break-words">{hint.hint.name || hint.hint.brand || t("quick_scan_partial")}</p>
           {hint.hint.brand && hint.hint.name && <p className="text-sm break-words">{hint.hint.brand}</p>}
           {hint.hint.quantityLabel && <p className="text-sm break-words">{hint.hint.quantityLabel}</p>}
@@ -195,7 +199,8 @@ export function QuickScannedIngredient({ pending, userId, businessId, ingredient
         <p className="text-xs text-muted-foreground" data-testid="quick-scan-confirm-help">{t(pending.identity.requiresQuantity?"quick_scan_confirm_variable":"quick_scan_confirm_pack")}</p>
         {!editing && <p role="status" className="text-sm">{t(stage==="saving"||stage==="linking"?"scanner_working":stage==="retryLink"?"quick_scan_link_retry":"quick_scan_save_retry")}</p>}
       </div>
-      <DialogFooter className="sticky bottom-0 z-10 grid grid-cols-2 gap-2 border-t bg-card pt-3 sm:grid-cols-3">
+      </div>
+      <DialogFooter className="shrink-0 grid grid-cols-2 gap-2 border-t bg-card pt-3 sm:grid-cols-3">
         <Button type="button" variant="outline" className="min-h-11 col-span-2 sm:col-span-1" disabled={busy} onClick={onClose}>{t(stage==="retryLink"||stage==="retrySave"?"quick_scan_exit":"common_cancel")}</Button>
         {editing ? <><Button type="button" variant="outline" disabled={!valid} className="whitespace-normal min-h-11" onClick={()=>submit(false)}>{t("quick_scan_save")}</Button><Button type="button" disabled={!valid} className="whitespace-normal min-h-11" onClick={()=>submit(true)} data-testid="quick-scan-save-next">{t("quick_scan_save_next")}</Button></> :
           <Button type="button" className="min-h-11 col-span-2" disabled={busy} onClick={()=>submit(frozen.current?.next??false)}>{t("barcode_catalog_retry")}</Button>}

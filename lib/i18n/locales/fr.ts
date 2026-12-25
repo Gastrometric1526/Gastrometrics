@@ -9179,6 +9179,7 @@ const fr: Record<string, string> = {
   quick_scan_partial: "Informations partielles",
   quick_scan_verify_label: "Vérifiez le nom et la quantité totale sur l’emballage réel.",
   quick_scan_use_verified: "Correspond à mon étiquette : remplir",
+  quick_scan_review_hint: "Revoir la suggestion d’étiquette",
   quick_scan_details: "Catégorie et conditionnement",
   quick_scan_full_form: "Ouvrir le formulaire complet",
   quick_scan_price_later: "Ajouter le prix plus tard (en attente)",

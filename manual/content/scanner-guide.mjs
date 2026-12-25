@@ -6,7 +6,11 @@ import { fileURLToPath } from "node:url"
 import path from "node:path"
 
 const copies=JSON.parse(fs.readFileSync(new URL("../../lib/i18n/scanner-release-copy.json",import.meta.url),"utf8"))
-const quickScanGuidance = {
+export const quickScanTitles = {
+  es: "Registro rápido al escanear", en: "Quick registration by scanning", da: "Hurtig registrering med scanning",
+  fr: "Enregistrement rapide par scan", pt: "Cadastro rápido por leitura", zh: "扫描快速登记",
+}
+export const quickScanGuidance = {
   "es": "Al crear uno nuevo se abre un formulario rápido: verifica nombre, contenido total, unidad, proveedor y precio. Si está disponible, el catálogo abierto Open Food Facts sugiere datos de la etiqueta, nunca tu precio. Si no reconoce el código, lee la etiqueta localmente o escribe los datos; puedes añadir el precio después. Guarda y vincula, o guarda y escanea el siguiente. El formulario completo sigue disponible en Categoría y presentación. Gestionar mermas está visible junto a las acciones principales.",
   "en": "Creating a new item opens a quick form: verify name, total package content, unit, supplier and purchase price. When available, the Open Food Facts catalog suggests label information, never your price. If no product is recognized, read the label locally or enter the details; price can be added later. Save and link, or save and scan the next item. The complete form remains available under Category and presentation. Manage Waste is visible beside the main actions.",
   "da": "Når du opretter et nyt produkt, åbnes en hurtig formular: kontrollér navn, samlet pakkeindhold, enhed, leverandør og indkøbspris. Når Open Food Facts-kataloget er tilgængeligt, foreslår det etiketoplysninger, aldrig din pris. Hvis koden ikke genkendes, læs etiketten lokalt eller indtast oplysningerne; tilføj prisen senere. Gem og tilknyt, eller gem og scan det næste produkt. Hele formularen findes under Kategori og emballage. Administrer svind er synlig ved hovedhandlingerne.",
@@ -37,7 +41,7 @@ export function withScannerGuidance(manual,language,{ready=scannerGuideEnabled()
     if(contexts.length===0)return chapter
     return {...chapter,blocks:[...chapter.blocks,...contexts.flatMap(([context,filename])=>{
       const guide=copy.contexts[context]
-      return [["h3",guide.title],["p",guide.description],...(context==="ingredientes"?[["p",quickScanGuidance[language]]]:[]),["steps",copy.steps],["info",copy.planGroup,copy.landingNote],["figure",filename,guide.title]]
+      return [["h3",guide.title],["p",guide.description],["steps",copy.steps],["info",copy.planGroup,copy.landingNote],["figure",filename,guide.title],...(context==="ingredientes"?[["h3",quickScanTitles[language]],["p",quickScanGuidance[language]]]:[])]
     })]}
   })}
 }

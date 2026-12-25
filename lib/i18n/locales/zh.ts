@@ -9140,6 +9140,7 @@ const zh: Record<string, string> = {
   quick_scan_partial: "部分信息",
   quick_scan_verify_label: "请核对实际包装上的名称和总含量。",
   quick_scan_use_verified: "与我的标签一致：填写",
+  quick_scan_review_hint: "查看标签建议",
   quick_scan_details: "分类与包装形式",
   quick_scan_full_form: "打开完整表单",
   quick_scan_price_later: "稍后添加价格（待填写）",

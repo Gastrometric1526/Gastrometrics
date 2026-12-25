@@ -9175,6 +9175,7 @@ const da: Record<string, string> = {
   quick_scan_partial: "Delvise oplysninger",
   quick_scan_verify_label: "Kontrollér navn og samlet mængde på den faktiske emballage.",
   quick_scan_use_verified: "Matcher min etiket: udfyld",
+  quick_scan_review_hint: "Se etiketforslag",
   quick_scan_details: "Kategori og emballage",
   quick_scan_full_form: "Åbn hele formularen",
   quick_scan_price_later: "Tilføj pris senere (afventer)",

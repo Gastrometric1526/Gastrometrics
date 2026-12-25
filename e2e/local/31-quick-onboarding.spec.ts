@@ -6,7 +6,7 @@ import { test, expect, isLocal, localEnv } from "./fixtures"
 import { expectNoHorizontalOverflow } from "../helpers"
 
 for(const language of ["es","en","da","fr","pt","zh"])for(const width of [360,1280]){
- test(`quick ingredient onboarding ${language} ${width}px`,async({page,context,errors})=>{
+ test(`quick ingredient onboarding ${language} ${width}px`,async({page,context,errors},testInfo)=>{
   test.skip(!isLocal(),"Local disposable Supabase only")
   const env=localEnv(), admin=createClient(env.NEXT_PUBLIC_SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
   const business="test-quick-ui-"+randomUUID(),canonical="07351353712342"
@@ -31,12 +31,22 @@ for(const language of ["es","en","da","fr","pt","zh"])for(const width of [360,12
    await expect(quick.getByTestId("quick-scan-public-hint")).toBeVisible()
    await expect(quick.locator("#quick-scan-name")).toHaveValue("")
    await quick.getByTestId("quick-scan-use-hint").click()
+   await expect(quick.getByTestId("quick-scan-review-hint")).toBeVisible()
+   await quick.getByTestId("quick-scan-review-hint").click()
+   await quick.getByTestId("quick-scan-use-hint").click()
    await expect(quick.locator("#quick-scan-content")).toHaveValue("1000")
    await expect(quick.locator("#quick-scan-unit")).toHaveValue("mililitros")
    await quick.locator("#quick-scan-price").fill("50")
+   await quick.locator("#quick-scan-supplier").fill("Synthetic supplier")
+   await quick.getByTestId("quick-scan-body").evaluate(el=>el.scrollTop=0)
+   await quick.locator("#quick-scan-supplier").blur()
    await expect(quick.getByTestId("quick-scan-save-next")).toBeEnabled()
    await expectNoHorizontalOverflow(page)
    expect(await quick.evaluate(el=>el.scrollWidth>el.clientWidth+1)).toBe(false)
+   const body=await quick.getByTestId("quick-scan-body").boundingBox(),footer=await quick.getByTestId("quick-scan-save-next").boundingBox()
+   expect(body).not.toBeNull();expect(footer).not.toBeNull()
+   expect(body!.y+body!.height).toBeLessThanOrEqual(footer!.y+1)
+   await page.screenshot({path:testInfo.outputPath("quick-scan-visible.png")})
    await quick.locator("summary").click()
    await expect(quick.getByTestId("quick-scan-full-form")).toBeVisible()
    await quick.getByTestId("quick-scan-full-form").click()

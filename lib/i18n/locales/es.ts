@@ -9215,6 +9215,7 @@ const es = {
   quick_scan_partial: "Información parcial",
   quick_scan_verify_label: "Comprueba el nombre y la cantidad total en el envase real.",
   quick_scan_use_verified: "Coincide con mi etiqueta: rellenar",
+  quick_scan_review_hint: "Ver sugerencia de etiqueta",
   quick_scan_details: "Categoría y presentación",
   quick_scan_full_form: "Abrir formulario completo",
   quick_scan_price_later: "Añadir precio después (queda pendiente)",

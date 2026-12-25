@@ -9178,6 +9178,7 @@ const pt: Record<string, string> = {
   quick_scan_partial: "Informações parciais",
   quick_scan_verify_label: "Confira o nome e a quantidade total na embalagem real.",
   quick_scan_use_verified: "Corresponde ao meu rótulo: preencher",
+  quick_scan_review_hint: "Rever sugestão do rótulo",
   quick_scan_details: "Categoria e apresentação",
   quick_scan_full_form: "Abrir formulário completo",
   quick_scan_price_later: "Adicionar preço depois (pendente)",
