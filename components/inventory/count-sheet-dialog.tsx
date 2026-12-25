@@ -1,5 +1,7 @@
 "use client"
 
+import { markGuidanceFact } from "@/lib/contextual-guidance/client"
+
 import { v4 as uuid } from "uuid"
 import { createCountManifestRows, COUNT_SHEET_PREFIX } from "@/lib/inventory-count-manifest"
 import { saveCountSheetManifest } from "@/lib/storage/count-sheet-manifest"
@@ -94,7 +96,7 @@ export function CountSheetDialog({ businessId, userId, initialStation, initialCa
       await saveCountSheetManifest(userId, businessId, id, createCountManifestRows(freshRows, mode))
       await downloadInventoryCountSheet({ rows: projected, language, businessId, businessName: fresh.businessName, businessLogo: fresh.businessLogo, scope: freshScope, id, qrDataUrl },
         async () => allowed() && await countSheetSessionMatches(userId) && allowed())
-      if (stillCurrent()) close()
+      if (stillCurrent() && await countSheetSessionMatches(userId) && stillCurrent()) { markGuidanceFact(userId,businessId,"count-sheet-exported");close() }
     } catch (error) {
       console.error("Count sheet export failed", error)
       if (stillCurrent() && await countSheetSessionMatches(userId).catch(() => false) && stillCurrent()) toast({ title: t(error instanceof Error && error.message === "count-sheet-limit" ? "inventory_manifest_limit" : "inventario_toast_pdf_error_desc"), variant: "destructive" })

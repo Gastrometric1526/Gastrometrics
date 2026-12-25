@@ -55,6 +55,9 @@ import { downloadPurchaseOrderPDF, generatePurchaseOrderPDF, generatePurchaseOrd
 import { ShareDocumentMenu } from "@/components/share-document-menu"
 import { DetailPanel, openOnActivate } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
+import { AdviceSignal } from "@/lib/contextual-guidance/client"
+import { isExampleIngredientName } from "@/lib/example-seed"
+import { usePurchaseOrdersLoaded } from "@/lib/storage/purchase-orders"
 import { Edit, Copy, Trash2, PackageCheck, Undo2 } from "lucide-react"
 import { PurchaseReceiveDialog } from "@/components/purchase-receive-dialog"
 import { ConfirmedReceiptsHistory } from "@/components/purchases/confirmed-receipts-history"
@@ -124,6 +127,7 @@ export function PurchaseOrderPage() {
   const canExportOrderPdf = usePdfAccess("purchase_order", "export")
 
   const [orders, setOrders] = useState<PurchaseOrder[]>([])
+  const guidanceOrdersLoaded=usePurchaseOrdersLoaded(businessId||"main")
   const [searchTerm, setSearchTerm] = useState("")
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [editingOrder, setEditingOrder] = useState<PurchaseOrder | null>(null)
@@ -1298,9 +1302,10 @@ export function PurchaseOrderPage() {
           renderScanner={(stage:(lines:StagedReceiptScan[])=>boolean,context?:{supplierId?:string|null;market?:string|null})=><ContextualScannerButton adapter={createReceiptScannerAdapter({businessId:businessId??null,scopeKey:JSON.stringify([standaloneKey,context?.supplierId??null,context?.market??null]),label:t("nav_ordenes_compra"),ingredients,unitLabel:u=>getUnitLabel(u,language),active:()=>standaloneActive.current.active&&standaloneActive.current.key===standaloneKey,stage,...(context?.supplierId&&context.market?{privateContext:{providerId:context.supplierId,market:context.market}}:{})})}/>}
         />}
         <PurchaseReturnDialog order={returnOrder} open={!!returnOrder} onOpenChange={(o) => !o && setReturnOrder(null)} onConfirm={handleReturnConfirm} />
+        <AdviceSignal id="compras-02" when={guidanceOrdersLoaded&&canAccessManualOrders===true&&!orders.length&&ingredients.filter(i=>!i.recipeId&&!isExampleIngredientName(i.name)).length>=3} selector='[data-tour="ordenes-new"]'/>
         <ActionHint
           id="orders-receive"
-          when={!detailOrder && orders.some((o) => (o.status || "pending") !== "received" && o.status !== "cancelled")}
+          when={guidanceOrdersLoaded&&!detailOrder && orders.some((o) => (o.status || "pending") !== "received" && o.status !== "cancelled")}
           title={t("hint_orders_receive_title")}
           description={t("hint_orders_receive_desc")}
           tip={t("hint_orders_receive_tip")}

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, ArrowLeft, Lightbulb, X } from "lucide-react"
 import { useLanguage } from "@/contexts/language-context"
-import { requestedTourMatches } from "@/lib/tour-links"
+import { requestedTourMatches, TOUR_PAGES, TOUR_KEY_PREFIX } from "@/lib/tour-links"
 import { withTourFlows } from "@/lib/tour-flows"
 import { hintsOff, turnOffHints } from "@/lib/hints"
 import { pageTourWaits, readJourney } from "@/lib/journey"
@@ -63,7 +63,8 @@ export const TOUR_RING = "0 0 0 3px hsl(var(--primary))"
  */
 export function isActuallyVisible(el: Element): boolean {
   const r = el.getBoundingClientRect()
-  if (r.width <= 0 || r.height <= 0) return false
+  const own = getComputedStyle(el)
+  if (!el.isConnected || own.display === "none" || own.visibility === "hidden" || r.width <= 0 || r.height <= 0) return false
   const closedDetails = el.closest("details:not([open])")
   if (closedDetails && !el.closest("summary")) return false
   for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
@@ -173,9 +174,11 @@ type PageTourProps = {
   ignoreJourney?: boolean
   /** Lo pidió la persona (tutorial de plan nuevo): sale sin esperar turno (docs/436). */
   asked?: boolean
+  /** Fragment opened explicitly by help: no completion flag, journey event or navigation. */
+  sectionOnly?: boolean
 }
 
-export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finishLabel, onFinish, onStart, onClose, onStepChange, variant = "tour", ignoreJourney = false, asked = false }: PageTourProps) {
+export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finishLabel, onFinish, onStart, onClose, onStepChange, variant = "tour", ignoreJourney = false, asked = false, sectionOnly = false }: PageTourProps) {
   const { t } = useLanguage()
   const isHint = variant === "hint"
   // Conexiones entre módulos y ejemplos de cada paso (docs/208, lib/tour-flows.ts).
@@ -201,6 +204,10 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
     // Enlace directo al tutorial (docs/167): `?tour=<slug>` lo abre aunque ya se hubiera
     // visto (botón «Ver el tutorial» de Novedades y del correo de novedades).
     const requested = requestedTourMatches(window.location.search, storageKey)
+    if (sectionOnly) { setIsOpen(true); setStepIndex(0); return }
+    // Ordinary module tours no longer launch automatically; explicit links, restart and
+    // the guided journey still work unchanged. Settings, admin and important plan guides retain their own lifecycle.
+    if (!requested && !asked && !ignoreJourney && Object.keys(TOUR_PAGES).some(slug => storageKey === TOUR_KEY_PREFIX + slug)) return
     if (requested) {
       localStorage.removeItem(storageKey)
       const url = new URL(window.location.href)
@@ -256,7 +263,7 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
   // comporta como siempre, restarta el primero que esté montado.
   useEffect(() => {
     const onRestart = (event: Event) => {
-      if (isHint) return
+      if (isHint || sectionOnly) return
       const targetKey = (event as CustomEvent<{ storageKey?: string }>).detail?.storageKey
       if (targetKey && targetKey !== storageKey) return
       localStorage.removeItem(storageKey)
@@ -275,11 +282,11 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
   const close = (finished = false) => {
     if (autoRef.current) attentionClosed(!finished)
     autoRef.current = false
-    localStorage.setItem(storageKey, "true")
+    if (!sectionOnly) { try { localStorage.setItem(storageKey, "true") } catch {} }
     setIsOpen(false)
     onClose?.()
     // El tutorial guiado (docs/221) pasa a la siguiente etapa al cerrarse el de la página.
-    if (!isHint) window.dispatchEvent(new CustomEvent("gm:tour:closed", { detail: { storageKey, finished } }))
+    if (!isHint && !sectionOnly) window.dispatchEvent(new CustomEvent("gm:tour:closed", { detail: { storageKey, finished } }))
   }
 
   // Nota: `close()` ya dispara `onClose` en ambos caminos (saltar y terminar),
@@ -315,9 +322,7 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
     // document.querySelector, que fallaría siempre en ese caso.
     const findAndTrack = (attemptsLeft: number) => {
       if (cancelled) return
-      const found = document.querySelector(step.selector as string)
-      // Dentro de una lista plegada cerrada cuenta como «no está»: el paso va al centro.
-      const el = found && isActuallyVisible(found) ? found : null
+      const el = Array.from(document.querySelectorAll(step.selector as string)).find(isActuallyVisible) ?? null
       if (!el) {
         if (attemptsLeft <= 0) {
           setRect(null)
@@ -331,6 +336,7 @@ export function PageTour({ steps: rawSteps, storageKey, startDelay = 350, finish
       el.scrollIntoView({ behavior: "smooth", block: "center" })
 
       const update = () => {
+        if (!isActuallyVisible(el)) { setRect(null); setPlacement("center"); return }
         const r = getRect(el)
         setRect(r)
         setPlacement(computePlacement(r, window.innerWidth, window.innerHeight))

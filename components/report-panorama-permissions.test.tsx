@@ -4,7 +4,7 @@ import EstadisticasPage from "@/app/estadisticas/page"
 import { memberHasPart } from "@/lib/team-parts"
 
 const state = vi.hoisted(() => ({ costs:false, tab:"panorama", grant:true }))
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams({business:"synthetic",tab:state.tab}) }))
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams({business:"synthetic",tab:state.tab}), usePathname:()=>"/estadisticas" }))
 vi.mock("@/contexts/auth-context", () => ({ useAuth: () => ({ user:{id:"synthetic-user"}, authChecked:true,isLoggedIn:true }) }))
 vi.mock("@/contexts/language-context", () => ({ useLanguage: () => ({ t: (key:string)=>key, language:"en" }) }))
 vi.mock("@/lib/plan-access", () => ({ useFeatureAccess:()=>state.grant, usePart:()=>state.costs, getAccessBlockReason:()=>"admin" }))

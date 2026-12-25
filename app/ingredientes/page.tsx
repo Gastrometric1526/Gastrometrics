@@ -118,6 +118,9 @@ import { DraftRestoredNotice } from "@/components/draft-restored-notice"
 import { useConfirmDialog } from "@/components/confirm-dialog"
 import { DetailPanel } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
+import { AdviceSignal } from "@/lib/contextual-guidance/client"
+import {pendingSuggestions} from "@/lib/allergen-suggest"
+import { isExampleIngredientName, isExampleRecipeName } from "@/lib/example-seed"
 import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
 import { SubrecipeTip } from "@/components/subrecipe-tip"
 import { documentKind, documentText } from "@/lib/file-text"
@@ -237,6 +240,8 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
   const ingredients = useIngredients(businessId)
   const ingredientsLoaded = useIngredientsLoaded(businessId)
   const isLoading = !ingredientsLoaded
+  const ownGuidanceIngredients = useMemo(()=>ingredients.filter(i=>i.category!==SUBRECIPE_CLASSIFICATION&&!i.recipeId&&!isExampleIngredientName(i.name)),[ingredients])
+  const guidanceAllergenPending=useMemo(()=>ownGuidanceIngredients.some(i=>pendingSuggestions(i).length>0),[ownGuidanceIngredients])
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [loadTimedOut, setLoadTimedOut] = useState(false)
   const [convertingSystem, setConvertingSystem] = useState(false)
@@ -2196,10 +2201,12 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
         )}
       </DetailPanel>
 
+      <AdviceSignal id="ingredientes-05" when={ingredientsLoaded&&ownGuidanceIngredients.length===0&&recipesLoaded&&recipes.some(r=>!isExampleRecipeName(r.name))} selector='[data-tour="ing-import"]'/>
+      <AdviceSignal id="ingredientes-09" when={ingredientsLoaded&&guidanceAllergenPending} selector='[data-tour="ing-allergen-review"]'/>
       {/* Pistas por acción (docs/219): con 3 ingredientes, invitar a la merma; y el primer panel. */}
       <ActionHint
         id="ingredients-merma"
-        when={!isLoading && ingredients.filter((ing) => ing.category !== SUBRECIPE_CLASSIFICATION).length >= 3 && canAccessMerma === true}
+        when={ingredientsLoaded && ownGuidanceIngredients.length >= 3 && !ownGuidanceIngredients.some(ing=>ing.merma?.enabled) && canAccessMerma === true}
         selector='[data-tour="ingredientes-merma-button"]'
         title={t("hint_ingredients_merma_title")}
         description={t("hint_ingredients_merma_desc")}

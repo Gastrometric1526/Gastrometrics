@@ -45,6 +45,10 @@ import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
 import { useToast } from "@/hooks/use-toast"
 import { useTeamPreview } from "@/lib/plan-access"
+import { useContextualGuide, GuidanceTip, GuideCatalogue, FocalGuide, focalFor, focalRoute, currentGuideAccess } from "@/components/contextual-guidance"
+import { GUIDE_BY_ID, guideAllowed, guideManual, type Guide } from "@/lib/contextual-guidance/catalog"
+import { guideCopy } from "@/lib/contextual-guidance/copy"
+import { currentScope, visibleGuideTarget } from "@/lib/contextual-guidance/client"
 import { isQuiet } from "@/components/feedback/feedback-orchestrator"
 import { compressImageToDataUrl } from "@/lib/utils/image-compress"
 import { formatDate, formatDateTime } from "@/lib/date-format"
@@ -63,6 +67,7 @@ import {
 } from "@/lib/support/core"
 import { GENERAL_HELP, helpContextFor, shotUrl, topQuestions } from "@/lib/support/help-context"
 import { TOUR_KEY_PREFIX, TOUR_PAGES, tourHref } from "@/lib/tour-links"
+import { EMPTY_JOURNEY,JOURNEY_PAUSED_KEY,readJourney,restartJourney,writeJourney } from "@/lib/journey"
 import type { TranslationKey } from "@/lib/i18n/translations"
 
 interface Conversation {
@@ -131,6 +136,10 @@ function dismissPushAsk(): void {
 
 export function SupportChat() {
   const { user } = useAuth()
+  return user ? <AuthenticatedSupportChat key={user.id}/> : null
+}
+function AuthenticatedSupportChat() {
+  const { user } = useAuth()
   const pathname = usePathname()
   const router = useRouter()
   const { active: previewActive } = useTeamPreview()
@@ -154,6 +163,10 @@ export function SupportChat() {
   const [expanded, setExpanded] = useState<string | null>(null)
   const [query, setQuery] = useState("")
   const [shotFailed, setShotFailed] = useState(false)
+  const [focusedGuide, setFocusedGuide] = useState<string|null>(null)
+  const [focalGuide, setFocalGuide] = useState<{id:string;title:string;body:string;selector:string;path:string;scope:string}|null>(null)
+  const identityRef=useRef({id:user?.id,path:pathname,scope:currentScope()})
+  identityRef.current={id:user?.id,path:pathname,scope:currentScope()}
 
   const fileInput = useRef<HTMLInputElement>(null)
   const textArea = useRef<HTMLTextAreaElement>(null)
@@ -206,6 +219,28 @@ export function SupportChat() {
     window.history.replaceState(null, "", url.pathname + (url.search || "") + url.hash)
   }, [hidden])
 
+  // Explicit section links preserve account/business and open ONLY that explanation.
+  useEffect(()=>{
+    if(hidden)return
+    const url=new URL(window.location.href),id=url.searchParams.get("guide")
+    const help=url.searchParams.get("tour")==="ayuda"
+    if(!id&&!help)return
+    const g=GUIDE_BY_ID.get(help?"problemas-03":id??"")
+    if(g&&g.chapter!=="admin"&&guideAllowed(g,currentGuideAccess())){
+      setView("help");setFocusedGuide(g.id);setOpen(true)
+    }
+    url.searchParams.delete("guide");if(help)url.searchParams.delete("tour")
+    window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash)
+  },[hidden,pathname])
+  useEffect(()=>{
+    const onRestart=(e:Event)=>{
+      if((e as CustomEvent<{storageKey?:string}>).detail?.storageKey==="tour_completed_ayuda"){
+        setView("help");setFocusedGuide("problemas-03");setOpen(true)
+      }
+    }
+    window.addEventListener("gm:tour:restart",onRestart);return()=>window.removeEventListener("gm:tour:restart",onRestart)
+  },[])
+
   // Escape cierra el panel.
   useEffect(() => {
     if (!open) return
@@ -219,12 +254,14 @@ export function SupportChat() {
     setQuery("")
     setExpanded(null)
     setShotFailed(false)
+    setFocalGuide(null)
   }, [pathname])
 
   // Índice del manual en el idioma de la cuenta (se baja solo al abrir el panel).
   useEffect(() => {
     if (!open) return
     let cancelled = false
+    setHelpIndex(null)
     fetch(`/help/manual-${language}.json`)
       .then((r) => (r.ok ? r.json() : []))
       .then((data) => !cancelled && setHelpIndex(Array.isArray(data) ? data : []))
@@ -236,6 +273,7 @@ export function SupportChat() {
 
   const conversation = state?.conversation ?? null
   const unread = conversation?.user_unread ?? 0
+  const guidance=useContextualGuide({hidden,open:open||!!focalGuide,unread,ready:state!==null,chapters})
   const showThread = !!conversation && !(conversation.status === "closed" && startNew)
   const activeCategory = (showThread && conversation?.status !== "closed" ? (conversation?.category as SupportCategory) : category) ?? null
 
@@ -268,9 +306,9 @@ export function SupportChat() {
   // Preguntas de la pantalla, o lo que se busca (en todo el manual, con más peso al módulo).
   const helpItems = useMemo(() => {
     if (!helpIndex) return []
-    if (query.trim().length >= 3) return searchHelp(helpIndex, query, null, 5)
+    if (query.trim().length >= (language==="zh"?2:3)) return searchHelp(helpIndex, query, null, 5)
     return topQuestions(helpIndex, chapters, 4)
-  }, [helpIndex, query, chapters, contextCategory])
+  }, [helpIndex, query, chapters, contextCategory, language])
 
   // Sugerencias del manual mientras se escribe al equipo (docs/204).
   const suggestions = useMemo(() => {
@@ -289,6 +327,38 @@ export function SupportChat() {
 
   // ─── Acciones ───
 
+  const showGuide = async (guide:Guide, fromTip=false, onScreen=false) => {
+    if(!guideAllowed(guide,currentGuideAccess()))return
+    const here={...identityRef.current}
+    const suggestion=fromTip?guidance.selected:null
+    if(fromTip)void guidance.clear("opened")
+    const selector=focalFor(guide.id,pathname??"")
+    const route=focalRoute(guide.id)
+    if(onScreen&&route&&!selector){
+      const params=new URLSearchParams({guide:guide.id})
+      if(here.scope!=="main")params.set("business",here.scope)
+      setOpen(false);router.push(route+"?"+params.toString());return
+    }
+    // Help remains exact even if the control is absent on this screen (empty or locked).
+    if(!selector||!visibleGuideTarget(selector)){
+      setView("help");setFocusedGuide(guide.id);setOpen(true);return
+    }
+    let index=helpIndex
+    if(!index){
+      try{const r=await fetch(`/help/manual-${language}.json`);if(r.ok)index=await r.json()}catch{}
+    }
+    const now=identityRef.current
+    if(now.id!==here.id||now.path!==here.path||now.scope!==here.scope||!guideAllowed(guide,currentGuideAccess()))return
+    const manual=index?guideManual(guide,language,index):undefined
+    const copy=guideCopy(guide,language,manual,suggestion??undefined)
+    if(!copy||!visibleGuideTarget(selector)){
+      setView("help");setFocusedGuide(guide.id);setOpen(true);return
+    }
+    setOpen(false)
+    setFocusedGuide(guide.id)
+    setFocalGuide({id:guide.id,title:copy.title,body:manual?.text??copy.body,selector,path:here.path??"",scope:here.scope})
+  }
+
   const goToChat = () => {
     // El tema llega elegido según la pantalla; se cambia con un toque.
     if (!category) setCategory(contextCategory)
@@ -300,8 +370,8 @@ export function SupportChat() {
     const slug = context?.tour
     if (!slug) return
     setOpen(false)
-    if (pathname === TOUR_PAGES[slug]) window.dispatchEvent(new CustomEvent("gm:tour:restart", { detail: { storageKey: `${TOUR_KEY_PREFIX}${slug}` } }))
-    else router.push(tourHref(slug))
+    if (pathname === TOUR_PAGES[slug] || /^\/business\/[^/]+\/ordenes-compra/.test(pathname??"") && slug==="ordenes-compra") window.dispatchEvent(new CustomEvent("gm:tour:restart", { detail: { storageKey: `${TOUR_KEY_PREFIX}${slug}` } }))
+    else {const scope=currentScope();router.push(tourHref(slug)+(scope!=="main"?"&business="+encodeURIComponent(scope):""))}
   }
 
   const addFiles = async (list: FileList | null) => {
@@ -436,10 +506,13 @@ export function SupportChat() {
     )
   }
 
-  const searching = query.trim().length >= 3
+  const searching = query.trim().length >= (language==="zh"?2:3)
 
   return (
     <>
+      {guidance.selected&&!focalGuide&&<GuidanceTip selected={guidance.selected} onOpen={()=>{const g=GUIDE_BY_ID.get(guidance.selected!.id);if(g)void showGuide(g,true)}} onClose={()=>void guidance.clear("dismissed")}/>}
+      {focalGuide&&pathname===focalGuide.path&&currentScope()===focalGuide.scope&&guideAllowed(GUIDE_BY_ID.get(focalGuide.id)!,currentGuideAccess())&&
+        <FocalGuide guide={GUIDE_BY_ID.get(focalGuide.id)!} title={focalGuide.title} body={focalGuide.body} selector={focalGuide.selector} onClose={()=>setFocalGuide(null)}/>}
       {!open && (
         <button
           type="button"
@@ -543,7 +616,11 @@ export function SupportChat() {
                   )}
                 </div>
 
+                <GuideCatalogue index={helpIndex} chapters={chapters} profile={guidance.business} access={guidance.access} focused={focusedGuide} path={pathname??""} query={query} preference={guidance.preference} onPreference={guidance.setPreference} onSelect={(g,screen)=>void showGuide(g,false,screen)}/>
                 <div className="space-y-2">
+                  <button type="button" onClick={()=>{setOpen(false);try{sessionStorage.removeItem(JOURNEY_PAUSED_KEY)}catch{};writeJourney(restartJourney(readJourney()??EMPTY_JOURNEY));router.push("/dashboard")}} className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left hover:bg-muted/50">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-primary"><Compass className="h-4 w-4"/></span><span className="flex-1 text-sm font-medium">{t("journey_start")}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground"/>
+                  </button>
                   {context?.tour && (
                     <button type="button" onClick={replayTour} className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left hover:bg-muted/50">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">

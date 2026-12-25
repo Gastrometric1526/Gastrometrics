@@ -1,0 +1,3123 @@
+[
+  {
+    "id": "bienvenida-01",
+    "mode": "manual",
+    "event": "help.opened",
+    "condition": "Abre ayuda voluntariamente desde Dashboard.",
+    "title": "Bienvenido a GastroMetrics",
+    "body": "Empieza por lo que necesitas hoy, a tu ritmo.",
+    "accessLabel": "Cuenta autenticada",
+    "area": "Bienvenido a Gastrometrics",
+    "chapter": "bienvenida",
+    "sections": {
+      "es": "Bienvenido a Gastrometrics",
+      "en": "Welcome to Gastrometrics",
+      "da": "Velkommen til Gastrometrics",
+      "fr": "Bienvenue sur Gastrometrics",
+      "pt": "Bem-vindo à Gastrometrics",
+      "zh": "欢迎使用 Gastrometrics"
+    }
+  },
+  {
+    "id": "bienvenida-02",
+    "mode": "manual",
+    "event": "help.discover",
+    "condition": "Abre Descubre GastroMetrics.",
+    "title": "¿Qué puedes hacer aquí?",
+    "body": "Controla costos, stock y operación desde un solo lugar.",
+    "accessLabel": "Cuenta autenticada",
+    "area": "Bienvenido a Gastrometrics",
+    "chapter": "bienvenida",
+    "sections": {
+      "es": "Qué hace Gastrometrics por ti",
+      "en": "What Gastrometrics does for you",
+      "da": "Hvad Gastrometrics gør for dig",
+      "fr": "Ce que Gastrometrics fait pour vous",
+      "pt": "O que a Gastrometrics faz por você",
+      "zh": "Gastrometrics 能为你做什么"
+    }
+  },
+  {
+    "id": "bienvenida-03",
+    "mode": "context",
+    "event": "recipe.first_cost_saved",
+    "condition": "Primera receta propia con costo confirmado; aún no vio la conexión de módulos.",
+    "title": "Ya tienes tu primer costo",
+    "body": "Vincula tus ingredientes y recetas con compras, menús y ventas según tu plan.",
+    "accessLabel": "recipes",
+    "area": "Bienvenido a Gastrometrics",
+    "chapter": "bienvenida",
+    "sections": {
+      "es": "Cómo se conectan los módulos",
+      "en": "How the modules connect",
+      "da": "Sådan hænger modulerne sammen",
+      "fr": "Comment les modules sont reliés",
+      "pt": "Como os módulos se conectam",
+      "zh": "各模块如何连接"
+    }
+  },
+  {
+    "id": "bienvenida-04",
+    "mode": "context",
+    "event": "onboarding.closed_empty",
+    "condition": "Salió voluntariamente de bienvenida; sin ingredientes ni recetas propias en una visita tranquila posterior.",
+    "title": "Empieza con lo que ya tienes",
+    "body": "Importa tus ingredientes y recetas sin volver a escribirlos.",
+    "accessLabel": "ingredients + recipes",
+    "area": "Bienvenido a Gastrometrics",
+    "chapter": "bienvenida",
+    "sections": {
+      "es": "Tus primeros 10 minutos",
+      "en": "Your first 10 minutes",
+      "da": "Dine første 10 minutter",
+      "fr": "Vos 10 premières minutes",
+      "pt": "Seus primeiros 10 minutos",
+      "zh": "最初的 10 分钟"
+    }
+  },
+  {
+    "id": "bienvenida-05",
+    "mode": "manual",
+    "event": "help.manual_requested",
+    "condition": "Elige el manual.",
+    "title": "Tu guía, a tu ritmo",
+    "body": "Busca la función que necesitas y ve directamente a su explicación.",
+    "accessLabel": "Cuenta autenticada",
+    "area": "Bienvenido a Gastrometrics",
+    "chapter": "bienvenida",
+    "sections": {
+      "es": "Cómo leer este manual",
+      "en": "How to read this manual",
+      "da": "Sådan læser du denne manual",
+      "fr": "Comment lire ce manuel",
+      "pt": "Como ler este manual",
+      "zh": "如何阅读本手册"
+    }
+  },
+  {
+    "id": "cuenta-01",
+    "mode": "manual",
+    "event": "help.account_opened",
+    "condition": "Consulta la ayuda de cuenta.",
+    "title": "Tu cocina, tu espacio",
+    "body": "Explora los espacios de trabajo y preferencias de tu cuenta.",
+    "accessLabel": "Cuenta autenticada",
+    "area": "Tu cuenta y tus negocios",
+    "chapter": "cuenta",
+    "sections": {
+      "es": "Tu cuenta y tus negocios",
+      "en": "Your account and businesses",
+      "da": "Din konto og dine virksomheder",
+      "fr": "Votre compte et vos établissements",
+      "pt": "Sua conta e seus negócios",
+      "zh": "你的账户与商户"
+    }
+  },
+  {
+    "id": "cuenta-02",
+    "mode": "manual",
+    "event": "help.signup_requested",
+    "condition": "Consulta expresamente cómo se crea una cuenta; nunca en registro.",
+    "title": "Crear tu cuenta",
+    "body": "Conoce los datos iniciales que necesitas para empezar.",
+    "accessLabel": "Público; solo guía",
+    "area": "Tu cuenta y tus negocios",
+    "chapter": "cuenta",
+    "sections": {
+      "es": "Crear tu cuenta",
+      "en": "Creating your account",
+      "da": "Opret din konto",
+      "fr": "Créer votre compte",
+      "pt": "Criar sua conta",
+      "zh": "创建账户"
+    }
+  },
+  {
+    "id": "cuenta-03",
+    "mode": "context",
+    "event": "business.single_active",
+    "condition": "Titular con recetas propias y uso sostenido; tiene capacidad real para otro negocio y aún no añadió otro.",
+    "title": "¿Gestionas otra cocina?",
+    "body": "Puedes separar ingredientes, recetas y ventas por negocio.",
+    "accessLabel": "Titular + capacidad multi-negocio",
+    "area": "Tu cuenta y tus negocios",
+    "chapter": "cuenta",
+    "sections": {
+      "es": "Crear un negocio",
+      "en": "Creating a business",
+      "da": "Opret en virksomhed",
+      "fr": "Créer un établissement",
+      "pt": "Criar um negócio",
+      "zh": "创建商户"
+    }
+  },
+  {
+    "id": "cuenta-04",
+    "mode": "context",
+    "event": "business.second_created",
+    "condition": "Segundo negocio confirmado; todavía no ha navegado entre espacios.",
+    "title": "Cada cocina tiene su espacio",
+    "body": "Cambia de negocio sin mezclar inventarios ni costos.",
+    "accessLabel": "Titular + negocio permitido",
+    "area": "Tu cuenta y tus negocios",
+    "chapter": "cuenta",
+    "sections": {
+      "es": "Moverte entre negocios",
+      "en": "Switching between businesses",
+      "da": "Skift mellem virksomheder",
+      "fr": "Passer d'un établissement à l'autre",
+      "pt": "Alternar entre negócios",
+      "zh": "在商户之间切换"
+    }
+  },
+  {
+    "id": "cuenta-05",
+    "mode": "manual",
+    "event": "help.dashboard_requested",
+    "condition": "Abre guía de Dashboard.",
+    "title": "Tu operación de un vistazo",
+    "body": "Revisa los indicadores disponibles para tu plan.",
+    "accessLabel": "Dashboard; respetar permisos",
+    "area": "Tu cuenta y tus negocios",
+    "chapter": "cuenta",
+    "sections": {
+      "es": "El Dashboard",
+      "en": "The Dashboard",
+      "da": "Dashboard",
+      "fr": "Le Tableau de bord",
+      "pt": "O Painel",
+      "zh": "仪表盘"
+    }
+  },
+  {
+    "id": "cuenta-06",
+    "mode": "manual",
+    "event": "help.navigation_requested",
+    "condition": "Abre guía del menú lateral.",
+    "title": "Encuentra lo importante",
+    "body": "Usa el menú para llegar a cada herramienta.",
+    "accessLabel": "Cuenta autenticada",
+    "area": "Tu cuenta y tus negocios",
+    "chapter": "cuenta",
+    "sections": {
+      "es": "El menú lateral",
+      "en": "The side menu",
+      "da": "Sidemenuen",
+      "fr": "Le menu latéral",
+      "pt": "O menu lateral",
+      "zh": "侧边菜单"
+    }
+  },
+  {
+    "id": "cuenta-07",
+    "mode": "context",
+    "event": "account.offline_value_ready",
+    "condition": "Titular con actividad recurrente, conexión estable y función de copia disponible; aún no la configuró.",
+    "title": "¿Y si se corta internet?",
+    "body": "Prepara una copia privada para consultar funciones compatibles sin conexión.",
+    "accessLabel": "Titular + permiso offline",
+    "area": "Tu cuenta y tus negocios",
+    "chapter": "cuenta",
+    "sections": {
+      "es": "Copia privada sin conexión",
+      "en": "Private offline copy",
+      "da": "Privat offlinekopi",
+      "fr": "Copie hors ligne privée",
+      "pt": "Cópia privada offline",
+      "zh": "私密离线副本"
+    }
+  },
+  {
+    "id": "ingredientes-01",
+    "mode": "manual",
+    "event": "help.ingredients_requested",
+    "condition": "Elige guía de Ingredientes.",
+    "title": "Tus ingredientes, bien organizados",
+    "body": "Registra cada producto una vez para usarlo en tus recetas.",
+    "accessLabel": "ingredients",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Ingredientes",
+      "en": "Ingredients",
+      "da": "Ingredienser",
+      "fr": "Ingrédients",
+      "pt": "Ingredientes",
+      "zh": "食材"
+    }
+  },
+  {
+    "id": "ingredientes-02",
+    "mode": "context",
+    "event": "ingredient.first_saved",
+    "condition": "Primer ingrediente propio guardado; tiene campos opcionales útiles pendientes.",
+    "title": "Completa solo lo que necesitas",
+    "body": "Con la unidad, contenido y precio correctos tendrás costos más precisos.",
+    "accessLabel": "ingredients",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Qué datos lleva un ingrediente",
+      "en": "What an ingredient contains",
+      "da": "Hvad en ingrediens indeholder",
+      "fr": "Ce que contient un ingrédient",
+      "pt": "Quais dados um ingrediente tem",
+      "zh": "一个食材包含哪些信息"
+    }
+  },
+  {
+    "id": "ingredientes-03",
+    "mode": "context",
+    "event": "ingredient.units_mixed",
+    "condition": "Catálogo propio contiene unidades de masa o volumen y hay necesidad verificable de conversión; aún no consultó la guía.",
+    "title": "Una unidad para cada producto",
+    "body": "Usa la unidad que corresponde a cómo compras y cocinas.",
+    "accessLabel": "ingredients",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Categorías y unidades",
+      "en": "Categories and units",
+      "da": "Kategorier og enheder",
+      "fr": "Catégories et unités",
+      "pt": "Categorias e unidades",
+      "zh": "分类与单位"
+    }
+  },
+  {
+    "id": "ingredientes-04",
+    "mode": "context",
+    "event": "ingredient.package_needed",
+    "condition": "Producto con presentación de compra sin contenido confirmado; nunca inferirlo.",
+    "title": "¿Cuánto trae cada envase?",
+    "body": "Registra la presentación para convertir botellas o paquetes en cantidades exactas.",
+    "accessLabel": "ingredients",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Presentaciones de compra",
+      "en": "Purchase packs",
+      "da": "Indkøbsemballage",
+      "fr": "Conditionnements d'achat",
+      "pt": "Embalagens de compra",
+      "zh": "采购包装"
+    }
+  },
+  {
+    "id": "ingredientes-05",
+    "mode": "context",
+    "event": "ingredient.catalog_empty",
+    "condition": "Entró a Ingredientes con catálogo vacío o incompleto tras acabar bienvenida; aún no importó.",
+    "title": "¿Ya tienes una lista de ingredientes?",
+    "body": "Tráela desde Excel, texto o foto y evita escribirla producto por producto.",
+    "accessLabel": "ingredients",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Importar tu lista de ingredientes",
+      "en": "Importing your ingredient list",
+      "da": "Import af din ingrediensliste",
+      "fr": "Importer votre liste d'ingrédients",
+      "pt": "Importar sua lista de ingredientes",
+      "zh": "导入食材清单"
+    }
+  },
+  {
+    "id": "ingredientes-06",
+    "mode": "context",
+    "event": "ingredient.three_saved",
+    "condition": "Tiene al menos tres ingredientes propios y no aplicó la merma; sin edición abierta.",
+    "title": "¿Estás tomando en cuenta la merma?",
+    "body": "Lo que pierdes al limpiar también cuesta. Aprende a incluirlo en tus recetas.",
+    "accessLabel": "merma",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Merma",
+      "en": "Waste",
+      "da": "Svind",
+      "fr": "Pertes",
+      "pt": "Perdas",
+      "zh": "损耗"
+    }
+  },
+  {
+    "id": "ingredientes-07",
+    "mode": "context",
+    "event": "merma.cut_candidate",
+    "condition": "Registró producto con merma de corte sin prueba de rendimiento y la función está habilitada.",
+    "title": "¿Cuánto te queda después del corte?",
+    "body": "Mide el rendimiento real antes de ajustar la merma del producto.",
+    "accessLabel": "merma + permiso de rendimiento",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Prueba de rendimiento por cortes",
+      "en": "Yield test by cuts",
+      "da": "Udbyttetest efter udskæring",
+      "fr": "Test de rendement par découpe",
+      "pt": "Teste de rendimento por cortes",
+      "zh": "按部位的出成率测试"
+    }
+  },
+  {
+    "id": "ingredientes-08",
+    "mode": "context",
+    "event": "ingredient.allergens_pending",
+    "condition": "Hay ingredientes propios sin revisión de alérgenos; no inferir ausencia.",
+    "title": "¿Ya revisaste los alérgenos?",
+    "body": "Confirma los que contiene cada producto antes de informar al cliente.",
+    "accessLabel": "ingredients",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Alérgenos",
+      "en": "Allergens",
+      "da": "Allergener",
+      "fr": "Allergènes",
+      "pt": "Alergênicos",
+      "zh": "过敏原"
+    }
+  },
+  {
+    "id": "ingredientes-09",
+    "mode": "context",
+    "event": "ingredient.allergen_suggestions_pending",
+    "condition": "El sistema tiene propuestas por revisar, no confirmadas.",
+    "title": "Revisa los alérgenos sugeridos",
+    "body": "Una sugerencia no es una garantía. Confírmala con la etiqueta del producto.",
+    "accessLabel": "ingredients",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Alérgenos sugeridos",
+      "en": "Suggested allergens",
+      "da": "Foreslåede allergener",
+      "fr": "Allergènes suggérés",
+      "pt": "Alergênicos sugeridos",
+      "zh": "建议的过敏原"
+    }
+  },
+  {
+    "id": "ingredientes-10",
+    "mode": "context",
+    "event": "ingredient.diet_unknown",
+    "condition": "Producto sin clasificación necesaria para dieta o revisiones de receta; no asignar automáticamente.",
+    "title": "Clasifica cada ingrediente",
+    "body": "Aclara si es vegetal, de origen animal o carne para orientar tu ficha.",
+    "accessLabel": "ingredients",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Tipo de ingrediente: vegetal, producto animal o carne",
+      "en": "Ingredient type: plant-based, animal product or meat",
+      "da": "Ingredienstype: plantebaseret, animalsk produkt eller kød",
+      "fr": "Type d’ingrédient : végétal, produit animal ou viande",
+      "pt": "Tipo de ingrediente: vegetal, produto animal ou carne",
+      "zh": "食材类型：植物性、动物制品或肉类"
+    }
+  },
+  {
+    "id": "ingredientes-11",
+    "mode": "context",
+    "event": "recipe.allergen_unreviewed",
+    "condition": "Primera receta propia contiene datos de alérgenos revisados en algunos ingredientes; ficha pendiente de confirmar.",
+    "title": "Tus ingredientes ayudan a informar al cliente",
+    "body": "Revisa los alérgenos y el tipo de plato calculados en la ficha.",
+    "accessLabel": "recipes + allergies autorizados",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Alérgenos y tipo de plato en la Ficha Técnica",
+      "en": "Allergens and dish type on the Recipe Sheet",
+      "da": "Allergener og rettype på opskriftskortet: vegansk, vegetarisk eller glutenfri ret",
+      "fr": "Allergènes et type de plat dans la fiche technique",
+      "pt": "Alergênicos e tipo de prato na Ficha Técnica",
+      "zh": "技术配方表中的过敏原与菜品类型"
+    }
+  },
+  {
+    "id": "ingredientes-12",
+    "mode": "context",
+    "event": "recipe.diet_filter_unused",
+    "condition": "Varias recetas tienen clasificación confirmada y filtro no usado.",
+    "title": "Encuentra platos según su tipo",
+    "body": "Filtra recetas vegetarianas, veganas o con carne sin buscar una por una.",
+    "accessLabel": "recipes",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Íconos y filtros en Mis Recetas",
+      "en": "Icons and filters in My Recipes",
+      "da": "Ikoner og filtre i Mine opskrifter",
+      "fr": "Icônes et filtres dans Mes recettes",
+      "pt": "Ícones e filtros em Minhas Receitas",
+      "zh": "我的配方中的图标与筛选"
+    }
+  },
+  {
+    "id": "ingredientes-13",
+    "mode": "context",
+    "event": "recipe.pdf_allergen_format_unused",
+    "condition": "Ya exportó un PDF permitido y tiene alérgenos confirmados; aún no eligió formato.",
+    "title": "Haz más clara tu ficha",
+    "body": "Elige iconos o texto para mostrar la información de alérgenos en el PDF.",
+    "accessLabel": "recipes + PDF correspondiente",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Íconos o texto en los PDF",
+      "en": "Icons or text in PDFs",
+      "da": "Ikoner eller tekst i PDF’er",
+      "fr": "Icônes ou texte dans les PDF",
+      "pt": "Ícones ou texto nos PDF",
+      "zh": "PDF 中的图标或文字"
+    }
+  },
+  {
+    "id": "ingredientes-14",
+    "mode": "manual",
+    "event": "help.ingredient_delete_requested",
+    "condition": "Consulta expresamente cómo eliminar producto.",
+    "title": "Antes de eliminar un ingrediente",
+    "body": "Revisa qué recetas lo utilizan y qué consecuencias tendría quitarlo.",
+    "accessLabel": "ingredients + permiso de borrado; solo guía",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Borrar un ingrediente",
+      "en": "Deleting an ingredient",
+      "da": "Slet en ingrediens",
+      "fr": "Supprimer un ingrédient",
+      "pt": "Excluir um ingrediente",
+      "zh": "删除食材"
+    }
+  },
+  {
+    "id": "ingredientes-15",
+    "mode": "context",
+    "event": "ingredient.replacement_review",
+    "condition": "Usuario consulta ingrediente con usos directos confirmados y necesita sustituirlo; no inferir sustitución ni activarla.",
+    "title": "¿Vas a sustituir un ingrediente?",
+    "body": "Revisa las recetas afectadas y elige qué referencias quieres cambiar.",
+    "accessLabel": "ingredients + recipes + permiso de edición",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Reemplazar un ingrediente",
+      "en": "Replace an ingredient",
+      "da": "Udskift en ingrediens",
+      "fr": "Remplacer un ingrédient",
+      "pt": "Substituir um ingrediente",
+      "zh": "替换食材"
+    }
+  },
+  {
+    "id": "ingredientes-16",
+    "mode": "context",
+    "event": "ingredient.barcode_unlinked",
+    "condition": "Producto propio sin código vinculado y el lector está permitido; no consulta externa.",
+    "title": "Identifica tus ingredientes más rápido",
+    "body": "Vincula un código de barras o interno de tu catálogo para reconocerlo después.",
+    "accessLabel": "ingredients + scanner/cuota vigente",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Identifica tus ingredientes",
+      "en": "Identify your ingredients",
+      "da": "Identificér dine ingredienser",
+      "fr": "Identifiez vos ingrédients",
+      "pt": "Identifique seus ingredientes",
+      "zh": "识别食材"
+    }
+  },
+  {
+    "id": "ingredientes-17",
+    "mode": "context",
+    "event": "ingredient.scan_unknown",
+    "condition": "Hubo lectura desconocida válida y salió del lector sin registrar; siguiente visita tranquila.",
+    "title": "¿Escaneaste un producto nuevo?",
+    "body": "Registra su nombre, contenido, proveedor y precio de compra en el formulario rápido.",
+    "accessLabel": "ingredients + scanner/cuota vigente",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Registro rápido al escanear",
+      "en": "Quick registration by scanning",
+      "da": "Hurtig registrering med scanning",
+      "fr": "Enregistrement rapide par scan",
+      "pt": "Cadastro rápido por leitura",
+      "zh": "扫描快速登记"
+    }
+  },
+  {
+    "id": "ficha-01",
+    "mode": "manual",
+    "event": "help.recipe_sheet_requested",
+    "condition": "Abre ayuda Ficha Técnica.",
+    "title": "Aquí empieza tu costeo",
+    "body": "Reúne ingredientes, cantidades y rendimiento para calcular tu receta.",
+    "accessLabel": "recipes",
+    "area": "Recetas y Ficha Técnica",
+    "chapter": "ficha",
+    "sections": {
+      "es": "Recetas y Ficha Técnica",
+      "en": "Recipes and the Recipe Sheet",
+      "da": "Opskrifter og Opskriftsark",
+      "fr": "Recettes et Fiche Technique",
+      "pt": "Receitas e Ficha Técnica",
+      "zh": "配方与技术配方表"
+    }
+  },
+  {
+    "id": "ficha-02",
+    "mode": "context",
+    "event": "recipe.first_saved_incomplete",
+    "condition": "Guardó borrador o receta propia con campos relevantes sin completar, fuera de edición.",
+    "title": "Completa tu ficha cuando puedas",
+    "body": "Con cantidades y rendimiento correctos podrás calcular el costo real.",
+    "accessLabel": "recipes",
+    "area": "Recetas y Ficha Técnica",
+    "chapter": "ficha",
+    "sections": {
+      "es": "Llenar la ficha",
+      "en": "Filling in the sheet",
+      "da": "Udfyld arket",
+      "fr": "Remplir la fiche",
+      "pt": "Preencher a ficha",
+      "zh": "填写配方表"
+    }
+  },
+  {
+    "id": "ficha-03",
+    "mode": "manual",
+    "event": "help.recipe_draft_requested",
+    "condition": "Consulta el funcionamiento de borradores.",
+    "title": "Tu avance queda guardado",
+    "body": "Conoce el guardado temporal de tu ficha y su duración.",
+    "accessLabel": "recipes",
+    "area": "Recetas y Ficha Técnica",
+    "chapter": "ficha",
+    "sections": {
+      "es": "Tu avance se guarda solo por 24 horas",
+      "en": "Your progress is saved for 24 hours",
+      "da": "Dit arbejde gemmes i 24 timer",
+      "fr": "Votre travail est conservé 24 heures",
+      "pt": "Seu progresso fica salvo por 24 horas",
+      "zh": "你的进度会保存 24 小时"
+    }
+  },
+  {
+    "id": "ficha-04",
+    "mode": "context",
+    "event": "recipe.first_cost_saved",
+    "condition": "Primer costo válido y permiso de ver costos; no ha visto la sección.",
+    "title": "Ya puedes conocer cuánto cuesta producir",
+    "body": "El costo cambia cuando actualizas los ingredientes y cantidades.",
+    "accessLabel": "recipes + ver costos",
+    "area": "Recetas y Ficha Técnica",
+    "chapter": "ficha",
+    "sections": {
+      "es": "El costo de producción",
+      "en": "Production cost",
+      "da": "Produktionsomkostning",
+      "fr": "Le coût de production",
+      "pt": "O custo de produção",
+      "zh": "生产成本"
+    }
+  },
+  {
+    "id": "ficha-05",
+    "mode": "context",
+    "event": "recipe.pricing_idle",
+    "condition": "Hay receta con costo real, pero no usó el cálculo de precio; no sugerir valor concreto.",
+    "title": "¿Cómo decides tu precio de venta?",
+    "body": "Compara las formas de calcularlo y elige la que se adapte a tu negocio.",
+    "accessLabel": "recipes + ver costos",
+    "area": "Recetas y Ficha Técnica",
+    "chapter": "ficha",
+    "sections": {
+      "es": "Dos formas de calcular el precio",
+      "en": "Two ways to calculate the price",
+      "da": "To måder at beregne prisen på",
+      "fr": "Deux façons de calculer le prix",
+      "pt": "Duas formas de calcular o preço",
+      "zh": "两种定价方法"
+    }
+  },
+  {
+    "id": "ficha-06",
+    "mode": "context",
+    "event": "recipe.foodcost_not_set",
+    "condition": "Ficha con precio calculable y objetivo no revisado; permiso y datos suficientes.",
+    "title": "¿Revisaste tu porcentaje de food cost?",
+    "body": "Ajusta el objetivo para entender su efecto en el precio sugerido.",
+    "accessLabel": "recipes + ver costos",
+    "area": "Recetas y Ficha Técnica",
+    "chapter": "ficha",
+    "sections": {
+      "es": "Cambiar los porcentajes",
+      "en": "Changing the percentages",
+      "da": "Ændre procenterne",
+      "fr": "Modifier les pourcentages",
+      "pt": "Alterar os percentuais",
+      "zh": "修改百分比"
+    }
+  },
+  {
+    "id": "ficha-07",
+    "mode": "context",
+    "event": "recipe.delivery_channel_detected",
+    "condition": "Canal delivery/tarjeta explícito y comisión no configurada; no suponer que cobra comisión.",
+    "title": "¿Tu canal cobra una comisión?",
+    "body": "Inclúyela cuando corresponda para conocer el margen real.",
+    "accessLabel": "recipes + ver costos + canales permitidos",
+    "area": "Recetas y Ficha Técnica",
+    "chapter": "ficha",
+    "sections": {
+      "es": "Comisión de delivery o tarjeta",
+      "en": "Delivery or card commission",
+      "da": "Provision til levering eller kort",
+      "fr": "Commission de livraison ou de carte",
+      "pt": "Comissão de delivery ou cartão",
+      "zh": "外卖或刷卡佣金"
+    }
+  },
+  {
+    "id": "ficha-08",
+    "mode": "context",
+    "event": "recipe.tax_missing_review",
+    "condition": "Usuario accede a precio y hay configuración fiscal incompleta; solo guía, sin asignar tasa.",
+    "title": "Considera los impuestos de la venta",
+    "body": "Revisa la configuración fiscal correspondiente a tu negocio.",
+    "accessLabel": "recipes + permiso fiscal/costos",
+    "area": "Recetas y Ficha Técnica",
+    "chapter": "ficha",
+    "sections": {
+      "es": "Precio de venta e impuestos",
+      "en": "Sale price and tax",
+      "da": "Salgspris og moms",
+      "fr": "Prix de vente et taxes",
+      "pt": "Preço de venda e impostos",
+      "zh": "售价与税"
+    }
+  },
+  {
+    "id": "ficha-09",
+    "mode": "context",
+    "event": "recipe.own_price_saved",
+    "condition": "Guardó precio manual y tiene costo verificable; no consultó margen.",
+    "title": "Ya definiste tu precio",
+    "body": "Comprueba qué margen deja comparándolo con el costo real.",
+    "accessLabel": "recipes + ver costos",
+    "area": "Recetas y Ficha Técnica",
+    "chapter": "ficha",
+    "sections": {
+      "es": "Márgenes y precio a mano",
+      "en": "Margins and manual prices",
+      "da": "Marginer og manuel pris",
+      "fr": "Marges et prix manuel",
+      "pt": "Margens e preço manual",
+      "zh": "毛利与手动定价"
+    }
+  },
+  {
+    "id": "ficha-10",
+    "mode": "context",
+    "event": "recipe.portion_scale_unused",
+    "condition": "Primera receta con rendimiento válido; nunca usó PAX o escalado.",
+    "title": "¿Cocinas para más personas?",
+    "body": "Cambia el PAX para calcular cantidades sin rehacer la receta.",
+    "accessLabel": "recipes",
+    "area": "Recetas y Ficha Técnica",
+    "chapter": "ficha",
+    "sections": {
+      "es": "Escalar con el modificador de PAX",
+      "en": "Scaling with the PAX modifier",
+      "da": "Skalér med PAX-modifikatoren",
+      "fr": "Adapter avec le modificateur de PAX",
+      "pt": "Escalar com o modificador de PAX",
+      "zh": "用人数调整器缩放"
+    }
+  },
+  {
+    "id": "ficha-11",
+    "mode": "context",
+    "event": "recipe.library_seed_incomplete",
+    "condition": "Catálogo de ingredientes suficiente y pocas recetas propias; sin import previa.",
+    "title": "¿Tienes recetas en papel o Excel?",
+    "body": "Importa tu recetario y revisa los datos antes de guardarlo.",
+    "accessLabel": "recipes",
+    "area": "Recetas y Ficha Técnica",
+    "chapter": "ficha",
+    "sections": {
+      "es": "Importar tus recetas",
+      "en": "Import your recipes",
+      "da": "Importér dine opskrifter",
+      "fr": "Importer vos recettes",
+      "pt": "Importar suas receitas",
+      "zh": "导入你的配方"
+    }
+  },
+  {
+    "id": "ficha-12",
+    "mode": "context",
+    "event": "recipe.list_return_after_save",
+    "condition": "Tras guardar receta, vuelve a Mis Recetas en calma.",
+    "title": "Tu receta ya está en la biblioteca",
+    "body": "Puedes duplicarla, organizarla o exportarla con los permisos de tu cuenta.",
+    "accessLabel": "recipes",
+    "area": "Recetas y Ficha Técnica",
+    "chapter": "ficha",
+    "sections": {
+      "es": "Mis Recetas: duplicar, mover y papelera",
+      "en": "My Recipes: duplicate, move and trash",
+      "da": "Mine Opskrifter: duplikér, flyt og papirkurv",
+      "fr": "Mes Recettes : dupliquer, déplacer et corbeille",
+      "pt": "Minhas Receitas: duplicar, mover e lixeira",
+      "zh": "我的配方：复制、迁移与回收站"
+    }
+  },
+  {
+    "id": "subrecetas-01",
+    "mode": "manual",
+    "event": "help.subrecipes_requested",
+    "condition": "Abre categoría subrecetas.",
+    "title": "Aprovecha preparaciones repetidas",
+    "body": "Una salsa o un fondo pueden formar parte de varias recetas.",
+    "accessLabel": "recipes",
+    "area": "Subrecetas",
+    "chapter": "subrecetas",
+    "sections": {
+      "es": "Subrecetas",
+      "en": "Sub-recipes",
+      "da": "Underopskrifter",
+      "fr": "Sous-recettes",
+      "pt": "Sub-receitas",
+      "zh": "子配方"
+    }
+  },
+  {
+    "id": "subrecetas-02",
+    "mode": "context",
+    "event": "recipe.repeated_preparation_intent",
+    "condition": "Usuario abrió o buscó opción de subreceta y aún no tiene ninguna; no analizar nombres privados ni inferir coincidencias.",
+    "title": "¿Preparas la misma base varias veces?",
+    "body": "Crea una subreceta para reutilizarla sin volver a calcularla.",
+    "accessLabel": "recipes",
+    "area": "Subrecetas",
+    "chapter": "subrecetas",
+    "sections": {
+      "es": "Crear una subreceta",
+      "en": "Creating a sub-recipe",
+      "da": "Opret en underopskrift",
+      "fr": "Créer une sous-recette",
+      "pt": "Criar uma sub-receita",
+      "zh": "创建子配方"
+    }
+  },
+  {
+    "id": "subrecetas-03",
+    "mode": "context",
+    "event": "subrecipe.first_saved",
+    "condition": "Primera subreceta confirmada.",
+    "title": "Tu base ya está lista",
+    "body": "Úsala como parte de otra ficha manteniendo sus cantidades y costo.",
+    "accessLabel": "recipes",
+    "area": "Subrecetas",
+    "chapter": "subrecetas",
+    "sections": {
+      "es": "Qué cambia en una subreceta",
+      "en": "What's different in a sub-recipe",
+      "da": "Hvad der er anderledes i en underopskrift",
+      "fr": "Ce qui change dans une sous-recette",
+      "pt": "O que muda em uma sub-receita",
+      "zh": "子配方有何不同"
+    }
+  },
+  {
+    "id": "subrecetas-04",
+    "mode": "context",
+    "event": "subrecipe.linked_first",
+    "condition": "Primera referencia válida de una subreceta a otro plato y acceso a costos.",
+    "title": "Una preparación, varios platos",
+    "body": "Cuando cambias el costo de esa base, se recalculan sus recetas relacionadas.",
+    "accessLabel": "recipes + ver costos",
+    "area": "Subrecetas",
+    "chapter": "subrecetas",
+    "sections": {
+      "es": "Todo se actualiza en cadena",
+      "en": "Everything updates in a chain",
+      "da": "Alt opdateres i kæde",
+      "fr": "Tout se met à jour en chaîne",
+      "pt": "Tudo se atualiza em cadeia",
+      "zh": "一切都会连锁更新"
+    }
+  },
+  {
+    "id": "subrecetas-05",
+    "mode": "context",
+    "event": "subrecipe.sale_intent",
+    "condition": "Usuario consulta precio de venta de una preparación que también puede vender por separado.",
+    "title": "¿También vendes esta preparación?",
+    "body": "Revisa cuándo tiene sentido definirle un precio de venta propio.",
+    "accessLabel": "recipes + ver costos",
+    "area": "Subrecetas",
+    "chapter": "subrecetas",
+    "sections": {
+      "es": "Subrecetas con precio de venta",
+      "en": "Sub-recipes with a sale price",
+      "da": "Underopskrifter med salgspris",
+      "fr": "Sous-recettes avec un prix de vente",
+      "pt": "Sub-receitas com preço de venda",
+      "zh": "有售价的子配方"
+    }
+  },
+  {
+    "id": "barra-01",
+    "mode": "manual",
+    "event": "help.bar_requested",
+    "condition": "Abre la sección de barra y bebidas.",
+    "title": "Controla también tu barra",
+    "body": "Organiza bebidas, recetas y ventas con el mismo sistema.",
+    "accessLabel": "recipes + ingredients",
+    "area": "Barra y bebidas",
+    "chapter": "barra",
+    "sections": {
+      "es": "Barra y bebidas",
+      "en": "Bar and drinks",
+      "da": "Bar og drikkevarer",
+      "fr": "Bar et boissons",
+      "pt": "Bar e bebidas",
+      "zh": "酒吧与饮品"
+    }
+  },
+  {
+    "id": "barra-02",
+    "mode": "context",
+    "event": "beverage.first_saved",
+    "condition": "Primer ingrediente propio clasificado como bebida.",
+    "title": "¿La vendes por copa o botella?",
+    "body": "Registra el contenido y presentación para costear la cantidad real.",
+    "accessLabel": "ingredients",
+    "area": "Barra y bebidas",
+    "chapter": "barra",
+    "sections": {
+      "es": "Bebidas como ingredientes",
+      "en": "Drinks as ingredients",
+      "da": "Drikkevarer som ingredienser",
+      "fr": "Les boissons comme ingrédients",
+      "pt": "Bebidas como ingredientes",
+      "zh": "把饮品当作食材"
+    }
+  },
+  {
+    "id": "barra-03",
+    "mode": "context",
+    "event": "beverage.recipe_available",
+    "condition": "Perfil bar/cafetería o bebida explícita, y aún no creó ficha de bebida.",
+    "title": "Crea tu ficha de bebida",
+    "body": "Calcula lo que lleva cada servicio con sus ingredientes y unidades.",
+    "accessLabel": "recipes",
+    "area": "Barra y bebidas",
+    "chapter": "barra",
+    "sections": {
+      "es": "Ficha Técnica de Bebidas",
+      "en": "Drink recipe sheets",
+      "da": "Opskriftsark til drikke",
+      "fr": "Fiches techniques de boissons",
+      "pt": "Ficha técnica de bebidas",
+      "zh": "饮品技术配方表"
+    }
+  },
+  {
+    "id": "barra-04",
+    "mode": "context",
+    "event": "beverage.cocktail_intent",
+    "condition": "Abrió categoría de cócteles/trago y no ha guardado uno.",
+    "title": "¿Preparas tragos?",
+    "body": "Una ficha técnica te ayuda a controlar el costo por servicio.",
+    "accessLabel": "recipes",
+    "area": "Barra y bebidas",
+    "chapter": "barra",
+    "sections": {
+      "es": "Tragos en la Ficha Técnica",
+      "en": "Cocktails in the Recipe Sheet",
+      "da": "Cocktails i Opskriftsarket",
+      "fr": "Les cocktails dans la Fiche Technique",
+      "pt": "Drinks na Ficha Técnica",
+      "zh": "技术配方表中的鸡尾酒"
+    }
+  },
+  {
+    "id": "barra-05",
+    "mode": "context",
+    "event": "beverage.portion_pricing_needed",
+    "condition": "Bebida con volumen confirmado y unidad de venta sin definir; acceso correspondiente.",
+    "title": "Vender por copa o botella",
+    "body": "Configura la porción correcta para no confundir precio de compra y venta.",
+    "accessLabel": "recipes + ver costos",
+    "area": "Barra y bebidas",
+    "chapter": "barra",
+    "sections": {
+      "es": "Vender por copa o botella",
+      "en": "Sell by the glass or bottle",
+      "da": "Sælg pr. glas eller flaske",
+      "fr": "Vendre au verre ou à la bouteille",
+      "pt": "Vender por taça ou garrafa",
+      "zh": "按杯或按瓶销售"
+    }
+  },
+  {
+    "id": "barra-06",
+    "mode": "context",
+    "event": "beverage.stock_ready",
+    "condition": "Bebidas inventariadas con presentación confirmada y conteo aún no probado.",
+    "title": "Cuenta tus botellas con precisión",
+    "body": "Registra botellas completas o cantidades equivalentes según tu presentación.",
+    "accessLabel": "inventory",
+    "area": "Barra y bebidas",
+    "chapter": "barra",
+    "sections": {
+      "es": "Contar la barra",
+      "en": "Counting the bar",
+      "da": "Optælling af baren",
+      "fr": "Compter le bar",
+      "pt": "Contar o bar",
+      "zh": "酒吧盘点"
+    }
+  },
+  {
+    "id": "barra-07",
+    "mode": "context",
+    "event": "beverage.reports_available",
+    "condition": "Ventas de barra registradas y módulo de reportes permitido.",
+    "title": "¿Cómo va tu barra?",
+    "body": "Revisa el comportamiento de bebidas sin confundirlo con los platos de cocina.",
+    "accessLabel": "stats_panorama + costos cuando corresponda",
+    "area": "Barra y bebidas",
+    "chapter": "barra",
+    "sections": {
+      "es": "Cocina y barra en Reportes",
+      "en": "Kitchen and bar in Reports",
+      "da": "Køkken og bar i Rapporter",
+      "fr": "Cuisine et bar dans les Rapports",
+      "pt": "Cozinha e bar nos Relatórios",
+      "zh": "报表中的厨房与酒吧"
+    }
+  },
+  {
+    "id": "inventario-01",
+    "mode": "manual",
+    "event": "help.inventory_requested",
+    "condition": "Abre guía de inventario.",
+    "title": "Conoce tu inventario",
+    "body": "Lleva control de existencias y productos por reponer.",
+    "accessLabel": "inventory",
+    "area": "Inventario",
+    "chapter": "inventario",
+    "sections": {
+      "es": "Inventario",
+      "en": "Inventory",
+      "da": "Lager",
+      "fr": "Inventaire",
+      "pt": "Estoque",
+      "zh": "库存"
+    }
+  },
+  {
+    "id": "inventario-02",
+    "mode": "context",
+    "event": "inventory.statuses_ready",
+    "condition": "Hay cantidades y mínimos confirmados; no usó filtros de estado.",
+    "title": "¿Qué necesitas reponer?",
+    "body": "Busca productos agotados o cerca de su mínimo desde Inventario.",
+    "accessLabel": "inventory",
+    "area": "Inventario",
+    "chapter": "inventario",
+    "sections": {
+      "es": "Estados de cada producto",
+      "en": "Status of each product",
+      "da": "Status for hvert produkt",
+      "fr": "État de chaque produit",
+      "pt": "Situação de cada produto",
+      "zh": "每个产品的状态"
+    }
+  },
+  {
+    "id": "inventario-03",
+    "mode": "context",
+    "event": "inventory.first_count_pending",
+    "condition": "Tiene productos elegibles y aún no confirmó un conteo.",
+    "title": "¿Cuánto tienes realmente en almacén?",
+    "body": "Empieza con un conteo físico sencillo para conocer tus existencias.",
+    "accessLabel": "inventory",
+    "area": "Inventario",
+    "chapter": "inventario",
+    "sections": {
+      "es": "Contar existencias",
+      "en": "Count stock",
+      "da": "Optæl lager",
+      "fr": "Compter le stock",
+      "pt": "Contar estoque",
+      "zh": "盘点库存"
+    }
+  },
+  {
+    "id": "inventario-04",
+    "mode": "context",
+    "event": "inventory.count_import_intent",
+    "condition": "Abrió opción de importar conteo y salió sin usarla.",
+    "title": "¿Ya tienes tu conteo en un archivo?",
+    "body": "Impórtalo y revisa cada cantidad antes de actualizar el stock.",
+    "accessLabel": "inventory",
+    "area": "Inventario",
+    "chapter": "inventario",
+    "sections": {
+      "es": "Lectura de conteos desde un archivo",
+      "en": "Read a count from a file",
+      "da": "Læs en optælling fra en fil",
+      "fr": "Lire un comptage à partir d'un fichier",
+      "pt": "Ler contagem de um arquivo",
+      "zh": "从文件读取盘点"
+    }
+  },
+  {
+    "id": "inventario-05",
+    "mode": "context",
+    "event": "inventory.stations_ready",
+    "condition": "Negocio con estaciones configuradas y sin conteo por estación confirmado.",
+    "title": "Organiza el conteo por estación",
+    "body": "Cuenta lo que corresponde a cada área sin duplicar productos.",
+    "accessLabel": "inventory + permiso estaciones",
+    "area": "Inventario",
+    "chapter": "inventario",
+    "sections": {
+      "es": "Estaciones de trabajo",
+      "en": "Work stations",
+      "da": "Arbejdsstationer",
+      "fr": "Postes de travail",
+      "pt": "Estações de trabalho",
+      "zh": "工作站"
+    }
+  },
+  {
+    "id": "inventario-06",
+    "mode": "context",
+    "event": "inventory.value_available",
+    "condition": "Stock, unidad y costos suficientes; permiso de ver costos; aún no vio valor.",
+    "title": "¿Cuánto vale lo que tienes en almacén?",
+    "body": "Consulta el valor del inventario y los productos sin costo confirmado.",
+    "accessLabel": "inventory + ver costos",
+    "area": "Inventario",
+    "chapter": "inventario",
+    "sections": {
+      "es": "Valor de tu inventario",
+      "en": "What your inventory is worth",
+      "da": "Dit lagers værdi",
+      "fr": "La valeur de votre inventaire",
+      "pt": "O valor do seu estoque",
+      "zh": "库存价值"
+    }
+  },
+  {
+    "id": "inventario-07",
+    "mode": "context",
+    "event": "inventory.theory_available",
+    "condition": "Ventas/compras confirmadas generan stock teórico; al menos un conteo real disponible.",
+    "title": "Compara lo esperado con lo contado",
+    "body": "El stock teórico te ayuda a detectar diferencias de inventario.",
+    "accessLabel": "inventory",
+    "area": "Inventario",
+    "chapter": "inventario",
+    "sections": {
+      "es": "Stock teórico: cuánto debería quedar",
+      "en": "Theoretical stock: how much should be left",
+      "da": "Teoretisk lager: hvor meget der burde være tilbage",
+      "fr": "Stock théorique : ce qu'il devrait rester",
+      "pt": "Estoque teórico: quanto deveria sobrar",
+      "zh": "理论库存：应该还剩多少"
+    }
+  },
+  {
+    "id": "inventario-08",
+    "mode": "context",
+    "event": "inventory.loss_review_available",
+    "condition": "Usuario revisa diferencias confirmadas, nunca asumir causa o pérdida.",
+    "title": "¿Necesitas registrar una pérdida?",
+    "body": "Puedes registrar mermas o faltantes fuera de ventas cuando correspondan.",
+    "accessLabel": "inventory + permiso pérdida",
+    "area": "Inventario",
+    "chapter": "inventario",
+    "sections": {
+      "es": "Pérdidas y faltantes",
+      "en": "Losses and shortages",
+      "da": "Svind og mangler",
+      "fr": "Pertes et manques",
+      "pt": "Perdas e faltas",
+      "zh": "损失与短缺"
+    }
+  },
+  {
+    "id": "inventario-09",
+    "mode": "context",
+    "event": "inventory.desktop_count_done",
+    "condition": "Conteo guardado en desktop; aún no abrió guía móvil; solo si hay forma compatible.",
+    "title": "Cuenta directamente desde el teléfono",
+    "body": "Lleva el inventario contigo y registra cantidades en el almacén.",
+    "accessLabel": "inventory",
+    "area": "Inventario",
+    "chapter": "inventario",
+    "sections": {
+      "es": "Conteo desde el teléfono",
+      "en": "Count stock on your phone",
+      "da": "Optæl lager på mobilen",
+      "fr": "Compter le stock sur téléphone",
+      "pt": "Contar estoque pelo celular",
+      "zh": "手机盘点"
+    }
+  },
+  {
+    "id": "inventario-10",
+    "mode": "context",
+    "event": "inventory.paper_count_intent",
+    "condition": "Usuario consulta imprimir/exportar conteo; no ha generado hoja y tiene permiso.",
+    "title": "¿Prefieres contar en papel?",
+    "body": "Imprime una hoja de conteo y después revisa tus cantidades en la app.",
+    "accessLabel": "inventory + permiso PDF conteo",
+    "area": "Inventario",
+    "chapter": "inventario",
+    "sections": {
+      "es": "Hoja de conteo impresa",
+      "en": "Printed count sheet",
+      "da": "Printet optællingsark",
+      "fr": "Feuille de comptage imprimée",
+      "pt": "Folha de contagem impressa",
+      "zh": "打印盘点表"
+    }
+  },
+  {
+    "id": "inventario-11",
+    "mode": "context",
+    "event": "inventory.qr_sheet_exported",
+    "condition": "Generó hoja de conteo con QR; aún no la ha vinculado en una importación.",
+    "title": "Aprovecha el QR de tu hoja",
+    "body": "Vincula la hoja correcta y verifica las cantidades antes de guardar.",
+    "accessLabel": "inventory + acceso hoja de conteo",
+    "area": "Inventario",
+    "chapter": "inventario",
+    "sections": {
+      "es": "Conteo por menú y hoja con QR",
+      "en": "Menu-based counts and QR sheet",
+      "da": "Optælling pr. menu og QR-ark",
+      "fr": "Comptage par menu et feuille QR",
+      "pt": "Contagem por menu e folha QR",
+      "zh": "按菜单盘点和二维码表格"
+    }
+  },
+  {
+    "id": "inventario-12",
+    "mode": "context",
+    "event": "inventory.barcode_count_eligible",
+    "condition": "Productos con códigos vinculados y presentaciones válidas; no ha usado conteo por código.",
+    "title": "¿Y si cuentas escaneando?",
+    "body": "Escanea los productos registrados y confirma cuántas unidades tienes.",
+    "accessLabel": "inventory + scanner",
+    "area": "Inventario",
+    "chapter": "inventario",
+    "sections": {
+      "es": "Conteo por código",
+      "en": "Count stock by code",
+      "da": "Lageroptælling med kode",
+      "fr": "Comptage par code",
+      "pt": "Contagem por código",
+      "zh": "按条码盘点"
+    }
+  },
+  {
+    "id": "menus-01",
+    "mode": "manual",
+    "event": "help.menus_requested",
+    "condition": "Abre guía de menús.",
+    "title": "Planifica tu menú",
+    "body": "Combina recetas existentes para organizar el servicio.",
+    "accessLabel": "menus",
+    "area": "Menús",
+    "chapter": "menus",
+    "sections": {
+      "es": "Menús",
+      "en": "Menus",
+      "da": "Menuer",
+      "fr": "Menus",
+      "pt": "Cardápios",
+      "zh": "菜单"
+    }
+  },
+  {
+    "id": "menus-02",
+    "mode": "context",
+    "event": "recipe.menu_ready",
+    "condition": "Varias recetas propias elegibles y ningún menú guardado.",
+    "title": "¿Ya armaste tu primer menú?",
+    "body": "Selecciona tus platos, personas y pasos para calcular el conjunto.",
+    "accessLabel": "menus",
+    "area": "Menús",
+    "chapter": "menus",
+    "sections": {
+      "es": "Crear un menú en 4 pasos",
+      "en": "Creating a menu in 4 steps",
+      "da": "Opret en menu i 4 trin",
+      "fr": "Créer un menu en 4 étapes",
+      "pt": "Criar um cardápio em 4 etapas",
+      "zh": "4 步创建菜单"
+    }
+  },
+  {
+    "id": "menus-03",
+    "mode": "context",
+    "event": "menu.first_saved",
+    "condition": "Primer menú confirmado y compras/exportación permitida; aún no utilizó acción.",
+    "title": "Todo lo de tu menú, en un lugar",
+    "body": "Consulta sus documentos y las opciones de compra que permite tu plan.",
+    "accessLabel": "menus + permiso de destino",
+    "area": "Menús",
+    "chapter": "menus",
+    "sections": {
+      "es": "Exportar y comprar",
+      "en": "Export and purchase",
+      "da": "Eksport og indkøb",
+      "fr": "Exporter et acheter",
+      "pt": "Exportar e comprar",
+      "zh": "导出与采购"
+    }
+  },
+  {
+    "id": "menus-04",
+    "mode": "context",
+    "event": "menu.mep_not_used",
+    "condition": "Menú confirmado que admite MEP; no existe uso confirmado de MEP de ese menú.",
+    "title": "¿Ya preparaste tu mise en place?",
+    "body": "Organiza las preparaciones de tu menú por estación y consulta las cantidades.",
+    "accessLabel": "mep",
+    "area": "Menús",
+    "chapter": "menus",
+    "sections": {
+      "es": "MEP · Mise en place",
+      "en": "MEP · Mise en place",
+      "da": "MEP · Mise en place",
+      "fr": "MEP · Mise en place",
+      "pt": "MEP · Mise en place",
+      "zh": "备料清单（MEP）"
+    }
+  },
+  {
+    "id": "menus-05",
+    "mode": "context",
+    "event": "mep.first_open_no_day",
+    "condition": "MEP consultada para menú válido; no hay organización por día.",
+    "title": "¿Qué toca preparar hoy?",
+    "body": "Distribuye tus preparaciones según los días de servicio.",
+    "accessLabel": "mep",
+    "area": "Menús",
+    "chapter": "menus",
+    "sections": {
+      "es": "Qué se prepara cada día",
+      "en": "What to prepare each day",
+      "da": "Hvad der laves hver dag",
+      "fr": "Ce qui se prépare chaque jour",
+      "pt": "O que se prepara a cada dia",
+      "zh": "每天准备什么"
+    }
+  },
+  {
+    "id": "menus-06",
+    "mode": "context",
+    "event": "mep.grouping_unused",
+    "condition": "MEP tiene preparaciones y estaciones/áreas válidas; aún no usó modos de agrupación.",
+    "title": "Organiza tu producción por área",
+    "body": "Cambia entre pasos del menú y estaciones de cocina.",
+    "accessLabel": "mep",
+    "area": "Menús",
+    "chapter": "menus",
+    "sections": {
+      "es": "Por paso del menú o por área de cocina",
+      "en": "By menu course or by kitchen area",
+      "da": "Efter menutrin eller køkkenområde",
+      "fr": "Par étape du menu ou par poste de cuisine",
+      "pt": "Por etapa do cardápio ou por área da cozinha",
+      "zh": "按菜单环节或厨房区域"
+    }
+  },
+  {
+    "id": "menus-07",
+    "mode": "context",
+    "event": "mep.menu_edit_intent",
+    "condition": "Usuario consulta modificar menú mientras revisa MEP; sin edición en curso.",
+    "title": "¿Necesitas ajustar el menú?",
+    "body": "Vuelve a su edición desde la MEP y revisa las cantidades nuevas.",
+    "accessLabel": "mep + menus + edición",
+    "area": "Menús",
+    "chapter": "menus",
+    "sections": {
+      "es": "Editar el menú desde MEP",
+      "en": "Edit the menu from MEP",
+      "da": "Redigér menuen fra MEP",
+      "fr": "Modifier le menu depuis la MEP",
+      "pt": "Editar o cardápio pela MEP",
+      "zh": "从 MEP 编辑菜单"
+    }
+  },
+  {
+    "id": "menus-08",
+    "mode": "context",
+    "event": "menu.service_card_eligible",
+    "condition": "Menú fechado y ficha de servicio permitida; no generó ficha.",
+    "title": "Prepara una ficha para el servicio",
+    "body": "Consulta platos, pasos y organización del pase en un documento.",
+    "accessLabel": "menus + permiso ficha/PDF",
+    "area": "Menús",
+    "chapter": "menus",
+    "sections": {
+      "es": "Ficha de servicio imprimible",
+      "en": "Printable service card",
+      "da": "Servicekort til udskrift",
+      "fr": "Fiche de service imprimable",
+      "pt": "Ficha de serviço para imprimir",
+      "zh": "可打印服务卡"
+    }
+  },
+  {
+    "id": "compras-01",
+    "mode": "manual",
+    "event": "help.orders_requested",
+    "condition": "Abre guía de órdenes de compra.",
+    "title": "Compra lo que realmente necesitas",
+    "body": "Organiza tus compras a partir de ingredientes y recetas.",
+    "accessLabel": "purchase_orders_manual",
+    "area": "Órdenes de Compra",
+    "chapter": "compras",
+    "sections": {
+      "es": "Órdenes de Compra",
+      "en": "Purchase Orders",
+      "da": "Indkøbsordrer",
+      "fr": "Commandes d'Achat",
+      "pt": "Pedidos de Compra",
+      "zh": "采购订单"
+    }
+  },
+  {
+    "id": "compras-02",
+    "mode": "context",
+    "event": "purchase.first_order_pending",
+    "condition": "Ingredientes disponibles y sin orden propia, con acceso manual/auto según caso.",
+    "title": "¿Ya tienes tu lista de compras?",
+    "body": "Crea una orden y utiliza las opciones automáticas que incluya tu plan.",
+    "accessLabel": "purchase_orders_manual; auto solo autorizado",
+    "area": "Órdenes de Compra",
+    "chapter": "compras",
+    "sections": {
+      "es": "Cuatro formas de crear una orden",
+      "en": "Four ways to create an order",
+      "da": "Fire måder at oprette en ordre på",
+      "fr": "Quatre façons de créer une commande",
+      "pt": "Quatro formas de criar um pedido",
+      "zh": "创建订单的四种方式"
+    }
+  },
+  {
+    "id": "compras-03",
+    "mode": "context",
+    "event": "purchase.tax_review_pending",
+    "condition": "Orden revisada con impuesto por confirmar; no inferir tasa fiscal.",
+    "title": "Revisa el impuesto de tu compra",
+    "body": "Confirma los datos del proveedor y su impuesto antes de registrar el total.",
+    "accessLabel": "purchase_orders_manual + fiscal",
+    "area": "Órdenes de Compra",
+    "chapter": "compras",
+    "sections": {
+      "es": "El impuesto de tus compras",
+      "en": "Tax on your purchases",
+      "da": "Moms på dine køb",
+      "fr": "La taxe sur vos achats",
+      "pt": "O imposto das suas compras",
+      "zh": "采购的税费"
+    }
+  },
+  {
+    "id": "compras-04",
+    "mode": "context",
+    "event": "purchase.pending_order",
+    "condition": "Orden guardada en estado pendiente; ninguna recepción activa.",
+    "title": "¿Ya llegó el pedido?",
+    "body": "Puedes revisar su recepción y actualizar el estado cuando corresponda.",
+    "accessLabel": "purchase_orders_manual + recepción",
+    "area": "Órdenes de Compra",
+    "chapter": "compras",
+    "sections": {
+      "es": "Estados y recepción",
+      "en": "Statuses and receiving",
+      "da": "Status og modtagelse",
+      "fr": "États et réception",
+      "pt": "Situações e recebimento",
+      "zh": "状态与收货"
+    }
+  },
+  {
+    "id": "compras-05",
+    "mode": "context",
+    "event": "purchase.receipt_review_unused",
+    "condition": "Orden con recepción pendiente y datos suficientes; no usó recepción revisada.",
+    "title": "Comprueba lo que llegó",
+    "body": "Compara cantidades recibidas contra lo pedido antes de confirmar.",
+    "accessLabel": "purchase_orders_manual + recepción",
+    "area": "Órdenes de Compra",
+    "chapter": "compras",
+    "sections": {
+      "es": "Recibir revisando: lo que llegó contra lo pedido",
+      "en": "Receiving with a check: what arrived vs. what you ordered",
+      "da": "Modtag med tjek: det modtagne mod det bestilte",
+      "fr": "Recevoir en vérifiant : l'arrivé face au commandé",
+      "pt": "Receber conferindo: o que chegou contra o que pediu",
+      "zh": "核对收货：实到与订购对比"
+    }
+  },
+  {
+    "id": "compras-06",
+    "mode": "manual",
+    "event": "help.purchase_return_requested",
+    "condition": "Consulta devolución voluntariamente, con recepción existente y permiso.",
+    "title": "¿Necesitas hacer una devolución?",
+    "body": "Revisa la recepción exacta, cantidades y efecto sobre inventario antes de confirmar.",
+    "accessLabel": "purchase_orders_manual + devolución",
+    "area": "Órdenes de Compra",
+    "chapter": "compras",
+    "sections": {
+      "es": "Devolver al proveedor",
+      "en": "Returning to the supplier",
+      "da": "Returnér til leverandøren",
+      "fr": "Retour fournisseur",
+      "pt": "Devolver ao fornecedor",
+      "zh": "退货给供应商"
+    }
+  },
+  {
+    "id": "compras-07",
+    "mode": "context",
+    "event": "purchase.order_saved_not_shared",
+    "condition": "Orden propia guardada y permiso de exportar/compartir; aún no usó enlace o documento.",
+    "title": "¿Listo para pedir al proveedor?",
+    "body": "Genera el documento de la orden y compártelo cuando tú decidas.",
+    "accessLabel": "purchase_orders_manual + PDF/envío permitido",
+    "area": "Órdenes de Compra",
+    "chapter": "compras",
+    "sections": {
+      "es": "Enviar al proveedor",
+      "en": "Send to the supplier",
+      "da": "Send til leverandøren",
+      "fr": "Envoyer au fournisseur",
+      "pt": "Enviar ao fornecedor",
+      "zh": "发送给供应商"
+    }
+  },
+  {
+    "id": "compras-08",
+    "mode": "context",
+    "event": "purchase.scanner_eligible",
+    "condition": "Recepción permitida y productos con códigos, proveedor válido; aún no escaneó recepción.",
+    "title": "Recibe mercancía con el escáner",
+    "body": "Confirma cada producto y presentación antes de registrar la llegada.",
+    "accessLabel": "recepción avanzada + scanner vigente",
+    "area": "Órdenes de Compra",
+    "chapter": "compras",
+    "sections": {
+      "es": "Recibe y revisa tu mercancía",
+      "en": "Receive and review your delivery",
+      "da": "Modtag og kontrollér din leverance",
+      "fr": "Réceptionnez et vérifiez vos marchandises",
+      "pt": "Receba e revise sua mercadoria",
+      "zh": "收货并核对商品"
+    }
+  },
+  {
+    "id": "compras-09",
+    "mode": "context",
+    "event": "purchase.multipage_intent",
+    "condition": "Factura o comprobante multipágina identificado por usuario, sin revisión activa.",
+    "title": "¿Tu comprobante tiene varias páginas?",
+    "body": "Revisa los artículos detectados, sus cantidades y precios antes de guardar.",
+    "accessLabel": "recepción/OCR permitido",
+    "area": "Órdenes de Compra",
+    "chapter": "compras",
+    "sections": {
+      "es": "Revisa comprobantes de varias páginas",
+      "en": "Review multi-page receipts",
+      "da": "Kontrollér bilag med flere sider",
+      "fr": "Vérifiez les justificatifs multipages",
+      "pt": "Revise comprovantes com várias páginas",
+      "zh": "核对多页凭证"
+    }
+  },
+  {
+    "id": "ventas-01",
+    "mode": "manual",
+    "event": "help.sales_requested",
+    "condition": "Abre guía de ventas.",
+    "title": "Conoce tus ventas",
+    "body": "Registra y consulta la actividad de tu negocio según tu plan.",
+    "accessLabel": "manual_sales o sales_history/invoices/pos autorizado",
+    "area": "Ventas y facturas",
+    "chapter": "ventas",
+    "sections": {
+      "es": "Ventas y facturas",
+      "en": "Sales and invoices",
+      "da": "Salg og fakturaer",
+      "fr": "Ventes et factures",
+      "pt": "Vendas e faturas",
+      "zh": "销售与发票"
+    }
+  },
+  {
+    "id": "ventas-02",
+    "mode": "context",
+    "event": "sales.first_registration_pending",
+    "condition": "Tiene recetas vendibles y función manual; aún ninguna venta registrada.",
+    "title": "¿Ya registraste tus ventas?",
+    "body": "Puedes relacionar lo vendido con tus recetas y reportes.",
+    "accessLabel": "manual_sales",
+    "area": "Ventas y facturas",
+    "chapter": "ventas",
+    "sections": {
+      "es": "Registrar ventas",
+      "en": "Recording sales",
+      "da": "Registrér salg",
+      "fr": "Enregistrer des ventes",
+      "pt": "Registrar vendas",
+      "zh": "登记销售"
+    }
+  },
+  {
+    "id": "ventas-03",
+    "mode": "context",
+    "event": "pos.table_setup_eligible",
+    "condition": "Negocio activo POS profesional con salón disponible, aún no configurado; fuera de servicio.",
+    "title": "Organiza tus mesas",
+    "body": "Consulta cómo crear cuentas y mesas para el servicio.",
+    "accessLabel": "pos_pro",
+    "area": "Ventas y facturas",
+    "chapter": "ventas",
+    "sections": {
+      "es": "Cuentas y mesas",
+      "en": "Checks and tables",
+      "da": "Regninger og borde",
+      "fr": "Additions et tables",
+      "pt": "Contas e mesas",
+      "zh": "账单和桌号"
+    }
+  },
+  {
+    "id": "ventas-04",
+    "mode": "context",
+    "event": "sales.cashup_pending",
+    "condition": "Ventas guardadas, cuadre habilitado y período terminado; no ha hecho cuadre.",
+    "title": "¿Ya cerraste la caja?",
+    "body": "Compara lo cobrado por método de pago con lo registrado.",
+    "accessLabel": "cash_up",
+    "area": "Ventas y facturas",
+    "chapter": "ventas",
+    "sections": {
+      "es": "Cuadre de caja",
+      "en": "Cash-up",
+      "da": "Kasseopgørelse",
+      "fr": "Clôture de caisse",
+      "pt": "Fechamento de caixa",
+      "zh": "收银对账"
+    }
+  },
+  {
+    "id": "ventas-05",
+    "mode": "context",
+    "event": "invoice.first_sale_eligible",
+    "condition": "Venta o servicio confirmado, facturación autorizada, sin factura emitida; no inferir obligación.",
+    "title": "¿Necesitas una factura para tu cliente?",
+    "body": "Consulta cómo preparar el documento y revisa sus datos antes de emitirlo.",
+    "accessLabel": "invoices",
+    "area": "Ventas y facturas",
+    "chapter": "ventas",
+    "sections": {
+      "es": "Facturas a tus clientes",
+      "en": "Invoices for your customers",
+      "da": "Fakturaer til dine kunder",
+      "fr": "Factures pour vos clients",
+      "pt": "Faturas para seus clientes",
+      "zh": "给顾客开具发票"
+    }
+  },
+  {
+    "id": "ventas-06",
+    "mode": "context",
+    "event": "sales.product_without_recipe_intent",
+    "condition": "Usuario abrió opción de producto sin receta, no creó uno.",
+    "title": "¿Vendes productos tal como los compras?",
+    "body": "Regístralos sin crear una receta innecesaria cuando corresponda.",
+    "accessLabel": "manual_sales/pos según ruta",
+    "area": "Ventas y facturas",
+    "chapter": "ventas",
+    "sections": {
+      "es": "Productos sin receta",
+      "en": "Products without a recipe",
+      "da": "Produkter uden opskrift",
+      "fr": "Produits sans recette",
+      "pt": "Produtos sem receita",
+      "zh": "无配方的产品"
+    }
+  },
+  {
+    "id": "ventas-07",
+    "mode": "manual",
+    "event": "help.invoice_tax_requested",
+    "condition": "Consulta impuestos y factura voluntariamente.",
+    "title": "Revisa los datos fiscales",
+    "body": "Comprueba las tasas y requisitos aplicables antes de emitir documentos.",
+    "accessLabel": "invoices + fiscal",
+    "area": "Ventas y facturas",
+    "chapter": "ventas",
+    "sections": {
+      "es": "Impuestos y facturas",
+      "en": "Taxes and invoices",
+      "da": "Moms og fakturaer",
+      "fr": "Taxes et factures",
+      "pt": "Impostos e faturas",
+      "zh": "税费与发票"
+    }
+  },
+  {
+    "id": "ventas-08",
+    "mode": "context",
+    "event": "sales.explicit_channels_exist",
+    "condition": "Dos canales explícitos con ventas válidas; aún no consultó el desglose.",
+    "title": "¿Vendes por distintos canales?",
+    "body": "Compara las ventas de salón, delivery u otros canales registrados.",
+    "accessLabel": "manual_sales/sales_history + canales",
+    "area": "Ventas y facturas",
+    "chapter": "ventas",
+    "sections": {
+      "es": "Canales de venta",
+      "en": "Sales channels",
+      "da": "Salgskanaler",
+      "fr": "Canaux de vente",
+      "pt": "Canais de venda",
+      "zh": "销售渠道"
+    }
+  },
+  {
+    "id": "ventas-09",
+    "mode": "context",
+    "event": "sales.history_ready",
+    "condition": "Período con ventas confirmadas y acceso a historial; todavía no lo consultó.",
+    "title": "Revisa tu historial de ventas",
+    "body": "Encuentra registros anteriores y filtra el período que necesitas.",
+    "accessLabel": "sales_history",
+    "area": "Ventas y facturas",
+    "chapter": "ventas",
+    "sections": {
+      "es": "Historial de ventas",
+      "en": "Sales history",
+      "da": "Salgshistorik",
+      "fr": "Historique des ventes",
+      "pt": "Histórico de vendas",
+      "zh": "销售历史"
+    }
+  },
+  {
+    "id": "ventas-10",
+    "mode": "context",
+    "event": "sales.accounting_export_eligible",
+    "condition": "Período cerrado y registros disponibles; permiso de exportación contable, aún no exportó.",
+    "title": "Prepara tus registros contables",
+    "body": "Exporta los registros autorizados del período para revisarlos.",
+    "accessLabel": "sales_history + exportación autorizada",
+    "area": "Ventas y facturas",
+    "chapter": "ventas",
+    "sections": {
+      "es": "Exportar registros contables",
+      "en": "Export accounting records",
+      "da": "Eksportér regnskabsposter",
+      "fr": "Exporter les écritures comptables",
+      "pt": "Exportar registros contábeis",
+      "zh": "导出会计记录"
+    }
+  },
+  {
+    "id": "ventas-11",
+    "mode": "context",
+    "event": "sales.scanner_eligible",
+    "condition": "Catálogo con códigos de artículos vendibles, registro disponible y fuera de venta activa.",
+    "title": "Encuentra un artículo escaneando",
+    "body": "Utiliza su código vinculado y confirma el producto antes de registrar la venta.",
+    "accessLabel": "manual_sales/pos + scanner vigente",
+    "area": "Ventas y facturas",
+    "chapter": "ventas",
+    "sections": {
+      "es": "Encuentra artículos para vender",
+      "en": "Find items to sell",
+      "da": "Find varer til salg",
+      "fr": "Retrouvez les produits à vendre",
+      "pt": "Encontre artigos para vender",
+      "zh": "查找待售商品"
+    }
+  },
+  {
+    "id": "salon-01",
+    "mode": "manual",
+    "event": "help.pos_requested",
+    "condition": "Abre guía POS.",
+    "title": "Tu servicio conectado",
+    "body": "Consulta las funciones de venta disponibles en tu plan.",
+    "accessLabel": "pos",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "POS",
+      "en": "POS",
+      "da": "POS",
+      "fr": "POS",
+      "pt": "POS",
+      "zh": "POS"
+    }
+  },
+  {
+    "id": "salon-02",
+    "mode": "context",
+    "event": "pos.no_business_selected",
+    "condition": "Titular con permiso POS y negocio elegible; aún no vinculó sesión a negocio; fuera de servicio.",
+    "title": "Elige qué negocio estás atendiendo",
+    "body": "Mantén sus pedidos, ventas y registros en el espacio correcto.",
+    "accessLabel": "pos + negocio permitido",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "Siempre dentro de un negocio",
+      "en": "Always inside a business",
+      "da": "Altid inde i en virksomhed",
+      "fr": "Toujours dans un établissement",
+      "pt": "Sempre dentro de um negócio",
+      "zh": "始终在商家内使用"
+    }
+  },
+  {
+    "id": "salon-03",
+    "mode": "context",
+    "event": "pos.layout_empty",
+    "condition": "POS pro permitido, salón sin mesas configuradas, no servicio en curso.",
+    "title": "¿Ya organizaste tu salón?",
+    "body": "Crea el plano de mesas antes de empezar el servicio.",
+    "accessLabel": "pos_pro",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "Arma tu salón",
+      "en": "Set up your floor",
+      "da": "Opsæt din salon",
+      "fr": "Organisez votre salle",
+      "pt": "Monte seu salão",
+      "zh": "布置你的餐厅"
+    }
+  },
+  {
+    "id": "salon-04",
+    "mode": "context",
+    "event": "pos.base_layout_saved",
+    "condition": "Plano base confirmado; no ha usado cambios del día.",
+    "title": "Adapta el salón al servicio",
+    "body": "Consulta cómo ajustar la disposición del día sin perder el plano base.",
+    "accessLabel": "pos_pro",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "Plano base y cambios del día",
+      "en": "Base plan and day changes",
+      "da": "Grundplan og dagsændringer",
+      "fr": "Plan de base et changements du jour",
+      "pt": "Planta base e mudanças do dia",
+      "zh": "基础平面图和当日调整"
+    }
+  },
+  {
+    "id": "salon-05",
+    "mode": "context",
+    "event": "pos.first_ticket_closed",
+    "condition": "Primer ticket finalizado, no nuevo ticket abierto.",
+    "title": "Tu primer pedido está listo",
+    "body": "Revisa cómo agregar artículos y confirmar comandas correctamente.",
+    "accessLabel": "pos",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "Toma un pedido",
+      "en": "Take an order",
+      "da": "Tag imod en bestilling",
+      "fr": "Prendre une commande",
+      "pt": "Anote um pedido",
+      "zh": "点单"
+    }
+  },
+  {
+    "id": "salon-06",
+    "mode": "context",
+    "event": "pos.kitchen_not_used",
+    "condition": "POS pro con flujo de cocina autorizado, tickets finalizados, cocina aún no usada; fuera del pase.",
+    "title": "Conecta el salón con cocina",
+    "body": "Consulta el flujo de comandas para preparar y marcar platos.",
+    "accessLabel": "pos_pro + permiso cocina",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "Cocina",
+      "en": "Kitchen",
+      "da": "Køkken",
+      "fr": "Cuisine",
+      "pt": "Cozinha",
+      "zh": "厨房"
+    }
+  },
+  {
+    "id": "salon-07",
+    "mode": "context",
+    "event": "booking.future_order_intent",
+    "condition": "Usuario consulta pedidos futuros y todavía no creó uno; fuera de servicio.",
+    "title": "¿Tienes un pedido para otro día?",
+    "body": "Organízalo con fecha y detalles sin confundirlo con el servicio actual.",
+    "accessLabel": "bookings",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "Encargos: pedidos para otro día",
+      "en": "Bookings: orders for another day",
+      "da": "Forudbestillinger: ordrer til en anden dag",
+      "fr": "Commandes à l’avance : pour un autre jour",
+      "pt": "Encomendas: pedidos para outro dia",
+      "zh": "预订单：改日交付的订单"
+    }
+  },
+  {
+    "id": "salon-08",
+    "mode": "context",
+    "event": "booking.quote_intent",
+    "condition": "Perfil catering/chef personal o consulta explícita de cotización, sin cotización creada.",
+    "title": "¿Necesitas cotizar un evento?",
+    "body": "Prepara una propuesta y revisa su alcance antes de enviarla.",
+    "accessLabel": "bookings",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "Cotizaciones, eventos y servicios",
+      "en": "Quotes, events and services",
+      "da": "Tilbud, arrangementer og services",
+      "fr": "Devis, événements et prestations",
+      "pt": "Orçamentos, eventos e serviços",
+      "zh": "报价单、活动与服务"
+    }
+  },
+  {
+    "id": "salon-09",
+    "mode": "context",
+    "event": "pos.extras_eligible",
+    "condition": "Producto con extras configurables, ticket cerrado; nunca usó la opción.",
+    "title": "¿Ofreces extras en tus platos?",
+    "body": "Registra sus opciones y precios para tener el pedido claro.",
+    "accessLabel": "pos + extras permitidos",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "Extras con precio",
+      "en": "Priced extras",
+      "da": "Tilvalg med pris",
+      "fr": "Suppléments payants",
+      "pt": "Extras com preço",
+      "zh": "带价格的加料"
+    }
+  },
+  {
+    "id": "salon-10",
+    "mode": "manual",
+    "event": "help.pos_correction_requested",
+    "condition": "Solicita guía de corrección voluntariamente.",
+    "title": "Antes de corregir un pedido",
+    "body": "Consulta el procedimiento según su estado, sin cancelar ni devolver automáticamente.",
+    "accessLabel": "pos + permiso operación",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "Si algo sale mal",
+      "en": "If something goes wrong",
+      "da": "Hvis noget går galt",
+      "fr": "Si quelque chose tourne mal",
+      "pt": "Se algo der errado",
+      "zh": "出问题时"
+    }
+  },
+  {
+    "id": "salon-11",
+    "mode": "manual",
+    "event": "help.pos_payment_requested",
+    "condition": "Consulta guía de cobro voluntariamente, sin operación real.",
+    "title": "Cobra con claridad",
+    "body": "Revisa el total, medio de pago y estado antes de cerrar una cuenta.",
+    "accessLabel": "pos + permiso cobro",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "Cobrar",
+      "en": "Check out",
+      "da": "Tag betaling",
+      "fr": "Encaisser",
+      "pt": "Cobrar",
+      "zh": "结账"
+    }
+  },
+  {
+    "id": "salon-12",
+    "mode": "context",
+    "event": "pos.receipt_available",
+    "condition": "Pago cerrado y documento permitido; aún no consultó recibo/factura/vuelto.",
+    "title": "Entrega el documento correcto",
+    "body": "Consulta las opciones de recibo, factura y vuelto según el pedido.",
+    "accessLabel": "pos + permiso cobro/PDF/factura según acción",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "Recibo, factura y vuelto",
+      "en": "Receipt, invoice and change",
+      "da": "Kvittering, faktura og byttepenge",
+      "fr": "Reçu, facture et monnaie",
+      "pt": "Recibo, fatura e troco",
+      "zh": "收据、发票和找零"
+    }
+  },
+  {
+    "id": "salon-13",
+    "mode": "context",
+    "event": "pos.team_eligible",
+    "condition": "Titular con personal autorizado y POS pro, no configuró roles de servicio.",
+    "title": "¿Quién atiende cada mesa?",
+    "body": "Revisa las herramientas disponibles para tus meseros y sus permisos.",
+    "accessLabel": "pos_pro + team + titular",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "Para tus meseros",
+      "en": "For your servers",
+      "da": "Til dine tjenere",
+      "fr": "Pour vos serveurs",
+      "pt": "Para os seus garçons",
+      "zh": "为你的服务员设计"
+    }
+  },
+  {
+    "id": "salon-14",
+    "mode": "context",
+    "event": "staff.schedule_available",
+    "condition": "Equipo existente y horario sin configurar, fuera de servicio.",
+    "title": "Organiza los turnos de tu equipo",
+    "body": "Consulta cómo preparar el horario del personal según tu operación.",
+    "accessLabel": "Horario + permiso equipo",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "Horario del personal",
+      "en": "Staff schedule",
+      "da": "Personalevagtplan",
+      "fr": "Planning du personnel",
+      "pt": "Escala da equipe",
+      "zh": "员工排班"
+    }
+  },
+  {
+    "id": "salon-15",
+    "mode": "context",
+    "event": "pos.live_service_discovery",
+    "condition": "Servicio previo cerrado y permiso de ficha de servicio/operación en vivo; no guía consultada.",
+    "title": "Prepara tu próximo servicio",
+    "body": "Revisa las tarjetas y el seguimiento de pasos antes de abrir el pase.",
+    "accessLabel": "pos_pro + permiso servicio",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "Servicio en vivo",
+      "en": "Live service",
+      "da": "Live-servering",
+      "fr": "Service en direct",
+      "pt": "Serviço ao vivo",
+      "zh": "实时服务"
+    }
+  },
+  {
+    "id": "salon-16",
+    "mode": "context",
+    "event": "pos.scan_eligible",
+    "condition": "POS permitido, catálogo de códigos vinculados, fuera de venta/cocina/cobro; no usó escaneo.",
+    "title": "Agrega productos por su código",
+    "body": "Escanea artículos registrados y confirma cada selección en el pedido.",
+    "accessLabel": "pos + scanner vigente",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "Escanea dentro de un pedido",
+      "en": "Scan inside an order",
+      "da": "Scan i en ordre",
+      "fr": "Scannez dans une commande",
+      "pt": "Leia códigos dentro de um pedido",
+      "zh": "在订单中扫码"
+    }
+  },
+  {
+    "id": "reportes-01",
+    "mode": "manual",
+    "event": "help.reports_requested",
+    "condition": "Abre guía de reportes.",
+    "title": "Entiende cómo va tu negocio",
+    "body": "Revisa indicadores disponibles para tu plan y tus permisos.",
+    "accessLabel": "stats_panorama",
+    "area": "Reportes",
+    "chapter": "reportes",
+    "sections": {
+      "es": "Reportes",
+      "en": "Reports",
+      "da": "Rapporter",
+      "fr": "Rapports",
+      "pt": "Relatórios",
+      "zh": "报表"
+    }
+  },
+  {
+    "id": "reportes-02",
+    "mode": "context",
+    "event": "reports.overview_ready",
+    "condition": "Primer período con datos auténticos suficientes; sin visita a panorama.",
+    "title": "Tu operación en números",
+    "body": "Consulta el panorama y revisa qué datos están completos.",
+    "accessLabel": "stats_panorama",
+    "area": "Reportes",
+    "chapter": "reportes",
+    "sections": {
+      "es": "Panorama",
+      "en": "Overview",
+      "da": "Overblik",
+      "fr": "Vue d'ensemble",
+      "pt": "Panorama",
+      "zh": "概览"
+    }
+  },
+  {
+    "id": "reportes-03",
+    "mode": "context",
+    "event": "reports.financial_ready",
+    "condition": "Período con ventas y costos confirmados; finanzas y permisos específicos; nunca los consultó.",
+    "title": "¿Cómo va la rentabilidad?",
+    "body": "Revisa ingresos, costos y resultados del período sin confundir datos incompletos.",
+    "accessLabel": "stats_finance + ver costos/finanzas",
+    "area": "Reportes",
+    "chapter": "reportes",
+    "sections": {
+      "es": "Finanzas",
+      "en": "Finance",
+      "da": "Økonomi",
+      "fr": "Finances",
+      "pt": "Finanças",
+      "zh": "财务"
+    }
+  },
+  {
+    "id": "reportes-04",
+    "mode": "context",
+    "event": "reports.dish_sales_ready",
+    "condition": "Ventas por platos válidas y permiso de reporte; no consultó desglose.",
+    "title": "¿Cuáles son tus platos más vendidos?",
+    "body": "Compara el desempeño de los platos registrados en el período.",
+    "accessLabel": "stats_panorama + permiso ventas",
+    "area": "Reportes",
+    "chapter": "reportes",
+    "sections": {
+      "es": "Ventas por tipo de plato",
+      "en": "Sales by dish type",
+      "da": "Salg efter rettype",
+      "fr": "Ventes par type de plat",
+      "pt": "Vendas por tipo de prato",
+      "zh": "按菜品类型的销售"
+    }
+  },
+  {
+    "id": "reportes-05",
+    "mode": "context",
+    "event": "reports.forecast_ready",
+    "condition": "Historial suficiente para que pronóstico sea válido según motor, no usado.",
+    "title": "Planifica con tu historial",
+    "body": "Consulta el pronóstico disponible y recuerda que es una estimación.",
+    "accessLabel": "stats_panorama + pronóstico permitido",
+    "area": "Reportes",
+    "chapter": "reportes",
+    "sections": {
+      "es": "Planear: pronóstico de ventas",
+      "en": "Plan: sales forecast",
+      "da": "Planlæg: salgsprognose",
+      "fr": "Planifier : prévision des ventes",
+      "pt": "Planejar: previsão de vendas",
+      "zh": "计划：销售预测"
+    }
+  },
+  {
+    "id": "reportes-06",
+    "mode": "context",
+    "event": "reports.month_budget_intent",
+    "condition": "Usuario consulta presupuesto y no tiene revisión del mes; no inferir metas.",
+    "title": "¿Tienes un presupuesto para este mes?",
+    "body": "Define y revisa tus objetivos con los datos que hayas registrado.",
+    "accessLabel": "stats_finance + presupuesto",
+    "area": "Reportes",
+    "chapter": "reportes",
+    "sections": {
+      "es": "Presupuesto del mes",
+      "en": "Monthly budget",
+      "da": "Månedsbudget",
+      "fr": "Budget du mois",
+      "pt": "Orçamento do mês",
+      "zh": "月度预算"
+    }
+  },
+  {
+    "id": "reportes-07",
+    "mode": "context",
+    "event": "reports.staff_data_ready",
+    "condition": "Datos agregados de equipo disponibles y permiso explícito de personal.",
+    "title": "Consulta la operación de tu equipo",
+    "body": "Revisa los indicadores de personal a los que tienes acceso.",
+    "accessLabel": "stats_finance + permiso personal",
+    "area": "Reportes",
+    "chapter": "reportes",
+    "sections": {
+      "es": "Personal",
+      "en": "Staff",
+      "da": "Personale",
+      "fr": "Personnel",
+      "pt": "Equipe de trabalho",
+      "zh": "员工"
+    }
+  },
+  {
+    "id": "reportes-08",
+    "mode": "context",
+    "event": "reports.suppliers_ready",
+    "condition": "Compras o proveedores suficientes; no consultó comparativas y permisos costos.",
+    "title": "Revisa tus proveedores",
+    "body": "Consulta los proveedores y sus datos disponibles para organizar compras.",
+    "accessLabel": "stats_panorama + permiso proveedor/costos",
+    "area": "Reportes",
+    "chapter": "reportes",
+    "sections": {
+      "es": "Proveedores",
+      "en": "Suppliers",
+      "da": "Leverandører",
+      "fr": "Fournisseurs",
+      "pt": "Fornecedores",
+      "zh": "供应商"
+    }
+  },
+  {
+    "id": "reportes-09",
+    "mode": "context",
+    "event": "reports.waste_ready",
+    "condition": "Merma configurada y datos de reporte válidos; no consultó sección.",
+    "title": "¿Qué impacto tiene la merma?",
+    "body": "Revisa los indicadores disponibles y distingue merma configurada de pérdida real.",
+    "accessLabel": "stats_panorama + merma + ver costos",
+    "area": "Reportes",
+    "chapter": "reportes",
+    "sections": {
+      "es": "Merma",
+      "en": "Waste",
+      "da": "Svind",
+      "fr": "Pertes",
+      "pt": "Perdas",
+      "zh": "损耗"
+    }
+  },
+  {
+    "id": "reportes-10",
+    "mode": "context",
+    "event": "reports.export_ready",
+    "condition": "Período con datos y acceso PDF permitido; sin export previo.",
+    "title": "Lleva tus reportes contigo",
+    "body": "Selecciona las secciones autorizadas y genera un PDF con sus gráficas.",
+    "accessLabel": "PDF reportes + permisos sección",
+    "area": "Reportes",
+    "chapter": "reportes",
+    "sections": {
+      "es": "Exportar reportes con gráficas",
+      "en": "Export reports with charts",
+      "da": "Eksportér rapporter med diagrammer",
+      "fr": "Exporter les rapports avec graphiques",
+      "pt": "Exportar relatórios com gráficos",
+      "zh": "导出带图表的报表"
+    }
+  },
+  {
+    "id": "pdfs-01",
+    "mode": "manual",
+    "event": "help.pdf_requested",
+    "condition": "Abre manual de documentos PDF.",
+    "title": "Documentos para cada necesidad",
+    "body": "Revisa qué formatos puedes exportar según tu plan y tus permisos.",
+    "accessLabel": "PDF correspondiente",
+    "area": "Documentos PDF",
+    "chapter": "pdfs",
+    "sections": {
+      "es": "Documentos PDF",
+      "en": "PDF documents",
+      "da": "PDF-dokumenter",
+      "fr": "Documents PDF",
+      "pt": "Documentos PDF",
+      "zh": "PDF 文档"
+    }
+  },
+  {
+    "id": "pdfs-02",
+    "mode": "context",
+    "event": "pdf.first_export_completed",
+    "condition": "Primer PDF permitido generado; todavía no vio otros tipos de documento; sin tarea activa.",
+    "title": "Elige el documento adecuado",
+    "body": "Distingue la ficha para cocina, para el cliente y la versión administrativa si tienes acceso.",
+    "accessLabel": "PDF correspondiente",
+    "area": "Documentos PDF",
+    "chapter": "pdfs",
+    "sections": {
+      "es": "Documentos principales y operativos",
+      "en": "Key and operational documents",
+      "da": "Centrale dokumenter og arbejdsark",
+      "fr": "Principaux documents et fiches opérationnelles",
+      "pt": "Documentos principais e operacionais",
+      "zh": "主要文档与操作表"
+    }
+  },
+  {
+    "id": "equipo-01",
+    "mode": "manual",
+    "event": "help.team_requested",
+    "condition": "Titular o miembro consulta ayuda de equipo.",
+    "title": "Trabaja con tu equipo",
+    "body": "Conoce las funciones de colaboración que tus permisos permiten.",
+    "accessLabel": "team o miembro autorizado",
+    "area": "Equipo",
+    "chapter": "equipo",
+    "sections": {
+      "es": "Equipo",
+      "en": "Team",
+      "da": "Team",
+      "fr": "Équipe",
+      "pt": "Equipe",
+      "zh": "团队"
+    }
+  },
+  {
+    "id": "equipo-02",
+    "mode": "context",
+    "event": "team.owner_first_setup",
+    "condition": "Titular con capacidad de plazas activa, negocio con uso recurrente y sin miembros; nada enviado.",
+    "title": "¿Trabajas con otras personas?",
+    "body": "Puedes invitar a tu equipo y elegir exactamente qué herramientas necesitan.",
+    "accessLabel": "team + titular + cupo",
+    "area": "Equipo",
+    "chapter": "equipo",
+    "sections": {
+      "es": "Invitar a alguien",
+      "en": "Inviting someone",
+      "da": "Invitér en person",
+      "fr": "Inviter quelqu'un",
+      "pt": "Convidar alguém",
+      "zh": "邀请成员"
+    }
+  },
+  {
+    "id": "equipo-03",
+    "mode": "context",
+    "event": "team.permissions_ready",
+    "condition": "Titular abrió configuración de roles y aún no consultó plantillas/partes.",
+    "title": "Define qué puede hacer cada persona",
+    "body": "Configura permisos de módulos y exportación según su trabajo.",
+    "accessLabel": "team + titular",
+    "area": "Equipo",
+    "chapter": "equipo",
+    "sections": {
+      "es": "Plantillas y partes de cada módulo",
+      "en": "Templates and parts of each module",
+      "da": "Skabeloner og dele af hvert modul",
+      "fr": "Modèles et parties de chaque module",
+      "pt": "Modelos e partes de cada módulo",
+      "zh": "模板和各模块的权限细项"
+    }
+  },
+  {
+    "id": "equipo-04",
+    "mode": "context",
+    "event": "team.activity_ready",
+    "condition": "Titular con acciones de equipo registradas y permiso auditoría; no consultó actividad.",
+    "title": "¿Quieres revisar la actividad del equipo?",
+    "body": "Consulta cambios y exportaciones que el sistema registra.",
+    "accessLabel": "team + titular + auditoría",
+    "area": "Equipo",
+    "chapter": "equipo",
+    "sections": {
+      "es": "Actividad del equipo",
+      "en": "Team activity",
+      "da": "Teamaktivitet",
+      "fr": "Activité de l’équipe",
+      "pt": "Atividade da equipe",
+      "zh": "团队活动"
+    }
+  },
+  {
+    "id": "planes-01",
+    "mode": "manual",
+    "event": "help.plan_requested",
+    "condition": "Usuario consulta planes voluntariamente.",
+    "title": "Conoce lo que incluye tu plan",
+    "body": "Revisa las herramientas disponibles y los límites vigentes de tu cuenta.",
+    "accessLabel": "Titular",
+    "area": "Planes y suscripción",
+    "chapter": "planes",
+    "sections": {
+      "es": "Planes y suscripción",
+      "en": "Plans and subscription",
+      "da": "Planer og abonnement",
+      "fr": "Forfaits et abonnement",
+      "pt": "Planos e assinatura",
+      "zh": "套餐与订阅"
+    }
+  },
+  {
+    "id": "planes-02",
+    "mode": "manual",
+    "event": "help.billing_interval_requested",
+    "condition": "Consulta modalidad de pago.",
+    "title": "Mensual o anual",
+    "body": "Compara las opciones y revisa el total antes de elegir.",
+    "accessLabel": "Titular; información",
+    "area": "Planes y suscripción",
+    "chapter": "planes",
+    "sections": {
+      "es": "Pago mensual o anual",
+      "en": "Monthly or yearly billing",
+      "da": "Månedlig eller årlig betaling",
+      "fr": "Paiement mensuel ou annuel",
+      "pt": "Pagamento mensal ou anual",
+      "zh": "按月或按年付款"
+    }
+  },
+  {
+    "id": "planes-03",
+    "mode": "manual",
+    "event": "help.trial_requested",
+    "condition": "Consulta prueba voluntariamente.",
+    "title": "Conoce tu período de prueba",
+    "body": "Revisa las condiciones y fechas aplicables a tu cuenta.",
+    "accessLabel": "Titular; información",
+    "area": "Planes y suscripción",
+    "chapter": "planes",
+    "sections": {
+      "es": "Prueba de 14 días",
+      "en": "14-day trial",
+      "da": "14 dages prøve",
+      "fr": "Essai de 14 jours",
+      "pt": "Teste de 14 dias",
+      "zh": "14 天试用"
+    }
+  },
+  {
+    "id": "planes-04",
+    "mode": "manual",
+    "event": "help.refund_guarantee_requested",
+    "condition": "Consulta garantía voluntariamente.",
+    "title": "Revisa la garantía",
+    "body": "Consulta los requisitos vigentes y el proceso antes de solicitarla.",
+    "accessLabel": "Titular; información",
+    "area": "Planes y suscripción",
+    "chapter": "planes",
+    "sections": {
+      "es": "Garantía de devolución",
+      "en": "Money-back guarantee",
+      "da": "Pengene-tilbage-garanti",
+      "fr": "Garantie de remboursement",
+      "pt": "Garantia de reembolso",
+      "zh": "退款保证"
+    }
+  },
+  {
+    "id": "planes-05",
+    "mode": "manual",
+    "event": "help.subscription_changes_requested",
+    "condition": "Consulta cambio/cancelación voluntariamente.",
+    "title": "Gestiona tu suscripción",
+    "body": "Revisa las opciones de pago, cambios o cancelación antes de confirmar.",
+    "accessLabel": "Titular; información",
+    "area": "Planes y suscripción",
+    "chapter": "planes",
+    "sections": {
+      "es": "Pagar, cambiar o cancelar",
+      "en": "Paying, changing or cancelling",
+      "da": "Betal, skift eller opsig",
+      "fr": "Payer, changer ou résilier",
+      "pt": "Pagar, mudar ou cancelar",
+      "zh": "付款、更换或取消"
+    }
+  },
+  {
+    "id": "invita-01",
+    "mode": "referral",
+    "event": "referral.eligible_after_value",
+    "condition": "Titular con 3 horas de uso activo real y al menos una acción de valor confirmada; respeta regla existente, cupo y exclusiones; nunca durante onboarding.",
+    "title": "¿Conoces a otro cocinero al que le ahorraría tiempo?",
+    "body": "Regala un mes y gana otro cuando su cuenta cumpla las condiciones. Ver cómo funciona.",
+    "accessLabel": "Titular + elegibilidad referidos",
+    "area": "Invita: regala un mes, gana un mes",
+    "chapter": "invita",
+    "sections": {
+      "es": "Invita: regala un mes, gana un mes",
+      "en": "Invite: give a month, get a month",
+      "da": "Inviter: giv en måned, få en måned",
+      "fr": "Inviter : offrez un mois, gagnez un mois",
+      "pt": "Convidar: dê um mês, ganhe um mês",
+      "zh": "邀请：送一个月，得一个月"
+    }
+  },
+  {
+    "id": "invita-02",
+    "mode": "manual",
+    "event": "help.referral_copy_requested",
+    "condition": "Abre guía de invitación voluntariamente.",
+    "title": "Comparte tu enlace cuando quieras",
+    "body": "Copia tu enlace personal y decide a quién enviarlo.",
+    "accessLabel": "Titular + elegibilidad referidos",
+    "area": "Invita: regala un mes, gana un mes",
+    "chapter": "invita",
+    "sections": {
+      "es": "Cómo invitar",
+      "en": "How to invite",
+      "da": "Sådan inviterer du",
+      "fr": "Comment inviter",
+      "pt": "Como convidar",
+      "zh": "如何邀请"
+    }
+  },
+  {
+    "id": "invita-03",
+    "mode": "manual",
+    "event": "help.referral_rewards_requested",
+    "condition": "Consulta recompensa y estado voluntariamente.",
+    "title": "¿Qué gana cada uno?",
+    "body": "Revisa el plan de regalo, ventana de activación y límites vigentes.",
+    "accessLabel": "Titular + elegibilidad referidos",
+    "area": "Invita: regala un mes, gana un mes",
+    "chapter": "invita",
+    "sections": {
+      "es": "Qué gana cada uno",
+      "en": "What each of you gets",
+      "da": "Hvad hver af jer får",
+      "fr": "Ce que chacun reçoit",
+      "pt": "O que cada um ganha",
+      "zh": "双方各得什么"
+    }
+  },
+  {
+    "id": "invita-04",
+    "mode": "manual",
+    "event": "help.referral_invited_requested",
+    "condition": "Consulta guía de invitado voluntariamente.",
+    "title": "¿Te invitaron a GastroMetrics?",
+    "body": "Consulta cómo funciona la activación del regalo y sus condiciones.",
+    "accessLabel": "Cuenta autenticada",
+    "area": "Invita: regala un mes, gana un mes",
+    "chapter": "invita",
+    "sections": {
+      "es": "Si te invitaron",
+      "en": "If you were invited",
+      "da": "Hvis du blev inviteret",
+      "fr": "Si vous avez été invité",
+      "pt": "Se você foi convidado",
+      "zh": "如果你是受邀者"
+    }
+  },
+  {
+    "id": "config-01",
+    "mode": "manual",
+    "event": "help.settings_requested",
+    "condition": "Abre ayuda de configuración.",
+    "title": "Configura tu espacio",
+    "body": "Adapta las preferencias a cómo trabaja tu negocio.",
+    "accessLabel": "Cuenta autenticada",
+    "area": "Configuración, idioma y correos",
+    "chapter": "config",
+    "sections": {
+      "es": "Configuración, idioma y correos",
+      "en": "Settings, language and emails",
+      "da": "Indstillinger, sprog og e-mails",
+      "fr": "Paramètres, langue et e-mails",
+      "pt": "Configurações, idioma e e-mails",
+      "zh": "设置、语言与邮件"
+    }
+  },
+  {
+    "id": "config-02",
+    "mode": "manual",
+    "event": "help.settings_tabs_requested",
+    "condition": "Consulta pestañas voluntariamente.",
+    "title": "Encuentra tu configuración",
+    "body": "Ve directamente a la sección que necesitas ajustar.",
+    "accessLabel": "Cuenta autenticada",
+    "area": "Configuración, idioma y correos",
+    "chapter": "config",
+    "sections": {
+      "es": "Las pestañas de Configuración",
+      "en": "The Settings tabs",
+      "da": "Fanerne i Indstillinger",
+      "fr": "Les onglets de Paramètres",
+      "pt": "As abas de Configurações",
+      "zh": "设置中的标签页"
+    }
+  },
+  {
+    "id": "config-03",
+    "mode": "manual",
+    "event": "help.language_currency_requested",
+    "condition": "Consulta preferencias de idioma/moneda voluntariamente.",
+    "title": "Tu idioma y tu moneda",
+    "body": "Elige tus preferencias y revisa cómo se aplican al negocio.",
+    "accessLabel": "Cuenta autenticada + ámbito autorizado",
+    "area": "Configuración, idioma y correos",
+    "chapter": "config",
+    "sections": {
+      "es": "Idioma y moneda",
+      "en": "Language and currency",
+      "da": "Sprog og valuta",
+      "fr": "Langue et devise",
+      "pt": "Idioma e moeda",
+      "zh": "语言与货币"
+    }
+  },
+  {
+    "id": "config-04",
+    "mode": "manual",
+    "event": "help.email_preferences_requested",
+    "condition": "Consulta preferencias de correos.",
+    "title": "Tú decides qué correos recibir",
+    "body": "Revisa los avisos opcionales y notificaciones necesarias.",
+    "accessLabel": "Cuenta autenticada",
+    "area": "Configuración, idioma y correos",
+    "chapter": "config",
+    "sections": {
+      "es": "Correos que puedes recibir",
+      "en": "Emails you can receive",
+      "da": "E-mails du kan modtage",
+      "fr": "Les e-mails que vous pouvez recevoir",
+      "pt": "E-mails que você pode receber",
+      "zh": "你可能收到的邮件"
+    }
+  },
+  {
+    "id": "config-05",
+    "mode": "manual",
+    "event": "help.personal_data_requested",
+    "condition": "Consulta sus datos voluntariamente.",
+    "title": "Tus datos, bajo tu control",
+    "body": "Revisa opciones de privacidad, descarga y gestión de tu cuenta.",
+    "accessLabel": "Titular o propia cuenta; solo guía",
+    "area": "Configuración, idioma y correos",
+    "chapter": "config",
+    "sections": {
+      "es": "Tus datos",
+      "en": "Your data",
+      "da": "Dine data",
+      "fr": "Vos données",
+      "pt": "Seus dados",
+      "zh": "你的数据"
+    }
+  },
+  {
+    "id": "invitado-01",
+    "mode": "manual",
+    "event": "help.member_requested",
+    "condition": "Miembro abre ayuda de invitado.",
+    "title": "Tu acceso al negocio",
+    "body": "Conoce las herramientas que te ha asignado el propietario.",
+    "accessLabel": "Miembro autenticado",
+    "area": "Si te invitaron a un equipo",
+    "chapter": "invitado",
+    "sections": {
+      "es": "Si te invitaron a un equipo",
+      "en": "If you were invited to a team",
+      "da": "Hvis du er inviteret til et team",
+      "fr": "Si vous avez été invité dans une équipe",
+      "pt": "Se você foi convidado para uma equipe",
+      "zh": "如果你被邀请加入团队"
+    }
+  },
+  {
+    "id": "invitado-02",
+    "mode": "manual",
+    "event": "help.member_login_requested",
+    "condition": "Consulta entrada como miembro.",
+    "title": "Entra a tu espacio de trabajo",
+    "body": "Sigue la invitación y revisa el negocio al que tienes acceso.",
+    "accessLabel": "Miembro/invitación válida",
+    "area": "Si te invitaron a un equipo",
+    "chapter": "invitado",
+    "sections": {
+      "es": "Cómo entras",
+      "en": "How you get in",
+      "da": "Sådan kommer du ind",
+      "fr": "Comment entrer",
+      "pt": "Como você entra",
+      "zh": "如何进入"
+    }
+  },
+  {
+    "id": "invitado-03",
+    "mode": "context",
+    "event": "member.first_authorized_session",
+    "condition": "Primera sesión de miembro ya activo, fuera del recorrido de bienvenida; sin tutorial previo; solo si configuración de ayuda activa.",
+    "title": "Tu acceso está preparado",
+    "body": "Usa las herramientas autorizadas para tu función y abre ayuda cuando la necesites.",
+    "accessLabel": "Miembro + permisos",
+    "area": "Si te invitaron a un equipo",
+    "chapter": "invitado",
+    "sections": {
+      "es": "Solo ves lo que te dieron",
+      "en": "You only see what you were given",
+      "da": "Du ser kun det, du har fået",
+      "fr": "Vous ne voyez que ce qu'on vous a donné",
+      "pt": "Você só vê o que deram a você",
+      "zh": "你只看到给你开放的内容"
+    }
+  },
+  {
+    "id": "invitado-04",
+    "mode": "manual",
+    "event": "help.member_templates_requested",
+    "condition": "Consulta plantillas y roles voluntariamente.",
+    "title": "Cada función tiene sus permisos",
+    "body": "Revisa el alcance de tu plantilla sin cambiar accesos.",
+    "accessLabel": "Miembro autenticado",
+    "area": "Si te invitaron a un equipo",
+    "chapter": "invitado",
+    "sections": {
+      "es": "Lo que ve cada plantilla",
+      "en": "What each template sees",
+      "da": "Det ser hver skabelon",
+      "fr": "Ce que voit chaque modèle",
+      "pt": "O que cada modelo vê",
+      "zh": "每个模板看到什么"
+    }
+  },
+  {
+    "id": "invitado-05",
+    "mode": "manual",
+    "event": "help.member_costs_requested",
+    "condition": "Miembro sin permiso consulta ayuda de costos; no insinuar datos ocultos.",
+    "title": "Cada rol tiene su vista",
+    "body": "Si necesitas acceso adicional, consulta al responsable del negocio.",
+    "accessLabel": "Miembro; sin datos de costos",
+    "area": "Si te invitaron a un equipo",
+    "chapter": "invitado",
+    "sections": {
+      "es": "Sin «Ver costos»",
+      "en": "Without «See costs»",
+      "da": "Uden «Se omkostninger»",
+      "fr": "Sans « Voir les coûts »",
+      "pt": "Sem «Ver custos»",
+      "zh": "没有「查看成本」时"
+    }
+  },
+  {
+    "id": "invitado-06",
+    "mode": "manual",
+    "event": "help.member_issue_requested",
+    "condition": "Consulta un problema voluntariamente.",
+    "title": "¿Algo no funciona como esperabas?",
+    "body": "Revisa tu acceso y, si lo necesitas, escribe a soporte.",
+    "accessLabel": "Miembro autenticado",
+    "area": "Si te invitaron a un equipo",
+    "chapter": "invitado",
+    "sections": {
+      "es": "Si algo no funciona",
+      "en": "If something doesn't work",
+      "da": "Hvis noget ikke virker",
+      "fr": "Si quelque chose ne marche pas",
+      "pt": "Se algo não funcionar",
+      "zh": "遇到问题时"
+    }
+  },
+  {
+    "id": "invitado-07",
+    "mode": "manual",
+    "event": "help.member_scope_requested",
+    "condition": "Consulta guía de alcance.",
+    "title": "Trabaja en el negocio correcto",
+    "body": "Los registros pertenecen al espacio que tienes autorizado.",
+    "accessLabel": "Miembro autenticado",
+    "area": "Si te invitaron a un equipo",
+    "chapter": "invitado",
+    "sections": {
+      "es": "Lo que cargas es del negocio",
+      "en": "What you add belongs to the business",
+      "da": "Det, du lægger ind, hører til virksomheden",
+      "fr": "Ce que vous ajoutez appartient à l'établissement",
+      "pt": "O que você cadastra é do negócio",
+      "zh": "你录入的内容属于商户"
+    }
+  },
+  {
+    "id": "formulas-01",
+    "mode": "manual",
+    "event": "help.formulas_requested",
+    "condition": "Consulta fórmulas voluntariamente.",
+    "title": "Entiende cómo se calculan tus números",
+    "body": "Revisa las fórmulas de costo, rendimiento y precio que tu acceso permita.",
+    "accessLabel": "recipes + ver costos cuando aplique",
+    "area": "Fórmulas de un vistazo",
+    "chapter": "formulas",
+    "sections": {
+      "es": "Fórmulas de un vistazo",
+      "en": "Formulas at a glance",
+      "da": "Formler i overblik",
+      "fr": "Les formules en un coup d'œil",
+      "pt": "Fórmulas em resumo",
+      "zh": "公式速览"
+    }
+  },
+  {
+    "id": "problemas-01",
+    "mode": "manual",
+    "event": "help.faq_requested",
+    "condition": "Abre FAQ voluntariamente.",
+    "title": "Resuelve tus dudas rápido",
+    "body": "Consulta preguntas frecuentes sobre la función que estás usando.",
+    "accessLabel": "Cuenta autenticada",
+    "area": "Preguntas frecuentes",
+    "chapter": "problemas",
+    "sections": {
+      "es": "Preguntas frecuentes",
+      "en": "Frequently asked questions",
+      "da": "Ofte stillede spørgsmål",
+      "fr": "Questions fréquentes",
+      "pt": "Perguntas frequentes",
+      "zh": "常见问题"
+    }
+  },
+  {
+    "id": "problemas-02",
+    "mode": "manual",
+    "event": "help.support_requested",
+    "condition": "Abre chat o busca contacto voluntariamente.",
+    "title": "¿Necesitas ayuda?",
+    "body": "Busca la respuesta en la guía o escribe al equipo de soporte.",
+    "accessLabel": "Cuenta autenticada",
+    "area": "Preguntas frecuentes",
+    "chapter": "problemas",
+    "sections": {
+      "es": "Ayuda y chat",
+      "en": "Help and chat",
+      "da": "Hjælp og chat",
+      "fr": "Aide et chat",
+      "pt": "Ajuda e chat",
+      "zh": "帮助与聊天"
+    }
+  },
+  {
+    "id": "extra-01",
+    "mode": "context",
+    "event": "ingredient.price_import_intent",
+    "condition": "Abrió herramienta autorizada para actualizar precios y tiene ingredientes con precio por revisar; sin import activa.",
+    "title": "¿Cambió el precio de compra?",
+    "body": "Revisa los importes detectados y confirma los cambios antes de actualizar tus recetas.",
+    "accessLabel": "price_import + ingredients",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Actualizar precios por factura/lote"
+    }
+  },
+  {
+    "id": "extra-02",
+    "mode": "manual",
+    "event": "help.scanner_permission_requested",
+    "condition": "Solicita ayuda del lector o el navegador informa permiso bloqueado; solo ayuda dentro del flujo, no tarjeta automática.",
+    "title": "¿La cámara está bloqueada?",
+    "body": "Consulta cómo permitir la cámara en tu navegador o introducir el código manualmente.",
+    "accessLabel": "Scanner accesible + permiso navegador voluntario",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Permitir cámara"
+    }
+  },
+  {
+    "id": "extra-03",
+    "mode": "context",
+    "event": "ingredient.internal_code_ready",
+    "condition": "Ingrediente propio con código interno válido y función etiqueta disponible, todavía sin uso de etiqueta.",
+    "title": "Identifica también tus productos propios",
+    "body": "Consulta cómo usar su código interno o imprimir una etiqueta compatible.",
+    "accessLabel": "ingredients + etiqueta/exportación autorizada",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Código interno y etiqueta Code128"
+    }
+  },
+  {
+    "id": "extra-04",
+    "mode": "context",
+    "event": "ingredient.catalog_codes_ready",
+    "condition": "Múltiples asociaciones de catálogo confirmadas y exportación permitida; sin export previo.",
+    "title": "Organiza tus códigos en Excel",
+    "body": "Consulta cómo exportar el catálogo y conservar los códigos sin perder ceros iniciales.",
+    "accessLabel": "ingredients + catálogo exportación autorizada",
+    "area": "Ingredientes",
+    "chapter": "ingredientes",
+    "sections": {
+      "es": "Importar y exportar catálogo Excel"
+    }
+  },
+  {
+    "id": "extra-05",
+    "mode": "context",
+    "event": "inventory.package_count_ready",
+    "condition": "Productos con contenido de presentación confirmado, conteo mediante unidad base no consolidado; sin conteo activo.",
+    "title": "¿Cuentas cajas, botellas o paquetes?",
+    "body": "Usa la presentación registrada para convertir la cantidad sin hacer cuentas a mano.",
+    "accessLabel": "inventory",
+    "area": "Inventario",
+    "chapter": "inventario",
+    "sections": {
+      "es": "Conteo por presentación"
+    }
+  },
+  {
+    "id": "extra-06",
+    "mode": "manual",
+    "event": "help.pos_offline_requested",
+    "condition": "Abre ayuda offline voluntariamente; no durante ventas o reconexión.",
+    "title": "Si se corta la conexión",
+    "body": "Consulta qué operaciones admite el modo disponible y cómo revisar la sincronización.",
+    "accessLabel": "pos + capacidad offline comprobada",
+    "area": "POS",
+    "chapter": "salon",
+    "sections": {
+      "es": "Operación sin conexión y reintentos"
+    }
+  },
+  {
+    "id": "extra-07",
+    "mode": "context",
+    "event": "pdf.branding_available",
+    "condition": "Titular de plan con branding habilitado ha generado PDF permitido y aún no revisó su identidad visual.",
+    "title": "Dale tu identidad a los documentos",
+    "body": "Usa el logo y colores de tu negocio donde tu plan lo permita.",
+    "accessLabel": "Branding PDF según helper real + titular",
+    "area": "Documentos PDF",
+    "chapter": "pdfs",
+    "sections": {
+      "es": "Personalización de logo y colores"
+    }
+  },
+  {
+    "id": "extra-08",
+    "mode": "context",
+    "event": "reports.custom_export_eligible",
+    "condition": "Abrió reporte y eligió período válido, exportación autorizada y ninguna exportación personalizada.",
+    "title": "Elige qué incluir en tu reporte",
+    "body": "Selecciona solamente las secciones que necesitas, dentro de tus permisos.",
+    "accessLabel": "PDF reportes + permiso por sección",
+    "area": "Reportes",
+    "chapter": "reportes",
+    "sections": {
+      "es": "Reporte combinado por secciones y período"
+    }
+  },
+  {
+    "id": "extra-09",
+    "mode": "context",
+    "event": "team.pdf_activity_ready",
+    "condition": "Titular con actividad de generación/exportación PDF del equipo comprobada; no consultó el registro.",
+    "title": "Revisa los documentos generados por tu equipo",
+    "body": "Consulta las exportaciones registradas sin confundirlas con envíos confirmados.",
+    "accessLabel": "team + titular + permiso auditoría",
+    "area": "Equipo",
+    "chapter": "equipo",
+    "sections": {
+      "es": "Alertas y auditoría de PDF"
+    }
+  },
+  {
+    "id": "extra-10",
+    "mode": "manual",
+    "event": "help.theme_requested",
+    "condition": "Abre preferencias de apariencia.",
+    "title": "Adapta la app a tu forma de trabajar",
+    "body": "Elige el modo de pantalla y el color disponible sin cambiar tus datos.",
+    "accessLabel": "Cuenta autenticada",
+    "area": "Configuración",
+    "chapter": "config",
+    "sections": {
+      "es": "Modo claro, sistema y colores"
+    }
+  },
+  {
+    "id": "extra-11",
+    "mode": "manual",
+    "event": "admin.help.center_requested",
+    "condition": "Propietario solicita guía de Admin, nunca cliente.",
+    "title": "Tu centro de control",
+    "body": "Consulta las secciones de gestión disponibles y sus indicadores.",
+    "accessLabel": "Admin propietario",
+    "area": "Admin",
+    "chapter": "admin",
+    "sections": {
+      "es": "Centro de control y navegación"
+    }
+  },
+  {
+    "id": "extra-12",
+    "mode": "manual",
+    "event": "admin.help.health_requested",
+    "condition": "Propietario consulta métricas de salud.",
+    "title": "Revisa la salud del sistema",
+    "body": "Distingue los estados confirmados de datos aún desconocidos.",
+    "accessLabel": "Admin propietario",
+    "area": "Admin",
+    "chapter": "admin",
+    "sections": {
+      "es": "Actividad y salud del sistema"
+    }
+  },
+  {
+    "id": "extra-13",
+    "mode": "manual",
+    "event": "admin.help.accounts_requested",
+    "condition": "Propietario solicita guía de cuentas.",
+    "title": "Consulta las cuentas de la plataforma",
+    "body": "Utiliza los filtros y revisa solo los datos que requiere tu tarea.",
+    "accessLabel": "Admin propietario",
+    "area": "Admin",
+    "chapter": "admin",
+    "sections": {
+      "es": "Cuentas y negocios"
+    }
+  },
+  {
+    "id": "extra-14",
+    "mode": "manual",
+    "event": "admin.help.support_requested",
+    "condition": "Propietario solicita guía de soporte.",
+    "title": "Gestiona el buzón de soporte",
+    "body": "Organiza conversaciones y revisa el estado de cada caso.",
+    "accessLabel": "Admin propietario",
+    "area": "Admin",
+    "chapter": "admin",
+    "sections": {
+      "es": "Soporte y bandeja"
+    }
+  },
+  {
+    "id": "extra-15",
+    "mode": "manual",
+    "event": "admin.help.announcements_requested",
+    "condition": "Propietario solicita guía de anuncios.",
+    "title": "Gestiona novedades y avisos",
+    "body": "Revisa el público, idioma y contenido antes de publicar.",
+    "accessLabel": "Admin propietario",
+    "area": "Admin",
+    "chapter": "admin",
+    "sections": {
+      "es": "Anuncios y novedades"
+    }
+  },
+  {
+    "id": "extra-16",
+    "mode": "manual",
+    "event": "admin.help.references_requested",
+    "condition": "Propietario solicita guía de documentos.",
+    "title": "Consulta la referencia del sistema",
+    "body": "Encuentra manuales y documentos de mantenimiento autorizados.",
+    "accessLabel": "Admin propietario",
+    "area": "Admin",
+    "chapter": "admin",
+    "sections": {
+      "es": "Documentación y descargas privadas"
+    }
+  },
+  {
+    "id": "extra-17",
+    "mode": "manual",
+    "event": "admin.help.audit_requested",
+    "condition": "Propietario solicita guía de permisos/auditoría.",
+    "title": "Revisa acciones y accesos",
+    "body": "Consulta registros y alcances sin modificar permisos automáticamente.",
+    "accessLabel": "Admin propietario",
+    "area": "Admin",
+    "chapter": "admin",
+    "sections": {
+      "es": "Permisos y auditoría"
+    }
+  },
+  {
+    "id": "extra-18",
+    "mode": "manual",
+    "event": "admin.help.sensitive_requested",
+    "condition": "Propietario solicita información; conservar bloqueos de seguridad actuales.",
+    "title": "Consulta operaciones sensibles",
+    "body": "Revisa la documentación, comprobaciones y restricciones antes de actuar.",
+    "accessLabel": "Admin propietario; guía solo informativa",
+    "area": "Admin",
+    "chapter": "admin",
+    "sections": {
+      "es": "Facturación, reembolsos y recuperación"
+    }
+  },
+  {
+    "id": "problemas-03",
+    "mode": "manual",
+    "event": "help.guidance_requested",
+    "condition": "Consulta voluntaria; nunca auto",
+    "title": "Descubre GastroMetrics a tu ritmo",
+    "body": "Abre la ayuda y busca una sección específica sin repetir el recorrido.",
+    "accessLabel": "Cuenta autenticada",
+    "area": "Preguntas frecuentes",
+    "chapter": "problemas",
+    "sections": {
+      "es": "Consejos contextuales y guía por función",
+      "en": "Contextual tips and feature guides",
+      "da": "Konteksttips og funktionsvejledninger",
+      "fr": "Conseils contextuels et guides de fonctions",
+      "pt": "Dicas contextuais e guias de funções",
+      "zh": "情境提示和功能指南"
+    }
+  },
+  {
+    "id": "config-06",
+    "mode": "manual",
+    "event": "help.guidance_requested",
+    "condition": "Consulta voluntaria; nunca auto",
+    "title": "Tú decides cómo recibir consejos",
+    "body": "Actívalos, consúltalos solo al abrir ayuda o desactívalos.",
+    "accessLabel": "Cuenta autenticada",
+    "area": "Configuración, idioma y correos",
+    "chapter": "config",
+    "sections": {
+      "es": "Preferencias de los consejos",
+      "en": "Tip preferences",
+      "da": "Indstillinger for tips",
+      "fr": "Préférences des conseils",
+      "pt": "Preferências das dicas",
+      "zh": "提示偏好设置"
+    }
+  }
+]

@@ -1,46 +1,13 @@
 "use client"
-
-import { PageTour } from "@/components/page-tour"
-import { useLanguage } from "@/contexts/language-context"
-import { hintStorageKey, type HintId } from "@/lib/hints"
-
-/**
- * Pista por acción (docs/219): aparece una sola vez, cuando `when` se cumple, resaltando
- * `selector`. Ejemplos: el primer ingrediente de una ficha, la receta recién guardada, el
- * primer panel abierto. `actionLabel` + `onAction` convierten el botón en una invitación
- * («Probar la merma») en vez de «Entendido».
- */
-export function ActionHint({
-  id,
-  when,
-  title,
-  description,
-  selector,
-  tip,
-  actionLabel,
-  onAction,
-  delay = 700,
-}: {
-  id: HintId
-  when: boolean
-  title: string
-  description: string
-  selector: string | null
-  tip?: string
-  actionLabel?: string
-  onAction?: () => void
-  delay?: number
+import { useGuidanceCandidate } from "@/lib/contextual-guidance/client"
+import { legacyHintGuide } from "@/lib/contextual-guidance/catalog"
+import { type HintId } from "@/lib/hints"
+/** Previously opened a modal automatically. Register eligibility instead. The full
+ * page tour and help section remain available, and only explicit user action opens
+ * a focal tutorial. Do not retain onAction callbacks across account/scope changes. */
+export function ActionHint({id,when,title,description,selector}:{
+ id:HintId;when:boolean;title:string;description:string;selector:string|null;tip?:string;actionLabel?:string;onAction?:()=>void;delay?:number
 }) {
-  const { t } = useLanguage()
-  if (!when) return null
-  return (
-    <PageTour
-      variant="hint"
-      storageKey={hintStorageKey(id)}
-      startDelay={delay}
-      finishLabel={actionLabel ?? t("hint_ok")}
-      onFinish={onAction}
-      steps={[{ id, title, description, selector, tip }]}
-    />
-  )
+ useGuidanceCandidate(legacyHintGuide[id]??"", when, selector, {title,body:description})
+ return null
 }

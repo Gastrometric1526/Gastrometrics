@@ -1,4 +1,5 @@
 "use client"
+import {markGuidanceFact} from "@/lib/contextual-guidance/client"
 import {useEffect,useRef,useState} from "react"
 import {Button} from "@/components/ui/button"
 import {useLanguage} from "@/contexts/language-context"
@@ -29,7 +30,7 @@ export function IngredientBarcodePanel({userId,businessId,ingredient}:{userId:st
  async function reload(){
   if(!active())return
   setBusy(true);setError(false)
-  try{const result=await barcodeCatalog({...scope,op:"list",ingredientId:ingredient.id}) as BarcodeCatalogSnapshot;if(active())setData(result)}
+  try{const result=await barcodeCatalog({...scope,op:"list",ingredientId:ingredient.id}) as BarcodeCatalogSnapshot;if(active()){setData(result);if(result.aliases?.some(a=>!a.archived_at))markGuidanceFact(userId,businessId,"barcode-linked")}}
   catch{if(active()){setData(null);setError(true)}}
   finally{if(active())setBusy(false)}
  }

@@ -6,5 +6,5 @@
  * Al agregar una novedad en lib/changelog.ts, cambiar también este valor a su versión;
  * lib/changelog.test.ts falla si no coinciden.
  */
-import { SCANNER_RELEASE_READY, SCANNER_RELEASE_VERSION } from "@/lib/scanner-publication"
-export const LATEST_CHANGELOG_VERSION = SCANNER_RELEASE_READY ? SCANNER_RELEASE_VERSION : "2026-12-31d"
+export const GUIDANCE_RELEASE_VERSION="2026-12-31f"
+export const LATEST_CHANGELOG_VERSION=GUIDANCE_RELEASE_VERSION

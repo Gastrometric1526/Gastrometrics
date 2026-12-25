@@ -85,7 +85,7 @@ describe("todo lo que sale solo pide turno", () => {
     "components/plan-expiry-dialog.tsx",
     "components/payment-notice-dialog.tsx",
     "components/page-tour.tsx",
-    "components/journey/guided-journey.tsx",
+    "components/contextual-guidance.tsx",
   ]
   it.each(FILES)("%s", (f) => {
     const src = readFileSync(f, "utf8")

@@ -60,6 +60,7 @@ export const GENERAL_HELP: Omit<HelpContext, "route" | "label"> = {
 /** El contexto de ayuda de una ruta, o null si es una pantalla general. */
 export function helpContextFor(pathname: string | null | undefined): HelpContext | null {
   const path = (pathname || "").split("?")[0].split("#")[0]
+  if(/^\/business\/[^/]+\/ordenes-compra(?:\/|$)/.test(path))return HELP_CONTEXTS.find(c=>c.route==="/ordenes-compra")??null
   let best: HelpContext | null = null
   for (const c of HELP_CONTEXTS) {
     if (path === c.route || path.startsWith(`${c.route}/`)) {

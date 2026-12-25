@@ -27,6 +27,8 @@ import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { DetailPanel } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
+import { AdviceSignal } from "@/lib/contextual-guidance/client"
+import { isExampleRecipeName, isExampleIngredientName } from "@/lib/example-seed"
 import { ChannelPricesDialog } from "@/components/channel-prices-dialog"
 
 import {
@@ -1543,10 +1545,11 @@ export default function MisRecetasPage() {
         />
       )}
 
+      <AdviceSignal id="ficha-11" when={!isLoading&&recipes.every(r=>isExampleRecipeName(r.name))&&labelIngredients.filter(i=>!isExampleIngredientName(i.name)&&!i.recipeId).length>=3} selector='[data-tour="recetas-import"]'/>
       {/* Pistas por acción (docs/219): la receta recién guardada y el primer panel. */}
       <ActionHint
         id="recipes-saved"
-        when={!!savedRecipeId && !isLoading && recipes.some((r) => r.id === savedRecipeId)}
+        when={!!savedRecipeId && !isLoading && recipes.some((r) => r.id === savedRecipeId && !isExampleRecipeName(r.name))}
         selector={savedRecipeId ? `[data-recipe-card="${savedRecipeId}"]` : null}
         title={t("hint_recipes_saved_title")}
         description={t("hint_recipes_saved_desc")}

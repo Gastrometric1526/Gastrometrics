@@ -9,6 +9,7 @@
 
 /** Tutoriales que existen hoy: slug → página donde vive. El slug es el storageKey sin "tour_completed_". */
 export const TOUR_PAGES: Record<string, string> = {
+  ayuda: "/dashboard",
   "ficha-tecnica": "/ficha-tecnica",
   ingredientes: "/ingredientes",
   inventario: "/inventario",

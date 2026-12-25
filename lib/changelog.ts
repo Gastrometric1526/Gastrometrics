@@ -16,6 +16,7 @@
 
 import type { LanguageCode } from "@/lib/i18n/translations"
 import { tourHref } from "@/lib/tour-links"
+import { GUIDANCE_RELEASE_VERSION } from "@/lib/changelog-version"
 import { SCANNER_RELEASE_READY, SCANNER_RELEASE_VERSION } from "@/lib/scanner-publication"
 import { SCANNER_RELEASE_COPY } from "@/lib/i18n/scanner-release-copy"
 
@@ -39,6 +40,15 @@ export const SCANNER_CHANGELOG_ENTRY: ChangelogEntry={
   content:Object.fromEntries(Object.entries(SCANNER_RELEASE_COPY).map(([lang,c])=>[lang,{title:c.newsTitle,items:c.news}])) as ChangelogEntry["content"],
 }
 export const CHANGELOG: ChangelogEntry[] = [
+  {version:GUIDANCE_RELEASE_VERSION,tutorialHref:tourHref("ayuda"),content:{
+    es:{title:"Aprende GastroMetrics a tu ritmo",items:["El chat de ayuda reúne guías por función, ordenadas por tu tipo de negocio y permisos. Los consejos contextuales aparecen de forma discreta cuando el sistema tiene evidencia suficiente; puedes desactivarlos o verlos solo dentro de Ayuda. Un tutorial corto explica su sección sin reiniciar todo el recorrido."]},
+    en:{title:"Learn GastroMetrics at your own pace",items:["Help includes feature guides tailored to business type and permissions. Discreet tips appear only when relevant evidence is available; disable them or keep them inside Help. Short tutorials focus on one section without restarting the entire journey."]},
+    da:{title:"Lær GastroMetrics i dit eget tempo",items:["Hjælp samler funktionsvejledninger efter virksomhedstype og rettigheder. Diskrete tips vises kun ved et bekræftet behov; slå dem fra eller se dem kun i Hjælp. Korte vejledninger fokuserer på ét afsnit uden at starte hele forløbet igen."]},
+    fr:{title:"Apprenez GastroMetrics à votre rythme",items:["L’aide réunit des guides par fonction, selon votre activité et vos permissions. Les conseils discrets sont proposés uniquement lorsque le besoin est confirmé ; désactivez-les ou gardez-les dans l’aide. Les tutoriels courts expliquent une seule section."]},
+    pt:{title:"Aprenda o GastroMetrics no seu ritmo",items:["A ajuda reúne guias por função conforme seu negócio e permissões. Dicas discretas só aparecem com evidência relevante; desative-as ou mantenha-as na ajuda. Tutoriais curtos explicam apenas uma seção sem reiniciar o percurso."]},
+    zh:{title:"按自己的节奏学习 GastroMetrics",items:["帮助中按经营类型和权限整理功能指南。仅在有充分依据时显示简短提示；可关闭或仅在帮助中查看。短教程只解释相关章节，不重启完整引导。"]}
+  }},
+
   ...(SCANNER_RELEASE_READY?[SCANNER_CHANGELOG_ENTRY]:[]),
   {
     version: "2026-12-31d",

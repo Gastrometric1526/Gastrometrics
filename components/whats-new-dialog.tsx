@@ -9,6 +9,7 @@ import { useLanguage } from "@/contexts/language-context"
 import { PLAN_TOUR_PENDING_KEY } from "@/lib/plan-tour"
 import { LATEST_CHANGELOG_VERSION, changelogDate, getChangelogEntry } from "@/lib/changelog"
 import { parseTourHref, TOUR_KEY_PREFIX } from "@/lib/tour-links"
+import {GUIDANCE_RELEASE_VERSION} from "@/lib/changelog-version"
 import { formatDate } from "@/lib/date-format"
 import { attentionClosed, claimAttention } from "@/lib/attention"
 import { usePathname, useRouter } from "next/navigation"
@@ -41,6 +42,8 @@ export function WhatsNewDialog() {
 
   useEffect(() => {
     if (!user) return
+    // La mejora del asistente se conserva en Notificaciones, sin otro pop-up automático.
+    if (LATEST_CHANGELOG_VERSION===GUIDANCE_RELEASE_VERSION) return
     // Si el tour de bienvenida (components/onboarding-tour.tsx) todavía no se vio,
     // no se apila este pop-up encima — a alguien completamente nuevo ya le está
     // explicando la app ese otro flujo. No se marca como "visto" en este caso: en su

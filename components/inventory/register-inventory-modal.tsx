@@ -1,4 +1,5 @@
 "use client"
+import {markGuidanceFact} from "@/lib/contextual-guidance/client"
 
 import { documentKind } from "@/lib/file-text"
 import { abortOcrWait } from "@/lib/recipe-import/ocr-cancel"
@@ -769,6 +770,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
     try {
       const rows = await loadCountSheetManifest(user.id,businessId,id)
       if (!active()) return
+      markGuidanceFact(user.id,businessId,"count-sheet-bound")
       setBoundSheet({id,rows})
       setSheetAmounts({})
       setCountResult(null)
@@ -815,6 +817,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
           if (editedIds.size) throw new Error("manifest-draft-not-empty")
           const rows = await loadCountSheetManifest(user.id,businessId,decoded)
           if (!active()) return
+          markGuidanceFact(user.id,businessId,"count-sheet-bound")
           sheet = {id:decoded,rows}
           setBoundSheet(sheet)
           setSheetCode(decoded)
@@ -985,6 +988,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
         markEdited(ids)
         setPresentationDrafts(prev=>{const next={...prev};for(const id of ids)delete next[id];return next})
       })
+      if(user?.id&&scanActive())markGuidanceFact(user.id,businessId,"barcode-count-used")
       barcodeOps.current.set(operationKey,signature)
       if(barcodeOps.current.size>100)barcodeOps.current.delete(barcodeOps.current.keys().next().value!)
       for(const method of ["camera","photo","manual"] as const){

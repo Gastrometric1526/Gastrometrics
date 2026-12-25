@@ -54,7 +54,6 @@ import { GmBusinesses, GmDashboard, GmIngredients, GmInventory, GmInvite, GmMenu
 import { useModuleReveal } from "@/lib/module-reveal"
 import { useSalesReportsAccess, isSalesReportsPath } from "@/lib/sales-reports-navigation"
 import { PlanCountdownChip, PlanCountdownDot } from "@/components/plan-countdown-chip"
-import { ModuleUnlockDialog } from "@/components/module-unlock-dialog"
 
 /**
  * Lista de módulos de la app (con candado por plan y filtro de Vista previa de Equipo). Es la
@@ -405,18 +404,10 @@ function SidebarInner() {
     setIsCollapsed(!isCollapsed)
   }
 
-  // Ventana única al desbloquear módulos (docs/208): qué se abrió y un botón para ir. Espera a
-  // que no haya un tutorial abierto.
-  const unlockItems = allNavigationItems.filter((item) => reveal.toAnnounce.includes(item.href))
-  const showUnlock = unlockItems.length > 0 && !revealPreviewActive
-
+  // New modules remain marked in navigation until visited. Discoverability
+  // is now passive; no separate automatic modal competing with the Help tip.
   return (
     <>
-      <ModuleUnlockDialog
-        open={showUnlock}
-        items={unlockItems.map((i) => ({ href: i.href, title: i.title, description: i.description, icon: i.icon }))}
-        onClose={reveal.markAnnounced}
-      />
       {/* Mobile Menu Button — en top-4 right-4, no left-4: el botón "Volver" de cada
           pantalla vive en top-4 left-4 dentro del contenido, y colisionaba con este
           botón fijo (ver docs/36). Ahora accede al drawer completo (Ingredientes, Órdenes

@@ -10,6 +10,8 @@ import { ArrowRight, Map, PlayCircle, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { useLanguage } from "@/contexts/language-context"
+import { GUIDES } from "@/lib/contextual-guidance/catalog"
+import {guideCopy} from "@/lib/contextual-guidance/copy"
 import { ADMIN_SPACES, ADMIN_TASKS, QUICK_TASKS, partInfo, spaceParts, taskSteps, type AdminTab, type AdminTask } from "@/lib/admin/nav"
 import { SPACE_ICONS } from "@/components/admin/space-nav"
 import { SECTION_ICONS } from "@/components/admin/admin-nav"
@@ -43,7 +45,7 @@ function TaskCard({ task, onTask }: { task: AdminTask; onTask: (task: AdminTask)
 }
 
 export function GuidePanel({ onGo, onTask, onStartTour }: { onGo: (tab: AdminTab, sub?: string) => void; onTask: (task: AdminTask) => void; onStartTour?: () => void }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   return (
     <div className="space-y-8">
       {/* Recorrido completo del panel (docs/282): vuelve al Inicio y lo abre. */}
@@ -66,7 +68,14 @@ export function GuidePanel({ onGo, onTask, onStartTour }: { onGo: (tab: AdminTab
           <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground group-hover:text-primary" />
         </button>
       )}
-      <section className="space-y-3">
+      <section className="space-y-3" data-testid="admin-contextual-guides">
+        <h3 className="text-lg font-semibold text-foreground">{t("guidance_catalog")}</h3>
+        <div className="grid gap-2 sm:grid-cols-2">{GUIDES.filter(g=>g.chapter==="admin").map(g=>{
+          const copy=guideCopy(g,language);if(!copy)return null
+          return <details key={g.id} className="rounded-lg border bg-card px-3 py-2"><summary className="cursor-pointer text-sm font-medium">{copy.title}</summary><p className="text-sm text-muted-foreground mt-2">{copy.body}</p></details>
+        })}</div>
+      </section>
+            <section className="space-y-3">
         <h3 className="text-lg font-semibold text-foreground">{t("admin_guide_tasks_title")}</h3>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {ADMIN_TASKS.map((task) => (

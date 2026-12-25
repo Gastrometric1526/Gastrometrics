@@ -30,6 +30,10 @@ import {
 import { GmMenus } from "@/components/icons/gm-icons" // ícono propio del módulo (docs/307)
 import { DetailPanel, openOnActivate } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
+import { AdviceSignal } from "@/lib/contextual-guidance/client"
+import { isExampleRecipeName } from "@/lib/example-seed"
+import { normalizeMepDoc, menuPlanOf } from "@/lib/mep-plan"
+import { useActiveMembership } from "@/lib/plan-access"
 import { ChannelPricesDialog } from "@/components/channel-prices-dialog"
 import { useCanSeeCosts } from "@/components/cost-gate"
 import { Input } from "@/components/ui/input"
@@ -108,6 +112,8 @@ function MenusPageContent({ businessId, userId }: { businessId: string | null; u
   }
   const { t, language } = useLanguage()
   const canAccessMenus = useFeatureAccess("menus")
+  const canAccessMep=useFeatureAccess("mep")
+  const {active:guidanceMember}=useActiveMembership()
   const sellsByChannel = useFeatureAccess("manual_sales")
   const seeCosts = useCanSeeCosts()
   const [channelMenu, setChannelMenu] = useState<Menu | null>(null)
@@ -136,17 +142,40 @@ function MenusPageContent({ businessId, userId }: { businessId: string | null; u
   const [datePickerMenuId, setDatePickerMenuId] = useState<string | null>(null)
   // Panel de acciones del menú (docs/219): reemplaza el menú de tres puntos.
   const [detailMenu, setDetailMenu] = useState<Menu | null>(null)
+  const [mepNotUsed,setMepNotUsed]=useState(false)
+  const [guidanceLoaded,setGuidanceLoaded]=useState(false)
+  const menusProofKey=menus.map(m=>m.id).join("|")
+  useEffect(()=>{
+    setMepNotUsed(false)
+    if(!guidanceLoaded||!userId||guidanceMember||canAccessMep!==true||!menus.length)return
+    let live=true
+    const proof=async()=>{
+      try{
+       if(await sessionAccountId()!==userId||!isActiveScope())return
+       const id=scopeBusiness==="main"?`main:${userId}::mep`:`${scopeBusiness}::mep`
+       const {data,error}=await getSupabaseBrowserClient().from("pos_data").select("data").eq("id",id).maybeSingle()
+       if(error||!live||await sessionAccountId()!==userId||!isActiveScope())return
+       const doc=normalizeMepDoc(data?.data,new Date().toISOString().slice(0,10))
+       // Do not announce a missing plan for accounts with a confirmed previous MEP plan.
+       const historical=data?.data as {menus?:Record<string,unknown>;areas?:Record<string,unknown>}|null
+       if(live)setMepNotUsed(menus.some(m=>m.items.some(i=>recipes.some(r=>r.id===i.recipeId&&!isExampleRecipeName(r.name))))&&!Object.keys(doc.menus).length&&!Object.keys(doc.areas).length&&!Object.keys(historical?.menus??{}).length&&!Object.keys(historical?.areas??{}).length)
+      }catch{}
+    }
+    void proof();return()=>{live=false}
+  },[userId,scopeBusiness,canAccessMep,guidanceMember,menusProofKey,guidanceLoaded])
 
   useEffect(() => {
     if (userId) void loadMenus()
   }, [businessId, userId])
 
   const loadMenus = async () => {
+    setGuidanceLoaded(false)
     try {
       await Promise.all([ensureMenusLoaded(scopeBusiness), ensureRecipesLoaded(scopeBusiness)])
       if (!(await isMenuExportScopeCurrent(userId, scopeBusiness, scopeBusiness, isActiveScope, sessionAccountId))) return
       setMenus(getMenus(scopeBusiness))
       setRecipes(getRecipes(scopeBusiness))
+      setGuidanceLoaded(true)
     } catch (error) {
       if (!isActiveScope()) return
       console.error("Error loading menus:", error)
@@ -715,9 +744,11 @@ function MenusPageContent({ businessId, userId }: { businessId: string | null; u
                   }}
                 />
               )}
+              <AdviceSignal id="menus-02" when={guidanceLoaded&&!menus.length&&recipes.filter(r=>!isExampleRecipeName(r.name)).length>=2&&canAccessMenus===true} selector='[data-tour="menus-new"]'/>
+              <AdviceSignal id="menus-04" when={guidanceLoaded&&mepNotUsed&&canAccessMep===true&&!detailMenu&&!showEditor} selector='[data-tour="menus-mep"]'/>
               <ActionHint
                 id="menus-first"
-                when={!isLoading && menus.length > 0 && !detailMenu}
+                when={false /* full menu-card explanation is available in the Help catalogue; MEP tip uses confirmed scoped proof */}
                 title={t("hint_menus_first_title")}
                 description={t("hint_menus_first_desc")}
                 tip={t("hint_menus_first_tip")}

@@ -1,0 +1,107 @@
+/** Real app / local disposable database. Mock only reservation response to
+ * exercise the same contextual UI in six locale/viewport combinations without
+ * consuming the shared test account's cross-device cooldown. The route has
+ * separate unit tests for actual atomic lock/authorization failures. */
+import { randomUUID } from "node:crypto"
+import { createClient } from "@supabase/supabase-js"
+import { test,expect,isLocal,localEnv } from "./fixtures"
+import {expectNoHorizontalOverflow} from "../helpers"
+import {EMPTY_GUIDANCE,presented} from "../../lib/contextual-guidance/engine"
+const query={es:"Merma",en:"Waste",da:"Svind",fr:"Pertes",pt:"Perdas",zh:"损耗"} as const
+for(const language of ["es","en","da","fr","pt","zh"] as const)for(const width of [360,1280]){
+ test(`contextual guide ${language} ${width}px`,async({page,context,errors},info)=>{
+   test.skip(!isLocal(),"Local disposable Supabase only")
+   const env=localEnv(),owner=env.E2E_OWNER_ID,admin=createClient(env.NEXT_PUBLIC_SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
+   const business="test-guide-"+randomUUID()
+   try{
+    expect((await admin.from("businesses").insert({id:business,owner_id:owner,name:"Synthetic guidance",data:{type:"restaurant"}})).error).toBeNull()
+    const rows=[1,2,3].map(n=>({id:business+"-"+n,business_id:business,owner_id:owner,name:"Synthetic ingredient "+n,category:"OTROS",data:{unit:"gramos",presentation:"Bolsa",pricing:{purchasePrice:100,netContent:1000,pricePerUnit:.1},metadata:{createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),version:1}}}))
+    expect((await admin.from("ingredients").insert(rows)).error).toBeNull()
+    await page.setViewportSize({width,height:width===360?780:900})
+    await context.addInitScript(lang=>localStorage.setItem("app_language",lang),language)
+    await page.route("**/api/support",r=>r.fulfill({status:200,json:{available:true,conversation:null,messages:[],history:[]}}))
+    // Use real DOM and real scoped ingredient data, only claim response is synthetic.
+    let claims=0
+    await page.route("**/api/account/contextual-guidance",r=>{
+      const body=r.request().postDataJSON()
+      if(body.op==="claim"){
+        claims++;const at=Date.now();expect(body.id).toBe("ingredientes-06")
+        return r.fulfill({status:200,json:{ok:true,shownAt:at,state:presented(EMPTY_GUIDANCE,body.id,at)}})
+      }
+      return r.fulfill({status:200,json:{ok:true}})
+    })
+    await page.goto("/ingredientes?business="+business)
+    await page.waitForFunction(lang=>document.documentElement.lang===lang,language)
+    await expect(page.locator('[data-tour="ingredientes-merma-button"]')).toBeVisible()
+    // Manual help remains reachable even with automatic tips disabled.
+    await page.locator("[data-support-fab]").click()
+    await expect(page.getByTestId("guidance-catalog")).toBeVisible()
+    await page.locator('[role="dialog"] input').first().fill(query[language])
+    const guide=page.locator('[data-guide-id="ingredientes-06"]')
+    await expect(guide).toBeVisible()
+    // Open one guide, not the complete ingredients/onboarding tour.
+    await guide.click()
+    const tour=page.locator("[data-tour-overlay]")
+    await expect(tour).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+    await expect(tour.locator("button").first()).toBeVisible()
+    await page.screenshot({path:info.outputPath("contextual-section-visible.png")})
+    await tour.locator("button").first().click()
+    await expect(tour).toHaveCount(0)
+    expect(new URL(page.url()).searchParams.get("business")).toBe(business)
+    expect(await page.evaluate(()=>localStorage.getItem("tour_completed_ingredientes"))).toBe("true")
+    // Repeat the same exact manual section; completion of a section must not change the full tour.
+    await page.locator("[data-support-fab]").click()
+    await page.locator('[role="dialog"] input').first().fill(query[language])
+    await expect(guide).toBeVisible();await guide.click();await expect(tour).toBeVisible()
+    await tour.locator("button").first().click();await expect(tour).toHaveCount(0)
+    expect(claims).toBe(0)
+    expect(errors).toEqual([])
+   }finally{await admin.from("businesses").delete().eq("id",business)}
+ })
+}
+
+test("one quiet suggestion after a verified ingredient milestone, then no repeats",async({page,context,errors},info)=>{
+ test.skip(!isLocal(),"Local disposable Supabase only")
+ const env=localEnv(),owner=env.E2E_OWNER_ID,admin=createClient(env.NEXT_PUBLIC_SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
+ const business="test-guide-auto-"+randomUUID()
+ try{
+  expect((await admin.from("businesses").insert({id:business,owner_id:owner,name:"Synthetic quiet guide",data:{type:"restaurant"}})).error).toBeNull()
+  expect((await admin.from("ingredients").insert([1,2,3].map(n=>({id:business+"-"+n,business_id:business,owner_id:owner,name:"Synthetic item "+n,category:"OTROS",data:{unit:"gramos",presentation:"Bolsa",pricing:{purchasePrice:100,netContent:1000,pricePerUnit:.1}}})))).error).toBeNull()
+  let claims=0,finished=0
+  await page.route("**/api/support",r=>r.fulfill({status:200,json:{available:true,conversation:null,messages:[],history:[]}}))
+  await page.route("**/api/account/contextual-guidance",r=>{
+   const body=r.request().postDataJSON();if(body.op==="claim"){
+    claims++;expect(body.id).toBe("ingredientes-06");const at=Date.now();return r.fulfill({status:200,json:{ok:true,shownAt:at,state:presented(EMPTY_GUIDANCE,body.id,at)}})
+   }
+   if(body.op==="finish")finished++
+   return r.fulfill({status:200,json:{ok:true}})
+  })
+  await page.clock.install({time:new Date()})
+  await page.goto("/ingredientes?business="+business)
+  await expect(page.locator('[data-tour="ingredientes-merma-button"]')).toBeVisible()
+  await page.evaluate(id=>{
+    localStorage.removeItem("gm_hints_off");localStorage.removeItem("gm_attention_v1")
+    localStorage.removeItem("gm_invites:"+id);localStorage.removeItem("gm_contextual_local:"+id)
+    window.dispatchEvent(new CustomEvent("gm:contextual-guidance:changed",{detail:{userId:id}}))
+  },owner)
+  await expect(page.getByTestId("contextual-tip")).toHaveCount(0)
+  await page.clock.fastForward(150_000)
+  const tip=page.getByTestId("contextual-tip")
+  await expect(tip).toBeVisible()
+  await expect(tip).toContainText("¿Estás tomando en cuenta la merma?")
+  await expect(page.locator("[data-tour-overlay]")).toHaveCount(0)
+  expect(claims).toBe(1)
+  await page.screenshot({path:info.outputPath("contextual-tip-desktop.png")})
+  await page.setViewportSize({width:360,height:780})
+  await tip.locator('button').first().click()
+  await expect(tip).toContainText("¿Estás tomando en cuenta la merma?")
+  await expectNoHorizontalOverflow(page)
+  await page.screenshot({path:info.outputPath("contextual-tip-mobile.png")})
+  await tip.getByRole("button",{name:"Ahora no",exact:true}).first().click()
+  await expect(tip).toHaveCount(0)
+  await page.clock.fastForward(180_000)
+  expect(claims).toBe(1);expect(finished).toBe(1)
+  expect(errors).toEqual([])
+ }finally{await admin.from("businesses").delete().eq("id",business)}
+})

@@ -13,7 +13,7 @@
  * del menú lateral lo vuelve a empezar (components/sidebar.tsx).
  */
 
-import { attentionClosed, claimAttention } from "@/lib/attention"
+import { attentionClosed } from "@/lib/attention"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
@@ -50,7 +50,6 @@ import {
   skipJourney,
   mergeAccountSkip,
   endReplay,
-  startJourney,
   writeJourney,
   EMPTY_JOURNEY,
   type JourneyFacts,
@@ -234,7 +233,6 @@ function AuthenticatedGuidedJourney() {
   const welcomed = !!onboardingDone
   // Pasó por la bienvenida hace poco (docs/427): lo que tenga lo acaba de traer ahí. Una cuenta
   // vieja que entra en otro aparato sigue viendo la tarjeta para elegir.
-  const welcomedRecently = !!onboardingDone && (!onboardingDone.at || Date.now() - Date.parse(onboardingDone.at) < 7 * 24 * 60 * 60 * 1000)
   const enabled = !!user && loaded && scopeReady && isJourneyRoute(pathname) && !ownerInBusiness && !previewing && !onboarding
 
   // Al entrar a otro espacio: se cargan sus datos y se fija ahí el punto de partida, para que
@@ -346,30 +344,15 @@ function AuthenticatedGuidedJourney() {
     if (!pathname.startsWith("/ficha-tecnica")) setFicha(EMPTY_FICHA)
   }, [pathname])
 
-  // Cuenta nueva: empieza sola. Cuenta que ya existía: elige (tarjeta de presentación).
+  // The full guided journey is always available from Restart tutorial and Help.
+  // Existing and new accounts that haven't chosen a journey stay passive. An
+  // already started journey (including explicit welcome import) is preserved.
   const isExisting = useMemo(() => (loaded ? looksExisting(ingredients, recipes) : false), [loaded, ingredients, recipes])
-  // La tarjeta «¿quieres el tutorial?» pide turno como todo lo que sale solo (docs/436).
-  const [introTurn, setIntroTurn] = useState(false)
-  useEffect(() => {
-    if (!enabled || state !== null || !isExisting || welcomedRecently || introTurn) return
-    let timer: ReturnType<typeof setTimeout>
-    const ask = () => {
-      const turn = claimAttention("offer")
-      if (turn === "granted") setIntroTurn(true)
-      else if (turn === "busy") timer = setTimeout(ask, 2500)
-    }
-    timer = setTimeout(ask, 2500)
-    return () => clearTimeout(timer)
-  }, [enabled, state, isExisting, welcomedRecently, introTurn])
-  // Importó en la bienvenida (pedido del dueño, docs/427): empieza solo, sin pedirle agregar
-  // ingredientes ni crear recetas; solo explica los módulos.
-  useEffect(() => {
-    if (!enabled || state !== null) return
-    if (isExisting && !welcomedRecently) return
-    const next = startJourney(false, { imported: isExisting })
-    writeJourney(next)
-    setState(next)
-  }, [enabled, state, isExisting, welcomedRecently])
+  useEffect(()=>{
+    if(!enabled||state!==null)return
+    const next={...EMPTY_JOURNEY,existing:isExisting}
+    writeJourney(next);setState(next)
+  },[enabled,state,isExisting])
 
   const position = useMemo(() => journeyPosition(state ?? EMPTY_JOURNEY, facts, { inProgress }), [state, facts, inProgress])
   const autoDoneKey = position.autoDone.join(",")
@@ -788,49 +771,7 @@ function AuthenticatedGuidedJourney() {
       document.body,
     )
 
-  // Cuenta que ya existía y todavía no eligió.
-  if (state === null) {
-    if (!isExisting || !introTurn) return confirmDialog
-    return (
-      <>
-        {floating(
-          <>
-            {header}
-            <h3 className="mb-1 text-base font-bold text-foreground">{t("journey_existing_title")}</h3>
-            <p className="text-sm leading-relaxed text-muted-foreground">{t("journey_existing_desc")}</p>
-            <div className="mt-4 flex items-center justify-between gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  attentionClosed(true)
-                  const next = skipJourney({ ...EMPTY_JOURNEY, existing: true })
-                  writeJourney(next)
-                  setState(next)
-                  void saveAccountSkip({ skipped: true, at: next.at ?? Date.now() })
-                }}
-              >
-                {t("journey_skip")}
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => {
-                  const next = startJourney(true)
-                  writeJourney(next)
-                  setState(next)
-                }}
-                className="gap-1.5"
-              >
-                {t("journey_start")}
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </>,
-        )}
-        {confirmDialog}
-      </>
-    )
-  }
+  if (state === null) return confirmDialog
 
   if (position.status !== "active" || !chapter) return confirmDialog
   if (paused) return <>{pill(t("journey_paused_pill"), resume)}{confirmDialog}</>

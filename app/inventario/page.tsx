@@ -99,7 +99,7 @@ import type { Ingredient } from "@/types/ingredient"
 import { useRecipes, useRecipesLoaded } from "@/lib/storage/recipes"
 import { useSellableRecipes, useProductsLoaded } from "@/lib/storage/products"
 import { useMenus, useMenusLoaded } from "@/lib/menus"
-import { useInventoryHistory } from "@/lib/storage/inventory"
+import { useInventoryHistory,useInventoryHistoryLoaded,useInventoryLoaded } from "@/lib/storage/inventory"
 import { ensureSalesImportsLoaded, getSalesImports } from "@/lib/storage/sales-imports"
 import { computeTheoreticalStock } from "@/lib/theoretical-stock"
 import type { SalesImport } from "@/types/sales-import"
@@ -109,6 +109,8 @@ import { useValuationMethod } from "@/lib/inventory-valuation-setting"
 import { InventoryValuationCard } from "@/components/inventory/inventory-valuation-card"
 import { DetailPanel } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
+import { AdviceSignal,hasGuidanceFact } from "@/lib/contextual-guidance/client"
+import { isExampleIngredientName } from "@/lib/example-seed"
 import { stockStatus, displayStockStatus, needsRestock, estimatedStock, type DisplayStockStatus } from "@/lib/inventory-status"
 
 // Algunos ingredientes guardados antes de que el precio/contenido neto vivieran bajo
@@ -190,6 +192,10 @@ export default function InventoryPage() {
   const menuScope = menuOptions.find(m => m.id === menuFilter)
   useEffect(() => { setMenuFilter("") }, [businessId, user?.id])
   const historyForStock = useInventoryHistory(businessId)
+  const guidanceStockLoaded=useInventoryLoaded(businessId)
+  const guidanceHistoryLoaded=useInventoryHistoryLoaded(businessId)
+  const ownCounted=items.some(i=>i.currentStock!==null&&!isExampleIngredientName(i.name))
+  const ownIngredientsForCount=ingredients.some(i=>!isExampleIngredientName(i.name)&&!i.recipeId)
   const [salesForStock, setSalesForStock] = useState<SalesImport[]>([])
   useEffect(() => {
     let cancelled = false
@@ -1286,10 +1292,14 @@ export default function InventoryPage() {
       </DetailPanel>
       {confirmDialog}
 
+      <AdviceSignal id="inventario-03" when={guidanceStockLoaded&&guidanceHistoryLoaded&&!isLoading&&ownIngredientsForCount&&!ownCounted&&!historyForStock.length&&canAccessInventory===true} selector='[data-tour="inv-register"]'/>
+      <AdviceSignal id="inventario-05" when={guidanceStockLoaded&&guidanceHistoryLoaded&&hasStations&&ownCounted&&!historyForStock.some(s=>!!s.stationId)&&canAccessInventory===true} selector='[data-tour="inv-register"]'/>
+      <AdviceSignal id="inventario-11" when={canAccessInventory===true&&canExportCountSheet===true&&hasGuidanceFact(user?.id,businessId,"count-sheet-exported")&&!hasGuidanceFact(user?.id,businessId,"count-sheet-bound")} selector='[data-tour="inv-register"]'/>
+      <AdviceSignal id="inventario-12" when={canAccessInventory===true&&guidanceStockLoaded&&ownIngredientsForCount&&hasGuidanceFact(user?.id,businessId,"barcode-linked")&&!hasGuidanceFact(user?.id,businessId,"barcode-count-used")} selector='[data-tour="inv-register"]'/>
       {/* Pistas por acción (docs/219): después del primer conteo, el stock teórico; y el primer panel. */}
       <ActionHint
         id="inventory-theoretical"
-        when={theoreticalStock.size > 0}
+        when={guidanceStockLoaded&&guidanceHistoryLoaded&&ownCounted&&theoreticalStock.size > 0&&historyForStock.length>0}
         selector='[data-tour="inv-table"]'
         title={t("hint_inventory_theoretical_title")}
         description={t("hint_inventory_theoretical_desc")}

@@ -1,3 +1,4 @@
+import { withContextualGuidance } from "./contextual-guidance.mjs"
 import { withScannerGuidance } from "./scanner-guide.mjs"
 // 用户手册 — 中文。必须与 content/es.mjs 逐块对应（由 scripts/build.mjs 检查）。
 const manual = {
@@ -864,4 +865,4 @@ const manual = {
   ],
 }
 
-export default withScannerGuidance(manual,"zh")
+export default withContextualGuidance(withScannerGuidance(manual,"zh"),"zh")

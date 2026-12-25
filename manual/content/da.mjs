@@ -1,3 +1,4 @@
+import { withContextualGuidance } from "./contextual-guidance.mjs"
 import { withScannerGuidance } from "./scanner-guide.mjs"
 // Brugermanual — dansk. Skal følge content/es.mjs blok for blok (kontrolleres af scripts/build.mjs).
 const manual = {
@@ -864,4 +865,4 @@ const manual = {
   ],
 }
 
-export default withScannerGuidance(manual,"da")
+export default withContextualGuidance(withScannerGuidance(manual,"da"),"da")

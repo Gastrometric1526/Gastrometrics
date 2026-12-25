@@ -27,7 +27,6 @@ import { AdsConsent } from "@/components/ads-consent"
 import { GlobalFileDrop } from "@/components/global-file-drop"
 import { PresenceTracker } from "@/components/presence-tracker"
 import { FounderGrantTrigger } from "@/components/founder-grant-trigger"
-import { SubrecipeAnnouncement } from "@/components/subrecipe-announcement"
 import { MigrationPriceDialog } from "@/components/migration-price-dialog"
 import { ReferralTrigger } from "@/components/referral-trigger"
 import { PlanExpiryDialog } from "@/components/plan-expiry-dialog"
@@ -35,8 +34,6 @@ import { PaymentNoticeDialog } from "@/components/payment-notice-dialog"
 import { FeedbackOrchestrator } from "@/components/feedback/feedback-orchestrator"
 import { SupportChat } from "@/components/support-chat"
 import { ModuleActivityTracker } from "@/components/module-activity-tracker"
-import { InviteCoordinator } from "@/components/invite-coordinator"
-import { SubrecipeIntro } from "@/components/subrecipe-intro"
 import { PwaBackGuard } from "@/components/pwa-back-guard"
 import { EmailClickTracker } from "@/components/email-click-tracker"
 import { SubRecipePricePrompt } from "@/components/subrecipe-price-prompt"
@@ -168,21 +165,12 @@ export default function RootLayout({
                     <GuidedJourney />
                   </Suspense>
                   <SubRecipePricePrompt />
-                  {/* Aviso único de subrecetas para cuentas existentes (docs/339) */}
-                  <SubrecipeAnnouncement />
                   {/* Precio de las recetas que llegan a un negocio (docs/341) */}
                   <MigrationPriceDialog />
                   <Suspense fallback={null}>
                     <ModuleActivityTracker />
                   </Suspense>
-                  {/* Invitaciones: módulos y funciones sin usar, Equipo y Referidos (docs/367) */}
-                  <Suspense fallback={null}>
-                    <InviteCoordinator />
-                  </Suspense>
-                  {/* Recordatorio de subrecetas para quien ya tiene recetas (docs/300) */}
-                  <Suspense fallback={null}>
-                    <SubrecipeIntro />
-                  </Suspense>
+                  {/* Contextual discovery is now a compact, plan-aware part of SupportChat. */}
                   <PwaBackGuard />
                   <main className="flex min-h-screen flex-col">
                     {" "}

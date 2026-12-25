@@ -1,4 +1,8 @@
 "use client"
+import {AdviceSignal} from "@/lib/contextual-guidance/client"
+import {isExampleIngredientName,isExampleRecipeName} from "@/lib/example-seed"
+import {useIngredientsLoaded} from "@/lib/storage/ingredients"
+import {useRecipesLoaded} from "@/lib/storage/recipes"
 import { OfflineSnapshotCard } from "@/components/offline-snapshot"
 import { recipeServingCost } from "@/lib/menu-cost"
 import { useState, useEffect, useCallback, useRef } from "react"
@@ -102,6 +106,8 @@ function DashboardContent() {
   // Costo promedio, margen y gastos solo para quien puede ver costos (docs/304).
   const seeCosts = useCanSeeCosts()
   const canAccessTeam = useFeatureAccess("team")
+  const canMermaGuidance=useFeatureAccess("merma")
+  const mainIngReady=useIngredientsLoaded(null), mainRecipeReady=useRecipesLoaded(null)
   const canAccessManualSales = useFeatureAccess("manual_sales")
   // Mismo candado visual por plan que components/sidebar.tsx (ver ese archivo para el
   // porqué) — pedido explícito: las tarjetas grandes de "Acciones Rápidas" son lo
@@ -725,7 +731,9 @@ function DashboardContent() {
                 (docs/80/81/82: "cuatro KPIs sin cajas" del paquete de diseño). Mismos
                 cuatro valores reales de siempre (calculateCurrentStats más arriba),
                 solo cambia cómo se presentan. */}
-            <div data-tour="dash-stats">
+            <AdviceSignal id="ingredientes-06" when={mainIngReady&&canMermaGuidance===true&&getIngredients(null).filter(i=>!i.recipeId&&!isExampleIngredientName(i.name)).length>=3&&!getIngredients(null).some(i=>i.merma?.enabled)} selector='[data-tour="dash-quick-actions"]'/>
+            <AdviceSignal id="bienvenida-03" when={mainRecipeReady&&seeCosts&&getRecipes(null).filter(r=>!isSubRecipe(r)&&!isExampleRecipeName(r.name)&&r.totalCost>0).length===1} selector='[data-tour="dash-stats"]'/>
+                        <div data-tour="dash-stats">
               <StatStrip>
                 {stats.filter((stat) => seeCosts || stat.title !== t("stat_avg_cost")).map((stat, index) => (
                   <StatStripItem

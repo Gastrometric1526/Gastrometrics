@@ -11,7 +11,7 @@ describe("ayuda según la pantalla (docs/368)", () => {
   it("cada ruta encuentra su módulo, también en subpáginas y con parámetros", () => {
     expect(helpContextFor("/ingredientes")?.label).toBe("nav_ingredientes")
     expect(helpContextFor("/ficha-tecnica/abc?x=1")?.tour).toBe("ficha-tecnica")
-    expect(helpContextFor("/business/123/ordenes-compra")?.route).toBe("/business")
+    expect(helpContextFor("/business/123/ordenes-compra")?.route).toBe("/ordenes-compra")
     expect(helpContextFor("/configuracion")).toBeNull()
     expect(helpContextFor(null)).toBeNull()
   })

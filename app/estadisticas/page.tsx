@@ -1,5 +1,8 @@
 "use client"
 
+import { AdviceSignal } from "@/lib/contextual-guidance/client"
+import { isExampleRecipeName } from "@/lib/example-seed"
+
 import { recipeServingCost } from "@/lib/menu-cost"
 import { Suspense, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
@@ -408,6 +411,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
         <div className="flex-1 overflow-hidden">
           <div className="h-full overflow-y-auto">
             <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8 space-y-6">
+              <AdviceSignal id="reportes-02" when={!isLoading&&canAccessPanorama===true&&recipes.some(r=>!isExampleRecipeName(r.name))&&salesImports.length>0} selector='[data-tour="stats-overview-cards"]'/>
               <EstadisticasTour canAccessFinance={!!canAccessFinance && seeCosts} canAccessPlan={!!canAccessPanorama} isBusiness={businessId !== "main"} />
               {/* Header */}
               <div className="flex flex-col items-start sm:flex-row sm:items-center gap-2 md:gap-4">

@@ -1,3 +1,4 @@
+import { withContextualGuidance } from "./contextual-guidance.mjs"
 import { withScannerGuidance } from "./scanner-guide.mjs"
 // Manual de usuario — español (idioma de referencia: los otros 5 deben tener exactamente
 // la misma estructura, lo verifica scripts/build.mjs). Texto con HTML mínimo (<strong>, <em>).
@@ -865,4 +866,4 @@ const manual = {
   ],
 }
 
-export default withScannerGuidance(manual,"es")
+export default withContextualGuidance(withScannerGuidance(manual,"es"),"es")

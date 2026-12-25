@@ -1,4 +1,5 @@
 "use client"
+import {markGuidanceFact} from "@/lib/contextual-guidance/client"
 
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -131,6 +132,7 @@ export function QuickScannedIngredient({ pending, userId, businessId, ingredient
       const linked = await barcodeCatalog({ context:"ingredients", businessId, expectedUserId:userId, op:"linkBatch", operationId:operationId.current, lines:[line] })
       if (!await allowed()) throw Error("session")
       if (!("status" in linked) || linked.status !== "confirmed" || linked.count !== 1) throw Error("unconfirmed")
+      markGuidanceFact(userId,businessId,"barcode-linked")
       onDone(saved.next)
     } catch {
       if (live.current) setStage(confirmedSave.current ? "retryLink" : "retrySave")
