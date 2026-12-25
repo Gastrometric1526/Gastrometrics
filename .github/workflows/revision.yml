@@ -156,7 +156,19 @@ jobs:
         run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
 
       - name: Ayuda contextual — verificación temprana de navegación, pausa, MEP y POS
+        id: contextual-check
         run: node e2e/local/with-env.mjs npx playwright test --project=local e2e/local/32-contextual-guidance.spec.ts
+
+      - name: Evidencia del diagnóstico contextual temprano
+        if: always() && !cancelled() && steps.contextual-check.conclusion == 'failure'
+        uses: actions/upload-artifact@v5
+        with:
+          name: contextual-guidance-early-diagnostic
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Pruebas de toda la app
         run: node e2e/local/with-env.mjs npx playwright test --project=local

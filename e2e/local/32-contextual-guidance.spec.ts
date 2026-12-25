@@ -106,12 +106,13 @@ test("one quiet suggestion after a verified ingredient milestone, then no repeat
  }finally{await admin.from("businesses").delete().eq("id",business)}
 })
 
-test("manual guide opens its exact control in another module, retaining the selected business",async({page,errors},info)=>{
+for(const populated of [true,false])test(`manual guide navigates within selected business and uses an enabled control or exact help fallback: populated=${populated}`,async({page,errors},info)=>{
  test.skip(!isLocal(),"Local disposable Supabase only")
  const env=localEnv(),owner=env.E2E_OWNER_ID,admin=createClient(env.NEXT_PUBLIC_SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
  const business="test-guide-route-"+randomUUID()
  try{
   expect((await admin.from("businesses").insert({id:business,owner_id:owner,name:"Synthetic route guide",data:{type:"restaurant"}})).error).toBeNull()
+  if(populated)expect((await admin.from("ingredients").insert({id:business+"-ing",owner_id:owner,business_id:business,name:"Synthetic ingredient for guided waste",category:"VEGETAL",data:{unit:"gramos",presentation:"Bolsa",pricing:{purchasePrice:100,netContent:1000,pricePerUnit:.1}}})).error).toBeNull()
   await page.route("**/api/support",r=>r.fulfill({status:200,json:{available:true,conversation:null,messages:[],history:[]}}))
   await page.goto("/mis-recetas?business="+business)
   await page.locator("[data-support-fab]").click()
@@ -121,11 +122,24 @@ test("manual guide opens its exact control in another module, retaining the sele
   await expect(guide).toBeVisible()
   await guide.getByRole("button",{name:"Ver en pantalla",exact:true}).click()
   await expect(page).toHaveURL(new RegExp("/ingredientes\\?"))
-  await expect(page.locator("[data-tour-overlay]")).toBeVisible()
+  const target=page.locator('[data-tour="ingredientes-merma-button"]')
+  const tour=page.locator("[data-tour-overlay]")
+  if(populated){
+   await expect(target).toBeEnabled()
+   await expect(tour).toBeVisible({timeout:12_000})
+   await page.screenshot({path:info.outputPath("contextual-section-visible.png")})
+   await tour.locator("button").first().click()
+   await expect(tour).toHaveCount(0)
+  }else{
+   // In an empty catalogue the actual Merma control is disabled.
+   // That is not a bug and the guide must NEVER highlight it as usable.
+   await expect(target).toBeDisabled()
+   await expect(guide).toBeVisible({timeout:12_000})
+   await expect(guide).toContainText("Merma")
+   await expect(tour).toHaveCount(0)
+   await page.screenshot({path:info.outputPath("contextual-section-visible.png")})
+  }
   expect(new URL(page.url()).searchParams.get("business")).toBe(business)
-  await page.screenshot({path:info.outputPath("contextual-section-visible.png")})
-  await page.locator("[data-tour-overlay] button").first().click()
-  await expect(page.locator("[data-tour-overlay]")).toHaveCount(0)
   expect(await page.evaluate(()=>localStorage.getItem("tour_completed_ingredientes"))).toBe("true")
   expect(errors).toEqual([])
  }finally{await admin.from("businesses").delete().eq("id",business)}
