@@ -55,7 +55,7 @@ import { downloadPurchaseOrderPDF, generatePurchaseOrderPDF, generatePurchaseOrd
 import { ShareDocumentMenu } from "@/components/share-document-menu"
 import { DetailPanel, openOnActivate } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
-import { AdviceSignal } from "@/lib/contextual-guidance/client"
+import { AdviceSignal,hasGuidanceFact,markGuidanceFact } from "@/lib/contextual-guidance/client"
 import { isExampleIngredientName } from "@/lib/example-seed"
 import { usePurchaseOrdersLoaded } from "@/lib/storage/purchase-orders"
 import { Edit, Copy, Trash2, PackageCheck, Undo2 } from "lucide-react"
@@ -683,6 +683,7 @@ export function PurchaseOrderPage() {
       setOrders(prev=>cached.some(o=>o.id===confirmed.id&&o.receiptOperationId===confirmed.receiptOperationId)?cached:prev.map(o=>o.id===confirmed.id?confirmed:o))
       setDetailOrder(d=>d?.id===confirmed.id?confirmed:d);setReceiveOrder(null)
       setInventoryItems(getInventory(businessId))
+      if(user?.id){markGuidanceFact(user.id,businessId,"receipt-reviewed");if(payload.some(l=>l.presentationId))markGuidanceFact(user.id,businessId,"receipt-package-confirmed")}
       recordScannerMetric({context:"receipt",outcome:"confirmed",method:"manual",businessId,count:payload.length})
       toast({title:t("receive_toast_title"),description:confirmed.receiptUnknownPriceLines?receiptValuationCopy[language].description:undefined})
       return
@@ -718,6 +719,7 @@ export function PurchaseOrderPage() {
     if(standaloneActive.current.key===standaloneKey){
       setInventoryItems(getInventory(businessId));setStandaloneReceiptOpen(false)
       toast({title:receiptValuationCopy[language].receiptSaved,description:draft.lines.some(l=>l.unitCost===null)?receiptValuationCopy[language].description:undefined})
+      if(user?.id){markGuidanceFact(user.id,businessId,"receipt-reviewed");if(draft.lines.some(l=>l.presentationId))markGuidanceFact(user.id,businessId,"receipt-package-confirmed")}
       recordScannerMetric({context:"receipt",outcome:"confirmed",method:draft.sourceDocumentCount?"ocr":"manual",businessId,count:draft.lines.length})
     }
     return {status:"confirmed" as const}
@@ -1302,6 +1304,8 @@ export function PurchaseOrderPage() {
           renderScanner={(stage:(lines:StagedReceiptScan[])=>boolean,context?:{supplierId?:string|null;market?:string|null})=><ContextualScannerButton adapter={createReceiptScannerAdapter({businessId:businessId??null,scopeKey:JSON.stringify([standaloneKey,context?.supplierId??null,context?.market??null]),label:t("nav_ordenes_compra"),ingredients,unitLabel:u=>getUnitLabel(u,language),active:()=>standaloneActive.current.active&&standaloneActive.current.key===standaloneKey,stage,...(context?.supplierId&&context.market?{privateContext:{providerId:context.supplierId,market:context.market}}:{})})}/>}
         />}
         <PurchaseReturnDialog order={returnOrder} open={!!returnOrder} onOpenChange={(o) => !o && setReturnOrder(null)} onConfirm={handleReturnConfirm} />
+        <AdviceSignal id="compras-05" when={guidanceOrdersLoaded&&canAtomicReceipt&&!detailOrder&&!receiveOrder&&orders.some(o=>o.status!=="received"&&o.status!=="cancelled"&&o.items.length>0&&o.items.every(i=>i.ingredientId&&i.quantityToBuy>0&&ingredients.some(ing=>ing.id===i.ingredientId&&!isExampleIngredientName(ing.name))))&&!hasGuidanceFact(user?.id,businessId,"receipt-reviewed")} selector='[data-order-row]:not([data-order-status="received"]):not([data-order-status="cancelled"])'/>
+        <AdviceSignal id="compras-08" when={guidanceOrdersLoaded&&canAtomicReceipt&&receiptSuppliers.length>0&&hasGuidanceFact(user?.id,businessId,"barcode-count-eligible")&&!hasGuidanceFact(user?.id,businessId,"receipt-package-confirmed")&&!standaloneReceiptOpen&&!receiveOrder} selector='[data-testid="receipt-review-open"]'/>
         <AdviceSignal id="compras-02" when={guidanceOrdersLoaded&&canAccessManualOrders===true&&!orders.length&&ingredients.filter(i=>!i.recipeId&&!isExampleIngredientName(i.name)).length>=3} selector='[data-tour="ordenes-new"]'/>
         <ActionHint
           id="orders-receive"

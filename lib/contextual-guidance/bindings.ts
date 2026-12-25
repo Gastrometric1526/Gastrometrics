@@ -2,6 +2,19 @@
  * only when a real, scoped producer has verified evidence. Everything else remains
  * available as exact on-demand help. This list is enforced at both API and client. */
 export const liveBindings = {
+ "ventas-08":"Loaded genuine positive sales in at least two recorded ticket channels with history access",
+ "ventas-09":"Loaded positive historical sales period before current day, date filter not used on device",
+ "ventas-10":"Loaded prior period and actual administrative PDF access; no completed history export on device",
+ "bienvenida-04":"Explicit welcome skip at least 72 hours ago; verified empty own scoped data and no business",
+ "cuenta-03":"Loaded owner business list, one active business, actual spare business capacity and genuine recipes, seasoned usage",
+ "cuenta-04":"Successful second business creation, no observed navigation since on this device",
+ "barra-03":"Loaded real beverage ingredient and recipe library, no genuine beverage recipe",
+ "ingredientes-12":"Two genuine recipes with validated explicit diet claims; filter unused on device",
+ "ficha-05":"Returned from saving a costed real recipe without selected pricing method or manually set price",
+ "subrecetas-05":"Returned from saving actual subrecipe with explicit sale price and real cost",
+ "inventario-08":"Negative unexplained variance from real count calculation, no inferred cause; loss tab not opened on device",
+ "compras-05":"Loaded pending order with exact own ingredient links and positive quantities; atomic receiving permitted, no reviewed receipt on device",
+ "compras-08":"Verified provider list, confirmed eligible barcode presentation and atomic receipt access; no completed package receipt on device",
  "reportes-10":"Real sale and recipe evidence, reports authorized, no successful report PDF on device",
  "extra-08":"Successful full report PDF for a validated period, no generated custom report on device",
  "pdfs-02":"Successful menu PDF generation in current scope, permitted documents available",

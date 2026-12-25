@@ -802,7 +802,7 @@ export default function InventoryPage() {
               />
             </StatStrip>
 
-            <Tabs defaultValue="inventory" value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <Tabs defaultValue="inventory" value={activeTab} onValueChange={tab=>{if(user?.id&&tab==="control")markGuidanceFact(user.id,businessId,"inventory-loss-review-used");setActiveTab(tab)}} className="w-full">
               <TabsList className="mb-4 flex h-auto w-full max-w-full flex-wrap justify-start gap-x-1 gap-y-0 sm:w-fit [&>[role=tab]]:min-h-11 [&>[role=tab]]:min-w-0 [&>[role=tab]]:max-w-full [&>[role=tab]]:whitespace-normal [&>[role=tab]]:break-words [&>[role=tab]]:px-2 sm:[&>[role=tab]]:px-3">
                 <TabsTrigger value="inventory">{t("inventario_tab_stock")}</TabsTrigger>
                 {hasStations && (
@@ -1293,6 +1293,7 @@ export default function InventoryPage() {
       </DetailPanel>
       {confirmDialog}
 
+      <AdviceSignal id="inventario-08" when={guidanceStockLoaded&&guidanceHistoryLoaded&&ownCounted&&[...theoreticalStock.entries()].some(([id,s])=>items.some(i=>i.id===id&&!isExampleIngredientName(i.name))&&s.lastCountVariance!==null&&s.lastCountVariance<0)&&!hasGuidanceFact(user?.id,businessId,"inventory-loss-review-used")} selector='[data-tour="inv-control-tab"]'/>
       <AdviceSignal id="inventario-02" when={guidanceStockLoaded&&!isLoading&&ownCounted&&items.some(i=>!isExampleIngredientName(i.name)&&i.currentStock!==null&&Number.isFinite(i.currentStock)&&i.minStock>0)&&!hasGuidanceFact(user?.id,businessId,"inventory-status-used")&&canAccessInventory===true} selector='[data-testid="inventory-status-filter"]'/>
       <AdviceSignal id="inventario-06" when={guidanceStockLoaded&&!isLoading&&seeCosts&&items.some(i=>!isExampleIngredientName(i.name)&&i.currentStock!==null&&i.currentStock>0&&i.price>0&&(packageLookup(i.id)??0)>0)&&canAccessInventory===true} selector='[data-tour="inv-value"]'/>
       <AdviceSignal id="extra-05" when={guidanceStockLoaded&&guidanceHistoryLoaded&&!isLoading&&ownCounted&&items.some(i=>!!i.presentation&&i.currentStock!==null&&!isExampleIngredientName(i.name)&&(packageLookup(i.id)??0)>1)&&historyForStock.some(s=>s.inventoryMode==="metric"&&s.type!=="purchase")&&!historyForStock.some(s=>s.inventoryMode==="presentation")&&canAccessInventory===true} selector='[data-tour="inv-register"]'/>

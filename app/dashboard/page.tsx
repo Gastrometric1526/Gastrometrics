@@ -1,5 +1,6 @@
 "use client"
-import {AdviceSignal} from "@/lib/contextual-guidance/client"
+import {AdviceSignal,hasGuidanceFact,markGuidanceFact} from "@/lib/contextual-guidance/client"
+import {onboardingState} from "@/lib/onboarding"
 import {isExampleIngredientName,isExampleRecipeName} from "@/lib/example-seed"
 import {useIngredientsLoaded} from "@/lib/storage/ingredients"
 import {useRecipesLoaded} from "@/lib/storage/recipes"
@@ -65,13 +66,13 @@ import { BusinessLockedNotice } from "@/components/business-lock-overlay"
 import { AllergenFeaturePrompt } from "@/components/allergen-feature-prompt"
 import { ReferralInviteeCard } from "@/components/referral-invitee-card"
 import { refreshPlanStatus } from "@/lib/plan-status"
-import { useFeatureAccess, useActiveMembership, setCurrentPlanSlug, getMinimumPlanForFeature } from "@/lib/plan-access"
+import { useFeatureAccess, useActiveMembership, setCurrentPlanSlug, getMinimumPlanForFeature,getMaxBusinesses } from "@/lib/plan-access"
 import type { FeatureKey } from "@/lib/plans"
 import { Lock, Sparkles } from "lucide-react"
 import { useNavigationItems } from "@/components/sidebar"
 import { moduleCardStyle } from "@/lib/module-card-style"
 import { AdminRestrictedPage } from "@/components/admin-restricted"
-import { getAllBusinesses, refreshBusinesses, useAllBusinesses } from "@/lib/storage/businesses"
+import { getAllBusinesses, refreshBusinesses, useAllBusinesses,useBusinessesLoaded } from "@/lib/storage/businesses"
 import { getRecipes, ensureRecipesLoaded, isSubRecipe } from "@/lib/storage/recipes"
 import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
 import { getIngredients, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
@@ -124,6 +125,8 @@ function DashboardContent() {
   // A request started during auth bootstrap can be invalidated before it resolves.
   // Subscribe to accepted cache snapshots instead of freezing its transient [] result.
   const businesses = useAllBusinesses()
+  const guideBusinessesLoaded=useBusinessesLoaded()
+  const welcomeWasSkipped=onboardingState(user?.user_metadata)?.status==="skipped"&&Date.now()-Date.parse(onboardingState(user?.user_metadata)?.at??"")>=3*86_400_000
   const businessScope = businesses.map(b => b.id).sort().join("|")
   const [currentTime, setCurrentTime] = useState(new Date())
   const [teamActivityTab, setTeamActivityTab] = useState(false)
@@ -491,6 +494,7 @@ function DashboardContent() {
       )
 
       if (user) {
+        if(getAllBusinesses().filter(b=>b.ownerId===user.id).length===2)markGuidanceFact(user.id,null,"second-business-created")
         logActivity({ user, businessId: newBusiness.id, module: "negocios", action: "created", entityLabel: newBusiness.name })
       }
 
@@ -529,9 +533,10 @@ function DashboardContent() {
 
   const handleBusinessClick = useCallback(
     (businessId: string) => {
+      if(user?.id)markGuidanceFact(user.id,null,"business-visited")
       router.push(`/business/${businessId}`)
     },
-    [router],
+    [router,user?.id],
   )
 
 
@@ -731,6 +736,9 @@ function DashboardContent() {
                 (docs/80/81/82: "cuatro KPIs sin cajas" del paquete de diseño). Mismos
                 cuatro valores reales de siempre (calculateCurrentStats más arriba),
                 solo cambia cómo se presentan. */}
+            <AdviceSignal id="bienvenida-04" when={welcomeWasSkipped&&mainIngReady&&mainRecipeReady&&guideBusinessesLoaded&&!businesses.length&&getIngredients(null).every(i=>isExampleIngredientName(i.name))&&getRecipes(null).every(r=>isExampleRecipeName(r.name))&&!previewActive} selector='[data-tour="dash-quick-actions"]'/>
+            <AdviceSignal id="cuenta-03" when={mainRecipeReady&&guideBusinessesLoaded&&!previewActive&&businesses.filter(b=>b.ownerId===user?.id&&b.isActive!==false).length===1&&businesses.length<getMaxBusinesses()&&getRecipes(null).filter(r=>!isExampleRecipeName(r.name)).length>=3} selector='[data-tour="dash-add-business"]'/>
+            <AdviceSignal id="cuenta-04" when={guideBusinessesLoaded&&!previewActive&&businesses.filter(b=>b.ownerId===user?.id&&b.isActive!==false).length>=2&&hasGuidanceFact(user?.id,null,"second-business-created")&&!hasGuidanceFact(user?.id,null,"business-visited")} selector='[data-tour="dash-business-card"]'/>
             <AdviceSignal id="ingredientes-06" when={mainIngReady&&canMermaGuidance===true&&getIngredients(null).filter(i=>!i.recipeId&&!isExampleIngredientName(i.name)).length>=3&&!getIngredients(null).some(i=>i.merma?.enabled)} selector='[data-tour="dash-quick-actions"]'/>
             <AdviceSignal id="bienvenida-03" when={mainRecipeReady&&seeCosts&&getRecipes(null).filter(r=>!isSubRecipe(r)&&!isExampleRecipeName(r.name)&&r.totalCost>0).length===1} selector='[data-tour="dash-stats"]'/>
                         <div data-tour="dash-stats">
@@ -764,6 +772,7 @@ function DashboardContent() {
                   {businesses.slice(0, 6).map((business) => (
                     <div
                       key={business.id}
+                      data-tour="dash-business-card"
                       className="bg-card hover:bg-canvas-alt transition-colors duration-150 p-5 cursor-pointer"
                       onClick={() => handleBusinessClick(business.id)}
                     >

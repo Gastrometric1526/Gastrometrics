@@ -130,3 +130,46 @@ test("manual guide opens its exact control in another module, retaining the sele
   expect(errors).toEqual([])
  }finally{await admin.from("businesses").delete().eq("id",business)}
 })
+
+for(const planned of [false,true])test(`MEP suggestion uses verified scope, existing plan=${planned}`,async({page,errors},info)=>{
+ test.skip(!isLocal(),"Local disposable Supabase only")
+ const env=localEnv(),owner=env.E2E_OWNER_ID,db=createClient(env.NEXT_PUBLIC_SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
+ const business="test-guide-mep-"+randomUUID(),recipe=business+"-r",menu=business+"-m",ingredient=business+"-i"
+ try{
+  expect((await db.from("businesses").insert({id:business,owner_id:owner,name:"Synthetic kitchen",data:{type:"restaurant"}})).error).toBeNull()
+  expect((await db.from("ingredients").insert({id:ingredient,owner_id:owner,business_id:business,name:"Synthetic produce",category:"VEGETAL",data:{unit:"gramos",pricing:{netContent:1000,purchasePrice:100,pricePerUnit:.1}}})).error).toBeNull()
+  expect((await db.from("recipes").insert({id:recipe,owner_id:owner,business_id:business,name:"Synthetic main",classification:"Plato fuerte",data:{servings:1,yieldAmount:1,yieldUnit:"porciones",totalCost:20,costPerServing:20,ingredients:[{id:"l",ingredientId:ingredient,name:"Synthetic produce",category:"VEGETAL",quantity:200,unit:"gramos",measure:"g",cost:20,unitCost:.1,costPerMeasure:.1}]}})).error).toBeNull()
+  expect((await db.from("menus").insert({id:menu,owner_id:owner,business_id:business,name:"Synthetic menu",data:{items:[{id:"first",recipeId:recipe,section:"fuerte",enabled:true,stepId:"s"}],steps:[{id:"s",name:"Principal",order:0}]}})).error).toBeNull()
+  const day=new Date().toISOString().slice(0,10)
+  if(planned)expect((await db.from("pos_data").insert({id:business+"::mep",business_id:business,owner_id:owner,kind:"config",data:{areas:{},menus:{[menu]:{days:{[day]:{[recipe]:1}},extras:[]}}}})).error).toBeNull()
+  let claims=0
+  await page.route("**/api/support",r=>r.fulfill({status:200,json:{available:true,conversation:null,messages:[],history:[]}}))
+  await page.route("**/api/account/contextual-guidance",r=>{
+   const body=r.request().postDataJSON();if(body.op==="claim"){
+    claims++;expect(body.id).toBe("menus-04");const at=Date.now();return r.fulfill({status:200,json:{ok:true,shownAt:at,state:presented(EMPTY_GUIDANCE,body.id,at)}})
+   }
+   return r.fulfill({status:200,json:{ok:true}})
+  })
+  await page.clock.install({time:new Date()})
+  const read=page.waitForResponse(r=>r.url().includes("/rest/v1/pos_data")&&r.url().includes("mep")&&r.request().method()==="GET")
+  await page.goto("/menus?business="+business)
+  await expect(page.locator('[data-tour="menus-mep"]').first()).toBeVisible()
+  expect((await read).ok()).toBe(true)
+  await page.waitForTimeout(300)
+  await page.evaluate(id=>{
+   for(const k of ["gm_hints_off","gm_attention_v1","gm_invites:"+id,"gm_contextual_local:"+id])localStorage.removeItem(k)
+   window.dispatchEvent(new CustomEvent("gm:contextual-guidance:changed",{detail:{userId:id}}))
+  },owner)
+  await page.clock.fastForward(160_000)
+  if(planned){await expect(page.getByTestId("contextual-tip")).toHaveCount(0);expect(claims).toBe(0)}
+  else{
+   const tip=page.getByTestId("contextual-tip");await expect(tip).toBeVisible()
+   await expect(tip).toContainText("¿Ya preparaste tu mise en place?")
+   expect(claims).toBe(1)
+   await page.screenshot({path:info.outputPath("contextual-tip-desktop.png")})
+   await tip.getByRole("button",{name:"Ahora no",exact:true}).first().click()
+   await page.clock.fastForward(180_000);expect(claims).toBe(1)
+  }
+  expect(errors).toEqual([])
+ }finally{await db.from("businesses").delete().eq("id",business)}
+})

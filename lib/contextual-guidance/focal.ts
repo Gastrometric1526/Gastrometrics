@@ -49,8 +49,9 @@ export const focal:Record<string,{path:string;selector:string}>={
  "ventas-01":{path:"/ventas",selector:'[data-tour="ventas-header"]'},
  "ventas-03":{path:"/ventas",selector:'[data-tour="ventas-register-card"]'},
  "ventas-06":{path:"/ventas",selector:'#ventas-tab-productos'},
- "ventas-09":{path:"/ventas",selector:'[data-tour="ventas-history"]'},
- "ventas-10":{path:"/ventas",selector:'[data-tour="ventas-history"]'},
+ "ventas-09":{path:"/ventas",selector:'[data-tour="ventas-history-range"]'},
+ "ventas-10":{path:"/ventas",selector:'[data-tour="ventas-history-export"]'}
+ ,"ventas-08":{path:"/ventas",selector:'[data-tour="ventas-tables-card"]'},
  "salon-01":{path:"/salon",selector:'[data-tour="salon-header"]'},
  "salon-02":{path:"/salon",selector:'[data-tour="salon-header"]'},
  "salon-03":{path:"/salon",selector:'[data-tour="salon-settings"]'},

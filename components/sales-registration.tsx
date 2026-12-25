@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { AdviceSignal,hasGuidanceFact } from "@/lib/contextual-guidance/client"
+import { useEffect, useState,useMemo } from "react"
 import Link from "next/link"
 import { Armchair, UploadCloud } from "lucide-react"
 import { InfoHint } from "@/components/info-hint"
@@ -18,6 +19,7 @@ import { useSalesImports, useSalesImportsLoaded, ensureSalesImportsLoaded } from
 
 interface Props {
   businessId: string
+  guidanceUserId?:string
   canAccessPos: boolean
   canImport: boolean
   canRecord: boolean
@@ -32,7 +34,7 @@ export function SalesRegistration(props: Props) {
   return <ScopedRegistration key={props.businessId} {...props} />
 }
 
-function ScopedRegistration({ businessId, canAccessPos, canImport, canRecord, canSeeHistory, canCashUp }: Props) {
+function ScopedRegistration({ businessId,guidanceUserId, canAccessPos, canImport, canRecord, canSeeHistory, canCashUp }: Props) {
   const { t } = useLanguage()
   const recipes = useSellableRecipes(businessId)
   const menus = useMenus(businessId)
@@ -43,6 +45,14 @@ function ScopedRegistration({ businessId, canAccessPos, canImport, canRecord, ca
   const menusReady = useMenusLoaded(businessId)
   const salesReady = useSalesImportsLoaded(businessId)
   const ready = recipesReady && productsReady && ingredientsReady && menusReady && salesReady
+  const channelCount=useMemo(()=>{
+   const values=new Set<string>()
+   if(ready)for(const imp of salesImports.filter(i=>i.source==="manual")){
+    const paidTickets=new Set((imp.lines??[]).filter(l=>l.quantity>0&&l.revenue>0&&l.ticketId).map(l=>l.ticketId))
+    for(const ticket of imp.tickets??[])if(ticket.channel&&paidTickets.has(ticket.id))values.add(ticket.channel)
+   }
+   return values.size
+  },[salesImports,ready])
   const [isImportOpen, setIsImportOpen] = useState(false)
   const [timedOut, setTimedOut] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -90,8 +100,9 @@ function ScopedRegistration({ businessId, canAccessPos, canImport, canRecord, ca
         </>}
       </CardContent></Card>
     ) : <>
+      {guidanceUserId&&<AdviceSignal id="ventas-08" when={canRecord&&canSeeHistory&&channelCount>=2&&!hasGuidanceFact(guidanceUserId,businessId,"sales-history-filter-used")} selector='[data-tour="ventas-tables-card"]'/>}
       {canRecord && <ManualSalesTab businessId={businessId} salesImports={salesImports} recipes={recipes} menus={menus} showInsights={canSeeHistory} canCashUp={canCashUp} />}
-      {canSeeHistory && <SalesHistoryBreakdown salesImports={salesImports} recipes={recipes} menus={menus} businessId={businessId} />}
+      {canSeeHistory && <SalesHistoryBreakdown salesImports={salesImports} recipes={recipes} menus={menus} businessId={businessId} guidanceUserId={guidanceUserId} />}
       {canImport && <POSSalesImportDialog open={isImportOpen} onOpenChange={setIsImportOpen} businessId={businessId} recipes={recipes} onImported={() => setIsImportOpen(false)} />}
     </>}
   </>

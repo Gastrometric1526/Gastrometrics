@@ -1,5 +1,6 @@
 "use client"
 
+import { AdviceSignal,hasGuidanceFact,markGuidanceFact } from "@/lib/contextual-guidance/client"
 import { useMemo, useState } from "react"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from "recharts"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -37,6 +38,7 @@ interface SalesHistoryBreakdownProps {
   menus: Menu[]
   /** Para el encabezado del PDF exportado (nombre/logo real del negocio) — se omite en la vista combinada de Reportes, donde no hay un solo negocio dueño de los datos. */
   businessId?: string
+  guidanceUserId?:string
   /** Presente cuando este desglose combina más de un negocio (vista de Reportes a nivel Dashboard). */
   combinedBusinessCount?: number
 }
@@ -55,7 +57,7 @@ export function SalesHistoryBreakdown({
   recipes,
   menus,
   businessId,
-  combinedBusinessCount,
+  combinedBusinessCount,guidanceUserId,
 }: SalesHistoryBreakdownProps) {
   const { t, language } = useLanguage()
   // El historial lleva ventas y márgenes: PDF con nivel «Administrativo» en Equipo (docs/216).
@@ -138,6 +140,7 @@ export function SalesHistoryBreakdown({
       granularity,
       rangeLabel: rangeLabel(),
     })
+    if(guidanceUserId&&businessId)markGuidanceFact(guidanceUserId,businessId,"sales-history-exported")
   }
 
   if (allPeriods.length === 0) {
@@ -158,6 +161,10 @@ export function SalesHistoryBreakdown({
 
   return (
     <Card className="border-border bg-card" data-tour="ventas-history">
+      {guidanceUserId&&businessId&&!combinedBusinessCount&&<>
+      <AdviceSignal id="ventas-09" when={allPeriods.some(p=>p.endDate<toIsoDate(new Date())&&p.revenue>0)&&!hasGuidanceFact(guidanceUserId,businessId,"sales-history-filter-used")} selector='[data-tour="ventas-history-range"]'/>
+      <AdviceSignal id="ventas-10" when={canExportPdf&&periods.some(p=>p.endDate<toIsoDate(new Date())&&p.revenue>0)&&!hasGuidanceFact(guidanceUserId,businessId,"sales-history-exported")} selector='[data-tour="ventas-history-export"]'/>
+      </>}
       <CardHeader className="flex flex-col gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -167,7 +174,7 @@ export function SalesHistoryBreakdown({
             </CardTitle>
           </div>
           {canExportPdf && (
-            <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-2 shrink-0" disabled={periods.length === 0}>
+            <Button data-tour="ventas-history-export" variant="outline" size="sm" onClick={handleExportPDF} className="gap-2 shrink-0" disabled={periods.length === 0}>
               <Download className="h-4 w-4" />
               {t("sales_history_export_pdf")}
             </Button>
@@ -191,8 +198,8 @@ export function SalesHistoryBreakdown({
           </div>
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">{t("sales_history_range_label")}</Label>
-            <Select value={range} onValueChange={(v) => setRange(v as RangeOption)}>
-              <SelectTrigger className="w-full sm:w-44">
+            <Select value={range} onValueChange={(v) => {if(guidanceUserId&&businessId)markGuidanceFact(guidanceUserId,businessId,"sales-history-filter-used");setRange(v as RangeOption)}}>
+              <SelectTrigger data-tour="ventas-history-range" className="w-full sm:w-44">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

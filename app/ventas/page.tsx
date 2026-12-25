@@ -46,10 +46,10 @@ function VentasPageInner() {
   const businessId = searchParams.get("business") || "main"
   const { user, authChecked, isLoggedIn } = useAuth()
   if (!authChecked || !isLoggedIn || !user) return <AuthGuard>{null}</AuthGuard>
-  return <ScopedVentas key={JSON.stringify([user.id, businessId])} businessId={businessId} />
+  return <ScopedVentas key={JSON.stringify([user.id, businessId])} businessId={businessId} guidanceUserId={user.id} />
 }
 
-function ScopedVentas({ businessId }: { businessId: string }) {
+function ScopedVentas({ businessId,guidanceUserId }: { businessId: string;guidanceUserId:string }) {
   const searchParams = useSearchParams()
   const { t } = useLanguage()
   // Productos sin receta (docs/438): los arma quien ve costos.
@@ -138,6 +138,7 @@ function ScopedVentas({ businessId }: { businessId: string }) {
 
                 {tabs.includes("registrar") && <TabsContent value="registrar" className="space-y-6 mt-4">
                   <SalesRegistration
+                    guidanceUserId={guidanceUserId}
                     businessId={businessId}
                     canAccessPos={canAccessPos === true}
                     canImport={canAccessFinance === true}

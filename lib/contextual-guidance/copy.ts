@@ -5,6 +5,32 @@ type Copy={title:string;body:string}
 // Fixed localized wording for new contextual triggers; full localized manual
 // section is the authority for deeper explanations. No runtime translation or AI.
 const localized:Record<string,Record<Exclude<LanguageCode,"es">,readonly [string,string]>>={
+ "ventas-08":{
+ en:["Selling through different channels?","Compare recorded sales from dining, delivery or other channels."],da:["Sælger du gennem forskellige kanaler?","Sammenlign registreret salg fra restaurant, levering og andre kanaler."],fr:["Vendez-vous via plusieurs canaux ?","Comparez les ventes enregistrées en salle, livraison ou autres canaux."],pt:["Vende por canais diferentes?","Compare vendas registradas no salão, delivery ou outros canais."],zh:["通过多个渠道销售吗？","比较堂食、配送或其他渠道的实际销售记录。"]},
+ "ventas-09":{
+ en:["Review your sales history","Find earlier records and filter the period you need."],da:["Se salgshistorikken","Find tidligere registreringer og filtrér den ønskede periode."],fr:["Consultez votre historique de ventes","Retrouvez les enregistrements et filtrez la période souhaitée."],pt:["Revise seu histórico de vendas","Encontre registros anteriores e filtre o período desejado."],zh:["查看销售历史","查找先前记录并筛选需要的时间范围。"]},
+ "ventas-10":{
+ en:["Prepare your accounting records","Export authorized records for the period you need."],da:["Klargør regnskabsregistreringerne","Eksportér de tilladte registreringer for perioden."],fr:["Préparez vos documents comptables","Exportez les enregistrements autorisés de la période."],pt:["Prepare seus registros contábeis","Exporte registros autorizados do período."],zh:["准备会计记录","导出所需期间内有权限的记录。"]},
+ "bienvenida-04":{
+ en:["Start with what you already have","Import ingredients and recipes rather than retyping them."],da:["Start med det, du allerede har","Importér ingredienser og opskrifter i stedet for at skrive dem igen."],fr:["Commencez avec ce que vous avez","Importez ingrédients et recettes sans les ressaisir."],pt:["Comece com o que já tem","Importe ingredientes e receitas sem redigitar."],zh:["从已有资料开始","导入食材和配方，不必重新输入。"]},
+ "cuenta-03":{
+ en:["Managing another kitchen?","Keep ingredients, recipes and sales separate by business."],da:["Driver du et andet køkken?","Hold ingredienser, opskrifter og salg adskilt pr. virksomhed."],fr:["Gérez-vous une autre cuisine ?","Séparez ingrédients, recettes et ventes par établissement."],pt:["Gerencia outra cozinha?","Separe ingredientes, receitas e vendas por negócio."],zh:["还管理另一家厨房吗？","按商家分开食材、配方和销售。"]},
+ "cuenta-04":{
+ en:["Each kitchen has its own space","Switch businesses without mixing stock and costs."],da:["Hvert køkken har sit eget rum","Skift virksomhed uden at blande lager og omkostninger."],fr:["Chaque cuisine a son espace","Changez d’établissement sans mélanger stocks et coûts."],pt:["Cada cozinha tem seu espaço","Troque de negócio sem misturar estoque e custos."],zh:["每家厨房都有独立空间","切换商家，避免混淆库存和成本。"]},
+ "barra-03":{
+ en:["Create a beverage recipe","Calculate what each serving uses, including its ingredients and units."],da:["Opret en drikkeopskrift","Beregn ingredienser og enheder for hver servering."],fr:["Créez une fiche boisson","Calculez les ingrédients et unités de chaque service."],pt:["Crie uma ficha de bebida","Calcule ingredientes e unidades de cada serviço."],zh:["创建饮品配方","计算每份饮品的食材和用量。"]},
+ "ingredientes-12":{
+ en:["Find dishes by their type","Filter your verified dietary classifications rather than searching one by one."],da:["Find retter efter type","Filtrér efter bekræftede kosttyper i stedet for at søge én ad gangen."],fr:["Trouvez les plats par type","Filtrez les classifications alimentaires confirmées sans chercher un à un."],pt:["Encontre pratos pelo tipo","Filtre classificações alimentares confirmadas sem buscar um a um."],zh:["按菜品类型查找","按已确认的饮食分类筛选，无需逐个查找。"]},
+ "ficha-05":{
+ en:["How do you choose a sale price?","Compare available calculation methods for your operation."],da:["Hvordan vælger du en salgspris?","Sammenlign de tilgængelige beregningsmetoder."],fr:["Comment choisissez-vous le prix de vente ?","Comparez les méthodes de calcul disponibles."],pt:["Como escolhe o preço de venda?","Compare os métodos de cálculo disponíveis."],zh:["如何确定销售价格？","比较适合经营的计算方法。"]},
+ "subrecetas-05":{
+ en:["Do you sell this preparation too?","Check how its own sale price relates to the cost."],da:["Sælger du også denne tilberedning?","Se hvordan dens salgspris hænger sammen med kostprisen."],fr:["Vendez-vous aussi cette préparation ?","Vérifiez le prix de vente propre par rapport au coût."],pt:["Vende também essa preparação?","Confira seu preço de venda próprio em relação ao custo."],zh:["也单独销售这份备料吗？","检查独立售价与成本的关系。"]},
+ "inventario-08":{
+ en:["Need to record a loss?","Use the loss register when appropriate; differences can have many causes."],da:["Skal du registrere et tab?","Brug tabsregistreringen, når det passer; forskelle kan have flere årsager."],fr:["Faut-il enregistrer une perte ?","Utilisez le registre si nécessaire; les écarts ont plusieurs causes possibles."],pt:["Precisa registrar uma perda?","Use o registro quando necessário; diferenças podem ter várias causas."],zh:["需要登记损失吗？","适当时使用损失登记；差异可能有多种原因。"]},
+ "compras-05":{
+ en:["Check what actually arrived","Compare received and ordered quantities before confirming."],da:["Kontrollér hvad der faktisk kom","Sammenlign modtagne og bestilte mængder, før du bekræfter."],fr:["Vérifiez ce qui est arrivé","Comparez les quantités reçues et commandées avant confirmation."],pt:["Confira o que chegou","Compare as quantidades recebidas e pedidas antes de confirmar."],zh:["核对实际到货","确认前比较实收数量与订购数量。"]},
+ "compras-08":{
+ en:["Use the scanner when receiving goods","Confirm each product and package before recording arrival."],da:["Brug scanneren ved varemodtagelse","Bekræft hver vare og emballage før modtagelse registreres."],fr:["Scannez à la réception","Confirmez chaque produit et conditionnement avant d’enregistrer."],pt:["Use o leitor no recebimento","Confirme produto e apresentação antes de registrar a chegada."],zh:["收货时使用扫描器","登记到货前确认每件商品及包装规格。"]},
  "reportes-10":{
  en:["Take your reports with you","Select authorized sections and generate a PDF with charts."],da:["Tag rapporterne med dig","Vælg tilladte afsnit og generér en PDF med grafer."],fr:["Emportez vos rapports","Sélectionnez les sections autorisées et générez un PDF avec graphiques."],pt:["Leve seus relatórios com você","Selecione seções autorizadas e gere um PDF com gráficos."],zh:["随身携带报表","选择有权限的部分，并生成带图表的 PDF。"]},
  "pdfs-02":{

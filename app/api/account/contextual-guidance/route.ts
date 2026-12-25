@@ -33,7 +33,7 @@ export async function POST(request:Request) {
   if(g){
    if(g.chapter==="admin"||initialLegacy?.allOff===true||!canPresent(initialGuidance(initialMeta[GUIDE_STATE_KEY],false),g.id,Date.now(),user.created_at))return deny()
    const {data:presence,error:presenceError}=await sb.from("user_presence").select("total_active_seconds").eq("user_id",user.id).maybeSingle()
-   if(presenceError||!presence||Number(presence.total_active_seconds)<(g.mode==="referral"||g.id==="equipo-02"?10800:600))return deny()
+   if(presenceError||!presence||Number(presence.total_active_seconds)<(g.mode==="referral"||["equipo-02","cuenta-03"].includes(g.id)?10800:600))return deny()
   }
   const lock=supabaseLockClient()
   if(!lock.releaseOwnedLock)return deny()

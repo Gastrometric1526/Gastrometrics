@@ -27,7 +27,7 @@ import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { DetailPanel } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
-import { AdviceSignal } from "@/lib/contextual-guidance/client"
+import { AdviceSignal,hasGuidanceFact,markGuidanceFact } from "@/lib/contextual-guidance/client"
 import { isExampleRecipeName, isExampleIngredientName } from "@/lib/example-seed"
 import { ChannelPricesDialog } from "@/components/channel-prices-dialog"
 
@@ -61,6 +61,7 @@ import { takePendingFile } from "@/lib/pending-file"
 import { Sidebar } from "@/components/sidebar"
 import { MisRecetasTour } from "@/components/page-tours"
 import { RecipeCard } from "@/components/recipe-card"
+import { isBeverageCategory,isBeverageRecipe } from "@/lib/beverage"
 import { createDishLabelResolver, type DishLabels } from "@/lib/diet"
 import { dishTags as buildDishTags, proteinLabelKey } from "@/lib/dish-tags"
 import { DIET_FILTERS, matchesDietFilter, type DietFilter } from "@/lib/diet-filter"
@@ -93,12 +94,11 @@ import { SUBRECIPE_CLASSIFICATION, classifications as recipeClassifications } fr
 import { currentUnitPrice, unitMarginPercent } from "@/lib/recipe-pricing"
 import { recipeServingCost } from "@/lib/menu-cost"
 import { useCanSeeCosts } from "@/components/cost-gate"
-import { isBeverageRecipe } from "@/lib/beverage"
 import { getClassificationLabel } from "@/lib/classification-labels"
 import { useLanguage } from "@/contexts/language-context"
 import { syncSubRecipeToIngredient, deleteSubRecipeIngredient } from "@/lib/subrecipe/core"
 import { COPY_INGREDIENT, migrateCompleteRecipe, planIngredientMigration, type MigrationIngredientRow } from "@/lib/subrecipe/migration"
-import { ensureIngredientsLoaded, getIngredients, useIngredients } from "@/lib/storage/ingredients"
+import { ensureIngredientsLoaded, getIngredients, useIngredients,useIngredientsLoaded } from "@/lib/storage/ingredients"
 import { distinguishLabel, repeatedNames } from "@/lib/ingredient-match"
 import type { Ingredient } from "@/types/ingredient"
 import { useAllBusinesses } from "@/lib/storage/businesses"
@@ -329,6 +329,7 @@ export default function MisRecetasPage() {
   // The storage hooks subscribe to write-through updates and auth-generation reloads.
   // Labels use the same live scoped ingredients; no delayed tick or stale diet map.
   const labelIngredients = useIngredients(businessId)
+  const guidanceIngredientsReady=useIngredientsLoaded(businessId)
   const resolveLabels = useMemo(() => {
     const resolve = createDishLabelResolver(labelIngredients, recipes)
     const cache = new WeakMap<Recipe, DishLabels>()
@@ -894,7 +895,7 @@ export default function MisRecetasPage() {
                         </SelectContent>
                       </Select>
 
-                      <Select value={dietFilter} onValueChange={(v) => setDietFilter(v as DietFilter)}>
+                      <Select value={dietFilter} onValueChange={(v) => {if(user?.id&&v!=="all")markGuidanceFact(user.id,businessId,"recipe-diet-filter-used");setDietFilter(v as DietFilter)}}>
                         <SelectTrigger className="w-full sm:w-52" aria-label={t("diet_filter_label")} data-tour="recetas-diet-filter">
                           <SelectValue />
                         </SelectTrigger>
@@ -1545,6 +1546,10 @@ export default function MisRecetasPage() {
         />
       )}
 
+      <AdviceSignal id="barra-03" when={guidanceIngredientsReady&&!isLoading&&labelIngredients.some(i=>!i.recipeId&&!isExampleIngredientName(i.name)&&isBeverageCategory(i.category))&&!recipes.some(r=>!isExampleRecipeName(r.name)&&isBeverageRecipe(r))} selector='[data-tour="recetas-new"]'/>
+      <AdviceSignal id="ingredientes-12" when={guidanceIngredientsReady&&!isLoading&&recipes.filter(r=>!isExampleRecipeName(r.name)&&!!r.dietClaims&&r.ingredients.length>0&&r.ingredients.every(line=>line.ingredientId&&labelIngredients.some(i=>i.id===line.ingredientId))&&(resolveLabels(r).claims.vegan||resolveLabels(r).claims.vegetarian)).length>=2&&!hasGuidanceFact(user?.id,businessId,"recipe-diet-filter-used")} selector='[data-tour="recetas-diet-filter"]'/>
+      <AdviceSignal id="ficha-05" when={!!savedRecipeId&&!isLoading&&seeCosts&&recipes.some(r=>r.id===savedRecipeId&&!isExampleRecipeName(r.name)&&r.totalCost>0&&r.customUnitPrice===undefined&&r.pricingMethod===undefined)} selector={savedRecipeId?`[data-recipe-card="${savedRecipeId}"]`:null}/>
+      <AdviceSignal id="subrecetas-05" when={!!savedRecipeId&&!isLoading&&seeCosts&&recipes.some(r=>r.id===savedRecipeId&&!isExampleRecipeName(r.name)&&(r.classification===SUBRECIPE_CLASSIFICATION||r.isSubRecipe)&&r.totalCost>0&&(r.customUnitPrice??0)>0)} selector={savedRecipeId?`[data-recipe-card="${savedRecipeId}"]`:null}/>
       <AdviceSignal id="ficha-04" when={!!savedRecipeId&&!isLoading&&seeCosts&&recipes.some(r=>r.id===savedRecipeId&&!isExampleRecipeName(r.name)&&r.totalCost>0&&r.ingredients.length>0)} selector={savedRecipeId? `[data-recipe-card="${savedRecipeId}"]`:null}/>
       <AdviceSignal id="ficha-09" when={!!savedRecipeId&&!isLoading&&seeCosts&&recipes.some(r=>r.id===savedRecipeId&&!isExampleRecipeName(r.name)&&r.totalCost>0&&Number.isFinite(r.customUnitPrice)&&r.customUnitPrice!>0)} selector={savedRecipeId? `[data-recipe-card="${savedRecipeId}"]`:null}/>
       <AdviceSignal id="subrecetas-03" when={!!savedRecipeId&&!isLoading&&recipes.some(r=>r.id===savedRecipeId&&!isExampleRecipeName(r.name)&&(r.isSubRecipe||r.classification===SUBRECIPE_CLASSIFICATION))&&recipes.filter(r=>!isExampleRecipeName(r.name)&&(r.isSubRecipe||r.classification===SUBRECIPE_CLASSIFICATION)).length===1} selector={savedRecipeId?`[data-recipe-card="${savedRecipeId}"]`:null}/>

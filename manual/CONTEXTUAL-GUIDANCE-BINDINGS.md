@@ -1,18 +1,18 @@
 # Matriz de guía contextual y tutorial focal (candidato, 25/12/2026)
 
-169 temas en ayuda; 48 condiciones con productor registrado (47 contextuales + referido), 121 accesibles solo bajo demanda. 116 destinos focales mapeados a controles reales; si el control no se renderiza, se muestra la sección del manual. Un productor registrado **no equivale a aprobación de publicación**: aún necesita pruebas de navegador y CI.
+169 temas en ayuda; 61 condiciones con productor registrado (60 contextuales + referido), 108 accesibles solo bajo demanda. 117 destinos focales mapeados a controles reales; si el control no se renderiza, se muestra la sección del manual. Un productor registrado **no equivale a aprobación de publicación**: aún necesita pruebas de navegador y CI.
 
 | ID | Evento propuesto | Estado y evidencia | Control focal |
 |---|---|---|---|
 | bienvenida-01 | help.opened | MANUAL — originalmente bajo demanda | texto exacto |
 | bienvenida-02 | help.discover | MANUAL — originalmente bajo demanda | texto exacto |
 | bienvenida-03 | recipe.first_cost_saved | AUTOMÁTICO CANDIDATO — Loaded scoped first real recipe with a positive cost | texto exacto |
-| bienvenida-04 | onboarding.closed_empty | MANUAL — El estado anterior de onboarding no prueba cierre voluntario ni que la persona aún quiera importar. | texto exacto |
+| bienvenida-04 | onboarding.closed_empty | AUTOMÁTICO CANDIDATO — Explicit welcome skip at least 72 hours ago; verified empty own scoped data and no business | texto exacto |
 | bienvenida-05 | help.manual_requested | MANUAL — originalmente bajo demanda | texto exacto |
 | cuenta-01 | help.account_opened | MANUAL — originalmente bajo demanda | texto exacto |
 | cuenta-02 | help.signup_requested | MANUAL — originalmente bajo demanda | texto exacto |
-| cuenta-03 | business.single_active | MANUAL — Requiere evidencia verificable de uso recurrente, límite vigente y/o navegación entre negocios; no inferir por una visita. | `/negocios [data-tour="negocios-new"]` |
-| cuenta-04 | business.second_created | MANUAL — Requiere evidencia verificable de uso recurrente, límite vigente y/o navegación entre negocios; no inferir por una visita. | `/negocios [data-tour="negocios-header"]` |
+| cuenta-03 | business.single_active | AUTOMÁTICO CANDIDATO — Loaded owner business list, one active business, actual spare business capacity and genuine recipes, seasoned usage | `/negocios [data-tour="negocios-new"]` |
+| cuenta-04 | business.second_created | AUTOMÁTICO CANDIDATO — Successful second business creation, no observed navigation since on this device | `/negocios [data-tour="negocios-header"]` |
 | cuenta-05 | help.dashboard_requested | MANUAL — originalmente bajo demanda | `/dashboard [data-tour="dash-header"]` |
 | cuenta-06 | help.navigation_requested | MANUAL — originalmente bajo demanda | `/dashboard [data-tour="sidebar"]` |
 | cuenta-07 | account.offline_value_ready | MANUAL — Requiere evidencia verificable de uso recurrente, límite vigente y/o navegación entre negocios; no inferir por una visita. | texto exacto |
@@ -27,7 +27,7 @@
 | ingredientes-09 | ingredient.allergen_suggestions_pending | AUTOMÁTICO CANDIDATO — Actual pending allergen suggestions from existing engine | `/ingredientes [data-tour="ing-allergen-review"]` |
 | ingredientes-10 | ingredient.diet_unknown | MANUAL — Requiere una revisión explícita o intención confirmada; no inferir alérgenos, contenido, sustitución o códigos no asociados. | `/ingredientes [data-tour="ing-new"]` |
 | ingredientes-11 | recipe.allergen_unreviewed | MANUAL — Requiere una revisión explícita o intención confirmada; no inferir alérgenos, contenido, sustitución o códigos no asociados. | `/ficha-tecnica [data-tour="ficha-dish-labels"]` |
-| ingredientes-12 | recipe.diet_filter_unused | MANUAL — Requiere una revisión explícita o intención confirmada; no inferir alérgenos, contenido, sustitución o códigos no asociados. | `/mis-recetas [data-tour="recetas-diet-filter"]` |
+| ingredientes-12 | recipe.diet_filter_unused | AUTOMÁTICO CANDIDATO — Two genuine recipes with validated explicit diet claims; filter unused on device | `/mis-recetas [data-tour="recetas-diet-filter"]` |
 | ingredientes-13 | recipe.pdf_allergen_format_unused | MANUAL — Requiere una revisión explícita o intención confirmada; no inferir alérgenos, contenido, sustitución o códigos no asociados. | texto exacto |
 | ingredientes-14 | help.ingredient_delete_requested | MANUAL — originalmente bajo demanda | `/ingredientes [data-ingredient-row]` |
 | ingredientes-15 | ingredient.replacement_review | MANUAL — Requiere una revisión explícita o intención confirmada; no inferir alérgenos, contenido, sustitución o códigos no asociados. | `/ingredientes [data-ingredient-row]` |
@@ -37,7 +37,7 @@
 | ficha-02 | recipe.first_saved_incomplete | MANUAL — La pantalla de edición permanece libre de consejos automáticos; falta acreditar el evento de guardado y la función aún no usada. | `/ficha-tecnica [data-tour="ficha-name-classification"]` |
 | ficha-03 | help.recipe_draft_requested | MANUAL — originalmente bajo demanda | texto exacto |
 | ficha-04 | recipe.first_cost_saved | AUTOMÁTICO CANDIDATO — Returned from saving a real recipe with confirmed cost | `/mis-recetas [data-recipe-card]` |
-| ficha-05 | recipe.pricing_idle | MANUAL — La pantalla de edición permanece libre de consejos automáticos; falta acreditar el evento de guardado y la función aún no usada. | `/ficha-tecnica [data-tour="ficha-pricing"]` |
+| ficha-05 | recipe.pricing_idle | AUTOMÁTICO CANDIDATO — Returned from saving a costed real recipe without selected pricing method or manually set price | `/ficha-tecnica [data-tour="ficha-pricing"]` |
 | ficha-06 | recipe.foodcost_not_set | MANUAL — La pantalla de edición permanece libre de consejos automáticos; falta acreditar el evento de guardado y la función aún no usada. | `/ficha-tecnica [data-tour="ficha-pricing"]` |
 | ficha-07 | recipe.delivery_channel_detected | MANUAL — La pantalla de edición permanece libre de consejos automáticos; falta acreditar el evento de guardado y la función aún no usada. | `/ficha-tecnica [data-tour="ficha-pricing"]` |
 | ficha-08 | recipe.tax_missing_review | MANUAL — La pantalla de edición permanece libre de consejos automáticos; falta acreditar el evento de guardado y la función aún no usada. | `/ficha-tecnica [data-tour="ficha-price-tax"]` |
@@ -49,10 +49,10 @@
 | subrecetas-02 | recipe.repeated_preparation_intent | MANUAL — La intención de preparar o vender una base no se infiere de nombres ni de una visita. | `/ficha-tecnica [data-tour="ficha-name-classification"]` |
 | subrecetas-03 | subrecipe.first_saved | AUTOMÁTICO CANDIDATO — Returned from saving first real subrecipe | `/mis-recetas [data-recipe-card]` |
 | subrecetas-04 | subrecipe.linked_first | AUTOMÁTICO CANDIDATO — Returned from saving recipe with actual linked subrecipe and cost | `/mis-recetas [data-recipe-card]` |
-| subrecetas-05 | subrecipe.sale_intent | MANUAL — La intención de preparar o vender una base no se infiere de nombres ni de una visita. | `/ficha-tecnica [data-tour="ficha-pricing"]` |
+| subrecetas-05 | subrecipe.sale_intent | AUTOMÁTICO CANDIDATO — Returned from saving actual subrecipe with explicit sale price and real cost | `/ficha-tecnica [data-tour="ficha-pricing"]` |
 | barra-01 | help.bar_requested | MANUAL — originalmente bajo demanda | `/ficha-tecnica [data-tour="ficha-kind"]` |
 | barra-02 | beverage.first_saved | AUTOMÁTICO CANDIDATO — First actual ingredient save in beverage category, confirmed content | `/ingredientes [data-tour="ing-new"]` |
-| barra-03 | beverage.recipe_available | MANUAL — No inferir formas de venta o presentación sin dato explícito y contexto de bebida. | `/ficha-tecnica [data-tour="ficha-kind"]` |
+| barra-03 | beverage.recipe_available | AUTOMÁTICO CANDIDATO — Loaded real beverage ingredient and recipe library, no genuine beverage recipe | `/ficha-tecnica [data-tour="ficha-kind"]` |
 | barra-04 | beverage.cocktail_intent | MANUAL — No inferir formas de venta o presentación sin dato explícito y contexto de bebida. | `/ficha-tecnica [data-tour="ficha-kind"]` |
 | barra-05 | beverage.portion_pricing_needed | MANUAL — No inferir formas de venta o presentación sin dato explícito y contexto de bebida. | `/ficha-tecnica [data-tour="ficha-pricing"]` |
 | barra-06 | beverage.stock_ready | MANUAL — No inferir formas de venta o presentación sin dato explícito y contexto de bebida. | `/inventario [data-tour="inv-register"]` |
@@ -64,7 +64,7 @@
 | inventario-05 | inventory.stations_ready | AUTOMÁTICO CANDIDATO — Real stock count, configured stations, no station snapshot | `/inventario [data-tour="inv-stations-tab"]` |
 | inventario-06 | inventory.value_available | AUTOMÁTICO CANDIDATO — Counted stock with positive package cost and known contents, cost permission | `/inventario [data-tour="inv-value"]` |
 | inventario-07 | inventory.theory_available | AUTOMÁTICO CANDIDATO — Real count and nonzero consumption or receipt in existing theoretical-stock calculation | `/inventario [data-tour="inv-table"]` |
-| inventario-08 | inventory.loss_review_available | MANUAL — No inferir pérdidas, intención de importar/contar, ausencia histórica ni estado del conteo a partir de una pantalla. | `/inventario [data-tour="inv-control-tab"]` |
+| inventario-08 | inventory.loss_review_available | AUTOMÁTICO CANDIDATO — Negative unexplained variance from real count calculation, no inferred cause; loss tab not opened on device | `/inventario [data-tour="inv-control-tab"]` |
 | inventario-09 | inventory.desktop_count_done | MANUAL — No inferir pérdidas, intención de importar/contar, ausencia histórica ni estado del conteo a partir de una pantalla. | `/inventario [data-tour="inv-register"]` |
 | inventario-10 | inventory.paper_count_intent | MANUAL — No inferir pérdidas, intención de importar/contar, ausencia histórica ni estado del conteo a partir de una pantalla. | `/inventario [data-tour="inv-actions"]` |
 | inventario-11 | inventory.qr_sheet_exported | AUTOMÁTICO CANDIDATO — Successful generated QR sheet; no successful binding on this device | `/inventario [data-tour="inv-register"]` |
@@ -81,10 +81,10 @@
 | compras-02 | purchase.first_order_pending | AUTOMÁTICO CANDIDATO — Loaded own purchase history and available real ingredients | `/ordenes-compra [data-tour="ordenes-new"]` |
 | compras-03 | purchase.tax_review_pending | MANUAL — No inferir intención fiscal ni de recepción/exportación; falta evento confirmado de uso en el ámbito. | texto exacto |
 | compras-04 | purchase.pending_order | AUTOMÁTICO CANDIDATO — Loaded pending, non-cancelled order; no receipt dialog | `/ordenes-compra [data-order-row]` |
-| compras-05 | purchase.receipt_review_unused | MANUAL — No inferir intención fiscal ni de recepción/exportación; falta evento confirmado de uso en el ámbito. | `/ordenes-compra [data-order-row]` |
+| compras-05 | purchase.receipt_review_unused | AUTOMÁTICO CANDIDATO — Loaded pending order with exact own ingredient links and positive quantities; atomic receiving permitted, no reviewed receipt on device | `/ordenes-compra [data-order-row]` |
 | compras-06 | help.purchase_return_requested | MANUAL — originalmente bajo demanda | `/ordenes-compra [data-order-row]` |
 | compras-07 | purchase.order_saved_not_shared | MANUAL — No inferir intención fiscal ni de recepción/exportación; falta evento confirmado de uso en el ámbito. | `/ordenes-compra [data-order-row]` |
-| compras-08 | purchase.scanner_eligible | MANUAL — No inferir intención fiscal ni de recepción/exportación; falta evento confirmado de uso en el ámbito. | `/ordenes-compra [data-testid="receipt-review-open"]` |
+| compras-08 | purchase.scanner_eligible | AUTOMÁTICO CANDIDATO — Verified provider list, confirmed eligible barcode presentation and atomic receipt access; no completed package receipt on device | `/ordenes-compra [data-testid="receipt-review-open"]` |
 | compras-09 | purchase.multipage_intent | MANUAL — No inferir intención fiscal ni de recepción/exportación; falta evento confirmado de uso en el ámbito. | `/ordenes-compra [data-testid="receipt-review-open"]` |
 | ventas-01 | help.sales_requested | MANUAL — originalmente bajo demanda | `/ventas [data-tour="ventas-header"]` |
 | ventas-02 | sales.first_registration_pending | AUTOMÁTICO CANDIDATO — Loaded sales registration, no sales, real recipe with explicit sellable price | `/ventas [data-tour="ventas-register-button"]` |
@@ -93,9 +93,9 @@
 | ventas-05 | invoice.first_sale_eligible | MANUAL — No interrumpir una venta, factura ni un cierre; falta evidencia específica de uso/permiso. | texto exacto |
 | ventas-06 | sales.product_without_recipe_intent | MANUAL — No interrumpir una venta, factura ni un cierre; falta evidencia específica de uso/permiso. | `/ventas #ventas-tab-productos` |
 | ventas-07 | help.invoice_tax_requested | MANUAL — originalmente bajo demanda | texto exacto |
-| ventas-08 | sales.explicit_channels_exist | MANUAL — No interrumpir una venta, factura ni un cierre; falta evidencia específica de uso/permiso. | texto exacto |
-| ventas-09 | sales.history_ready | MANUAL — No interrumpir una venta, factura ni un cierre; falta evidencia específica de uso/permiso. | `/ventas [data-tour="ventas-history"]` |
-| ventas-10 | sales.accounting_export_eligible | MANUAL — No interrumpir una venta, factura ni un cierre; falta evidencia específica de uso/permiso. | `/ventas [data-tour="ventas-history"]` |
+| ventas-08 | sales.explicit_channels_exist | AUTOMÁTICO CANDIDATO — Loaded genuine positive sales in at least two recorded ticket channels with history access | `/ventas [data-tour="ventas-tables-card"]` |
+| ventas-09 | sales.history_ready | AUTOMÁTICO CANDIDATO — Loaded positive historical sales period before current day, date filter not used on device | `/ventas [data-tour="ventas-history-range"]` |
+| ventas-10 | sales.accounting_export_eligible | AUTOMÁTICO CANDIDATO — Loaded prior period and actual administrative PDF access; no completed history export on device | `/ventas [data-tour="ventas-history-export"]` |
 | ventas-11 | sales.scanner_eligible | MANUAL — No interrumpir una venta, factura ni un cierre; falta evidencia específica de uso/permiso. | texto exacto |
 | salon-01 | help.pos_requested | MANUAL — originalmente bajo demanda | `/salon [data-tour="salon-header"]` |
 | salon-02 | pos.no_business_selected | MANUAL — POS permanece sin sugerencias automáticas durante servicio, caja, cocina o pedidos; no se ha certificado un detector interdispositivo de servicio cerrado. | `/salon [data-tour="salon-header"]` |

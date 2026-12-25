@@ -7,6 +7,7 @@ import { InfoHint } from "@/components/info-hint"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { DetailPanel, openOnActivate } from "@/components/detail-panel"
+import { markGuidanceFact } from "@/lib/contextual-guidance/client"
 import { ActionHint } from "@/components/action-hint"
 import {
   AlertDialog,
@@ -158,6 +159,7 @@ export default function NegociosPage() {
   }
 
   const handleBusinessCreated = (newBusiness: Business) => {
+    if(user?.id&&getAllBusinesses().filter(b=>b.ownerId===user.id).length===2)markGuidanceFact(user.id,null,"second-business-created")
     const normalizedBusiness = {
       ...newBusiness,
       expenses: newBusiness.expenses
@@ -189,6 +191,7 @@ export default function NegociosPage() {
   }
 
   const handleBusinessClick = (businessId: string) => {
+    if(user?.id)markGuidanceFact(user.id,null,"business-visited")
     router.push(`/business/${businessId}`)
   }
 
