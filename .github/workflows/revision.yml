@@ -80,6 +80,9 @@ jobs:
       - name: Navegador para las pruebas de punta a punta
         run: npx playwright install --with-deps chromium webkit || (sleep 20 && npx playwright install --with-deps chromium webkit)
 
+      - name: Regresión determinista del renderizador de Next
+        run: node e2e/qa/verify-renderer-replay.mjs
+
       - name: Pruebas de punta a punta
         run: npm run test:e2e -- --repeat-each=2
         env:

@@ -225,3 +225,36 @@ and two independent repetitions. These are local results; publication and
 full authenticated CI remain pending. The unused `next lint` command was
 removed because Next 16 removed it and this project has no ESLint configuration;
 `npm run check` now generates route types before typechecking and unit tests.
+
+Additional completed local verification of the stable-version candidate:
+
+- 2,594/2,594 unit tests (384 files); final generated-route TypeScript check,
+  npm audit (0 vulnerabilities), and optimized production build passed.
+- 512 direct public document loads (64 routes × 2 widths × 4 rounds) completed
+  without any React error, with the debugger breakpoints resolved. The new
+  app run did not observe a host replay, so this alone is not proof of the fix.
+- A separate deterministic synthetic host-replay harness using the **actual
+  compiled React/ReactDOM packages bundled with each Next version** forces a
+  pending lazy node to settle during hydration. Old Next 15: 20/20 errors and
+  20/20 server DOM replacements. Stable Next 16: 0/20 errors and 0/20 replacements.
+  The added `e2e/qa/verify-renderer-replay.mjs` verifies the same invariant
+  against the installed framework in CI, without application/backend accounts.
+  It is a regression test, not a renderer patch or warning suppression.
+- All 52 public scanner/billing/form scenario observations ultimately passed;
+  the first concurrent local command reported 49 passes and three Playwright
+  trace-file ENOENT errors at browser teardown (the independent targeted
+  command reused its output directory). All six affected browser variants
+  passed on isolated-output repeat, including the three failed teardowns.
+  No product assertion failed; CI will run the final exact candidate again.
+- All four targeted repeated public tests passed (96 direct loads). Seven
+  security headers were byte-equivalent between the two framework builds on
+  11 relevant routes; scanner camera permissions remained route-limited and
+  anonymous manual responses remained HTTP 401. All 84 reviewed assets and
+  six localized manual/help routes (530 pages, 148 entries per language) passed
+  local semantic and integrity verification with synthetic accounts.
+
+These results confirm the deterministic renderer regression is addressed by
+the upstream stable bundled version and demonstrate the observed app routes
+were clean in the specified sample. They do not prove the absence of all
+possible future errors; exact authenticated CI, WebKit and release approval
+remain mandatory before deployment.
