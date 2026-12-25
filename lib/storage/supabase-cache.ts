@@ -231,9 +231,12 @@ export function createBusinessScopedCache<T>() {
   }
   registry.add({ reset })
 
-  function useCached(businessId: string | null | undefined, fetcher: () => Promise<T[]>): T[] {
+  function useCached(businessId: string | null | undefined, fetcher: () => Promise<T[]>, enabled = true): T[] {
     const key = keyFor(businessId)
     useEffect(() => {
+      // Global layout consumers (marketing, login) must not read private
+      // workspace data before an authenticated account is established.
+      if (!enabled) return
       activeScopes.set(key, (activeScopes.get(key) ?? 0) + 1)
       void ensureLoaded(businessId, fetcher)
       return () => {
@@ -244,9 +247,9 @@ export function createBusinessScopedCache<T>() {
       // Solo depende de la key real del negocio — el fetcher es una función pura de
       // businessId en los usos reales; no provocar cargas por funciones inline.
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [key])
-    const subscribeKey = useCallback((listener: () => void) => subscribeScope(key, listener), [key])
-    return useSyncExternalStore(subscribeKey, () => getSnapshot(businessId), () => EMPTY)
+    }, [key, enabled])
+    const subscribeKey = useCallback((listener: () => void) => enabled ? subscribeScope(key, listener) : () => {}, [key, enabled])
+    return useSyncExternalStore(subscribeKey, () => enabled ? getSnapshot(businessId) : EMPTY, () => EMPTY)
   }
 
   function useLoaded(businessId: string | null | undefined): boolean {

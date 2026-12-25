@@ -51,6 +51,10 @@ export interface PurchaseOrder {
    * recibida cuenta tal como se pidió (órdenes de antes o marcadas «Recibida» en el formulario).
    */
   receipt?: PurchaseReceipt
+  /** One atomic new receiving operation; old orders remain compatible. */
+  receiptOperationId?: string
+  receiptCurrency?: string | null
+  receiptUnknownPriceLines?: number
   /**
    * Parte del impuesto que entra al costo, de 0 a 1 (docs/439). Se guarda al recibir la orden
    * para que cambiar el perfil de impuestos no cambie compras pasadas. Sin él, como siempre.
@@ -63,7 +67,11 @@ export interface PurchaseOrder {
 export interface PurchaseReceipt {
   at: string
   invoiceNumber?: string
-  lines: { key: string; quantity: number; unitCost: number }[]
+  lines: {
+    key: string; quantity: number; unitCost: number; priceKnown?: boolean
+    /** Snapshot only for an exact, unmixed scanned presentation; never inferred from base quantity. */
+    presentationSnapshot?: {id:string;unit:string;content:number;packs:number}
+  }[]
 }
 
 export type PurchaseReturnReason = "damaged" | "expired" | "wrong_item" | "excess" | "quality" | "other"
@@ -74,7 +82,7 @@ export interface PurchaseReturn {
   reason: PurchaseReturnReason
   note?: string
   /** Precio unitario = el de la factura de esa línea (lo que se pagó). */
-  lines: { key: string; quantity: number; unitCost: number }[]
+  lines: { key: string; quantity: number; unitCost: number; priceKnown?: boolean }[]
 }
 
 // New types for PDF processing

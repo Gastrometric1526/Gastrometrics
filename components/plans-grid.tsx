@@ -1,5 +1,7 @@
 "use client"
 
+import { SCANNER_RELEASE_READY } from "@/lib/scanner-publication"
+import { scannerPlanCopy } from "@/lib/i18n/scanner-release-copy"
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -158,6 +160,9 @@ export function PlansGrid({ freeRedirectTo = "/dashboard" }: PlansGridProps) {
                   <span className="text-foreground">{feature}</span>
                 </li>
               ))}
+              {SCANNER_RELEASE_READY&&scannerPlanCopy(language,plan.slug)&&(
+                <li className="flex items-start gap-2"><Check className="h-4 w-4 text-primary mt-0.5 shrink-0" aria-hidden="true"/><span className="text-foreground">{scannerPlanCopy(language,plan.slug)}</span></li>
+              )}
               {/* Lo que NO incluye, dicho en texto (docs/329): antes solo lo marcaba una X gris, y quien
                   lee la página como texto (lector de pantalla, buscadores) lo leía como incluido. */}
               {plan.locked.length > 0 && (

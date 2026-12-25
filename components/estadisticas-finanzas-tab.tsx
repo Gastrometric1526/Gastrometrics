@@ -1,5 +1,6 @@
 "use client"
 
+import { useConfirmedReceiptsForFinance } from "@/lib/storage/confirmed-receipts"
 import { breakEvenFromPeriod } from "@/lib/break-even"
 import { laborCostForFinance, laborShiftCoverage } from "@/lib/labor"
 import { useStaffSchedule } from "@/lib/staff-schedule-store"
@@ -23,7 +24,7 @@ import {
   AlertTriangle,
   Calculator,
 } from "lucide-react"
-import { formatCurrency } from "@/lib/currency"
+import { formatCurrency, getCurrentCurrencyCode } from "@/lib/currency"
 import { ensureSellablesLoaded, getSellableRecipes, useSellableRecipes, useProductsLoaded } from "@/lib/storage/products"
 import { getMenus, ensureMenusLoaded, useMenus } from "@/lib/menus"
 import { useIngredients } from "@/lib/storage/ingredients"
@@ -240,6 +241,15 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
   const theoreticalCostPercent = linked.netRevenue > 0 ? (totalTheoreticalCost / linked.netRevenue) * 100 : 0
   const totalContributionMargin = linked.contributionMargin
 
+  useEffect(()=>{
+    const refresh=()=>setRefreshKey(k=>k+1)
+    window.addEventListener("purchaseReceiptsUpdated",refresh)
+    window.addEventListener("currencyChanged",refresh)
+    return()=>{window.removeEventListener("purchaseReceiptsUpdated",refresh);window.removeEventListener("currencyChanged",refresh)}
+  },[])
+  const currency=getCurrentCurrencyCode()
+  const receiptLedger=useConfirmedReceiptsForFinance(businessId,authUser?.id,period.start,period.end,refreshKey)
+
   const cogsResult = useMemo(
     () =>
       computeCOGS({
@@ -248,9 +258,12 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
         periodStart: period.start,
         periodEnd: period.end,
         currentInventoryValue,
+        confirmedReceipts:receiptLedger.rows,
+        confirmedReceiptReturns:receiptLedger.returns,
+        currency,
         valuationMethod,
       }),
-    [inventoryHistory, purchaseOrders, period, currentInventoryValue, valuationMethod],
+    [inventoryHistory, purchaseOrders, period, currentInventoryValue, valuationMethod,receiptLedger.rows,receiptLedger.returns,currency],
   )
 
   const areaCogs = useMemo(
@@ -261,9 +274,12 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
         periodStart: period.start,
         periodEnd: period.end,
         ingredients,
+        confirmedReceipts:receiptLedger.rows,
+        confirmedReceiptReturns:receiptLedger.returns,
+        currency,
         valuationMethod,
       }),
-    [inventoryHistory, purchaseOrders, period, ingredients, valuationMethod],
+    [inventoryHistory, purchaseOrders, period, ingredients, valuationMethod,receiptLedger.rows,receiptLedger.returns,currency],
   )
 
   const realCostPercent = netRevenue > 0 ? (cogsResult.cogs / netRevenue) * 100 : 0
@@ -325,10 +341,13 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
   // Sin conteo inicial y final del período el COGS no es real (docs/218): antes se mostraba
   // «Food cost real 0 %», «Varianza −28 % · Problema serio» y «Utilidad 100 %».
   const realReady = cogsResult.hasFullData
+  const receiptValuation=cogsResult.purchaseValuation
+  const incompleteReceipt=receiptValuation&&!receiptValuation.complete
+  const realMissingReason=receiptLedger.loading?t("common_loading"):incompleteReceipt?t("receipt_finance_incomplete"):t("finanzas_needs_counts")
   const NOT_READY = "—"
   const varianceLabel =
     !realReady
-      ? t("finanzas_needs_counts")
+      ? realMissingReason
       : Math.abs(variance) < 3
       ? t("finanzas_variance_excellent")
       : Math.abs(variance) < 5
@@ -461,7 +480,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                 </p>
                 <p className="text-2xl font-bold tabular-nums">{realReady ? `${realCostPercent.toFixed(1)}%` : NOT_READY}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {realReady ? `${formatCurrency(cogsResult.cogs)} ${t("finanzas_card_cogs_suffix")}` : t("finanzas_needs_counts")}
+                  {realReady ? `${formatCurrency(cogsResult.cogs)} ${t("finanzas_card_cogs_suffix")}` : realMissingReason}
                 </p>
               </CardContent>
             </Card>
@@ -491,7 +510,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                   {t("finanzas_card_prime_cost")}
                 </p>
                 <p className="text-2xl font-bold tabular-nums">{realReady ? `${primeCostResult.primeCostPercent.toFixed(1)}%` : NOT_READY}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{realReady ? t("finanzas_prime_cost_sub") : t("finanzas_needs_counts")}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{realReady ? t("finanzas_prime_cost_sub") : realMissingReason}</p>
               </CardContent>
             </Card>
             <Card className="border-border bg-card">
@@ -508,7 +527,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                   {t("finanzas_card_inventory_turnover")}
                 </p>
                 <p className="text-2xl font-bold tabular-nums">{realReady ? `${inventoryTurnover.toFixed(2)}x` : NOT_READY}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{realReady ? t("finanzas_turnover_sub") : t("finanzas_needs_counts")}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{realReady ? t("finanzas_turnover_sub") : realMissingReason}</p>
               </CardContent>
             </Card>
             <Card className="border-border bg-card">
@@ -520,7 +539,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                   {realReady ? formatCurrency(pnl.netProfit) : NOT_READY}
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {realReady ? `${pnl.netProfitPercent.toFixed(1)}% ${t("finanzas_net_profit_percent_suffix")}` : t("finanzas_needs_counts")}
+                  {realReady ? `${pnl.netProfitPercent.toFixed(1)}% ${t("finanzas_net_profit_percent_suffix")}` : realMissingReason}
                 </p>
               </CardContent>
             </Card>
@@ -574,7 +593,24 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
             </div>
           )}
 
-          {!cogsResult.hasFullData && (
+          {receiptValuation && (receiptValuation.standaloneCount>0||receiptValuation.returns>0||incompleteReceipt) && (
+            <Card className="border-border bg-card" data-testid="finance-receipt-valuation">
+              <CardHeader><CardTitle className="text-base">{t("receipt_finance_title")}</CardTitle></CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                {receiptLedger.loading ? <p>{t("common_loading")}</p> : <>
+                  <p>{t("receipt_finance_known_receipts").replace("{amount}",receiptValuation.complete||receiptValuation.hasKnownGross?formatCurrency(receiptValuation.gross):"—")}</p>
+                  <p>{t("receipt_finance_standalone").replace("{amount}",receiptValuation.complete||receiptValuation.standaloneLines.length?formatCurrency(receiptValuation.standaloneGross):"—")}</p>
+                  {receiptValuation.returns>0&&<p>{t("receipt_finance_returns").replace("{amount}",formatCurrency(receiptValuation.returns))}</p>}
+                  {incompleteReceipt&&<p className="text-warning" role="status">{t("receipt_finance_incomplete")}</p>}
+                  {receiptValuation.unknownLines>0&&<p>{t("receipt_finance_unknown").replace("{count}",String(receiptValuation.unknownLines))}</p>}
+                  {receiptValuation.currencyMismatches>0&&<p>{t("receipt_finance_currency").replace("{count}",String(receiptValuation.currencyMismatches))}</p>}
+                  {receiptValuation.missingAttached>0&&<p>{t("receipt_finance_missing_order").replace("{count}",String(receiptValuation.missingAttached))}</p>}
+                  {receiptValuation.ledgerUnavailable&&<div className="flex flex-wrap gap-2 items-center"><span>{t("receipt_finance_unavailable")}</span><Button variant="outline" size="sm" onClick={receiptLedger.retry}>{t("admin_ui_retry")}</Button></div>}
+                </>}
+              </CardContent>
+            </Card>
+          )}
+          {!cogsResult.hasFullData && !incompleteReceipt && (
             <div className="flex items-start gap-2 text-sm bg-warning-soft text-warning border border-warning/40 rounded-lg px-4 py-3">
               <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
               <p>
@@ -912,7 +948,7 @@ export function EstadisticasFinanzasTab({ businessId }: { businessId: string }) 
                     {realReady ? `${formatCurrency(pnl.netProfit)} (${pnl.netProfitPercent.toFixed(1)}%)` : NOT_READY}
                   </span>
                 </div>
-                {!realReady && <p className="text-xs text-muted-foreground mt-1">{t("finanzas_needs_counts")}</p>}
+                {!realReady && <p className="text-xs text-muted-foreground mt-1">{realMissingReason}</p>}
               </CardContent>
             </Card>
 

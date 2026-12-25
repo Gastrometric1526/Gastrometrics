@@ -79,7 +79,8 @@ function write(key: string, state: RevealState) {
 export function useModuleReveal(options: { disabled?: boolean } = {}) {
   const { user } = useAuth()
   const pathname = usePathname()
-  const recipes = useRecipes()
+  // InviteCoordinator is mounted on the public landing page as well.
+  const recipes = useRecipes(undefined, !!user)
   const [ready, setReady] = useState(false)
   const [state, setState] = useState<RevealState>(EMPTY)
   const key = user ? `gm_module_reveal:${user.id}` : ""

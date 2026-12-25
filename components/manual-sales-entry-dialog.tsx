@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { v4 as uuidv4 } from "uuid"
 import { Button } from "@/components/ui/button"
+import { ContextualScannerButton, type ScannerAdapter } from "@/components/barcode/contextual-scanner"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { DateField } from "@/components/ui/date-field"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
-import { Trash2, Plus, Minus, Search, Copy, Users, Info, Star } from "lucide-react"
+import { Trash2, Plus, Minus, Search, Copy, Users, Info, Star, Lock } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
@@ -46,6 +47,9 @@ import { useChannelProfile } from "@/lib/storage/sales-channels"
 import type { PaymentMethod, SalesChannel, SalesImport } from "@/types/sales-import"
 import { formatDate, toIsoDate } from "@/lib/date-format"
 import { cn } from "@/lib/utils"
+import { lookupSaleBarcode, validateSaleScanLines } from "@/lib/barcode-sale-adapter"
+import { useActiveMembership, useCurrentPlanSlug, useFeatureAccess } from "@/lib/plan-access"
+import { recordScannerMetric } from "@/lib/scanner-metrics"
 
 interface ManualSalesEntryDialogProps {
   open: boolean
@@ -58,6 +62,7 @@ interface ManualSalesEntryDialogProps {
   editingImport?: SalesImport | null
   /** Registros manuales ya guardados: día repetido, mesas y meseros usados, lo más vendido (docs/215). */
   existingImports?: SalesImport[]
+  scanner?: ScannerAdapter
 }
 
 /** Un plato o menú que se puede vender, con su precio y costo de hoy. */
@@ -107,10 +112,16 @@ export function ManualSalesEntryDialog({
   onSaved,
   editingImport = null,
   existingImports = [],
+  scanner,
 }: ManualSalesEntryDialogProps) {
   const { toast } = useToast()
   const { user } = useAuth()
-  const { t } = useLanguage()
+  const { t,language } = useLanguage()
+  const accessSales = useFeatureAccess("manual_sales")
+  const ownTier = useCurrentPlanSlug()
+  const membership = useActiveMembership()
+  const scannerTier = membership.member?.ownerPlanSlug ?? ownTier
+  const scannerAllowed = accessSales === true && ["chef-de-partie","sous-chef","chef-ejecutivo"].includes(scannerTier ?? "")
 
   const [saleDate, setSaleDate] = useState(todayIso)
   // Registro que se está editando: el que vino por props o el del mismo día al que se
@@ -196,6 +207,34 @@ export function ManualSalesEntryDialog({
     if (!active) return
     setTickets((prev) => prev.map((tk) => (tk.id === active.id ? (typeof patch === "function" ? patch(tk) : { ...tk, ...patch }) : tk)))
   }
+
+  // The scanner only stages products in the active manual ticket. The existing
+  // save button is still the sole operation that records a sale/inventory consumption.
+  const scannerScope = JSON.stringify([user?.id ?? null,businessId,active?.id ?? null])
+  const scanScopeRef = useRef({scope:scannerScope, enabled:false})
+  scanScopeRef.current = {scope:scannerScope, enabled:open && scannerAllowed && !!user && !!active && !isSaving}
+  const appliedScanOperations = useRef(new Set<string>())
+  useEffect(()=>{appliedScanOperations.current.clear()},[scannerScope,open])
+  const scannerRefs = sellables.filter(s=>s.sourceType==="recipe").map(s=>({id:`${s.sourceType}:${s.refId}`,refId:s.refId,label:s.name}))
+  const localScanner: ScannerAdapter|undefined = scanScopeRef.current.enabled ? {
+    kind:"sale",scopeKey:scannerScope,telemetryBusinessId:businessId,label:t("nav_ventas"),
+    active:()=>scanScopeRef.current.enabled && scanScopeRef.current.scope===scannerScope,
+    lookup:code=>lookupSaleBarcode(code,businessId,"sales",scannerRefs),
+    confirm:async(lines,operationId)=>{
+      const valid=()=>scanScopeRef.current.enabled && scanScopeRef.current.scope===scannerScope
+      if(!valid())return {status:"error"}
+      if(appliedScanOperations.current.has(operationId))return {status:"confirmed"}
+      try {
+        if(!await validateSaleScanLines(lines,code=>lookupSaleBarcode(code,businessId,"sales",scannerRefs),valid))return {status:"error"}
+        const adds=lines.map((l)=>({l,s:sellables.find(s=>`${s.sourceType}:${s.refId}`===l.candidate.id)}))
+        if(!valid()||adds.some(a=>!a.s))return {status:"error"}
+        appliedScanOperations.current.add(operationId)
+        updateActive(tk=>adds.reduce((ticket,{l,s})=>addItem(ticket,{id:uuidv4(),sourceType:s!.sourceType,refId:s!.refId,name:s!.name,quantity:l.baseQuantity,unitPrice:sellingPrice(s!,ticket.channel,channels,currency),unitCost:s!.cost,tax:taxOf(s!,ticket.channel)}),tk))
+        for(const method of ["camera","photo","manual"] as const){const count=lines.filter(l=>(l.method??"manual")===method).length;if(count)recordScannerMetric({context:"sales",outcome:"confirmed",method,businessId,count})}
+        return {status:"confirmed"}
+      } catch {return {status:"error"}}
+    }
+  }:undefined
 
   const addSellable = (s: Sellable) => {
     updateActive((tk) => addItem(tk, { id: uuidv4(), sourceType: s.sourceType, refId: s.refId, name: s.name, quantity: 1, unitPrice: sellingPrice(s, tk.channel, channels, currency), unitCost: s.cost, tax: taxOf(s, tk.channel) }))
@@ -513,7 +552,8 @@ export function ManualSalesEntryDialog({
 
                 {/* Platos de la cuenta */}
                 <div className="space-y-2">
-                  <div className="relative">
+                  <div className="flex flex-wrap gap-2 items-center">
+                  <div className="relative flex-1 min-w-0">
                     <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       ref={searchRef}
@@ -529,6 +569,9 @@ export function ManualSalesEntryDialog({
                       className="pl-9"
                       aria-label={t("ventas_search_placeholder")}
                     />
+                  </div>
+                  <ContextualScannerButton adapter={scanner ?? localScanner} disabled={isSaving}/>
+                  {!scanner&&!localScanner&&accessSales===true&&scannerTier==="home-cook"&&<span className="inline-flex items-center gap-1 self-center text-xs text-muted-foreground" aria-label={`${t("scanner_open")} · Chef de Partie`}><Lock className="h-3 w-3" aria-hidden/>{t("scanner_open")} · {{es:"Desde",en:"From",da:"Fra",pt:"A partir de",fr:"Dès",zh:"起自"}[language]} Chef de Partie</span>}
                   </div>
                   {query ? (
                     results.length ? (

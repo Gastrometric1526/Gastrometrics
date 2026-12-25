@@ -91,6 +91,27 @@ describe("supabase-cache: carga que falla y cambio de cuenta", () => {
     hook.unmount()
   })
 
+  it("disabled marketing consumer never fetches or exposes an existing snapshot; login enables and logout disables",async()=>{
+    const cache=createBusinessScopedCache<string>()
+    const fetcher=vi.fn(async()=>["account"])
+    const hook=renderCacheHook(({enabled}:{enabled:boolean})=>cache.useCached("main",fetcher,enabled),{enabled:false})
+    await act(async()=>{await Promise.resolve()})
+    expect(fetcher).not.toHaveBeenCalled()
+    act(()=>cache.setSnapshot("main",["prior"]))
+    expect(hook.result.current).toEqual([])
+    act(()=>resetAllStorageCaches(false))
+    hook.rerender({enabled:true})
+    await act(async()=>{await Promise.resolve()})
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(hook.result.current).toEqual(["account"])
+    hook.rerender({enabled:false})
+    expect(hook.result.current).toEqual([])
+    act(()=>resetAllStorageCaches())
+    await act(async()=>{await Promise.resolve()})
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    hook.unmount()
+  })
+
   it("una carga vieja que termina después del reinicio no pisa la nueva", async () => {
     const cache = createBusinessScopedCache<string>()
     const old = deferred<string[]>()

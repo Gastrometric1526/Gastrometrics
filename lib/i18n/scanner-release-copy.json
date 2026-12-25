@@ -1,0 +1,356 @@
+{
+  "es": {
+    "landingTitle": "Identifica, revisa y trabaja sin volver a escribir",
+    "landingIntro": "Con los códigos de tu catálogo privado puedes encontrar ingredientes, contar existencias, revisar recepciones y preparar ventas. Una lectura te ayuda a encontrar el artículo: tú confirmas qué es y qué cantidad vas a guardar.",
+    "landingNote": "No necesitas códigos, facturas ni cámara para trabajar. Sigue disponible la entrada manual. Las funciones dependen de tu plan y permisos.",
+    "planGroup": "Escaneo integrado",
+    "planNote": "Foodie incluye una prueba de hasta 10 artículos únicos del catálogo. Los planes superiores conservan sus propios niveles de compras, inventario, ventas y POS. Los límites de negocio y equipo no cambian.",
+    "rows": [
+      "Identificación de artículos (Foodie: prueba de 10 únicos)",
+      "Escaneo en recepción de compras",
+      "Escaneo para conteo de inventario",
+      "Escaneo de productos vendibles en Ventas y POS",
+      "Conciliación de recepción con OCR multipágina"
+    ],
+    "plans": [
+      "Identificación privada y prueba guiada de hasta 10 artículos únicos.",
+      "Escanea el catálogo y revisa recepciones de compras, también sin factura.",
+      "Cuenta existencias y añade productos vendibles a Ventas y POS Express con códigos.",
+      "Revisa recepciones con OCR de varias páginas y utiliza el escáner en POS profesional.",
+      "Usa los flujos de escaneo en tus negocios y equipos autorizados, dentro de tus límites."
+    ],
+    "newsTitle": "Escanear es otra forma de trabajar con tu cocina",
+    "news": [
+      "Ingredientes: vincula un código a un artículo y revisa su presentación. Puedes continuar sin código ni presentación comercial.",
+      "Home Cook: escanea artículos al recibir compras; proveedor, orden y factura son opcionales.",
+      "Chef de Partie: escanea para contar inventario y preparar ventas con tus productos en POS Express. Sous Chef añade la recepción avanzada con revisión OCR multipágina y POS profesional.",
+      "Revisa cantidades en el resumen y confirma. Escanear no cobra ni mueve existencias por sí solo. Tus datos, precios del plan y permisos siguen separados."
+    ],
+    "steps": [
+      "Abre Escanear desde la pantalla donde estás trabajando. Elige cámara, foto, lector que escribe o entrada manual.",
+      "Revisa el artículo, la unidad y la cantidad. Si no coincide o hay varias opciones, selecciona o corrige antes de continuar.",
+      "Usa Siguiente para preparar más líneas, o Finalizar lectura para revisar el resumen. Confirma el borrador y, cuando corresponda, confirma la operación del módulo."
+    ],
+    "contexts": {
+      "ingredientes": {
+        "title": "Identifica tus ingredientes",
+        "description": "Escanear está junto a Nuevo ingrediente. Vincula un código a un artículo existente o crea uno cuando corresponda. Si no conoces el envase, conserva la unidad base. Una asociación no registra una compra ni cambia stock."
+      },
+      "inventario": {
+        "title": "Conteo por código",
+        "description": "En Contar existencias, elige el alcance de tu conteo y Escanear. Comprueba presentación y cantidad física; si repites un artículo revisa si deseas sustituir o acumular. La confirmación registra el conteo, no una entrada de mercancía."
+      },
+      "compras": {
+        "title": "Recibe y revisa tu mercancía",
+        "description": "Abre Recibir pedido o prepara una recepción sin orden. Lee o agrega los artículos, comprueba lo que llegó y corrige cantidades/precios antes de confirmar. La factura y el proveedor son opcionales; un documento de compra no prueba una entrega."
+      },
+      "ventas": {
+        "title": "Encuentra artículos para vender",
+        "description": "En el registro de ventas, abre Escanear y selecciona el producto vendible y la cantidad exacta. La línea queda preparada para revisar. El precio y los impuestos vienen de tus reglas de venta, no del código; registra la venta por separado."
+      },
+      "salon": {
+        "title": "Escanea dentro de un pedido",
+        "description": "Abre el pedido y usa Escanear junto a la búsqueda de la carta. Confirma el artículo, la presentación y la cantidad. No se cobra, envía a cocina ni descuenta inventario automáticamente por leer un código; continúa con los controles habituales."
+      },
+      "ocr": {
+        "title": "Revisa comprobantes de varias páginas",
+        "description": "En la recepción avanzada puedes revisar el texto y las páginas leídas de una factura o comprobante. Confirma las cantidades recibidas, los importes, la moneda y las diferencias antes de guardar. La lectura no certifica una factura ni demuestra que llegó mercancía."
+      }
+    }
+  },
+  "en": {
+    "landingTitle": "Identify, review and work without typing twice",
+    "landingIntro": "Codes in your private catalogue help you find ingredients, count stock, review deliveries and prepare sales. A scan helps find the item: you confirm what it is and how much to save.",
+    "landingNote": "You do not need codes, invoices or a camera to work. Manual entry remains available. Features depend on your plan and permissions.",
+    "planGroup": "Integrated scanning",
+    "planNote": "Foodie includes a trial of up to 10 unique catalogue items. Higher plans retain their own purchasing, inventory, sales and POS levels. Business and team limits are unchanged.",
+    "rows": [
+      "Item identification (Foodie: trial of 10 unique items)",
+      "Scan purchase deliveries",
+      "Scan stock counts",
+      "Scan sellable products in Sales and POS",
+      "Delivery reconciliation with multi-page OCR"
+    ],
+    "plans": [
+      "Private identification and a guided trial of up to 10 unique items.",
+      "Scan your catalogue and review purchase deliveries, even without an invoice.",
+      "Count stock and add sellable products to Sales and POS Express with codes.",
+      "Review deliveries with multi-page OCR and use scanning in professional POS.",
+      "Use scanning in your authorized businesses and teams, within your limits."
+    ],
+    "newsTitle": "Scanning is another way to work with your kitchen",
+    "news": [
+      "Ingredients: link a code to an item and review its package presentation. Continue without a code or commercial package if needed.",
+      "Home Cook: scan items when receiving purchases; supplier, order and invoice are optional.",
+      "Chef de Partie: scan stock counts and prepare sales with your products in POS Express. Sous Chef adds advanced delivery review with multi-page OCR and professional POS.",
+      "Review quantities in the summary and confirm. Scanning alone does not charge or move stock. Your data, plan price and permissions remain separate."
+    ],
+    "steps": [
+      "Open Scan from the screen you are working in. Choose camera, photo, keyboard-style scanner or manual entry.",
+      "Review the item, unit and quantity. If the code is uncertain or several items match, choose or correct the item before continuing.",
+      "Use Next to prepare another line, or Finish scanning to review the summary. Confirm the draft and, where needed, confirm the module operation separately."
+    ],
+    "contexts": {
+      "ingredientes": {
+        "title": "Identify your ingredients",
+        "description": "Scan is beside New ingredient. Link a code to an existing item or create one where appropriate. If the package is unknown, keep the base unit. Linking does not record a purchase or change stock."
+      },
+      "inventario": {
+        "title": "Count stock by code",
+        "description": "In Count stock, choose the count scope and Scan. Check package and physical quantity; if you scan an item twice, review whether to replace or add. Confirmation records a count, not a delivery."
+      },
+      "compras": {
+        "title": "Receive and review your delivery",
+        "description": "Open Receive order or prepare a delivery without an order. Read or add the items, check what arrived and correct quantities and prices before confirming. Invoice and supplier are optional; a purchase document does not prove delivery."
+      },
+      "ventas": {
+        "title": "Find items to sell",
+        "description": "In sales entry, open Scan and select the sellable item and exact quantity. The line is prepared for review. Price and tax come from your sales rules, not the code; register the sale separately."
+      },
+      "salon": {
+        "title": "Scan inside an order",
+        "description": "Open an order and use Scan next to the menu search. Confirm the item, package and quantity. Reading a code does not automatically charge, send to kitchen or deduct stock; continue with the normal order controls."
+      },
+      "ocr": {
+        "title": "Review multi-page receipts",
+        "description": "In advanced receiving, review the text and pages read from an invoice or receipt. Confirm received quantities, amounts, currency and differences before saving. Reading does not certify an invoice or prove delivery."
+      }
+    }
+  },
+  "da": {
+    "landingTitle": "Identificér, kontrollér og arbejd uden at indtaste to gange",
+    "landingIntro": "Koder i dit private varekatalog hjælper dig med at finde ingredienser, optælle lager, kontrollere leverancer og klargøre salg. En scanning finder varen; du bekræfter varen og den mængde, der skal gemmes.",
+    "landingNote": "Du behøver ikke koder, fakturaer eller kamera. Manuel indtastning er stadig mulig. Funktionerne afhænger af abonnement og tilladelser.",
+    "planGroup": "Integreret scanning",
+    "planNote": "Foodie omfatter en prøve med op til 10 unikke katalogvarer. Højere abonnementer beholder deres egne niveauer for indkøb, lager, salg og POS. Grænser for virksomheder og team ændres ikke.",
+    "rows": [
+      "Vareidentifikation (Foodie: prøve med 10 unikke varer)",
+      "Scanning ved varemodtagelse",
+      "Scanning ved lageroptælling",
+      "Scan salgbare varer i Salg og POS",
+      "Leveranceafstemning med OCR på flere sider"
+    ],
+    "plans": [
+      "Privat identifikation og vejledt prøve med op til 10 unikke varer.",
+      "Scan kataloget, og kontrollér leverancer, også uden faktura.",
+      "Optæl lager, og tilføj salgbare produkter til Salg og POS Express med koder.",
+      "Kontrollér leverancer med OCR på flere sider, og scan i professionel POS.",
+      "Brug scanning i godkendte virksomheder og teams inden for dine grænser."
+    ],
+    "newsTitle": "Scanning er en ny måde at arbejde i dit køkken på",
+    "news": [
+      "Ingredienser: knyt en kode til en vare, og kontrollér emballagen. Du kan fortsætte uden kode eller handels­emballage.",
+      "Home Cook: scan varer ved modtagelse; leverandør, ordre og faktura er valgfrie.",
+      "Chef de Partie: scan lageroptælling, og klargør salg med dine produkter i POS Express. Sous Chef tilføjer avanceret leverancekontrol med OCR på flere sider og professionel POS.",
+      "Kontrollér mængderne i oversigten, og bekræft. Scanning trækker ikke i sig selv betaling eller lager. Dine data, abonnementspris og rettigheder forbliver adskilt."
+    ],
+    "steps": [
+      "Åbn Scan på den skærm, du arbejder i. Vælg kamera, foto, tastaturscanner eller manuel indtastning.",
+      "Kontrollér varen, enheden og mængden. Vælg eller ret varen før næste trin, hvis koden er usikker eller flere varer passer.",
+      "Brug Næste til endnu en linje eller Afslut scanning til at gennemgå oversigten. Bekræft kladde og om nødvendigt handlingen i modulet særskilt."
+    ],
+    "contexts": {
+      "ingredientes": {
+        "title": "Identificér dine ingredienser",
+        "description": "Scan findes ved Ny ingrediens. Knyt koden til en eksisterende vare, eller opret en ny, når det passer. Behold grundenheden, hvis emballagen er ukendt. En tilknytning registrerer hverken indkøb eller ændrer lager."
+      },
+      "inventario": {
+        "title": "Lageroptælling med kode",
+        "description": "Vælg optællingens omfang og Scan under Optæl lager. Kontrollér emballage og fysisk mængde; ved gentagelse vælger du at erstatte eller lægge til. Bekræftelse registrerer en optælling, ikke en leverance."
+      },
+      "compras": {
+        "title": "Modtag og kontrollér din leverance",
+        "description": "Åbn Modtag ordre, eller klargør en leverance uden ordre. Scan eller tilføj varer, kontrollér det modtagne, og ret antal og priser før bekræftelse. Faktura og leverandør er valgfrie; et købsdokument beviser ikke levering."
+      },
+      "ventas": {
+        "title": "Find varer til salg",
+        "description": "Åbn Scan i salgsregistrering, og vælg salgsvaren og den præcise mængde. Linjen er klar til kontrol. Pris og skat kommer fra dine salgsregler, ikke koden; registrér salget separat."
+      },
+      "salon": {
+        "title": "Scan i en ordre",
+        "description": "Åbn ordren, og brug Scan ved menusøgningen. Bekræft vare, emballage og mængde. Læsning trækker ikke betaling, sender ikke til køkkenet eller nedskriver automatisk lager; fortsæt med de sædvanlige ordrefunktioner."
+      },
+      "ocr": {
+        "title": "Kontrollér bilag med flere sider",
+        "description": "Ved avanceret varemodtagelse kan du kontrollere tekst og læste sider fra en faktura eller et bilag. Bekræft modtagne mængder, beløb, valuta og forskelle før gemning. Læsningen certificerer ikke fakturaen og beviser ikke levering."
+      }
+    }
+  },
+  "fr": {
+    "landingTitle": "Identifiez, vérifiez et travaillez sans ressaisie",
+    "landingIntro": "Les codes de votre catalogue privé facilitent la recherche d’ingrédients, le comptage des stocks, la vérification des livraisons et la préparation des ventes. Un scan aide à retrouver l’article : vous confirmez son identité et sa quantité.",
+    "landingNote": "Ni code, ni facture, ni caméra ne sont indispensables. La saisie manuelle reste disponible. Les fonctions dépendent de votre forfait et de vos droits.",
+    "planGroup": "Scan intégré",
+    "planNote": "Foodie comprend un essai sur 10 articles uniques du catalogue au maximum. Les forfaits supérieurs conservent leurs niveaux d’achats, de stock, de ventes et de POS. Les limites d’établissements et d’équipe ne changent pas.",
+    "rows": [
+      "Identification des articles (Foodie : essai de 10 articles uniques)",
+      "Scan à la réception des achats",
+      "Scan pour le comptage des stocks",
+      "Scan de produits vendables dans Ventes et POS",
+      "Rapprochement de réception avec OCR multipage"
+    ],
+    "plans": [
+      "Identification privée et essai guidé sur 10 articles uniques au maximum.",
+      "Scannez le catalogue et vérifiez les livraisons, même sans facture.",
+      "Comptez le stock et ajoutez des produits vendables dans Ventes et POS Express par code.",
+      "Vérifiez les livraisons avec l’OCR multipage et utilisez le scan dans le POS professionnel.",
+      "Utilisez le scan dans vos établissements et équipes autorisés, selon vos limites."
+    ],
+    "newsTitle": "Le scan, une autre façon de travailler en cuisine",
+    "news": [
+      "Ingrédients : associez un code à un article et vérifiez son conditionnement. Vous pouvez continuer sans code ni conditionnement commercial.",
+      "Home Cook : scannez les articles à la réception ; fournisseur, commande et facture sont facultatifs.",
+      "Chef de Partie : scannez le stock et préparez les ventes de vos produits dans POS Express. Sous Chef ajoute la réception avancée avec OCR multipage et le POS professionnel.",
+      "Vérifiez les quantités dans le récapitulatif et confirmez. Le scan seul n’encaisse rien et ne modifie pas le stock. Vos données, prix du forfait et droits restent distincts."
+    ],
+    "steps": [
+      "Ouvrez Scanner depuis l’écran où vous travaillez. Choisissez caméra, photo, lecteur clavier ou saisie manuelle.",
+      "Vérifiez l’article, l’unité et la quantité. Si le code est incertain ou plusieurs articles correspondent, sélectionnez ou corrigez avant de poursuivre.",
+      "Utilisez Suivant pour préparer une autre ligne, ou Terminer le scan pour vérifier le récapitulatif. Confirmez le brouillon puis, si nécessaire, l’opération du module séparément."
+    ],
+    "contexts": {
+      "ingredientes": {
+        "title": "Identifiez vos ingrédients",
+        "description": "Scanner se trouve à côté de Nouvel ingrédient. Associez un code à un article existant ou créez-en un si nécessaire. Si le conditionnement est inconnu, gardez l’unité de base. L’association n’enregistre aucun achat et ne change pas le stock."
+      },
+      "inventario": {
+        "title": "Comptage par code",
+        "description": "Dans Compter le stock, choisissez le périmètre et Scanner. Vérifiez le conditionnement et la quantité physique ; si vous répétez un article, choisissez de remplacer ou d’ajouter. La confirmation enregistre le comptage, pas une livraison."
+      },
+      "compras": {
+        "title": "Réceptionnez et vérifiez vos marchandises",
+        "description": "Ouvrez Réceptionner la commande ou préparez une livraison sans commande. Scannez ou ajoutez les articles, vérifiez ce qui est arrivé et corrigez quantités et prix avant confirmation. Facture et fournisseur sont facultatifs ; un justificatif ne prouve pas une livraison."
+      },
+      "ventas": {
+        "title": "Retrouvez les produits à vendre",
+        "description": "Dans la saisie des ventes, ouvrez Scanner et sélectionnez le produit vendable et la quantité exacte. La ligne est préparée pour vérification. Le prix et la taxe viennent de vos règles de vente, pas du code ; enregistrez la vente séparément."
+      },
+      "salon": {
+        "title": "Scannez dans une commande",
+        "description": "Ouvrez une commande et utilisez Scanner à côté de la recherche de la carte. Confirmez l’article, son conditionnement et la quantité. Lire un code n’encaisse rien, n’envoie rien en cuisine et ne déduit pas automatiquement le stock ; utilisez ensuite les contrôles habituels."
+      },
+      "ocr": {
+        "title": "Vérifiez les justificatifs multipages",
+        "description": "Dans la réception avancée, vérifiez le texte et les pages lues d’une facture ou d’un justificatif. Confirmez les quantités reçues, les montants, la devise et les différences avant d’enregistrer. La lecture ne certifie pas une facture et ne prouve pas une livraison."
+      }
+    }
+  },
+  "pt": {
+    "landingTitle": "Identifique, revise e trabalhe sem digitar duas vezes",
+    "landingIntro": "Os códigos do seu catálogo privado ajudam a localizar ingredientes, contar estoque, revisar entregas e preparar vendas. A leitura ajuda a localizar o artigo: você confirma o que é e quanto vai salvar.",
+    "landingNote": "Você não precisa de códigos, notas fiscais nem câmera para trabalhar. A entrada manual continua disponível. As funções dependem do plano e das permissões.",
+    "planGroup": "Leitura integrada de códigos",
+    "planNote": "Foodie inclui um teste de até 10 artigos únicos do catálogo. Os planos superiores mantêm seus níveis de compras, estoque, vendas e PDV. Os limites de negócios e equipe não mudam.",
+    "rows": [
+      "Identificação de artigos (Foodie: teste de 10 únicos)",
+      "Leitura de códigos no recebimento de compras",
+      "Leitura de códigos para contagem de estoque",
+      "Leitura de produtos vendáveis em Vendas e PDV",
+      "Conciliação de recebimento com OCR de várias páginas"
+    ],
+    "plans": [
+      "Identificação privada e teste guiado de até 10 artigos únicos.",
+      "Leia os códigos do catálogo e revise recebimentos, mesmo sem documento.",
+      "Conte o estoque e adicione produtos vendáveis em Vendas e PDV Express com códigos.",
+      "Revise recebimentos com OCR de várias páginas e leia códigos no PDV profissional.",
+      "Use a leitura de códigos nos seus negócios e equipes autorizados, dentro dos limites."
+    ],
+    "newsTitle": "Ler códigos é outra forma de trabalhar na sua cozinha",
+    "news": [
+      "Ingredientes: vincule um código a um artigo e revise sua apresentação. Continue sem código ou embalagem comercial quando necessário.",
+      "Home Cook: leia os códigos dos artigos no recebimento; fornecedor, pedido e documento são opcionais.",
+      "Chef de Partie: leia códigos na contagem de estoque e prepare vendas com seus produtos no PDV Express. Sous Chef acrescenta recebimento avançado com OCR de várias páginas e PDV profissional.",
+      "Revise as quantidades no resumo e confirme. Ler um código não cobra nem movimenta estoque. Seus dados, preço do plano e permissões continuam separados."
+    ],
+    "steps": [
+      "Abra Ler código na tela em que está trabalhando. Escolha câmera, foto, leitor que funciona como teclado ou entrada manual.",
+      "Revise o artigo, unidade e quantidade. Se o código for incerto ou houver várias opções, selecione ou corrija antes de continuar.",
+      "Use Próximo para preparar outra linha ou Finalizar leitura para revisar o resumo. Confirme o rascunho e, quando necessário, confirme a operação do módulo separadamente."
+    ],
+    "contexts": {
+      "ingredientes": {
+        "title": "Identifique seus ingredientes",
+        "description": "Ler código está ao lado de Novo ingrediente. Vincule a um artigo existente ou crie um quando necessário. Se não souber a embalagem, mantenha a unidade base. Vincular não registra compra nem altera estoque."
+      },
+      "inventario": {
+        "title": "Contagem por código",
+        "description": "Em Contar estoque, escolha o escopo e Ler código. Confira a apresentação e a quantidade física; se repetir um artigo, escolha substituir ou acumular. Confirmar registra a contagem, não um recebimento."
+      },
+      "compras": {
+        "title": "Receba e revise sua mercadoria",
+        "description": "Abra Receber pedido ou prepare um recebimento sem pedido. Leia ou adicione artigos, confira o que chegou e ajuste quantidades e preços antes de confirmar. Documento e fornecedor são opcionais; um comprovante não prova entrega."
+      },
+      "ventas": {
+        "title": "Encontre artigos para vender",
+        "description": "No registro de vendas, abra Ler código e selecione o produto vendável e a quantidade exata. A linha fica pronta para revisão. Preço e imposto vêm das suas regras de venda, não do código; registre a venda separadamente."
+      },
+      "salon": {
+        "title": "Leia códigos dentro de um pedido",
+        "description": "Abra o pedido e use Ler código ao lado da busca do cardápio. Confirme artigo, apresentação e quantidade. Ler um código não cobra, envia para a cozinha nem desconta automaticamente o estoque; prossiga com os controles habituais."
+      },
+      "ocr": {
+        "title": "Revise comprovantes com várias páginas",
+        "description": "No recebimento avançado, revise o texto e as páginas lidas de um documento ou comprovante. Confirme quantidades recebidas, valores, moeda e diferenças antes de salvar. A leitura não certifica um documento fiscal nem prova entrega."
+      }
+    }
+  },
+  "zh": {
+    "landingTitle": "识别并核对，减少重复录入",
+    "landingIntro": "私有目录中的条码帮助你查找食材、盘点库存、核对收货并准备销售。扫码帮助找到商品；由你确认商品及保存数量。",
+    "landingNote": "没有条码、发票或摄像头也可以正常工作，手动录入始终可用。功能取决于套餐和权限。",
+    "planGroup": "集成扫码",
+    "planNote": "Foodie 提供最多 10 种不同目录商品的试用。更高套餐仍保留各自的采购、库存、销售和 POS 功能范围。商家及团队限制不变。",
+    "rows": [
+      "商品识别（Foodie：10 种不同商品试用）",
+      "采购收货扫码",
+      "库存盘点扫码",
+      "销售和 POS 可售商品扫码",
+      "多页 OCR 收货核对"
+    ],
+    "plans": [
+      "私有识别及最多 10 种不同商品的引导试用。",
+      "扫码查询目录并核对采购收货，即使没有发票。",
+      "扫码盘点库存，并向销售及 POS Express 添加可售商品。",
+      "使用多页 OCR 核对收货，并在专业 POS 中扫码。",
+      "在已授权的商家及团队中，在套餐限制内使用扫码流程。"
+    ],
+    "newsTitle": "扫码是厨房工作的另一种方式",
+    "news": [
+      "食材：将条码关联至商品，并核对包装规格。没有条码或商业包装时也可以继续。",
+      "Home Cook：收货时扫码识别商品，供应商、订单及发票均可选填。",
+      "Chef de Partie：扫码盘点库存，并在 POS Express 中准备商品销售。Sous Chef 增加多页 OCR 收货核对及专业 POS。",
+      "在汇总中核对数量后确认。扫码本身不会收款或移动库存。你的数据、套餐价格和权限保持独立。"
+    ],
+    "steps": [
+      "在当前工作的页面打开扫码。选择摄像头、照片、键盘式读码器或手动录入。",
+      "核对商品、单位及数量。条码不明确或有多个匹配时，先选择或纠正。",
+      "选择下一项继续准备明细，或结束扫码并核对汇总。确认草稿，并在需要时另外确认模块操作。"
+    ],
+    "contexts": {
+      "ingredientes": {
+        "title": "识别食材",
+        "description": "扫码位于新增食材旁边。将条码关联至已有商品，或在适当时创建商品。不知道包装时保留基础单位。关联不会记录采购或改变库存。"
+      },
+      "inventario": {
+        "title": "按条码盘点",
+        "description": "在库存盘点中选择范围并扫码。核对包装规格和实际数量；重复扫描同一商品时，确认是替换还是累加。确认后记录的是盘点，而不是收货。"
+      },
+      "compras": {
+        "title": "收货并核对商品",
+        "description": "打开订单收货，或准备无订单收货。扫码或添加商品，核对实际收货情况，确认前修正数量及价格。发票和供应商均可选填；采购凭证不能证明已收货。"
+      },
+      "ventas": {
+        "title": "查找待售商品",
+        "description": "在销售录入中打开扫码，选择可售商品及准确数量。明细待核对。价格和税费来自销售规则，而不是条码；销售须另外确认。"
+      },
+      "salon": {
+        "title": "在订单中扫码",
+        "description": "打开订单，并在菜单搜索旁使用扫码。确认商品、包装和数量。读取条码不会自动收款、发送厨房或扣减库存；继续使用正常订单控制。"
+      },
+      "ocr": {
+        "title": "核对多页凭证",
+        "description": "在高级收货中核对发票或凭证的文本及已读取页面。保存前确认实际收货数量、金额、货币和差异。读取不代表发票认证，也不证明已收货。"
+      }
+    }
+  }
+}

@@ -503,3 +503,9 @@ export async function recordPurchaseCost(
 
 // Strict fresh read for report exports: a failed load must not appear as an empty report.
 export { fetchInventory as fetchInventoryForReport, fetchHistory as fetchHistoryForReport }
+
+/** Refresh this workspace from server after an atomic receipt; never replay the write. */
+export async function refreshInventoryAfterReceipt(businessId?: string|null):Promise<void>{
+  itemsCache.invalidate(businessId)
+  await ensureInventoryLoaded(businessId)
+}

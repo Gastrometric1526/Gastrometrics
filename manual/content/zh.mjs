@@ -1,5 +1,6 @@
+import { withScannerGuidance } from "./scanner-guide.mjs"
 // 用户手册 — 中文。必须与 content/es.mjs 逐块对应（由 scripts/build.mjs 检查）。
-export default {
+const manual = {
   ui: {
     manualName: "用户手册",
     contents: "目录",
@@ -862,3 +863,5 @@ export default {
     },
   ],
 }
+
+export default withScannerGuidance(manual,"zh")

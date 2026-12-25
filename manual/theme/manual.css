@@ -44,7 +44,10 @@ strong { color: var(--ink); font-weight: 700; }
 em { font-style: normal; color: var(--brand-deep); font-weight: 600; }
 p { margin: 0 0 9px; orphans: 3; widows: 3; }
 
-.marker { color: #fff; font-size: 1px; line-height: 0; position: absolute; }
+/* El marcador vive dentro de la misma línea del número, no en un fragmento
+   anterior al encabezado. Así coincidencia número/marcador sigue verificándose
+   aunque el índice crezca y Chromium mueva el capítulo a la página siguiente. */
+.marker { color: #fff; font-size: 1px; line-height: 1; position: static; display: inline-block; width: 0; vertical-align: top; white-space: nowrap; }
 
 /* ───────────── Índice ───────────── */
 .toc { break-after: page; }
@@ -332,6 +335,10 @@ figure.shot .bar {
 }
 figure.shot .bar i { width: 6px; height: 6px; border-radius: 50%; background: #d9d0c9; display: block; }
 figure.shot img { display: block; width: 100%; height: auto; max-height: 86mm; object-fit: cover; object-position: top left; }
+/* El escáner y la revisión OCR muestran la operación completa: no recortar
+   botones inferiores ni el aviso de discrepancias para que quepa en la página. */
+figure.shot.scanner-shot img { max-height: 145mm; object-fit: contain; object-position: center; }
+figure.shot.scanner-tall img { max-height: 200mm; }
 figure.shot.crop .frame { max-height: 108mm; }
 figure.shot figcaption { font-size: 8.4pt; color: var(--muted); margin-top: 6px; }
 figure.shot figcaption b { color: var(--brand-deep); font-weight: 700; margin-right: 4px; }

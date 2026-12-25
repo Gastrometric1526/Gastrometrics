@@ -220,7 +220,9 @@ export default function RootLayout({
                   </Suspense>
                   <Toaster />
                   <SaveFailureNotice />
-                  <Analytics />
+                  {/* Development analytics requests a remote debug script blocked by our CSP;
+                      only the deployed build needs the same-origin analytics integration. */}
+                  {process.env.NODE_ENV === "production" && <Analytics />}
                   {/* Cookies de Google Ads solo con permiso, sitio público y registro (docs/420) */}
                   <AdsConsent />
                   {/* Arrastrar y soltar en cualquier importación; destraba la página (docs/421) */}

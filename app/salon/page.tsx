@@ -63,6 +63,10 @@ const LiveServicePanel = dynamic(() => import("@/components/pos/live-service-pan
 import { SalonTour } from "@/components/page-tours"
 import { FloorMap } from "@/components/pos/floor-map"
 import { OrderScreen } from "@/components/pos/order-screen"
+import type { ScannerAdapter, ScannerCommitResult } from "@/components/barcode/contextual-scanner"
+import { lookupSaleBarcode, validateSaleScanLines } from "@/lib/barcode-sale-adapter"
+import { buildScannedPosOrder, posScanRefs } from "@/lib/barcode-pos-order"
+import { recordScannerMetric } from "@/lib/scanner-metrics"
 import { OrderTiles } from "@/components/pos/order-tiles"
 import { buildCartas, type PosSellable } from "@/lib/pos-carta"
 import { posDayId } from "@/lib/pos-rows"
@@ -92,7 +96,7 @@ import {
   PosScopeError,
   type PosData,
 } from "@/lib/storage/pos"
-import { acknowledgeQueueAttempt, blockQueueOrder, clearQueueAttempt, decideQueueReplay, enqueueOrder, mergeQueuedEdit, matchesQueueEpoch, overlayQueued, posQueueKey, prepareQueueAttempt, protectVolatilePosQueue, readQueue, volatilePosQueue, withQueueReplayLock, PosQueueStorageError, type PosQueue, type QueuedAttempt, type QueuedOrder } from "@/lib/pos-queue"
+import { acknowledgeQueueAttempt, blockQueueOrder, clearQueueAttempt, decideQueueReplay, dequeueOrder, enqueueOrder, enqueueScannerOrder, mergeQueuedEdit, matchesQueueEpoch, overlayQueued, posQueueKey, prepareQueueAttempt, protectVolatilePosQueue, readQueue, volatilePosQueue, withQueueReplayLock, PosQueueStorageError, type PosQueue, type QueuedAttempt, type QueuedOrder } from "@/lib/pos-queue"
 import { savePosSaleToDay } from "@/lib/storage/sales-imports"
 import { toIsoDate, formatDate } from "@/lib/date-format"
 import { formatCurrency, getCurrentCurrencyCode } from "@/lib/currency"
@@ -752,6 +756,99 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
     persistOrder(next)
   }
 
+  // The dialog reviews a specific workspace/table/seat/order revision. Refreshing
+  // other screens may not silently change the target of an in-flight scan.
+  const scanKey = JSON.stringify([userId,businessId,scope.epoch,openKey,openOrder?.id??null,openOrder?.rev??null,seat])
+  const scanAllowed = !!scope.epoch && posFull && canOrder && !!openKey && (!!openOrder || !!openTable) && !openOrder?.paidAt && (!openOrder || openOrder.status==="open") && (seat===0 || !!openTable && seat<=openSeats) && activeTab==="salon" && !checkoutOpen && !queueStorageError
+  const scanRefs = posScanRefs(cartas,soldOutToday,formatCurrency)
+  const scanState = useRef({key:scanKey,allowed:scanAllowed,cartas,refs:scanRefs})
+  scanState.current={key:scanKey,allowed:scanAllowed,cartas,refs:scanRefs}
+  const scanAttempts=useRef(new Map<string,{orderId:string;confirmed:boolean}>())
+  const scanner:ScannerAdapter|undefined=scanAllowed?{
+    kind:"pos",scopeKey:scanKey,telemetryBusinessId:businessId,
+    label:[openTable?t("ventas_ticket_table_label").replace("{table}",openTable.label):openOrder?.tableLabel,openTable?(seat===0?t("pos_seat_table"):t("pos_seat_n").replace("{n}",String(seat))):null].filter(Boolean).join(" · "),
+    active:()=>scope.active()&&scanState.current.allowed&&scanState.current.key===scanKey,
+    lookup:async code=>{
+      if(!scope.active()||scanState.current.key!==scanKey||!scanState.current.allowed||navigator.onLine===false)return {kind:"unavailable",reason:"scope"}
+      return lookupSaleBarcode(code,businessId,"pos",scanState.current.refs)
+    },
+    confirm:async(lines,operationId):Promise<ScannerCommitResult>=>{
+      const active=()=>scope.active()&&scanState.current.allowed&&scanState.current.key===scanKey&&navigator.onLine!==false
+      // An uncertain write is never regenerated; receipt/queue reconciliation owns
+      // the original operation, even if another device has already closed it.
+      const prior=scanAttempts.current.get(operationId)
+      if(prior){
+        if(prior.confirmed)return {status:"confirmed"}
+        try{if(scope.active()&&await fetchPosSyncReceipt(operationId,prior.orderId,scope)!==null){prior.confirmed=true;return {status:"confirmed"}}}catch{}
+        void flushQueue()
+        return {status:"uncertain"}
+      }
+      if(!active()||busy.current>0||flushing.current)return {status:"error"}
+      beginWork()
+      let attempted:{base:PosOrder|null;mine:PosOrder}|null=null
+      try{
+        const pending=await refreshQueue()
+        if(!active()||!pending||Object.keys(pending).length||queueInFlight.current.size)return {status:"error"}
+        if(!await validateSaleScanLines(lines,code=>lookupSaleBarcode(code,businessId,"pos",scanState.current.refs),active))return {status:"error"}
+        const fresh=await fetchPosData(businessId,scope)
+        if(!active()||fresh.syncEpoch!==scope.epoch||fresh.missingTable)return {status:"error"}
+        const table=openTable?fresh.floor?.tables.find(x=>x.id===openTable.id):null
+        if(openTable&&(!table||seat>table.seats))return {status:"error"}
+        const base=openOrder?fresh.orders.find(x=>x.id===openOrder.id)??null:null
+        // The extra check for a new table/draft also rejects a table opened on a
+        // different device while this dialog was reviewing scans.
+        if((openOrder&&data?.orders.some(x=>x.id===openOrder.id)&&!base)||(base&&base.rev!==openOrder?.rev)||(openTable&&fresh.orders.some(x=>x.tableId===openTable.id&&x.id!==base?.id)))return {status:"error"}
+        const order=base??ensureOrder()
+        if(!order||order.paidAt||order.status!=="open")return {status:"error"}
+        const currentSoldOut=Object.keys(fresh.config?.soldOut??{}).filter(k=>!!fresh.config&&isSoldOut(fresh.config,k,new Date()))
+        const refs=posScanRefs(scanState.current.cartas,[...soldOutToday,...currentSoldOut],formatCurrency)
+        const mine=buildScannedPosOrder(order,lines,scanState.current.cartas,refs,seat,uuidv4)
+        if(!mine||!active())return {status:"error"}
+        let result:ScannerCommitResult={status:"error"}
+        await withQueueReplayLock(scope,async()=>{
+          if(!active())return
+          // Durable fence before sending: even an immediate reload or lost
+          // response keeps the exact operation, not a second quantity delta.
+          const entry=await enqueueScannerOrder(scope,base,mine,operationId)
+          if(!entry)return
+          attempted={base,mine}
+          scanAttempts.current.set(operationId,{orderId:mine.id,confirmed:false})
+          queueInFlight.current.add(mine.id)
+          if(!active()){
+            await dequeueOrder(scope,mine.id,entry.version)
+            scanAttempts.current.delete(operationId)
+            return
+          }
+          try{
+            const saved=await savePosOrderVersioned(mine,businessId,base?.rev??null,scope,operationId)
+            scanAttempts.current.get(operationId)!.confirmed=true
+            await acknowledgeQueueAttempt(scope,entry,saved)
+            if(scope.active()){putOrderInState(saved);lastTouched.current[saved.id]=saved;setDraft(null)}
+            for(const method of ["camera","photo","manual"] as const){const count=lines.filter(l=>(l.method??"manual")===method).length;if(count)recordScannerMetric({context:"pos",outcome:"confirmed",method,businessId,count})}
+            result={status:"confirmed"}
+          }catch(error){
+            const definiteCode=String((error as {code?:string})?.code??"")
+            if(error instanceof PosConflictError||(!isConnectionError(error)&&!(error instanceof PosScopeError)&&/^([0-9A-Z]{5})$/.test(definiteCode))){
+              if(await dequeueOrder(scope,mine.id,entry.version)){scanAttempts.current.delete(operationId);return}
+              await blockQueueOrder(scope,entry)
+            }
+            // Unknown outcome: retain the original dated/epoch-bound outbox
+            // receipt. Reconciliation checks the receipt BEFORE any replay.
+            if(scope.active()){putOrderInState(mine);lastTouched.current[mine.id]=mine;setDraft(null)}
+            result={status:"uncertain"}
+          }
+        })
+        return result
+      }catch{
+        return attempted?{status:"uncertain"}:{status:"error"}
+      }finally{
+        if(attempted)queueInFlight.current.delete((attempted as {mine:PosOrder}).mine.id)
+        busy.current--
+        if(scope.active())void reload(true)
+      }
+    },
+  }:undefined
+
   // Impuesto del momento (docs/435): la venta lo guarda siempre; el recibo y el cobro lo dicen
   // cuando el negocio configuró su perfil.
   const saleTaxOf: PosTaxOf = (i) => {
@@ -1188,6 +1285,7 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
         config={channelConfig}
         now={now}
         onAdd={onAddDish}
+        scanner={scanner}
         onEditItem={(itemId, edit) => openOrder && persistOrder(updateOrderItem(openOrder, itemId, edit))}
         favorites={config.favorites ?? []}
         soldOut={soldOutToday}

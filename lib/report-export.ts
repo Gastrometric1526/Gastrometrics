@@ -1,4 +1,6 @@
 /** Custom report sections, with explicit distinction between period and current-state data. */
+import {financialPurchaseValuation,type PurchaseValuation} from "@/lib/financial-purchase-valuation"
+import type {ConfirmedReceipt,ConfirmedReceiptReturn} from "@/lib/confirmed-receipt-report"
 import { formatDate, toIsoDate, inPeriodDays, localDayOf } from "@/lib/date-format"
 import { aggregateSalesByDish, aggregateSalesByPeriod, linkedContribution, periodsTotals, salesCoverage, computeCOGS, computePrimeCost, prorateMonthlyExpense, buildSimplifiedPnL, type SalesGranularity } from "@/lib/sales-analytics"
 import { summarizeTickets } from "@/lib/manual-sales"
@@ -108,6 +110,9 @@ export interface ReportData {
   inventory: InventoryItem[]
   inventoryHistory: InventorySnapshot[]
   orders: PurchaseOrder[]
+  confirmedReceipts?: readonly ConfirmedReceipt[] | null
+  confirmedReceiptReturns?: readonly ConfirmedReceiptReturn[] | null
+  currency?: string
   sales: SalesImport[]
   changes: PriceChangeLike[]
   stations: StationsDoc
@@ -132,6 +137,16 @@ export function buildReportTables(data: ReportData, selection: readonly ReportSe
   const metrics = (id: ReportSectionId, rows: [string, string][], note?: string) =>
     push(id, [t("report_export_metric"), t("report_export_value")], rows, note)
 
+  const receiptRows=(p:PurchaseValuation):[string,string][]=>[
+    [t("receipt_finance_gross_label"),p.complete||p.hasKnownGross?value(p.gross):missing],
+    [t("receipt_finance_standalone_label"),p.complete||p.standaloneLines.length?value(p.standaloneGross):missing],
+    [t("receipt_finance_returns_label"),p.complete||p.returns!==0?value(p.returns):missing],
+    ...(p.complete?[[t("receipt_finance_net_label"),value(p.net)] as [string,string]]:[]),
+    [t("receipt_finance_unknown").replace("{count}",String(p.unknownLines)),p.ledgerUnavailable?missing:String(p.unknownLines)],
+    [t("receipt_finance_currency").replace("{count}",String(p.currencyMismatches)),p.ledgerUnavailable?missing:String(p.currencyMismatches)],
+    [t("receipt_finance_missing_order").replace("{count}",String(p.missingAttached)),p.ledgerUnavailable?missing:String(p.missingAttached)],
+  ]
+  const receiptNote=(p:PurchaseValuation)=>period+" · "+t("receipt_finance_report_note")+(!p.complete?" · "+t("receipt_finance_incomplete"):"")+(p.ledgerUnavailable?" · "+t("receipt_finance_unavailable"):"")
   const last = () => out[out.length - 1]
   const point = (label: string, amount: number | null, format = value): ReportChartPoint => ({
     label, amount: amount !== null && Number.isFinite(amount) ? amount : null,
@@ -202,10 +217,11 @@ export function buildReportTables(data: ReportData, selection: readonly ReportSe
   const orders = data.orders.filter((o) => inPeriodDays(o.date || o.createdAt || "", range.from, range.to) && o.status !== "cancelled")
   if (selected.has("purchases")) {
     push("purchases", [t("prov_col_last_date"), t("prov_col_supplier"), t("report_export_order_total")],
-      orders.map((o) => [formatDate(o.date || o.createdAt), o.supplier || missing, value(o.total || 0)]), period + " · " + t("report_export_purchases_note"))
+      orders.map((o) => [formatDate(o.date || o.createdAt), o.supplier || missing, o.receiptCurrency&&o.receiptCurrency!==data.currency?missing:value(o.total || 0)]), period + " · " + t("report_export_purchases_note"))
     // Calendar-week buckets, clipped to the selected period. All detailed orders remain.
     const groups = new Map<string, number>()
     for (const o of orders) {
+      if(o.receiptCurrency&&o.receiptCurrency!==data.currency)continue
       const day = localDayOf(o.date || o.createdAt!)
       const dow = new Date(day + "T12:00:00").getDay()
       const start = addDays(day, -(dow === 0 ? 6 : dow - 1))
@@ -214,6 +230,10 @@ export function buildReportTables(data: ReportData, selection: readonly ReportSe
     const weeks = [...groups].sort(([a],[b]) => a.localeCompare(b))
     const recent = weeks.slice(-12)
     chart(t("report_chart_purchase_weeks"), recent.map(([start, amount]) => point(clipped(start, addDays(start, 6)), amount)), "bar", recent.length < weeks.length ? limited(recent.length, weeks.length) + " · " + t("report_chart_recent") : undefined)
+  }
+  if(selected.has("purchases")&&data.confirmedReceipts!==undefined){
+    const pv=financialPurchaseValuation({orders:data.orders,receipts:data.confirmedReceipts,receiptReturns:data.confirmedReceiptReturns,currency:data.currency,inRange:date=>inPeriodDays(date,range.from,range.to)})
+    push("purchases",[t("report_export_metric"),t("report_export_value")],receiptRows(pv),receiptNote(pv),t("receipt_finance_title"))
   }
   if (selected.has("suppliers") || selected.has("priceHistory") || selected.has("waste")) {
     const observations = collectPriceObservations({ ingredients: data.ingredients, orders: data.orders, snapshots: data.inventoryHistory, changes: data.changes })
@@ -350,7 +370,7 @@ export function buildReportTables(data: ReportData, selection: readonly ReportSe
     const linked = linkedContribution(dishes)
     const coverage = salesCoverage(dishes)
     const net = dishes.reduce((sum, d) => sum + d.revenue - (d.tax || 0), 0)
-    const cogs = computeCOGS({ snapshots: data.inventoryHistory, purchaseOrders: data.orders, periodStart: range.from, periodEnd: range.to, currentInventoryValue: invValue, valuationMethod: data.valuationMethod })
+    const cogs = computeCOGS({ snapshots: data.inventoryHistory, purchaseOrders: data.orders, periodStart: range.from, periodEnd: range.to, currentInventoryValue: invValue, confirmedReceipts:data.confirmedReceipts,confirmedReceiptReturns:data.confirmedReceiptReturns,currency:data.currency,valuationMethod: data.valuationMethod })
     const labor = laborCostForFinance(data.staff.shifts, range.from, range.to, prorateMonthlyExpense(data.expenses?.laborCosts || 0, range.from, range.to))
     const pnl = buildSimplifiedPnL({ revenue: net, cogs: cogs.cogs, expenses: data.expenses, periodStart: range.from, periodEnd: range.to, ...(labor.fromShifts ? { laborCostOverride: labor.cost } : {}), commission: linked.commission })
     const theoretical = linked.netRevenue > 0 ? linked.theoreticalCost / linked.netRevenue * 100 : 0
@@ -372,7 +392,10 @@ export function buildReportTables(data: ReportData, selection: readonly ReportSe
       && data.inventory.every((i) => openingIds.has(i.id) && closingIds.has(i.id))
     const realReady = cogs.hasFullData && dishes.length>0 && comparableCoverage && validCount(opening,"initial",range.from) && validCount(closing,"final",range.to)
     const profitReady = realReady && !!data.expenses && coverage.unlinkedCount===0
-    const pnlNote = t("report_chart_pnl_estimate") + (!realReady ? " · " + t("report_chart_counts_required") : "") + (!data.expenses ? " · " + t("report_chart_expenses_missing") : "")
+    const pnlNote = t("report_chart_pnl_estimate") + (!realReady ? " · " + (cogs.purchaseValuation&&!cogs.purchaseValuation.complete?t("receipt_finance_incomplete"):t("report_chart_counts_required")) : "") + (!data.expenses ? " · " + t("report_chart_expenses_missing") : "")
+    if(cogs.purchaseValuation&&data.confirmedReceipts!==undefined&&!selected.has("purchases")){
+      push("finance",[t("report_export_metric"),t("report_export_value")],receiptRows(cogs.purchaseValuation),receiptNote(cogs.purchaseValuation),t("receipt_finance_title"))
+    }
     const expense = (n: number) => data.expenses ? value(n) : missing
     const profit = profitReady ? value(pnl.netProfit) : missing
     const known = (n: number) => realReady ? value(n) : missing

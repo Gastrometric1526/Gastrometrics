@@ -4,6 +4,7 @@ import { documentKind } from "@/lib/file-text"
 import { abortOcrWait } from "@/lib/recipe-import/ocr-cancel"
 import { packageContentLabel } from "@/lib/presentation-label"
 import type React from "react"
+import { flushSync } from "react-dom"
 
 import { useState, useEffect, useRef, useMemo, useCallback, useDeferredValue } from "react"
 import { Input } from "@/components/ui/input"
@@ -16,6 +17,18 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
+import { ContextualScannerButton, type ScannerAdapter, type ScannerLine } from "@/components/barcode/contextual-scanner"
+import { useFeatureAccess, hasFeatureAccess } from "@/lib/plan-access"
+import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { resolveCatalogBarcode } from "@/lib/storage/barcode-catalog"
+import { catalogIdentity, countLookup, verifyCountBinding, verifyCountLine } from "@/lib/inventory-barcode-count"
+import { fetchMenusForReport } from "@/lib/menus"
+import { fetchRecipesForReport } from "@/lib/storage/recipes"
+import { fetchIngredientsForReport } from "@/lib/storage/ingredients"
+import { fetchStationsForReport } from "@/lib/storage/stations"
+import { inventoryMenuScope } from "@/lib/inventory-menu-scope"
+import { recordScannerMetric } from "@/lib/scanner-metrics"
+import type { BarcodeIdentity } from "@/lib/barcode/identity"
 import type { Ingredient, Presentation } from "@/types/ingredient"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"
@@ -181,6 +194,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   const [contentHeight, setContentHeight] = useState(0)
   const { toast } = useToast()
   const { user } = useAuth()
+  const canBarcodeCount=useFeatureAccess("inventory")===true
   const [ingredientsWithQuantity, setIngredientsWithQuantity] = useState<IngredientWithQuantity[]>([])
   const [editedIds, setEditedIds] = useState<ReadonlySet<string>>(() => new Set())
   const markEdited = (ids: Iterable<string>) => {
@@ -890,6 +904,107 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
   const scopedBase = useMemo(() => scopeCountIngredients(ingredientsWithQuantity.filter(i => currentIngredientIds.has(i.id)), businessId, division, stations, countedMenu), [ingredientsWithQuantity, currentIngredientIds, businessId, division, stations, countedMenu])
   const sheetRowsById = useMemo(() => new Map(boundSheet?.rows.map(r=>[r.id,r]) ?? []),[boundSheet])
   const scopedIngredients = useMemo(() => boundSheet ? scopedBase.filter(i=>{const row=sheetRowsById.get(i.id);return !!row && manifestRowMatches(row,i)}) : scopedBase,[boundSheet,scopedBase,sheetRowsById])
+  // The reader stages only the current physical count. The existing final Save
+  // remains the sole stock write, including the zero/blank distinction.
+  const scannerScopeKey=JSON.stringify([countScopeKey,inventoryType,boundSheet?.id??null])
+  const barcodeMounted=useRef(false),barcodeOps=useRef(new Map<string,string>())
+  useEffect(()=>{barcodeMounted.current=true;return()=>{barcodeMounted.current=false;barcodeOps.current.clear()}},[])
+  const scannerState=useRef({key:scannerScopeKey,allowed:false,userId:user?.id,rows:new Map<string,IngredientWithQuantity>(),drafts:presentationDrafts})
+  const scannerAllowed=!!user&&canBarcodeCount&&open&&step===2&&inventoryType!=="nueva compra"&&!boundSheet&&!countSaveUncertain&&!isSavingCount&&countProgress===null&&scopedIngredients.length>0
+  scannerState.current={key:scannerScopeKey,allowed:scannerAllowed,userId:user?.id,rows:new Map(scopedIngredients.map(i=>[i.id,i])),drafts:presentationDrafts}
+  const scanActive=()=>barcodeMounted.current&&scannerState.current.allowed&&scannerState.current.key===scannerScopeKey&&scannerState.current.userId===user?.id&&hasFeatureAccess("inventory")
+  const scanSession=async()=>{
+    if(!scanActive()||!user?.id)throw Error("barcode_scope")
+    const {data,error}=await getSupabaseBrowserClient().auth.getUser()
+    if(error||data.user?.id!==user.id||!scanActive())throw Error("barcode_scope")
+  }
+  const lookupBarcode=(identity:BarcodeIdentity)=>resolveCatalogBarcode({op:"resolve",context:"inventory",businessId:businessId&&businessId!=="main"?businessId:null,identity:catalogIdentity(identity)})
+  const barcodeUnit=(unit:string)=>getUnitLabel(unit,language)
+  const verifyRemoteScope=async(ids:ReadonlySet<string>)=>{
+    const workspace=businessId||"main"
+    if(division.startsWith(STATION_DIVISION)){
+      const fresh=await fetchStationsForReport(workspace)
+      const station=fresh.stations.find(s=>s.id===division.slice(STATION_DIVISION.length))
+      if(!station||![...ids].every(id=>station.productIds.includes(id)))return false
+    }else if(division.startsWith("menu:")){
+      const [menus,recipes,items]=await Promise.all([fetchMenusForReport(workspace),fetchRecipesForReport(businessId),fetchIngredientsForReport(businessId)])
+      const current=inventoryMenuScope(menus.find(m=>m.id===division.slice(5)),items,recipes)
+      if(!current.complete||![...ids].every(id=>current.ids.has(id)))return false
+    }
+    return scanActive()
+  }
+  const applyBarcodeCount=async(lines:readonly ScannerLine[],operationId:string)=>{
+    const failed={status:"error" as const}
+    const confirmed={status:"confirmed" as const}
+    const operationKey=scannerScopeKey+":"+operationId
+    const signature=JSON.stringify(lines)
+    if(barcodeOps.current.has(operationKey))return barcodeOps.current.get(operationKey)===signature?confirmed:failed
+    if(!lines.length||lines.length>500)return failed
+    try{
+      await scanSession()
+      const ids=new Set(lines.map(l=>l.candidate.id))
+      if(ids.size!==lines.length||!await verifyRemoteScope(ids))return failed
+      const checked=()=>lines.every(line=>{const row=scannerState.current.rows.get(line.candidate.id);return !!row&&verifyCountLine(line,row,scannerState.current.drafts[row.id])})
+      if(!checked())return failed
+      // Each accumulated scan keeps every exact alias and physical presentation.
+      // Limit simultaneous network requests. No writes or automatic retries.
+      const checks=new Map<string,{identity:BarcodeIdentity;candidate:ScannerLine["candidate"]}>()
+      for(const line of lines){
+        for(const source of line.sourceChecks??[{identity:line.identity,candidate:line.candidate}]){
+          if(source.candidate.id!==line.candidate.id)return failed
+          checks.set(JSON.stringify([catalogIdentity(source.identity),source.candidate.bindingId,source.candidate.bindingVersion]),source)
+        }
+      }
+      if(checks.size>1000)return failed
+      const pending=[...checks.values()]
+      for(let i=0;i<pending.length;i+=8){
+        if(!scanActive())return failed
+        const batch=await Promise.all(pending.slice(i,i+8).map(async source=>({source,result:await lookupBarcode(source.identity)})))
+        for(const {source,result} of batch){
+          const row=scannerState.current.rows.get(source.candidate.id)
+          if(!row||!verifyCountBinding(source.candidate,source.identity,result,row,scannerState.current.drafts[row.id],barcodeUnit))return failed
+        }
+      }
+      if(!await verifyRemoteScope(ids))return failed
+      await scanSession()
+      if(!checked())return failed
+      const byId=new Map(lines.map(l=>[l.candidate.id,l]))
+      let applied=false
+      // Confirm all current rows again in the existing React state update.
+      // A late manual/OCR edit aborts the entire batch rather than overwriting it.
+      flushSync(()=>{
+        setIngredientsWithQuantity(prev=>{
+          if(!scanActive()||![...ids].every(id=>{const row=prev.find(r=>r.id===id);return !!row&&verifyCountLine(byId.get(id)!,row,scannerState.current.drafts[id])}))return prev
+          applied=true
+          return prev.map(row=>{const line=byId.get(row.id);return line?{...row,quantity:line.baseQuantity,calculatedQuantity:line.baseQuantity,counted:true,countTouched:true}:row})
+        })
+      })
+      if(!applied)return failed
+      // Preserve current draft metadata, clear only the scanned amount's input strings.
+      flushSync(()=>{
+        markEdited(ids)
+        setPresentationDrafts(prev=>{const next={...prev};for(const id of ids)delete next[id];return next})
+      })
+      barcodeOps.current.set(operationKey,signature)
+      if(barcodeOps.current.size>100)barcodeOps.current.delete(barcodeOps.current.keys().next().value!)
+      for(const method of ["camera","photo","manual"] as const){
+        const n=lines.filter(l=>(l.method??"manual")===method).length
+        if(n)try{recordScannerMetric({context:"inventory",method,outcome:"confirmed",businessId:businessId||null,count:n})}catch{/* diagnostic only */}
+      }
+      return confirmed
+    }catch{return failed}
+  }
+  const inventoryScanner:ScannerAdapter|undefined=scannerAllowed?{
+    kind:"inventory",scopeKey:scannerScopeKey,telemetryBusinessId:businessId??null,label:divisionLabel(division),active:scanActive,
+    lookup:async identity=>{
+      await scanSession()
+      const result=await lookupBarcode(identity)
+      await scanSession()
+      return countLookup(result,scannerState.current.rows,scannerState.current.drafts,barcodeUnit)
+    },
+    confirm:applyBarcodeCount,
+  }:undefined
+
   const submitPaperReview = () => {
     if (!boundSheet) return
     const text=Object.entries(sheetAmounts).map(([row,value])=>`${row} | ${value.trim()}`).join("\n")
@@ -1427,6 +1542,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
           {step === 2 && (
             <Card className={isMobile ? "border-none shadow-none" : "border mt-2"}>
               <CardHeader className={isMobile ? "p-0 pb-2" : "p-3 pb-0"}>
+                {inventoryScanner&&<div className="flex flex-wrap gap-2"><ContextualScannerButton adapter={inventoryScanner}/></div>}
                 <input
                   ref={countFileRef}
                   type="file"

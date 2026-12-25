@@ -39,7 +39,7 @@ describe("owner-only team activity API", () => {
     expect(response.headers.get("Cache-Control")).toBe("private, no-store")
     expect(spy.inFilter).toHaveBeenCalledWith("business_id", ["owned"])
     expect(spy.neq).toHaveBeenCalledWith("user_id", "owner")
-    expect(spy.select).toHaveBeenCalledWith("id,business_id,user_id,user_name,module,action,entity_label,created_at")
+    expect(spy.select).toHaveBeenCalledWith("id,business_id,user_id,user_name,module,action,entity_label,created_at,receipt_line_count:metadata->lineCount,receipt_unknown_prices:metadata->unknownPriceLines,receipt_stock_applied:metadata->stockApplied")
     const body = await response.json()
     expect(body.events).toHaveLength(1)
     expect(body.events[0]).toMatchObject({ actor: "Chef", pdfKind: "invoice", action: "exported", business: owned })

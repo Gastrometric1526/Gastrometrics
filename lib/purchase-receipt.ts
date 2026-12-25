@@ -41,6 +41,8 @@ export interface ReceiptLineView {
   orderedUnitCost: number
   receivedQuantity: number
   invoicedUnitCost: number
+  /** Only false for an explicitly unpriced received line. Zero may be a genuine price. */
+  priceKnown: boolean
   /** recibido − pedido (negativo = faltó). */
   quantityDiff: number
   /** precio de factura − precio pedido (positivo = te cobraron más). */
@@ -68,7 +70,8 @@ export function receiptLines(order: PurchaseOrder): ReceiptLineView[] {
     const orderedUnitCost = item.costPerUnit || 0
     const r = received.get(key)
     const receivedQuantity = r ? r.quantity : order.receipt ? 0 : orderedQuantity
-    const invoicedUnitCost = r ? r.unitCost : orderedUnitCost
+    const priceKnown = !r || r.priceKnown !== false || receivedQuantity === 0
+    const invoicedUnitCost = priceKnown ? (r ? r.unitCost : orderedUnitCost) : 0
     const orderedValue = round2(orderedQuantity * orderedUnitCost)
     const receivedValue = round2(receivedQuantity * invoicedUnitCost)
     return {
@@ -80,13 +83,14 @@ export function receiptLines(order: PurchaseOrder): ReceiptLineView[] {
       orderedUnitCost,
       receivedQuantity,
       invoicedUnitCost,
+      priceKnown,
       quantityDiff: round2(receivedQuantity - orderedQuantity),
-      priceDiff: round2(invoicedUnitCost - orderedUnitCost),
+      priceDiff: priceKnown ? round2(invoicedUnitCost - orderedUnitCost) : 0,
       orderedValue,
       receivedValue,
-      valueDiff: round2(receivedValue - orderedValue),
+      valueDiff: priceKnown ? round2(receivedValue - orderedValue) : 0,
       quantityEffect: round2((receivedQuantity - orderedQuantity) * orderedUnitCost),
-      priceEffect: round2((invoicedUnitCost - orderedUnitCost) * receivedQuantity),
+      priceEffect: priceKnown ? round2((invoicedUnitCost - orderedUnitCost) * receivedQuantity) : 0,
       returnedQuantity: round2(returned.get(key) || 0),
     }
   })
@@ -107,6 +111,8 @@ export interface ReceiptSummary {
   priceEffect: number
   /** Líneas con alguna diferencia (cantidad o precio). */
   linesWithDifference: number
+  /** Partial totals contain only confirmed value; they are not final expense or savings. */
+  unknownPriceLineCount: number
 }
 
 export function receiptSummary(order: PurchaseOrder): ReceiptSummary {
@@ -115,21 +121,23 @@ export function receiptSummary(order: PurchaseOrder): ReceiptSummary {
   const orderedSubtotal = round2(lines.reduce((s, l) => s + l.orderedValue, 0))
   const receivedSubtotal = round2(lines.reduce((s, l) => s + l.receivedValue, 0))
   const receivedTotal = order.receipt ? round2(receivedSubtotal * (1 + taxRate)) : round2(order.total || 0)
+  const unknownPriceLineCount = lines.filter(l => !l.priceKnown).length
   return {
     orderedSubtotal,
     receivedSubtotal,
     taxRate,
     receivedTotal,
-    differenceTotal: round2(receivedTotal - (order.total || 0)),
+    differenceTotal: unknownPriceLineCount ? 0 : round2(receivedTotal - (order.total || 0)),
     quantityEffect: round2(lines.reduce((s, l) => s + l.quantityEffect, 0)),
     priceEffect: round2(lines.reduce((s, l) => s + l.priceEffect, 0)),
     linesWithDifference: lines.filter((l) => l.quantityDiff !== 0 || l.priceDiff !== 0).length,
+    unknownPriceLineCount,
   }
 }
 
 /** Valor de una devolución con el impuesto de su orden. */
 export function returnValue(order: PurchaseOrder, ret: PurchaseReturn): { subtotal: number; tax: number; total: number } {
-  const subtotal = round2(ret.lines.reduce((s, l) => s + l.quantity * l.unitCost, 0))
+  const subtotal = round2(ret.lines.reduce((s, l) => s + (l.priceKnown === false ? 0 : l.quantity * l.unitCost), 0))
   const tax = round2(subtotal * orderTaxRate(order))
   return { subtotal, tax, total: round2(subtotal + tax) }
 }
@@ -153,7 +161,7 @@ export function buildReturn(
   for (const l of lines) {
     const want = Number(input.quantities[l.key]) || 0
     const q = round2(Math.min(Math.max(0, want), left.get(l.key) || 0))
-    if (q > 0) out.push({ key: l.key, quantity: q, unitCost: l.invoicedUnitCost })
+    if (q > 0) out.push({ key: l.key, quantity: q, unitCost: l.invoicedUnitCost, ...(l.priceKnown ? {} : {priceKnown:false}) })
   }
   if (out.length === 0) return null
   return {

@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -23,6 +23,11 @@ import { ResendConfirmationButton } from "@/components/resend-confirmation-butto
 import { safeNextPath } from "@/lib/google-signin"
 
 export default function LoginPage() {
+  // The server-rendered form is visible before React has attached its event
+  // handlers. Do not allow native submission or lose typed credentials during
+  // a delayed initial hydration. The effect enables it after the first commit.
+  const [formReady, setFormReady] = useState(false)
+  useEffect(() => setFormReady(true), [])
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [rememberMe, setRememberMe] = useState(true)
@@ -181,6 +186,7 @@ export default function LoginPage() {
                   <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                   <Input
                     id="email"
+                    disabled={!formReady}
                     type="email"
                     placeholder={t("auth_email_placeholder")}
                     value={email}
@@ -199,6 +205,7 @@ export default function LoginPage() {
                   <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                   <Input
                     id="password"
+                    disabled={!formReady}
                     type="password"
                     placeholder="••••••••"
                     value={password}
@@ -212,7 +219,7 @@ export default function LoginPage() {
               {/* Recuérdame (docs/145): marcado = la sesión dura como siempre; desmarcado =
                   se cierra al cerrar el navegador (lib/remember-me.ts). */}
               <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer select-none">
-                <Checkbox checked={rememberMe} onCheckedChange={(v) => setRememberMe(v === true)} />
+                <Checkbox disabled={!formReady} checked={rememberMe} onCheckedChange={(v) => setRememberMe(v === true)} />
                 {t("login_remember_me")}
               </label>
 
@@ -226,7 +233,7 @@ export default function LoginPage() {
               <Button
                 type="submit"
                 className="w-full"
-                disabled={isLoading}
+                disabled={!formReady || isLoading}
               >
                 {isLoading ? (
                   <div className="flex items-center gap-2">

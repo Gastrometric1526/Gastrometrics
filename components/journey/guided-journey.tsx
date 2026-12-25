@@ -145,6 +145,12 @@ function navTarget(route: string): { selector: string; rect: Rect; viaMenu: bool
 }
 
 export function GuidedJourney() {
+  const {user}=useAuth()
+  // The global layout also mounts this on public pages. Its data hooks must
+  // not warm the user's private kitchen or retry anonymous RLS reads there.
+  return user ? <AuthenticatedGuidedJourney key={user.id} /> : null
+}
+function AuthenticatedGuidedJourney() {
   const { user } = useAuth()
   const pathname = usePathname() ?? ""
   const router = useRouter()

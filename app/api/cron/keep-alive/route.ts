@@ -67,8 +67,10 @@ export async function GET(request: Request) {
     }
     let recoveryPruned = true
     try { await recoveryRpc("workspace_recovery_prune") } catch { recoveryPruned = false }
+    let scannerPruned=true
+    try {const client=admin as unknown as {rpc(name:string):PromiseLike<{error:unknown}>};const result=await client.rpc("scanner_metric_prune");if(result.error)scannerPruned=false} catch {scannerPruned=false}
     // Una falla al borrar respaldos vencidos también sale en /admin (docs/386).
-    await recordCronRun("keep-alive", [...(backups && backups.failed === 0 ? [] : ["backups"]), ...(pruned ? [] : ["prune"]), ...(recoveryPruned ? [] : ["recovery_prune"])])
+    await recordCronRun("keep-alive", [...(backups && backups.failed === 0 ? [] : ["backups"]), ...(pruned ? [] : ["prune"]), ...(recoveryPruned ? [] : ["recovery_prune"]), ...(scannerPruned ? [] : ["scanner_metrics_prune"])])
     // Vigilante (docs/391): si la tarea de correos no corrió en 26 h, se avisa al dueño.
     await watchOtherCrons("keep-alive")
     return NextResponse.json({ ok: true, pingedAt: new Date().toISOString(), backups, pruned })

@@ -20,6 +20,7 @@ test("large lists limit initial DOM, retain full search/selection and support mo
     const rows=page.locator("[data-ingredient-row]")
     await expect(rows).toHaveCount(100)
     await expectNoHorizontalOverflow(page)
+    await page.getByTestId("ingredients-more-actions").click()
     await page.getByRole("button",{name:"Seleccionar",exact:true}).click()
     await page.getByRole("checkbox",{name:"Elegir todo",exact:true}).click()
     await expect(page.getByText("105 elegidos",{exact:true})).toBeVisible()

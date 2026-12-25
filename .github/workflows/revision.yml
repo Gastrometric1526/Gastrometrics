@@ -24,6 +24,10 @@ concurrency:
 permissions:
   contents: read
 
+# Verified real screenshots and all six manuals must exist for this release.
+env:
+  NEXT_PUBLIC_SCANNER_RELEASE_READY: "true"
+
 jobs:
   revision:
     runs-on: ubuntu-latest
@@ -38,6 +42,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      - name: Verificar capturas, manuales e índices revisados
+        run: node manual/scripts/verify-scanner-release-assets.mjs
       - name: Instalar dependencias
         run: npm ci || (sleep 15 && npm ci)
 
@@ -57,7 +63,7 @@ jobs:
             navegador-y-build-${{ github.job }}-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       - name: Revisión de tipos
-        run: npx tsc --noEmit
+        run: npx next typegen && npx tsc --noEmit
 
       # Sin llaves, como siempre: las pruebas unitarias simulan Supabase (vitest.setup.ts).
       - name: Pruebas
@@ -74,8 +80,11 @@ jobs:
       - name: Navegador para las pruebas de punta a punta
         run: npx playwright install --with-deps chromium webkit || (sleep 20 && npx playwright install --with-deps chromium webkit)
 
+      - name: Regresión determinista del renderizador de Next
+        run: node e2e/qa/verify-renderer-replay.mjs
+
       - name: Pruebas de punta a punta
-        run: npm run test:e2e
+        run: npm run test:e2e -- --repeat-each=2
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'http://127.0.0.1:54321' }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
@@ -83,7 +92,7 @@ jobs:
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
 
       - name: Navegación sin conexión en Safari (WebKit)
-        run: npx playwright test e2e/offline.spec.ts --project=offline-webkit
+        run: npx playwright test e2e/offline.spec.ts --project=offline-webkit --repeat-each=2
         env:
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
@@ -102,7 +111,7 @@ jobs:
   # todo vive y muere dentro de esta corrida.
   app-completa:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
@@ -113,6 +122,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      - name: Verificar capturas, manuales e índices revisados
+        run: node manual/scripts/verify-scanner-release-assets.mjs
       - name: Instalar dependencias
         run: npm ci || (sleep 15 && npm ci)
 
@@ -130,13 +141,37 @@ jobs:
         run: node e2e/local/setup-local.mjs
 
       - name: Build contra el Supabase de prueba
+        id: app-build
         run: node e2e/local/with-env.mjs npm run build
 
       - name: Navegador para las pruebas
+        id: app-browser
         run: npx playwright install --with-deps chromium || (sleep 20 && npx playwright install --with-deps chromium)
+
+      - name: Encoder de cámara sintética
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
 
       - name: Pruebas de toda la app
         run: node e2e/local/with-env.mjs npx playwright test --project=local
+
+      - name: Reiniciar solo el Supabase desechable antes de fotografiar los manuales
+        id: capture-reset
+        if: always() && !cancelled() && steps.app-build.conclusion == 'success' && steps.app-browser.conclusion == 'success'
+        run: node e2e/local/setup-local.mjs --reset
+
+      - name: Capturas reales de los manuales del lector (solo datos sintéticos)
+        id: capture-ui
+        if: always() && !cancelled() && steps.capture-reset.conclusion == 'success'
+        run: node manual/scripts/capture-scanner-ui.mjs
+
+      - name: Capturas verificadas de los seis manuales
+        if: always() && !cancelled() && steps.capture-ui.conclusion == 'success'
+        uses: actions/upload-artifact@v5
+        with:
+          name: scanner-manual-ui-captures
+          path: test-results/manual-scanner-captures
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Informe de las pruebas de toda la app
         if: failure()
@@ -146,8 +181,106 @@ jobs:
           path: |
             playwright-report
             test-results
+            !test-results/manual-scanner-captures/**
           retention-days: 7
 
       - name: Apagar Supabase
+        if: always()
+        run: npx supabase stop --no-backup
+
+  auditoria-interacciones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Disposable CI-only code, never a production credential.
+      ADMIN_PASSCODE: "synthetic-interaction-audit-only-2026"
+      RESEND_API_KEY: ""
+      STRIPE_SECRET_KEY: ""
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Verificar capturas, manuales e índices revisados
+        run: node manual/scripts/verify-scanner-release-assets.mjs
+      - name: Instalar dependencias
+        run: npm ci || (sleep 15 && npm ci)
+      - name: Supabase sintético independiente
+        run: node e2e/local/setup-local.mjs
+      - name: Build contra Supabase sintético
+        run: node e2e/local/with-env.mjs npm run build
+      - name: Navegador para las pruebas
+        run: npx playwright install --with-deps chromium || (sleep 20 && npx playwright install --with-deps chromium)
+      - name: Encoder de cámara sintética
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Segunda vuelta integral desde datos nuevos
+        run: node e2e/local/with-env.mjs npx playwright test --project=local
+      # Each module census has its own browser and edits only reversible drafts;
+      # no persistent domain operations or account plan changes are allowed here.
+      - name: Inventario de controles por módulo (dos tamaños)
+        if: always() && !cancelled()
+        env:
+          GM_INTERACTION_AUDIT: "1"
+        run: node e2e/local/with-env.mjs npx playwright test --project=local e2e/local/24-interaction-audit.spec.ts --grep "control census" --fully-parallel --workers=3 --output=test-results/module-audit --fail-on-flaky-tests
+      # Keep the five plan changes strictly sequential; they share the synthetic account.
+      - name: Cinco planes, panel administrativo y rutas públicas
+        if: always() && !cancelled()
+        env:
+          GM_INTERACTION_AUDIT: "1"
+        run: node e2e/local/with-env.mjs npx playwright test --project=local e2e/local/24-interaction-audit.spec.ts --grep-invert "control census" --workers=1 --output=test-results/plan-admin-audit --fail-on-flaky-tests
+      - name: Matriz de controles y hallazgos
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: interaction-audit
+          path: |
+            test-results/control-ledgers
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Apagar Supabase sintético
+        if: always()
+        run: npx supabase stop --no-backup
+
+
+  diagnostico-hidratacion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      GM_HYDRATION_DEV: "1"
+      RESEND_API_KEY: ""
+      STRIPE_SECRET_KEY: ""
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Verificar capturas, manuales e índices revisados
+        run: node manual/scripts/verify-scanner-release-assets.mjs
+      - name: Instalar dependencias
+        run: npm ci || (sleep 15 && npm ci)
+      - name: Supabase sintético de diagnóstico
+        run: node e2e/local/setup-local.mjs
+      - name: Navegador
+        run: npx playwright install --with-deps chromium || (sleep 20 && npx playwright install --with-deps chromium)
+      - name: Navegaciones repetidas con React no minificado
+        run: node e2e/local/with-env.mjs npx playwright test --project=local e2e/local/29-hydration-navigations.spec.ts --workers=1 --fail-on-flaky-tests
+      - name: Diagnóstico de diferencias de hidratación
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: hydration-diagnostics
+          path: |
+            playwright-report
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
+            test-results/**/attachments/**
+          retention-days: 7
+      - name: Apagar Supabase sintético
         if: always()
         run: npx supabase stop --no-backup

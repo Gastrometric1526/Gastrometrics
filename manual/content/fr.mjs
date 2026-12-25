@@ -1,5 +1,6 @@
+import { withScannerGuidance } from "./scanner-guide.mjs"
 // Manuel utilisateur — français. Doit suivre content/es.mjs bloc par bloc (vérifié par scripts/build.mjs).
-export default {
+const manual = {
   ui: {
     manualName: "Manuel utilisateur",
     contents: "Sommaire",
@@ -862,3 +863,5 @@ export default {
     },
   ],
 }
+
+export default withScannerGuidance(manual,"fr")

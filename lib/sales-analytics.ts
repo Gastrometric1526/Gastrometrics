@@ -8,7 +8,8 @@
 import { isProductRef } from "@/lib/products"
 import { channelCommissionOf } from "@/lib/manual-sales"
 import { DEFAULT_VALUATION_METHOD, snapshotValueBy, type ValuationMethod } from "./inventory-valuation"
-import { orderPurchaseValue, returnsInPeriod } from "@/lib/purchase-receipt"
+import { financialPurchaseValuation,type PurchaseValuation } from "@/lib/financial-purchase-valuation"
+import type { ConfirmedReceipt, ConfirmedReceiptReturn } from "@/lib/confirmed-receipt-report"
 import type { SalesImport, SalesImportLine } from "@/types/sales-import"
 import type { Recipe } from "@/types/recipe"
 import type { InventorySnapshot } from "@/types/inventory"
@@ -516,7 +517,8 @@ export interface COGSResult {
   /** Devoluciones al proveedor del período (docs/322). */
   returnsValue?: number
   cogs: number
-  hasFullData: boolean // false si falta un snapshot inicial o final real del periodo (aproximado)
+  hasFullData: boolean // false si faltan conteos o valoración de compras
+  purchaseValuation?: PurchaseValuation
 }
 
 export function computeCOGS(params: {
@@ -525,10 +527,13 @@ export function computeCOGS(params: {
   periodStart: string | null
   periodEnd: string | null
   currentInventoryValue: number
+  confirmedReceipts?: readonly ConfirmedReceipt[] | null
+  confirmedReceiptReturns?: readonly ConfirmedReceiptReturn[] | null
+  currency?: string
   /** Método de valoración del inventario (docs/313). Por defecto, el último precio de compra. */
   valuationMethod?: ValuationMethod
 }): COGSResult {
-  const { snapshots, purchaseOrders, periodStart, periodEnd, currentInventoryValue, valuationMethod = DEFAULT_VALUATION_METHOD } = params
+  const { snapshots, purchaseOrders, periodStart, periodEnd, currentInventoryValue, confirmedReceipts, confirmedReceiptReturns, currency, valuationMethod = DEFAULT_VALUATION_METHOD } = params
 
   // Por día local (docs/328): un conteo a las 8 p. m. del último día es de ese mes.
   const inRange = (dateStr: string) => inPeriodDays(dateStr, periodStart, periodEnd)
@@ -547,9 +552,10 @@ export function computeCOGS(params: {
 
   // docs/322: cada orden cuenta lo que llegó de verdad (recepción revisada) y se restan las
   // devoluciones por su fecha. Sin revisión, el total de la orden, como antes.
-  const grossPurchasesValue = receivedPurchaseOrdersIn(purchaseOrders, inRange).reduce((sum, po) => sum + orderPurchaseValue(po), 0)
-  const returnsValue = returnsInPeriod(purchaseOrders, inRange).total
-  const purchasesValue = Math.max(0, grossPurchasesValue - returnsValue)
+  const purchaseValuation = financialPurchaseValuation({orders:purchaseOrders,receipts:confirmedReceipts,receiptReturns:confirmedReceiptReturns,currency,inRange})
+  const grossPurchasesValue = purchaseValuation.gross
+  const returnsValue = purchaseValuation.returns
+  const purchasesValue = purchaseValuation.net
 
   const cogs = Math.max(0, initialInventoryValue + purchasesValue - finalInventoryValue)
 
@@ -560,7 +566,8 @@ export function computeCOGS(params: {
     grossPurchasesValue,
     returnsValue,
     cogs,
-    hasFullData: inPeriod.length >= 2,
+    hasFullData: inPeriod.length >= 2 && purchaseValuation.complete,
+    ...(confirmedReceipts!==undefined||confirmedReceiptReturns!==undefined||!purchaseValuation.complete?{purchaseValuation}:{}),
   }
 }
 

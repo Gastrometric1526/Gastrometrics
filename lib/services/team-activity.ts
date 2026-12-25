@@ -27,10 +27,10 @@ export type TeamActivityPdfKind = keyof typeof TEAM_ACTIVITY_PDF_LABELS
 export type TeamActivityBusiness = { id: string; name: string }
 export type TeamActivityEvent = {
   id: number; actor: string | null; business: TeamActivityBusiness; module: TeamActivityModule;
-  action: TeamActivityAction; pdfKind?: TeamActivityPdfKind; createdAt: string
+  action: TeamActivityAction; pdfKind?: TeamActivityPdfKind; receipt?: {lines:number;unknownPrices:number;stockApplied:boolean}; createdAt: string
 }
 export type TeamActivityResult = { businesses: TeamActivityBusiness[]; events: TeamActivityEvent[] }
-export type ActivitySource = { id: number; business_id: string | null; user_id: string; user_name: string; module: string; action: string; entity_label: string | null; created_at: string }
+export type ActivitySource = { id: number; business_id: string | null; user_id: string; user_name: string; module: string; action: string; entity_label: string | null; created_at: string; receipt_line_count?:unknown; receipt_unknown_prices?:unknown; receipt_stock_applied?:unknown }
 
 const own = (obj: object, key: string): boolean => Object.prototype.hasOwnProperty.call(obj, key)
 // Historical client records used email where name was absent. Don't present email addresses.
@@ -50,6 +50,9 @@ export function reduceTeamActivity(rows: ActivitySource[], owned: TeamActivityBu
     const module = row.module as TeamActivityModule
     const action = row.action as TeamActivityAction
     const pdfKind = module === "pdf" && row.entity_label && own(TEAM_ACTIVITY_PDF_LABELS, row.entity_label) ? row.entity_label as TeamActivityPdfKind : undefined
-    return [{ id: row.id, actor: actors.get(row.user_id) || displayName(row.user_name), business, module, action, ...(pdfKind ? { pdfKind } : {}), createdAt: row.created_at }]
+    const lineCount=row.receipt_line_count,unknownPrices=row.receipt_unknown_prices,stockApplied=row.receipt_stock_applied
+    const receipt=module==="ordenes_compra"&&action==="received"&&typeof lineCount==="number"&&Number.isInteger(lineCount)&&lineCount>=1&&lineCount<=2000&&typeof unknownPrices==="number"&&Number.isInteger(unknownPrices)&&unknownPrices>=0&&unknownPrices<=lineCount&&typeof stockApplied==="boolean"
+      ? {lines:lineCount,unknownPrices,stockApplied} : undefined
+    return [{ id: row.id, actor: actors.get(row.user_id) || displayName(row.user_name), business, module, action, ...(pdfKind ? { pdfKind } : {}), ...(receipt ? {receipt}:{}), createdAt: row.created_at }]
   })
 }

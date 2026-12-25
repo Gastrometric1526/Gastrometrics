@@ -2,12 +2,14 @@
 module.exports = {
   darkMode: ["class"],
   content: [
-    "./pages/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
     "./app/**/*.{ts,tsx}",
-    "./src/**/*.{ts,tsx}",
-    "*.{js,ts,jsx,tsx,mdx}",
   ],
+  // The actual App Router sources contain all visible classes. Avoid watching
+  // the project root and nonexistent legacy directories, which can invalidate
+  // layout CSS when unrelated root files change or routes compile.
+  // Preserve the ring utility previously discovered in the root config.
+  safelist: ["ring"],
   theme: {
     container: {
       center: true,

@@ -73,6 +73,8 @@ export function FinanzasCalculationDialog({
   avgMargin,
 }: FinanzasCalculationDialogProps) {
   const { t, language } = useLanguage()
+  const realReady=cogsResult.hasFullData
+  const reason=cogsResult.purchaseValuation&&!cogsResult.purchaseValuation.complete?t("receipt_finance_incomplete"):t("finanzas_needs_counts")
 
   const periodDays =
     periodStart && periodEnd
@@ -115,6 +117,8 @@ export function FinanzasCalculationDialog({
               </p>
             </div>
 
+            {!realReady&&<p className="text-sm text-warning" role="status">{reason}</p>}
+            {realReady ? <>
             {/* COGS */}
             <div>
               <h4 className="font-semibold mb-1">{t("fcd_cogs_title")}</h4>
@@ -136,8 +140,10 @@ export function FinanzasCalculationDialog({
               )}
             </div>
 
+            </> : null}
             <Separator />
 
+            {realReady ? <>
             {/* Food Cost Real vs Teorico */}
             <div>
               <h4 className="font-semibold mb-1 flex items-center gap-2">
@@ -149,6 +155,7 @@ export function FinanzasCalculationDialog({
               </div>
             </div>
 
+            </> : null}
             <div>
               <h4 className="font-semibold mb-1">{t("fcd_theoretical_title")}</h4>
               <p className="text-muted-foreground mb-2">{t("fcd_theoretical_body")}</p>
@@ -158,6 +165,7 @@ export function FinanzasCalculationDialog({
               </div>
             </div>
 
+            {realReady ? <>
             <div>
               <h4 className="font-semibold mb-1">{t("fcd_variance_title")}</h4>
               <p className="text-muted-foreground mb-2">{t("fcd_variance_body")}</p>
@@ -167,8 +175,10 @@ export function FinanzasCalculationDialog({
               </div>
             </div>
 
+            </> : null}
             <Separator />
 
+            {realReady ? <>
             {/* Prime Cost */}
             <div>
               <h4 className="font-semibold mb-1">{t("fcd_primecost_title")}</h4>
@@ -188,6 +198,7 @@ export function FinanzasCalculationDialog({
               </div>
             </div>
 
+            </> : null}
             <Separator />
 
             {/* Margen de contribucion */}
@@ -209,6 +220,7 @@ export function FinanzasCalculationDialog({
 
             <Separator />
 
+            {realReady ? <>
             {/* Rotacion de inventario */}
             <div>
               <h4 className="font-semibold mb-1">{t("fcd_turnover_title")}</h4>
@@ -224,8 +236,10 @@ export function FinanzasCalculationDialog({
               </div>
             </div>
 
+            </> : null}
             <Separator />
 
+            {realReady ? <>
             {/* P&L */}
             <div>
               <h4 className="font-semibold mb-1 flex items-center gap-2">
@@ -250,6 +264,7 @@ export function FinanzasCalculationDialog({
               {!cogsResult.hasFullData && <p className="text-xs text-warning mt-1">{t("finanzas_needs_counts")}</p>}
             </div>
 
+            </> : null}
             <Separator />
 
             {/* Varianza de proveedores */}

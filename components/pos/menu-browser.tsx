@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Search, SlidersHorizontal, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { ContextualScannerButton, type ScannerAdapter } from "@/components/barcode/contextual-scanner"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 import { formatCurrency } from "@/lib/currency"
@@ -36,12 +37,14 @@ export function MenuBrowser({
   favorites = [],
   soldOut = [],
   recent = [],
+  scanner,
 }: {
   cartas: PosCarta[]
   /** Favoritos y agotados de hoy del negocio, recientes del aparato (`recipe:<id>`), docs/456. */
   favorites?: string[]
   soldOut?: string[]
   recent?: string[]
+  scanner?: ScannerAdapter
   /** Unidades anotadas sin mandar por plato (`pendingByDish`, lib/pos-sale.ts). */
   counts: Map<string, number>
   onAdd: (s: PosSellable) => void
@@ -201,6 +204,7 @@ export function MenuBrowser({
               </button>
             )}
           </div>
+          <ContextualScannerButton adapter={scanner}/>
         </div>
         {(categories.length > 1 || favKeys.length > 0 || recentKeys.length > 0) && (
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:-mx-5 lg:px-5">

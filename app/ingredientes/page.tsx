@@ -15,6 +15,10 @@ import { AdminRestrictedPage } from "@/components/admin-restricted"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { IngredientBarcodeScanner } from "@/components/ingredients/ingredient-barcode-scanner"
+import { IngredientBarcodePanel } from "@/components/ingredients/ingredient-barcode-panel"
+import { IngredientBarcodeWorkbook } from "@/components/ingredients/ingredient-barcode-workbook"
+import { PendingBarcodeLink, type PendingIngredientCode } from "@/components/ingredients/pending-barcode-link"
 import { Input } from "@/components/ui/input"
 import { NumericInput } from "@/components/ui/numeric-input"
 import { Card, CardContent } from "@/components/ui/card"
@@ -55,6 +59,7 @@ import {
   Info,
   X,
   ChevronRight,
+  ChevronDown,
   Truck,
   Scale,
   Ruler,
@@ -243,6 +248,10 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
 
   // Dialog states
   const [showAddDialog, setShowAddDialog] = useState(false)
+  const [pendingCode,setPendingCode]=useState<PendingIngredientCode|null>(null)
+  const [newCodeIngredient,setNewCodeIngredient]=useState<Ingredient|null>(null)
+  const pendingCodeRef=useRef<PendingIngredientCode|null>(null),pendingSaveRunning=useRef(false)
+  const clearPendingCode=useCallback(()=>{pendingCodeRef.current=null;setPendingCode(null);setNewCodeIngredient(null)},[])
   const [showEditDialog, setShowEditDialog] = useState(false)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [showImportDialog, setShowImportDialog] = useState(false)
@@ -630,12 +639,13 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
 
   // Handle form submission
   const handleSubmit = async () => {
-    if (!ingredientsLoaded || !mounted.current) return
-    if (!isStepValid()) {
+    if (!ingredientsLoaded || !mounted.current || pendingSaveRunning.current) return
+    if (!isStepValid() || (pendingCode && !ingredientToEdit && (!formData.name?.trim() || !formData.category || !(units as readonly string[]).includes(formData.unit || "") || !Number.isFinite(formData.pricing?.purchasePrice) || !Number.isFinite(formData.pricing?.netContent) || Number(formData.pricing?.purchasePrice)<=0 || Number(formData.pricing?.netContent)<=0))) {
       showError(t("ingredientes_toast_incomplete_title"), t("ingredientes_toast_incomplete_desc"))
       return
     }
 
+    if(pendingCode)pendingSaveRunning.current=true
     try {
       const currentTimestamp = new Date().toISOString()
 
@@ -800,6 +810,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
 
         showSuccess(t("ingredientes_toast_created_title"), t("ingredientes_toast_created_desc"))
         ingredientDraft.clear()
+        if(pendingCode&&pendingCodeRef.current===pendingCode&&mounted.current&&activeAccountRef.current===user?.id)setNewCodeIngredient(newIngredient)
         setShowAddDialog(false)
         trackEvent("first_ingredient_created", businessId)
       }
@@ -809,7 +820,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
     } catch (error) {
       console.error("Error saving ingredient:", error)
       showError(t("ingredientes_toast_save_error_title"), t("ingredientes_toast_save_error_desc"))
-    }
+    } finally {pendingSaveRunning.current=false}
   }
 
   // Reset form
@@ -1190,6 +1201,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
                   <Plus className="h-4 w-4" />
                   {t("ingredientes_new_ingredient_button")}
                 </Button>
+                {user && !bulkTeamPreview && <IngredientBarcodeScanner key={JSON.stringify([user.id,businessId])} userId={user.id} businessId={businessId} ingredients={ingredients} disabled={isLoading} onCreate={(identity,provider)=>{if(showAddDialog||showEditDialog||!mounted.current||pendingSaveRunning.current)return false;const parked={identity,provider};pendingCodeRef.current=parked;setPendingCode(parked);setNewCodeIngredient(null);resetForm();setShowAddDialog(true);return true}}/>}
                 <Button
                   data-tour="ing-import"
                   variant="outline"
@@ -1200,6 +1212,11 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
                   <Upload className="h-4 w-4" />
                   {t("ingredientes_import_excel_button")}
                 </Button>
+                <details className="relative min-w-0 col-span-2 sm:col-span-1" data-tour="ing-more-actions">
+                  <summary className="flex cursor-pointer list-none items-center justify-center gap-2 min-h-11 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden" role="button" data-testid="ingredients-more-actions">
+                    {t("scanner_more_actions")}<ChevronDown className="h-4 w-4 shrink-0" aria-hidden/>
+                  </summary>
+                  <div className="mt-2 grid min-w-0 gap-2 rounded-lg border bg-card p-2 shadow-sm sm:absolute sm:right-0 sm:z-20 sm:w-64" onClick={e=>{if((e.target as HTMLElement).closest("button:not(:disabled)"))e.currentTarget.closest("details")?.removeAttribute("open")}}>
                 <Button
                   variant="outline"
                   onClick={handleExport}
@@ -1236,6 +1253,9 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
                     {t("bulk_select")}
                   </Button>
                 )}
+                  {user && !replacementIsMember && !bulkTeamPreview && <IngredientBarcodeWorkbook key={JSON.stringify([user.id,businessId])} userId={user.id} businessId={businessId} ingredients={ingredients}/>}
+                  </div>
+                </details>
               </div>
             </div>
 
@@ -1525,11 +1545,14 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
         </div>
       </div>
 
+      {pendingCode&&newCodeIngredient&&user&&!showAddDialog&&<PendingBarcodeLink key={newCodeIngredient.id} pending={pendingCode} ingredient={newCodeIngredient} userId={user.id} businessId={businessId} onClose={clearPendingCode}/>}
       {/* Add/Edit Ingredient Dialog - Wizard Style */}
       <Dialog
         open={showAddDialog || showEditDialog}
         onOpenChange={(open) => {
           if (!open) {
+            if(pendingSaveRunning.current)return
+            if(!newCodeIngredient)clearPendingCode()
             setShowAddDialog(false)
             setShowEditDialog(false)
             setIngredientToEdit(null)
@@ -1548,6 +1571,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
             </DialogDescription>
           </DialogHeader>
 
+          {pendingCode&&!ingredientToEdit&&<div className="rounded border p-2 text-sm"><p>{t("barcode_catalog_parked")}</p><code className="break-all text-xs">{pendingCode.identity.canonical}</code></div>}
           {!ingredientToEdit && (
             <DraftRestoredNotice
               kind="ingredient"
@@ -1920,6 +1944,8 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
               <Button
                 variant="outline"
                 onClick={() => {
+                  if(pendingSaveRunning.current)return
+                  clearPendingCode()
                   setShowAddDialog(false)
                   setShowEditDialog(false)
                   setIngredientToEdit(null)
@@ -2138,7 +2164,10 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
         }
       >
         {detailIngredient && (
+          <>
           <IngredientUsageList businessId={businessId} status={usageStatus} usages={ingredientUsages} />
+          {user && !bulkTeamPreview && <IngredientBarcodePanel key={JSON.stringify([user.id,businessId,detailIngredient.id])} userId={user.id} businessId={businessId} ingredient={detailIngredient}/>}
+          </>
         )}
       </DetailPanel>
 

@@ -32,6 +32,7 @@ vi.mock("@/components/admin/top-users-panel", () => ({ TopUsersPanel: stub("top-
 vi.mock("@/components/admin/reviews-panel", () => ({ ReviewsPanel: stub("reviews") }))
 vi.mock("@/components/admin/email-clicks-panel", () => ({ EmailClicksPanel: stub("email-clicks") }))
 vi.mock("@/components/admin/ocr-usage-panel", () => ({ OcrUsagePanel: stub("ocr") }))
+vi.mock("@/components/admin/scanner-metrics-panel", () => ({ ScannerMetricsPanel: stub("scanner") }))
 vi.mock("@/components/admin/usage-events-panel", () => ({ UsageEventsPanel: stub("usage-events") }))
 vi.mock("@/components/admin/business-health-panel", () => ({ BusinessHealthPanel: stub("inactive") }))
 vi.mock("@/components/admin/activation-panel", () => ({ ActivationPanel: stub("activation") }))

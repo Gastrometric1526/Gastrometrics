@@ -1,3 +1,4 @@
+import { observeHydration } from "./hydration-diagnostics"
 /**
  * Ayudantes de las pruebas locales de toda la app (docs/357). Solo corren contra el
  * Supabase local de Docker (.env.e2e.local, creado por e2e/local/setup-local.mjs).
@@ -24,6 +25,20 @@ export function localEnv(): Record<string, string> {
 }
 
 export const isLocal = () => localEnv().E2E_LOCAL === "1" && /^http:\/\/(127\.0\.0\.1|localhost)/.test(localEnv().NEXT_PUBLIC_SUPABASE_URL || "")
+/** Screenshot project only: even a stale/incorrectly built bundle cannot contact
+ * production Supabase, public APIs, or any third-party origin during sign-in. */
+export async function restrictCaptureNetwork(context:BrowserContext){
+  if(process.env.GM_CAPTURE_SCANNER_MANUALS!=="1"||!isLocal())throw Error("Capture network fence requires disposable local environment")
+  const localBackend=new URL(localEnv().NEXT_PUBLIC_SUPABASE_URL)
+  if(localBackend.protocol!=="http:"||!["localhost","127.0.0.1"].includes(localBackend.hostname)||localBackend.username||localBackend.password)throw Error("Invalid local capture backend")
+  const allowed=new Set(["http://localhost:3100","http://127.0.0.1:3100",localBackend.origin])
+  await context.route("**/*",route=>{
+    let url:URL
+    try{url=new URL(route.request().url())}catch{return route.abort("blockedbyclient")}
+    return allowed.has(url.origin)?route.continue():route.abort("blockedbyclient")
+  })
+}
+
 
 const PAGE_TOURS = [
   "ficha-tecnica", "ingredientes", "inventario", "mis-recetas", "menus", "mep", "estadisticas", "ventas", "salon",
@@ -52,13 +67,11 @@ export async function quietOverlays(context: BrowserContext, ownerId: string) {
       } catch {}
       // Sin desplazamiento suave ni animaciones: si la página se mueve mientras Playwright
       // apunta, el clic cae en otro control (pasó con «Paso de menú» en la Ficha).
-      const style = () => {
-        const s = document.createElement("style")
-        s.textContent = "*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}"
-        document.documentElement.appendChild(s)
-      }
-      if (document.documentElement) style()
-      else document.addEventListener("DOMContentLoaded", style)
+      // La hoja construida aplica el mismo estilo sin añadir un nodo a <html> antes
+      // de que React hidrate. Esa mutación del fixture podía producir React #418.
+      const sheet = new CSSStyleSheet()
+      sheet.replaceSync("*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}")
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
     },
     { tours: PAGE_TOURS, owner: ownerId, version: CHANGELOG[0].version },
   )
@@ -100,12 +113,12 @@ export async function closeOpenSelects(page: Page) {
 /** Errores de la página o de la consola (sin el script de Vercel, que en local no existe). */
 export function collectErrors(page: Page): string[] {
   const errors: string[] = []
-  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`))
+  page.on("pageerror", (e) => errors.push(`pageerror [${new URL(page.url()).pathname}]: ${e.message}\n${e.stack ?? ""}`))
   page.on("console", (m) => {
     if (m.type() !== "error") return
     const t = m.text()
     if (/_vercel\/insights|Failed to load resource|insights\/script/.test(t)) return
-    errors.push(`console: ${t.slice(0, 300)}`)
+    errors.push(`console: ${t.startsWith("gm-hydration-audit ") || process.env.GM_HYDRATION_DEV === "1" ? t.slice(0, 30000) : t.slice(0, 300)}`)
   })
   return errors
 }
@@ -113,6 +126,7 @@ export function collectErrors(page: Page): string[] {
 export const test = base.extend<{ errors: string[] }>({
   context: async ({ context }, use) => {
     await quietOverlays(context, localEnv().E2E_OWNER_ID || "")
+    if (process.env.GM_INTERACTION_AUDIT === "1" || process.env.GM_HYDRATION_DEV === "1") await observeHydration(context)
     await use(context)
   },
   errors: async ({ page }, use) => {

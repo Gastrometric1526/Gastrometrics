@@ -42,6 +42,7 @@ export function TeamActivityFeed() {
         {results.events.map(event => <li key={event.id} className="py-2">
           <p className="text-sm font-medium break-words">{event.actor || t("team_activity_member")} · {t(TEAM_ACTIVITY_ACTION_LABELS[event.action])}</p>
           <p className="text-xs text-muted-foreground break-words">{event.pdfKind ? t(TEAM_ACTIVITY_PDF_LABELS[event.pdfKind]) : t(TEAM_ACTIVITY_MODULE_LABELS[event.module])} · {event.business.name}</p>
+          {event.receipt && <p className="text-xs text-muted-foreground break-words">{t("receipt_audit_summary").replace("{lines}",String(event.receipt.lines)).replace("{unknown}",String(event.receipt.unknownPrices))} · {t(event.receipt.stockApplied?"receipt_audit_stock_yes":"receipt_audit_stock_no")}</p>}
           <time className="text-xs text-muted-foreground" dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time>
         </li>)}
       </ul> : <p className="text-sm text-muted-foreground py-3" role="status">{t("team_activity_empty")}</p>}

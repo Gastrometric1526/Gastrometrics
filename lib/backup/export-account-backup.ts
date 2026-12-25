@@ -9,6 +9,9 @@
 // el workspace "main" (business_id null) más cada negocio real de la cuenta.
 
 import JSZip from "jszip"
+import { exportOwnedReceiptHistory } from "@/lib/storage/confirmed-receipts"
+import { exportBarcodeCatalog } from "@/lib/storage/barcode-catalog"
+import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { getAllBusinesses, refreshBusinesses } from "@/lib/storage/businesses"
 import { ensureIngredientsLoaded, getIngredients } from "@/lib/storage/ingredients"
 import { ensureRecipesLoaded, getRecipes } from "@/lib/storage/recipes"
@@ -37,7 +40,7 @@ import { notifyAdminActivity } from "@/lib/services/activity-log"
  *   1 — formato original (sin versión).
  *   2 — formatVersion, currency, language, plan, counts, cuadre de caja calculado y LEEME.txt.
  */
-export const BACKUP_FORMAT_VERSION = 2
+export const BACKUP_FORMAT_VERSION = 4
 
 /** Registro de ventas con el resultado del cuadre ya calculado (no solo lo anotado). */
 function withCashUpResult(imp: SalesImport): SalesImport & { cashUpResult?: ReturnType<typeof computeCashUp> } {
@@ -63,6 +66,8 @@ export async function exportAccountBackup(onProgress?: (p: ExportProgress) => vo
   const tr = (key: TranslationKey) => translate(language, key)
   await refreshBusinesses()
   const businesses = getAllBusinesses()
+  const {data:{user},error:authError}=await getSupabaseBrowserClient().auth.getUser()
+  if(authError||!user)throw new Error("backup-session-required")
   // "main" (null) es siempre el primer espacio — cada negocio real después.
   const scopes: { id: string | null; label: string; business: Business | null }[] = [
     { id: null, label: "main", business: null },
@@ -128,7 +133,15 @@ export async function exportAccountBackup(onProgress?: (p: ExportProgress) => vo
     await ensureSalesImportsLoaded(bizIdForLoaders)
     const salesImports = getSalesImports(bizIdForLoaders)
 
+    // Export only barcode data owned by this account; server independently
+    // verifies owner/scope and paginates. Fail rather than report a partial backup.
+    const owned=!scope.business||scope.business.ownerId===user.id
+    const [barcodeCatalog,receiptHistory]=owned?await Promise.all([exportBarcodeCatalog(scope.id,user.id),exportOwnedReceiptHistory(scope.id,user.id)]):[null,null]
+    if((await getSupabaseBrowserClient().auth.getUser()).data.user?.id!==user.id)throw new Error("backup-session-changed")
     ;(data.scopes as Record<string, unknown>)[scope.label] = {
+      barcodeCatalog,
+      receiptHistory,
+      ...(barcodeCatalog===null?{barcodeCatalogNote:"not-owned-workspace"}:{}),
       businessId: scope.id,
       ingredients,
       recipes,

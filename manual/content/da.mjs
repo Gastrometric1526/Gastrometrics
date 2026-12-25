@@ -1,5 +1,6 @@
+import { withScannerGuidance } from "./scanner-guide.mjs"
 // Brugermanual — dansk. Skal følge content/es.mjs blok for blok (kontrolleres af scripts/build.mjs).
-export default {
+const manual = {
   ui: {
     manualName: "Brugermanual",
     contents: "Indhold",
@@ -862,3 +863,5 @@ export default {
     },
   ],
 }
+
+export default withScannerGuidance(manual,"da")

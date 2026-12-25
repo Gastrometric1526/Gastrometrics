@@ -13,6 +13,8 @@ import { CtaBand, PAGE_WIDTH, PUBLIC_H2, PUBLIC_KICKER, RealScreen, Reveal, Sect
 import { useLanguage } from "@/contexts/language-context"
 import type { TranslationKey } from "@/lib/i18n/translations"
 import { BUTTER_DEMO, butterDemo, butterWeeklyImpact, type ButterRecipeKey } from "@/lib/landing-butter-demo"
+import { SCANNER_RELEASE_READY } from "@/lib/scanner-publication"
+import { scannerReleaseCopy, scannerPlanCopy } from "@/lib/i18n/scanner-release-copy"
 import { getLocalizedPlans } from "@/lib/plans"
 import { useUsedOnce } from "@/components/tools/tool-fields"
 import { ToolList } from "@/components/tools/tool-list"
@@ -204,6 +206,18 @@ export function LandingWorkflowUpdates() {
   )
 }
 
+/** One compact contextual message, not a second scanner marketing module. */
+export function LandingScannerRelease() {
+  const {language}=useLanguage()
+  if(!SCANNER_RELEASE_READY)return null
+  const copy=scannerReleaseCopy(language)
+  return <section className="rounded-xl border border-hairline bg-card p-4 sm:p-6 space-y-3" aria-labelledby="landing-scanner-title" data-testid="landing-scanner-release">
+    <h3 id="landing-scanner-title" className="text-xl font-semibold text-foreground">{copy.landingTitle}</h3>
+    <p className="text-sm text-text-3 max-w-3xl">{copy.landingIntro}</p>
+    <p className="text-xs text-text-3">{copy.landingNote}</p>
+  </section>
+}
+
 /** Visual workflow: the data entered once becomes useful throughout the kitchen. */
 export function LandingEcosystemFlow() {
   const { t } = useLanguage()
@@ -243,6 +257,7 @@ export function LandingEcosystemFlow() {
             </li>
           ))}
         </ol>
+        <LandingScannerRelease />
         <LandingWorkflowUpdates />
       </div>
     </section>
@@ -288,6 +303,7 @@ export function LandingPlansSummary() {
               <span className="text-sm text-text-3 flex-1">
                 <span className="block text-base font-medium text-foreground">{t(`hp_outcome_${plan.slug.replace(/-/g, "_")}` as TranslationKey)}</span>
                 {t("landing_plan_ideal_label")} {t(`landing_plan_ideal_${plan.slug.replace(/-/g, "_")}` as TranslationKey)}
+                {SCANNER_RELEASE_READY&&<span className="block mt-1 text-xs">{scannerPlanCopy(language,plan.slug)}</span>}
               </span>
               <span className="font-semibold tabular-nums text-foreground sm:text-right sm:w-28 shrink-0">
                 {plan.priceUsdCents === 0 ? (

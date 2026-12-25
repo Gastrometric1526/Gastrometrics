@@ -1,5 +1,6 @@
 "use client"
 
+import { fetchConfirmedReceiptsForReport } from "@/lib/storage/confirmed-receipts"
 import { useEffect, useRef, useState } from "react"
 import { Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -78,7 +79,7 @@ export function ReportExportDialog({ businessId }: { businessId: string }) {
       const wants = (...ids: ReportSectionId[]) => chosen.some((id) => ids.includes(id))
       // Fresh reads, scoped to only the dependencies of the selected sections.
       // Avoid optimistic caches and the interactive view's retry/empty fallback.
-      const [recipes, ingredients, menus, inventory, orders, products, inventoryHistory, sales, staffSchedule, stations] = await Promise.all([
+      const [recipes, ingredients, menus, inventory, orders, products, inventoryHistory, sales, staffSchedule, stations, confirmedReceiptLedger] = await Promise.all([
         wants("overview", "recipes", "sales", "dishes", "finance") ? fetchRecipesForReport(businessId) : [],
         wants("overview", "inventory", "stations", "suppliers", "priceHistory", "waste", "sales", "dishes", "finance") ? fetchIngredientsForReport(businessId) : [],
         wants("overview", "sales", "dishes", "finance") ? fetchMenusForReport(businessId) : [],
@@ -89,6 +90,7 @@ export function ReportExportDialog({ businessId }: { businessId: string }) {
         wants("sales", "dishes", "finance", "forecast", "tickets", "cash") ? fetchImportsForReport(businessId) : [],
         wants("staff", "finance") ? fetchStaffScheduleForReport(businessId) : EMPTY_SCHEDULE,
         wants("stations") ? fetchStationsForReport(businessId) : EMPTY_STATIONS,
+        wants("finance","purchases") ? fetchConfirmedReceiptsForReport(businessId,ownerId,dateRange.from,dateRange.to).catch(()=>null) : undefined,
       ])
       // All scoped table readers now paginate to exhaustion and reject failed pages.
       // A completed collection of 1000+ rows is valid; errors still abort Promise.all.
@@ -111,6 +113,9 @@ export function ReportExportDialog({ businessId }: { businessId: string }) {
         inventory,
         inventoryHistory,
         orders,
+        confirmedReceipts:confirmedReceiptLedger===null?null:confirmedReceiptLedger?.receipts,
+        confirmedReceiptReturns:confirmedReceiptLedger===null?null:confirmedReceiptLedger?.returns,
+        currency:cur,
         sales,
         changes: [], // Device-local legacy notifications are not account-scoped.
         stations,

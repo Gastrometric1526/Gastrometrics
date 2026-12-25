@@ -56,7 +56,7 @@ function loadPdfJs(): Promise<PdfJs> {
   return pdfjsPromise
 }
 
-async function openTask(file: File, signal?: AbortSignal) {
+async function openTask(file: File, signal?: AbortSignal, receipt=false) {
   throwIfOcrCancelled(signal)
   const pdfjs = await abortOcrWait(loadPdfJs(), signal)
   const data = await abortOcrWait(file.arrayBuffer(), signal)
@@ -67,6 +67,7 @@ async function openTask(file: File, signal?: AbortSignal) {
     cMapPacked: true,
     wasmUrl: `${BASE}/wasm/`,
     enableXfa: false,
+    ...(receipt ? {maxImageSize: 50_000_000} : {}),
   })
 }
 
@@ -155,4 +156,90 @@ export async function ocrPdfPage(
   } finally {
     try { await task.destroy() } catch (error) { if (!signal?.aborted) throw error }
   }
+}
+
+/** Read each page of a receipt in one local PDF.js task. The recipe PDF reader above
+ * remains unchanged; no first-page-only fallback or 120-page silent truncation. */
+export async function readReceiptPdfPages(
+  file: File,
+  options: {
+    documentId: string; fileIndex: number; ocrLang: string; fallbackLatin: string
+    maxPages: number; signal?: AbortSignal
+    onProgress?: (p: { pageNumber: number; totalPages: number; sectionNumber: number; sectionCount: number; phase: "text" | "ocr"; fraction: number }) => void
+  },
+): Promise<import("@/lib/receiving-receipt").ReceiptSourcePage[]> {
+  const { receiptPdfText,receiptPdfNeedsOcr }=await import("@/lib/receipt-pdf-layout")
+  const { ReceiptReadError,planReceiptImageSlices }=await import("@/lib/receipt-document-limits")
+  const { RECEIPT_MAX_TEXT_LINES,RECEIPT_MAX_TEXT_CHARS }=await import("@/lib/receiving-receipt")
+  const {signal}=options
+  const task=await openTask(file,signal,true)
+  try {
+    const doc=await abortOcrWait(task.promise,signal)
+    if(doc.numPages>options.maxPages)throw new ReceiptReadError("page_limit",options.fileIndex)
+    const out:import("@/lib/receiving-receipt").ReceiptSourcePage[]=[]
+    let chars=0,lines=0
+    const accountText=(text:string,n:number)=>{
+      chars+=text.length;lines+=text.split("\n").length
+      if(chars>RECEIPT_MAX_TEXT_CHARS||lines>RECEIPT_MAX_TEXT_LINES)throw new ReceiptReadError("text_limit",options.fileIndex,n)
+    }
+    const pdfjs=await abortOcrWait(loadPdfJs(),signal)
+    for(let n=1;n<=doc.numPages;n++){
+      throwIfOcrCancelled(signal)
+      const page=await abortOcrWait(doc.getPage(n),signal)
+      try{
+        options.onProgress?.({pageNumber:n,totalPages:doc.numPages,sectionNumber:1,sectionCount:1,phase:"text",fraction:0})
+        const content=await abortOcrWait(page.getTextContent(),signal)
+        if(content.items.length>50_000)throw new ReceiptReadError("text_limit",options.fileIndex,n)
+        const digital=receiptPdfText(content.items as Array<{str?:string;hasEOL?:boolean;transform?:number[];width?:number;height?:number}>)
+        accountText(digital.text,n)
+        const view=page.getViewport({scale:1})
+        let needsOcr=true
+        try{
+          const operators=await abortOcrWait(page.getOperatorList(),signal)
+          needsOcr=Boolean(digital.orientationUncertain)||receiptPdfNeedsOcr({text:digital.text,width:view.width,height:view.height,fnArray:operators.fnArray,argsArray:operators.argsArray,ops:pdfjs.OPS as unknown as Record<string,number>})
+        }catch(error){throwIfOcrCancelled(signal);needsOcr=true}
+        const base={documentId:options.documentId,fileIndex:options.fileIndex,pageNumber:n}
+        if(!needsOcr){
+          out.push({...base,id:`f${options.fileIndex}:p${n}`,source:"pdf-text",text:digital.text,lines:digital.lines,confidence:null})
+          options.onProgress?.({pageNumber:n,totalPages:doc.numPages,sectionNumber:1,sectionCount:1,phase:"text",fraction:1})
+        }else{
+          // Render inches/pages at usable resolution. Very tall scanned strips are
+          // tiled on the PDF canvas so the long receipt isn't reduced to tiny text.
+          const short=Math.min(view.width,view.height),long=Math.max(view.width,view.height)
+          const scale=Math.min(4,long/short>3?1100/short:2600/long)
+          if(!Number.isFinite(scale)||scale<=0)throw new ReceiptReadError("read_failed",options.fileIndex,n)
+          const viewport=page.getViewport({scale})
+          // Reserve at least one section for every later PDF page.
+          const remaining=options.maxPages-out.length-(doc.numPages-n)
+          const slices=planReceiptImageSlices(Math.max(1,Math.round(viewport.width)),Math.max(1,Math.round(viewport.height)),remaining)
+          for(let i=0;i<slices.length;i++){
+            throwIfOcrCancelled(signal)
+            const s=slices[i],canvas=document.createElement("canvas")
+            canvas.width=s.width;canvas.height=s.height
+            const ctx=canvas.getContext("2d")
+            if(!ctx)throw new Error("Canvas no disponible")
+            const render=page.render({canvas,canvasContext:ctx,viewport,transform:[1,0,0,1,-s.x,-s.y]})
+            const cancel=()=>render.cancel()
+            signal?.addEventListener("abort",cancel,{once:true})
+            let blob:Blob
+            try{
+              await abortOcrWait(render.promise,signal)
+              blob=await abortOcrWait(canvasToBlob(canvas),signal)
+            }finally{signal?.removeEventListener("abort",cancel);canvas.width=0;canvas.height=0}
+            const image=new File([blob],`page-${n}-section-${i+1}.png`,{type:"image/png"})
+            const reading=await recognizeWithLanguageCheck(image,options.ocrLang,options.fallbackLatin,p=>options.onProgress?.({
+              pageNumber:n,totalPages:doc.numPages,sectionNumber:i+1,sectionCount:slices.length,phase:"ocr",fraction:(i+p)/slices.length,
+            }),{signal,layout:"receipt"})
+            accountText(reading.text,n)
+            out.push({...base,id:`f${options.fileIndex}:p${n}${slices.length>1?`:s${i+1}`:""}`,sectionNumber:i+1,source:"ocr",text:reading.text,lines:reading.lines,confidence:reading.confidence,
+              ...(digital.text?{textLayer:digital.text,textLayerLines:digital.lines,issues:["uncertain_page" as const]}:{}),
+            })
+          }
+          options.onProgress?.({pageNumber:n,totalPages:doc.numPages,sectionNumber:slices.length,sectionCount:slices.length,phase:"ocr",fraction:1})
+        }
+      }finally{page.cleanup()}
+    }
+    throwIfOcrCancelled(signal)
+    return out
+  }finally{try{await task.destroy()}catch(error){if(!signal?.aborted)throw error}}
 }

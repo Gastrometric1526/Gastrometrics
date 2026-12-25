@@ -6,6 +6,8 @@
 // (lib/beverage.ts). Las líneas de menú (combos del registro manual) y las líneas sin
 // receta quedan en cocina: no hay forma de saber qué parte del combo era bebida.
 
+import { financialPurchaseValuation } from "@/lib/financial-purchase-valuation"
+import type { ConfirmedReceipt, ConfirmedReceiptReturn } from "@/lib/confirmed-receipt-report"
 import { DEFAULT_VALUATION_METHOD, snapshotItemValueBy, type ValuationMethod } from "./inventory-valuation"
 import { landedUnitCost, orderPurchaseValue, receiptLines, returnCost } from "@/lib/purchase-receipt"
 import { receivedPurchaseOrdersIn, type DishPerformance } from "@/lib/sales-analytics"
@@ -89,10 +91,13 @@ export function computeCOGSByArea(params: {
   periodStart: string | null
   periodEnd: string | null
   ingredients: Ingredient[]
+  confirmedReceipts?: readonly ConfirmedReceipt[] | null
+  confirmedReceiptReturns?: readonly ConfirmedReceiptReturn[] | null
+  currency?: string
   /** Método de valoración del inventario (docs/313), el mismo que el COGS total. */
   valuationMethod?: ValuationMethod
 }): AreaCOGS {
-  const { snapshots, purchaseOrders, periodStart, periodEnd, ingredients, valuationMethod = DEFAULT_VALUATION_METHOD } = params
+  const { snapshots, purchaseOrders, periodStart, periodEnd, ingredients, confirmedReceipts, confirmedReceiptReturns, currency, valuationMethod = DEFAULT_VALUATION_METHOD } = params
   // Por día local, igual que computeCOGS (docs/328).
   const inRange = (dateStr: string) => inPeriodDays(dateStr, periodStart, periodEnd)
   const sorted = [...snapshots].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
@@ -113,23 +118,25 @@ export function computeCOGSByArea(params: {
   const final = valueByArea(inPeriod[inPeriod.length - 1])
 
   const categoryByName = new Map(ingredients.map((ingredient) => [ingredient.name.trim().toLowerCase(), ingredient.category]))
-  let barPurchases = 0
-  let totalPurchases = 0
+  const valuation=financialPurchaseValuation({orders:purchaseOrders,receipts:confirmedReceipts,receiptReturns:confirmedReceiptReturns,currency,inRange})
+  const categoryById=new Map(ingredients.map(i=>[i.id,i.category]))
+  // Missing area identity cannot be guessed from a deleted/migrated ingredient.
+  if(!valuation.complete||valuation.standaloneLines.some(l=>!categoryById.has(l.ingredientId)))return {kitchen:0,bar:0,hasFullData:false}
+  let barPurchases = valuation.standaloneLines.reduce((sum,l)=>sum+(isBeverageCategory(categoryById.get(l.ingredientId))?l.amount:0),0)
+  let totalPurchases = valuation.gross-valuation.returns
   // docs/322: lo recibido de verdad y menos las devoluciones del período.
   const isBarItem = (name: string) => isBeverageCategory(categoryByName.get(name.trim().toLowerCase()))
-  for (const order of receivedPurchaseOrdersIn(purchaseOrders, inRange)) {
-    totalPurchases += orderPurchaseValue(order)
+  for (const order of receivedPurchaseOrdersIn(valuation.eligibleOrders, inRange)) {
     // Sin recepción revisada, el costo de cada línea tal como se pidió (lo de siempre).
     const lines = receiptLines(order)
     ;(order.items ?? []).forEach((item, i) => {
       if (isBarItem(item.name)) barPurchases += landedUnitCost(order, order.receipt ? lines[i].receivedValue : item.purchaseCost || 0)
     })
   }
-  for (const order of purchaseOrders) {
+  for (const order of valuation.eligibleOrders) {
     const names = new Map(receiptLines(order).map((l) => [l.key, l.name]))
     for (const ret of order.returns ?? []) {
       if (!inRange(ret.at)) continue
-      totalPurchases -= returnCost(order, ret)
       for (const l of ret.lines) if (isBarItem(names.get(l.key) || "")) barPurchases -= landedUnitCost(order, l.quantity * l.unitCost)
     }
   }

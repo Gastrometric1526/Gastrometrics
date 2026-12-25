@@ -25,6 +25,7 @@ import { pushRecent, sellableKey } from "@/lib/pos-quick-picks"
 const RECENT_KEY = "gm_pos_recent"
 import { minutesSince } from "@/lib/pos"
 import { pendingByDish, type ItemEdit } from "@/lib/pos-sale"
+import type { ScannerAdapter } from "@/components/barcode/contextual-scanner"
 import type { PosCarta, PosSellable } from "@/lib/pos-carta"
 import type { PosConfig, PosOrderExtra, PosOrderItem } from "@/types/pos"
 
@@ -48,9 +49,10 @@ type Props = Omit<OrderTicketProps, "onEdit" | "onAddMore" | "noTable"> & {
   soldOut?: string[]
   onFavorite?: (key: string) => void
   onSoldOut?: (key: string) => void
+  scanner?: ScannerAdapter
 }
 
-export function OrderScreen({ openKey, onClose, title, subtitle, seats, seat, onSeat, cartas, config, now, onAdd, onEditItem, classificationOf, favorites = [], soldOut = [], onFavorite, onSoldOut, ...ticket }: Props) {
+export function OrderScreen({ openKey, onClose, title, subtitle, seats, seat, onSeat, cartas, config, now, onAdd, onEditItem, classificationOf, favorites = [], soldOut = [], onFavorite, onSoldOut, scanner, ...ticket }: Props) {
   const { t } = useLanguage()
   const { order, canOrder } = ticket
   const noTable = !!order && !order.tableId
@@ -152,7 +154,7 @@ export function OrderScreen({ openKey, onClose, title, subtitle, seats, seat, on
                     </div>
                   </div>
                 )}
-                <MenuBrowser cartas={cartas} counts={counts} onAdd={(s) => add(s, 1, [], null)} onOptions={openNew} favorites={favorites} soldOut={soldOut} recent={recent} />
+                <MenuBrowser cartas={cartas} counts={counts} onAdd={(s) => add(s, 1, [], null)} onOptions={openNew} favorites={favorites} soldOut={soldOut} recent={recent} scanner={canOrder?scanner:undefined} />
                 <div className="border-t border-border bg-card px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:hidden">
                   <Button size="lg" className="w-full justify-between px-4" disabled={units === 0} onClick={() => setView("ticket")}>
                     <span className="inline-flex items-center gap-2">

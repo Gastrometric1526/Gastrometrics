@@ -148,6 +148,18 @@ export async function enqueueOrder(scope: PosQueueScope, base: PosOrder | null, 
   })
 }
 
+/** A confirmed scanner batch has a fixed operation and revision. Never replace
+ * an existing pending edit; persist the receipt fence before any network write. */
+export async function enqueueScannerOrder(scope:PosQueueScope,base:PosOrder|null,mine:PosOrder,operationId:string):Promise<QueuedOrder|null>{
+  return mutate(scope,q=>{
+    if(q[mine.id])return [null,false]
+    const cleanMine=orderWithoutCosts(mine)
+    const entry:QueuedOrder={base:clean(base),mine:cleanMine,queuedAt:new Date().toISOString(),epoch:scope.epoch,version:uuid(),attempt:{id:operationId,base:clean(base),mine:cleanMine,desired:cleanMine}}
+    q[mine.id]=entry
+    return [entry,true]
+  })
+}
+
 /** Only acknowledge the exact version that was replayed, never a later edit. */
 export async function dequeueOrder(scope: PosQueueScope, orderId: string, version: string): Promise<boolean> {
   return mutate(scope,q=>{

@@ -12,6 +12,8 @@ export const OCR_LANG: Record<string, string> = { es: "spa", en: "eng", pt: "por
 export interface OcrLine {
   text: string
   confidence: number // 0–100
+  /** Coordinates in the selected OCR image variant (not the original camera pixels). */
+  bounds?: { x0: number; y0: number; x1: number; y1: number }
 }
 
 export interface OcrResult {

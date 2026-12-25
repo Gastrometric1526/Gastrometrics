@@ -92,6 +92,9 @@ export function DateField({ value, onChange, id, className, min, max, disabled, 
           <Calendar
             autoFocus
             mode="single"
+            // Picking the current day confirms and closes the calendar. The
+            // optional field can still be cleared using the text input.
+            required
             selected={selected}
             defaultMonth={selected}
             disabled={[...(minDate ? [{ before: minDate }] : []), ...(maxDate ? [{ after: maxDate }] : [])]}
