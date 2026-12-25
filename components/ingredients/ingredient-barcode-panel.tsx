@@ -1,5 +1,5 @@
 "use client"
-import {markGuidanceFact} from "@/lib/contextual-guidance/client"
+import {markGuidanceFact,forgetGuidanceFact} from "@/lib/contextual-guidance/client"
 import {useEffect,useRef,useState} from "react"
 import {Button} from "@/components/ui/button"
 import {useLanguage} from "@/contexts/language-context"
@@ -30,7 +30,13 @@ export function IngredientBarcodePanel({userId,businessId,ingredient}:{userId:st
  async function reload(){
   if(!active())return
   setBusy(true);setError(false)
-  try{const result=await barcodeCatalog({...scope,op:"list",ingredientId:ingredient.id}) as BarcodeCatalogSnapshot;if(active()){setData(result);if(result.aliases?.some(a=>!a.archived_at))markGuidanceFact(userId,businessId,"barcode-linked")}}
+  try{const result=await barcodeCatalog({...scope,op:"list",ingredientId:ingredient.id}) as BarcodeCatalogSnapshot;if(active()){setData(result);if(Array.isArray(result.aliases)){
+   const activeAliases=result.aliases.filter(a=>!a.archived_at)
+   if(activeAliases.length)markGuidanceFact(userId,businessId,"barcode-linked")
+   else markGuidanceFact(userId,businessId,"barcode-unlinked-reviewed")
+   if(activeAliases.length>=2)markGuidanceFact(userId,businessId,"barcode-multiple-confirmed")
+   if(activeAliases.some(a=>a.presentation_id&&result.presentations?.some(p=>p.id===a.presentation_id&&!p.archived_at&&p.ingredient_id===ingredient.id&&p.content>0)))markGuidanceFact(userId,businessId,"barcode-count-eligible")
+  }}}
   catch{if(active()){setData(null);setError(true)}}
   finally{if(active())setBusy(false)}
  }
@@ -38,6 +44,7 @@ export function IngredientBarcodePanel({userId,businessId,ingredient}:{userId:st
   setBusy(true)
   try{const result=await barcodeCatalog({...scope,op:"ensureInternal",ingredientId:ingredient.id});if(!active())return
    if(!("id" in result)||result.status!=="saved"||result.archived)throw Error("unavailable")
+   markGuidanceFact(userId,businessId,"internal-code-created")
    await reload()
   }catch{if(active())toast({title:t("barcode_catalog_error"),variant:"destructive"})}finally{if(active())setBusy(false)}
  }
@@ -46,7 +53,7 @@ export function IngredientBarcodePanel({userId,businessId,ingredient}:{userId:st
   try{if(!await allowed())throw Error("unavailable")
    const {encodeIngredientLabel}=await import("@/lib/barcode/internal-label")
    const blob=await encodeIngredientLabel(code)
-   if(await allowed())setPreview({code,blob,url:URL.createObjectURL(blob)})
+   if(await allowed()){setPreview({code,blob,url:URL.createObjectURL(blob)});markGuidanceFact(userId,businessId,"internal-label-viewed")}
   }catch{if(active())toast({title:t("barcode_catalog_error"),variant:"destructive"})}finally{if(active())setBusy(false)}
  }
  async function download(){
@@ -58,7 +65,7 @@ export function IngredientBarcodePanel({userId,businessId,ingredient}:{userId:st
  }
  async function archiveAlias(id:string){
   setBusy(true)
-  try{await barcodeCatalog({...scope,op:"archiveAlias",id});if(active()){setPreview(null);setArchive(null);await reload()}}
+  try{await barcodeCatalog({...scope,op:"archiveAlias",id});if(active()){forgetGuidanceFact(userId,businessId,"barcode-count-eligible");forgetGuidanceFact(userId,businessId,"barcode-multiple-confirmed");setPreview(null);setArchive(null);await reload()}}
   catch{if(active())toast({title:t("barcode_catalog_error"),variant:"destructive"})}finally{if(active())setBusy(false)}
  }
  const internal=data?.aliases.find(a=>!a.archived_at&&a.kind==="internal"&&a.entity_type==="ingredient")

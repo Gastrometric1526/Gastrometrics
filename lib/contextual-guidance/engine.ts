@@ -1,3 +1,4 @@
+import { isLiveBinding } from "./bindings"
 import { GUIDE_BY_ID } from "./catalog"
 export const GUIDE_STATE_KEY="gm_contextual_guidance_v1"
 export const DAY=86_400_000
@@ -23,7 +24,7 @@ export function guidanceGap(createdAt:string|null|undefined,now:number):number {
 }
 export function canPresent(s:GuidanceState,id:string,now:number,created:string|null|undefined):boolean {
  const g=GUIDE_BY_ID.get(id)
- if(!g||g.mode==="manual"||s.preference!=="auto"||s.shown[id]||s.consecutiveDismissals>=2)return false
+ if(!g||g.mode==="manual"||!isLiveBinding(id)||s.preference!=="auto"||s.shown[id]||s.consecutiveDismissals>=2)return false
  if(s.dismissedAt&&now-s.dismissedAt<7*DAY)return false
  if(s.recent.some(t=>t>now))return false
  const gap=guidanceGap(created,now)

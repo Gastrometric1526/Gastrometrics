@@ -1545,6 +1545,10 @@ export default function MisRecetasPage() {
         />
       )}
 
+      <AdviceSignal id="ficha-04" when={!!savedRecipeId&&!isLoading&&seeCosts&&recipes.some(r=>r.id===savedRecipeId&&!isExampleRecipeName(r.name)&&r.totalCost>0&&r.ingredients.length>0)} selector={savedRecipeId? `[data-recipe-card="${savedRecipeId}"]`:null}/>
+      <AdviceSignal id="ficha-09" when={!!savedRecipeId&&!isLoading&&seeCosts&&recipes.some(r=>r.id===savedRecipeId&&!isExampleRecipeName(r.name)&&r.totalCost>0&&Number.isFinite(r.customUnitPrice)&&r.customUnitPrice!>0)} selector={savedRecipeId? `[data-recipe-card="${savedRecipeId}"]`:null}/>
+      <AdviceSignal id="subrecetas-03" when={!!savedRecipeId&&!isLoading&&recipes.some(r=>r.id===savedRecipeId&&!isExampleRecipeName(r.name)&&(r.isSubRecipe||r.classification===SUBRECIPE_CLASSIFICATION))&&recipes.filter(r=>!isExampleRecipeName(r.name)&&(r.isSubRecipe||r.classification===SUBRECIPE_CLASSIFICATION)).length===1} selector={savedRecipeId?`[data-recipe-card="${savedRecipeId}"]`:null}/>
+      <AdviceSignal id="subrecetas-04" when={!!savedRecipeId&&!isLoading&&seeCosts&&recipes.some(r=>r.id===savedRecipeId&&!isExampleRecipeName(r.name)&&r.ingredients.some(line=>line.ingredientId&&labelIngredients.some(i=>i.id===line.ingredientId&&i.recipeId&&recipes.some(sub=>sub.id===i.recipeId&&!isExampleRecipeName(sub.name)&&sub.totalCost>0))))} selector={savedRecipeId?`[data-recipe-card="${savedRecipeId}"]`:null}/>
       <AdviceSignal id="ficha-11" when={!isLoading&&recipes.every(r=>isExampleRecipeName(r.name))&&labelIngredients.filter(i=>!isExampleIngredientName(i.name)&&!i.recipeId).length>=3} selector='[data-tour="recetas-import"]'/>
       {/* Pistas por acción (docs/219): la receta recién guardada y el primer panel. */}
       <ActionHint

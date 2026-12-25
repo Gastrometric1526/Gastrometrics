@@ -12,6 +12,8 @@
  * cuánto; cualquiera puede pasar a otra estación o agregarse sin estar en el menú (lib/mep-plan.ts).
  */
 
+import { AdviceSignal,hasGuidanceFact,markGuidanceFact } from "@/lib/contextual-guidance/client"
+import { isExampleRecipeName } from "@/lib/example-seed"
 import { NextStepCard } from "@/components/next-step-card"
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
@@ -51,9 +53,9 @@ import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
 import { useFeatureAccess, getAccessBlockReason, hasFeatureAccess } from "@/lib/plan-access"
 import { hasPdfAccess, usePdfAccess } from "@/lib/plan-access" // PDF por tipo (docs/303)
-import { useMenus, ensureMenusLoaded } from "@/lib/menus"
-import { useRecipes, ensureRecipesLoaded } from "@/lib/storage/recipes"
-import { useIngredients, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
+import { useMenus, ensureMenusLoaded,useMenusLoaded } from "@/lib/menus"
+import { useRecipes, ensureRecipesLoaded,useRecipesLoaded } from "@/lib/storage/recipes"
+import { useIngredients, ensureIngredientsLoaded,useIngredientsLoaded } from "@/lib/storage/ingredients"
 import { getBusinessById } from "@/lib/storage/businesses"
 import { buildMep, flattenDish, formatMepAmount, groupByArea, groupDishesByStep, prepsWithKitchenArea, type MepEntry } from "@/lib/mep"
 import { getClassificationLabel } from "@/lib/classification-labels"
@@ -334,13 +336,14 @@ function MepContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const businessId = searchParams.get("business") || "main"
-  const { isLoggedIn } = useAuth()
+  const { isLoggedIn,user } = useAuth()
   const { t, language } = useLanguage()
   // Permiso propio desde docs/216 (antes lo daba Menús); el plan lo desbloquea con Menús.
   const canAccessMenus = useFeatureAccess("mep")
   const canEditMenus = useFeatureAccess("menus")
 
   const savedMenus = useMenus(businessId)
+  const menusReady=useMenusLoaded(businessId),recipesReady=useRecipesLoaded(businessId),ingredientsReady=useIngredientsLoaded(businessId)
   // Los encargos por preparar entran como un menú por día de entrega (docs/448).
   const { bookings } = useBookings(businessId, useFeatureAccess("pos") === true)
   const recipes = useRecipes(businessId)
@@ -369,7 +372,7 @@ function MepContent() {
 
   // Plan de la MEP (docs/431): días, estaciones elegidas y preparaciones agregadas.
   const { toast } = useToast()
-  const { doc: planDoc, update: updatePlan } = useMepPlan(businessId)
+  const { doc: planDoc, update: updatePlan,loadedFor } = useMepPlan(businessId)
   const plan = useMemo(() => menuPlanOf(planDoc, menu?.id ?? ""), [planDoc, menu?.id])
   const [day, setDay] = useState("")
   const [dayDialog, setDayDialog] = useState(false)
@@ -424,6 +427,7 @@ function MepContent() {
     }
   }, [])
   const changeGroupBy = (value: "step" | "area") => {
+    if(user?.id)markGuidanceFact(user.id,businessId,"mep-group-used")
     setGroupBy(value)
     try {
       localStorage.setItem("gm_mep_group", value)
@@ -565,6 +569,8 @@ function MepContent() {
         <div className="h-full overflow-y-auto">
           <div className="max-w-5xl mx-auto p-4 md:p-6 lg:p-8 pb-28 md:pb-8 space-y-6">
             <MepTour />
+            <AdviceSignal id="menus-05" when={canAccessMenus===true&&menusReady&&recipesReady&&ingredientsReady&&!!user?.id&&loadedFor?.userId===user.id&&loadedFor.key===businessId&&!!menu&&!isBookingMenu(menu.id)&&menu.items.some(i=>i.enabled&&recipes.some(r=>r.id===i.recipeId&&!isExampleRecipeName(r.name)))&&all.length>0&&!Object.keys(plan.days).length&&!day} selector='[data-tour="mep-days"]'/>
+            <AdviceSignal id="menus-06" when={canAccessMenus===true&&menusReady&&recipesReady&&ingredientsReady&&!!user?.id&&loadedFor?.userId===user.id&&loadedFor.key===businessId&&!!menu&&!isBookingMenu(menu.id)&&menu.items.some(i=>i.enabled&&recipes.some(r=>r.id===i.recipeId&&!isExampleRecipeName(r.name)))&&all.length>0&&stations.stations.length>0&&areas.length>1&&!day&&chosenGroup==="step"&&!hasGuidanceFact(user.id,businessId,"mep-group-used")} selector='[data-tour="mep-areas"]'/>
             {/* Encabezado */}
             <div className="flex items-center gap-2 md:gap-4 pr-12 md:pr-0" data-tour="mep-header">
               <Link href={businessId !== "main" ? `/business/${businessId}` : "/dashboard"}>

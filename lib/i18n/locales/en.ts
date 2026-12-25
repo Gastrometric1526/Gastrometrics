@@ -9222,6 +9222,8 @@ const en: Record<string, string> = {
   guidance_show_on_screen: "Show on screen",
   guidance_later: "You can come back to this later.",
   guidance_referral: "See how it works",
+  guidance_sync_failed: "Could not sync to your other devices.",
+  guidance_sync_retry: "Retry",
   guidance_catalog: "Guide catalogue",
   guidance_more: "Show more",
   guidance_less: "Show less",

@@ -9171,6 +9171,8 @@ const zh: Record<string, string> = {
   guidance_show_on_screen: "在页面上显示",
   guidance_later: "您可以稍后查看。",
   guidance_referral: "了解运作方式",
+  guidance_sync_failed: "无法同步到其他设备。",
+  guidance_sync_retry: "重试",
   guidance_catalog: "指南目录",
   guidance_more: "显示更多",
   guidance_less: "收起",

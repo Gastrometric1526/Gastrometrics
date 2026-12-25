@@ -9210,6 +9210,8 @@ const fr: Record<string, string> = {
   guidance_show_on_screen: "Montrer à l’écran",
   guidance_later: "Vous pourrez y revenir plus tard.",
   guidance_referral: "Voir comment ça marche",
+  guidance_sync_failed: "Impossible de synchroniser vos autres appareils.",
+  guidance_sync_retry: "Réessayer",
   guidance_catalog: "Catalogue de guides",
   guidance_more: "Afficher plus",
   guidance_less: "Afficher moins",

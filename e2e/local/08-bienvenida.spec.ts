@@ -134,8 +134,14 @@ test("cuenta vacía que toca «Saltar»: no la vuelve a ver aunque siga sin dato
   await page.getByRole("button", { name: es.welcome_skip }).first().click()
   await page.waitForURL(/\/dashboard/)
 
-  // docs/427: sin importar, el recorrido invita a cargar los ingredientes (lo primero, importarlos).
+  // El usuario acaba de pulsar «Saltar». No se le abre otra ventana automáticamente.
+  // El recorrido completo sigue disponible por voluntad propia en Ayuda.
   const card = page.locator("[data-gm-page-tour]")
+  await expect(card).toHaveCount(0)
+  await page.waitForTimeout(1500)
+  await expect(card).toHaveCount(0)
+  await page.locator("[data-support-fab]").click()
+  await page.getByRole("button",{name:es.journey_start,exact:true}).click()
   await expect(card.getByTestId("journey-skip-part")).toBeVisible({ timeout: 20_000 })
   await card.getByTestId("journey-skip-part").click()
   await page.locator("[data-journey-pill]").click()

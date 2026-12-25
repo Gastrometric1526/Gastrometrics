@@ -5,10 +5,10 @@ import {usePathname} from "next/navigation"
 import {ChevronDown,Lightbulb,X,Compass,BookOpen} from "lucide-react"
 import {useAuth} from "@/contexts/auth-context"
 import {useLanguage} from "@/contexts/language-context"
-import {hasActiveMembership,hasFeatureAccess,hasPart,hasPdfAccess,getMinimumPlanForFeature,useCurrentPlanSlug} from "@/lib/plan-access"
-import {GUIDES,GUIDE_BY_ID,guideAllowed,guideManual,guideOrder,groupFor,lockedFeatures,type Guide,type GuideAccess} from "@/lib/contextual-guidance/catalog"
+import {hasActiveMembership,hasFeatureAccess,hasPart,hasPdfAccess,useCurrentPlanSlug} from "@/lib/plan-access"
+import {GUIDES,GUIDE_BY_ID,guideAllowed,guideManual,guideOrder,groupFor,minimumGuidePlan,lockedFeatures,type Guide,type GuideAccess} from "@/lib/contextual-guidance/catalog"
 import {guideCopy} from "@/lib/contextual-guidance/copy"
-import {useCandidates,currentScope,screenQuiet,visibleGuideTarget,changeGuidance,readLocalGuidance,saveLocalGuidance,GUIDANCE_CHANGED,useGuidanceCandidate} from "@/lib/contextual-guidance/client"
+import {useCandidates,currentScope,screenQuiet,visibleGuideTarget,changeGuidance,readLocalGuidance,saveLocalGuidance,GUIDANCE_CHANGED,useGuidanceCandidate,hasGuidanceFact} from "@/lib/contextual-guidance/client"
 import {canPresent,initialGuidance,parseGuidance,preferenceChanged,GUIDE_STATE_KEY,DAY,type Preference,type GuidanceState} from "@/lib/contextual-guidance/engine"
 import {loadInviteState,saveInviteState,touchOff} from "@/lib/invite-store"
 import {loadAskState} from "@/lib/feedback/ask-store"
@@ -48,6 +48,8 @@ export function useContextualGuide({hidden,open,unread,ready,chapters}:{hidden:b
  const [selected,setSelected]=useState<Selected|null>(null)
  const [pulse,setPulse]=useState(0)
  const [referral,setReferral]=useState(false)
+ const [prefSync,setPrefSync]=useState<{pending:boolean;failed:Preference|null}>({pending:false,failed:null})
+ const prefPending=useRef(false)
  const current=useRef({userId:user?.id,scope,pathname,hidden,open,unread,ready});current.current={userId:user?.id,scope,pathname,hidden,open,unread,ready}
  const tried=useRef(new Set<string>())
  const inFlight=useRef(false)
@@ -60,6 +62,7 @@ export function useContextualGuide({hidden,open,unread,ready,chapters}:{hidden:b
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[user?.id,user?.user_metadata,pulse])
  const preference=localState.preference
+ const liveEligibility=useRef({candidates,preference});liveEligibility.current={candidates,preference}
  const selectedBusiness=scope!=="main"?getBusinessById(scope):null
  const profile=selectedBusiness?.type||userProfile?.businessType
  useEffect(()=>{
@@ -119,7 +122,7 @@ export function useContextualGuide({hidden,open,unread,ready,chapters}:{hidden:b
    const access=currentGuideAccess()
    const now=Date.now(),valid=candidates.filter(c=>{
      const g=GUIDE_BY_ID.get(c.id)
-     if(!g||c.userId!==user.id||c.path!==pathname||c.scope!==scope||now-c.since<120_000||tried.current.has(c.id)||legacy.off.includes(groupFor(g))||!guideAllowed(g,access)||!canPresent(localState,c.id,now,userProfile.createdAt))return false
+     if(!g||hasGuidanceFact(user.id,scope,"guide-opened:"+g.id)||c.userId!==user.id||c.path!==pathname||c.scope!==scope||now-c.since<120_000||tried.current.has(c.id)||legacy.off.includes(groupFor(g))||!guideAllowed(g,access)||!canPresent(localState,c.id,now,userProfile.createdAt))return false
      if(Object.entries(legacyHintGuide).some(([old,id])=>id===c.id&&hintSeen(old)))return false
      return c.selector?!!visibleGuideTarget(c.selector):g.mode==="referral"
    })
@@ -135,15 +138,24 @@ export function useContextualGuide({hidden,open,unread,ready,chapters}:{hidden:b
    const controller=new AbortController()
    void changeGuidance(user.id,{op:"claim",id:c.id},controller.signal).then(result=>{
      const cur=current.current
-     if(!result.ok||!result.shownAt||cur.userId!==c.userId||cur.scope!==c.scope||cur.pathname!==c.path||cur.hidden||cur.open||cur.unread>0||!screenQuiet()||!guideAllowed(g,currentGuideAccess())||c.selector&&!visibleGuideTarget(c.selector))return
+     if(!result.ok||!result.shownAt||liveEligibility.current.preference!=="auto"||!liveEligibility.current.candidates.some(x=>x.id===c.id&&x.scope===c.scope&&x.userId===c.userId&&x.path===c.path&&x.selector===c.selector)||cur.userId!==c.userId||cur.scope!==c.scope||cur.pathname!==c.path||cur.hidden||cur.open||cur.unread>0||!screenQuiet()||!guideAllowed(g,currentGuideAccess())||c.selector&&!visibleGuideTarget(c.selector))return
      const s={id:c.id,shownAt:result.shownAt,userId:c.userId,scope:c.scope,path:c.path,selector:c.selector,...copy}
      selectedRef.current=s;setSelected(s)
    }).finally(()=>{inFlight.current=false})
    // Do not cancel a committed reservation based on a harmless pulse; scope/account is rechecked.
  },[authChecked,user?.id,userProfile,plan,hidden,open,ready,unread,preference,busyPath,pulse,candidates,pathname,scope,language,chapters,localState])
  const renderSelected=selected&&selected.userId===user?.id&&selected.scope===scope&&selected.path===pathname&&!hidden&&!open&&!unread&&!busyPath&&preference==="auto"&&guideAllowed(GUIDE_BY_ID.get(selected.id)!,access)?selected:null
- const setPreference=(p:Preference)=>{if(!user?.id)return;const id=user.id;if(p!=="auto")saveLocalGuidance(id,preferenceChanged(localState,p,Date.now()));void changeGuidance(id,{op:"settings",preference:p}).then(r=>{if(r.ok){const old=loadInviteState(id,user.user_metadata?.gm_invites_off);saveInviteState(id,touchOff({...old,allOff:p!=="auto"}));setPulse(x=>x+1)}})}
- return {selected:renderSelected,preference,setPreference,clear,access,business:profile,guideState:localState}
+ const setPreference=async(p:Preference)=>{
+  if(!user?.id||prefPending.current)return
+  const id=user.id;prefPending.current=true;setPrefSync({pending:true,failed:null})
+  if(p!=="auto")saveLocalGuidance(id,preferenceChanged(localState,p,Date.now()))
+  const r=await changeGuidance(id,{op:"settings",preference:p})
+  prefPending.current=false
+  if(current.current.userId!==id)return
+  if(r.ok){const old=loadInviteState(id,user.user_metadata?.gm_invites_off);saveInviteState(id,touchOff({...old,allOff:p!=="auto"}));setPulse(x=>x+1)}
+  setPrefSync({pending:false,failed:r.ok?null:p})
+ }
+ return {selected:renderSelected,preference,setPreference,prefSync,clear,access,business:profile,guideState:localState}
 }
 export function GuidanceTip({selected,onOpen,onClose}:{selected:Selected;onOpen:()=>void;onClose:()=>void}) {
  const {t}=useLanguage()
@@ -165,37 +177,13 @@ export function GuidanceTip({selected,onOpen,onClose}:{selected:Selected;onOpen:
    </div>
  </aside>
 }
-const focal:Record<string,{path:string;selector:string}>={
- "ingredientes-05":{path:"/ingredientes",selector:'[data-tour="ing-import"]'},
- "reportes-02":{path:"/estadisticas",selector:'[data-tour="stats-overview-cards"]'},
- "ingredientes-06":{path:"/ingredientes",selector:'[data-tour="ingredientes-merma-button"]'},
- "ingredientes-09":{path:"/ingredientes",selector:'[data-tour="ing-allergen-review"]'},
- "ingredientes-16":{path:"/ingredientes",selector:'[data-testid="scanner-open-catalog"]'},
- "ingredientes-17":{path:"/ingredientes",selector:'[data-testid="scanner-open-catalog"]'},
- "ficha-10":{path:"/ficha-tecnica",selector:'[data-tour="ficha-pax"]'},
- "ficha-11":{path:"/mis-recetas",selector:'[data-tour="recetas-import"]'},
- "ficha-12":{path:"/mis-recetas",selector:'[data-recipe-card]'},
- "inventario-03":{path:"/inventario",selector:'[data-tour="inv-register"]'},
- "inventario-07":{path:"/inventario",selector:'[data-tour="inv-table"]'},
- "inventario-10":{path:"/inventario",selector:'[data-tour="inv-actions"]'},
- "inventario-11":{path:"/inventario",selector:'[data-tour="inv-register"]'},
- "inventario-12":{path:"/inventario",selector:'[data-tour="inv-register"]'},
- "menus-02":{path:"/menus",selector:'[data-tour="menus-new"]'},
- "menus-03":{path:"/menus",selector:'[data-menu-card]'},
- "menus-04":{path:"/menus",selector:'[data-tour="menus-mep"]'},
- "menus-05":{path:"/mep",selector:'[data-tour="mep-days"]'},
- "menus-06":{path:"/mep",selector:'[data-tour="mep-areas"]'},
- "ventas-04":{path:"/ventas",selector:'[data-tour="ventas-cashup"]'},
-}
-export const focalRoute=(id:string)=>focal[id]?.path??null
-export function focalFor(id:string,path:string):string|null {
- const f=focal[id];return f&&(path===f.path||path.startsWith(f.path+"/"))?f.selector:null
-}
+import {focalRoute} from "@/lib/contextual-guidance/focal"
+export {focalFor,focalRoute} from "@/lib/contextual-guidance/focal"
 export function FocalGuide({guide,title,body,selector,onClose}:{guide:Guide;title:string;body:string;selector:string;onClose:()=>void}) {
  const {t}=useLanguage()
  return <PageTour key={guide.id} sectionOnly asked storageKey={"guidance-section:"+guide.id} steps={[{id:guide.id,title,description:body,selector}]} finishLabel={t("tour_done_default")} onClose={onClose}/>
 }
-export function GuideCatalogue({index,chapters,profile,access,focused,onSelect,preference,onPreference,path,query=""}:{index:HelpEntry[]|null;chapters:string[];profile?:string;access:GuideAccess;focused:string|null;onSelect:(guide:Guide,onScreen?:boolean)=>void;preference:Preference;onPreference:(p:Preference)=>void;path:string;query?:string}) {
+export function GuideCatalogue({index,chapters,profile,access,focused,onSelect,preference,onPreference,prefSync,path,query=""}:{index:HelpEntry[]|null;chapters:string[];profile?:string;access:GuideAccess;focused:string|null;onSelect:(guide:Guide,onScreen?:boolean)=>void;preference:Preference;onPreference:(p:Preference)=>void;prefSync?:{pending:boolean;failed:Preference|null};path:string;query?:string}) {
  const {language,t}=useLanguage(),router=useRouter()
  const [expanded,setExpanded]=useState(false),[group,setGroup]=useState<string|null>(null)
  const items=guideOrder(GUIDES.filter(g=>g.chapter!=="admin"&&(access.member?guideAllowed(g,access):g.chapter!=="invitado")),profile,chapters)
@@ -211,8 +199,8 @@ export function GuideCatalogue({index,chapters,profile,access,focused,onSelect,p
  const sectionTitle=(g:Guide)=>g.sections[language]??guideCopy(g,language,index?guideManual(g,language,index):undefined)?.title??g.sections[language]??g.title
  const locked=(g:Guide)=>{
   if(guideAllowed(g,access))return null
-  const p=lockedFeatures(g,access).map(f=>getMinimumPlanForFeature(f)?.name).filter(Boolean)
-  return p.length===1?t("guidance_locked_plan").replace("{plan}",p[0]??""):t("guidance_restricted")
+  const p=access.member||(!lockedFeatures(g,access).length&&g.id!=="extra-07")?null:minimumGuidePlan(g)
+  return p?t("guidance_locked_plan").replace("{plan}",p):t("guidance_restricted")
  }
  const currentGroupTitle=(ch:string)=>index?.find(e=>e.chapterId===ch)?.chapter??items.find(g=>g.chapter===ch)?.sections[language]??ch
  return <section data-testid="guidance-catalog" className="space-y-2 rounded-lg border border-border bg-card p-3">
@@ -228,10 +216,11 @@ export function GuideCatalogue({index,chapters,profile,access,focused,onSelect,p
    <button type="button" className="flex w-full items-center gap-2 text-left min-h-9" onClick={()=>setExpanded(x=>!x)} aria-expanded={expanded}><Lightbulb className="h-4 w-4 text-primary"/><span className="flex-1 text-sm font-semibold">{t("guidance_discover")}</span><ChevronDown className={"h-4 w-4 "+(expanded?"rotate-180":"")}/></button>
    <div className="flex items-center gap-2 justify-between text-xs flex-wrap">
     <label htmlFor="guidance-preference">{t("guidance_preference")}</label>
-    <select id="guidance-preference" value={preference} onChange={e=>onPreference(e.target.value as Preference)} className="max-w-full rounded-lg border bg-background px-2 py-1.5 text-xs">
+    <select id="guidance-preference" disabled={prefSync?.pending} value={preference} onChange={e=>onPreference(e.target.value as Preference)} className="max-w-full rounded-lg border bg-background px-2 py-1.5 text-xs">
       <option value="auto">{t("guidance_auto")}</option><option value="help">{t("guidance_help_only")}</option><option value="off">{t("guidance_off")}</option>
     </select>
    </div>
+   {prefSync?.failed&&<div role="status" className="text-xs text-muted-foreground">{t("guidance_sync_failed")} <button type="button" className="text-primary underline" onClick={()=>onPreference(prefSync.failed!)}>{t("guidance_sync_retry")}</button></div>}
    {(expanded||searching)&&<div className="space-y-1">
     {groupNames.map(ch=><div key={ch} className="rounded border">
       <button type="button" onClick={()=>setGroup(group===ch?null:ch)} aria-expanded={group===ch} className="flex items-center min-h-10 w-full gap-2 p-2 text-sm text-left"><BookOpen className="h-4 w-4 text-primary shrink-0"/><span className="flex-1">{currentGroupTitle(ch)}</span><ChevronDown className="h-3.5 w-3.5"/></button>

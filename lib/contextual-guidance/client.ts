@@ -2,6 +2,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react"
 import { usePathname } from "next/navigation"
 import { useAuth } from "@/contexts/auth-context"
+import { isLiveBinding } from "./bindings"
 import { GUIDE_BY_ID } from "./catalog"
 import type { GuidanceState,Preference } from "./engine"
 export interface Candidate {id:string; userId:string; scope:string; path:string; selector:string|null; since:number; title?:string; body?:string}
@@ -18,7 +19,7 @@ export function currentScope():string {
  return business||(/^\/business\/([^/]+)/.exec(path)?.[1])||"main"
 }
 export function registerCandidate(c:Candidate):()=>void {
- if(!GUIDE_BY_ID.has(c.id))return()=>{}
+ if(!GUIDE_BY_ID.has(c.id)||!isLiveBinding(c.id))return()=>{}
  list=[...list,c];emit()
  return()=>{list=list.filter(x=>x!==c);emit()}
 }
@@ -48,10 +49,15 @@ export function saveLocalGuidance(userId:string,state:GuidanceState):boolean {
 export async function changeGuidance(userId:string,request:
  {op:"claim";id:string}|{op:"finish";id:string;shownAt:number;result:"opened"|"dismissed"}|{op:"settings";preference:Preference},signal?:AbortSignal):Promise<{ok:boolean;state?:GuidanceState;shownAt?:number}>{
  try{
-  const res=await fetch("/api/account/contextual-guidance",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expectedUserId:userId,...request}),signal,cache:"no-store"})
-  if(!res.ok)return {ok:false}
-  const out=await res.json()
-  if(out.ok&&out.state) saveLocalGuidance(userId,out.state)
+  let out: {ok:boolean;state?:GuidanceState;shownAt?:number;retryable?:boolean}={ok:false}
+  for(let attempt=0;attempt<(request.op==="claim"?1:4);attempt++){
+   const res=await fetch("/api/account/contextual-guidance",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expectedUserId:userId,...request}),signal,cache:"no-store"})
+   out=await res.json()
+   if(out.ok)break
+   if(res.status!==409||!out.retryable||signal?.aborted)return {ok:false}
+   await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)))
+  }
+  if(out.ok&&out.state){const current=readLocalGuidance(userId) as GuidanceState|null;if(!current||out.state.at>=current.at)saveLocalGuidance(userId,out.state)}
   return out
  }catch{return {ok:false}}
 }
@@ -87,7 +93,16 @@ export function markGuidanceFact(userId:string,scope:string|null|undefined,id:st
   window.dispatchEvent(new CustomEvent(GUIDANCE_CHANGED,{detail:{userId}}))
  }catch{}
 }
-export function hasGuidanceFact(userId:string|undefined,scope:string|null|undefined,id:string):boolean{
+export function hasGuidanceFact(userId:string|null|undefined,scope:string|null|undefined,id:string):boolean{
  if(!userId)return false
  try{const at=JSON.parse(localStorage.getItem("gm_guidance_facts:"+userId+":"+(scope||"main"))||"{}")[id];return typeof at==="number"&&at<=Date.now()&&Date.now()-at<FACT_TTL}catch{return false}
+}
+
+/** Remove obsolete device-local proof without changing customer records. */
+export function forgetGuidanceFact(userId:string,scope:string|null|undefined,id:string):void {
+ try{
+  const k="gm_guidance_facts:"+userId+":"+(scope||"main")
+  const data=JSON.parse(localStorage.getItem(k)||"{}")
+  if(data&&typeof data==="object"&&!Array.isArray(data)){delete data[id];localStorage.setItem(k,JSON.stringify(data));window.dispatchEvent(new CustomEvent(GUIDANCE_CHANGED,{detail:{userId}}))}
+ }catch{}
 }

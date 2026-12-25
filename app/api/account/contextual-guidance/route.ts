@@ -9,9 +9,10 @@ export const dynamic="force-dynamic"
 const json=(value:unknown,status=200)=>NextResponse.json(value,{status,headers:{"Cache-Control":"no-store"}})
 const deny=()=>json({ok:false})
 const exact=(x:Record<string,unknown>,keys:string[])=>Object.keys(x).every(k=>keys.includes(k))
-/** One shared claim for this account, with a fail-closed lock in the existing private
- * rate-limit table. No ingredients, recipes, staff or business IDs are sent. The
- * preference/seen IDs are own-account metadata; they never grant entitlements. */
+/** One shared claim for this account, with fail-closed locks in the existing private
+ * rate-limit table. The short mutation lease serializes preference/finish/claim
+ * operations across devices; the long claim gate independently enforces cadence.
+ * No kitchen records are sent or persisted. */
 export async function POST(request:Request) {
  try {
   if(Number(request.headers.get("content-length")||0)>2048)return json({ok:false},413)
@@ -23,42 +24,51 @@ export async function POST(request:Request) {
   if(error||!user)return json({ok:false},401)
   if(body.expectedUserId!==user.id)return json({ok:false},409)
   if(!checkRateLimit("guidance:"+user.id,{maxAttempts:12,windowMs:60_000,lockoutMs:60_000}).allowed)return json({ok:false},429)
-  const meta=user.user_metadata??{}
-  const legacy=meta.gm_invites_off as {allOff?:boolean}|undefined
-  const state=initialGuidance(meta[GUIDE_STATE_KEY],legacy?.allOff===true)
-  const now=Date.now()
-  if(body.op==="settings"&&exact(body,["op","expectedUserId","preference"])&&(body.preference==="auto"||body.preference==="help"||body.preference==="off")){
-   const next=preferenceChanged(state,body.preference,now)
-   const old=meta.gm_invites_off&&typeof meta.gm_invites_off==="object"?meta.gm_invites_off:{}
-   const {error}=await sb.auth.updateUser({data:{[GUIDE_STATE_KEY]:next,gm_invites_off:{...old,allOff:body.preference!=="auto",at:now}}})
-   return error?deny():json({ok:true,state:next})
+  const setting=body.op==="settings"&&exact(body,["op","expectedUserId","preference"])&&(body.preference==="auto"||body.preference==="help"||body.preference==="off")?body.preference:null
+  const finish=body.op==="finish"&&exact(body,["op","expectedUserId","id","shownAt","result"])&&typeof body.id==="string"&&GUIDE_BY_ID.has(body.id)&&typeof body.shownAt==="number"&&(body.result==="opened"||body.result==="dismissed")?{id:body.id,shownAt:body.shownAt,result:body.result as "opened"|"dismissed"}:null
+  const g=body.op==="claim"&&exact(body,["op","expectedUserId","id"])&&typeof body.id==="string"?GUIDE_BY_ID.get(body.id):undefined
+  if(!setting&&!finish&&!g)return json({ok:false},400)
+  const initialMeta=user.user_metadata??{}
+  const initialLegacy=initialMeta.gm_invites_off as {allOff?:boolean}|undefined
+  if(g){
+   if(g.chapter==="admin"||initialLegacy?.allOff===true||!canPresent(initialGuidance(initialMeta[GUIDE_STATE_KEY],false),g.id,Date.now(),user.created_at))return deny()
+   const {data:presence,error:presenceError}=await sb.from("user_presence").select("total_active_seconds").eq("user_id",user.id).maybeSingle()
+   if(presenceError||!presence||Number(presence.total_active_seconds)<(g.mode==="referral"||g.id==="equipo-02"?10800:600))return deny()
   }
-  if(body.op==="finish"&&exact(body,["op","expectedUserId","id","shownAt","result"])&&typeof body.id==="string"&&GUIDE_BY_ID.has(body.id)&&typeof body.shownAt==="number"&&(body.result==="opened"||body.result==="dismissed")){
-   const next=finishGuidance(state,body.id,body.shownAt,body.result,now)
-   if(next===state)return json({ok:true,state})
-   const {error}=await sb.auth.updateUser({data:{[GUIDE_STATE_KEY]:next}})
-   return error?deny():json({ok:true,state:next})
+  const lock=supabaseLockClient()
+  if(!lock.releaseOwnedLock)return deny()
+  const mutex=hashLimitKey("contextual-guidance:mutation:"+user.id)
+  const now=Date.now(),at=new Date(now).toISOString(),lease=new Date(now+120_000).toISOString()
+  if(await lock.insertLock(mutex,lease)!=="ok"&&!await lock.takeExpiredLock(mutex,lease,at))return json({ok:false,retryable:true},409)
+  try {
+   // All mutations reread AFTER taking the same per-account lease.
+   const fresh=await sb.auth.getUser()
+   if(fresh.error||fresh.data.user?.id!==user.id||Date.now()>=now+115_000)return deny()
+   const meta=fresh.data.user.user_metadata??{},legacy=meta.gm_invites_off as {allOff?:boolean}|undefined
+   const state=initialGuidance(meta[GUIDE_STATE_KEY],legacy?.allOff===true)
+   if(setting){
+    const next=preferenceChanged(state,setting,Date.now())
+    const old=meta.gm_invites_off&&typeof meta.gm_invites_off==="object"?meta.gm_invites_off:{}
+    const result=await sb.auth.updateUser({data:{[GUIDE_STATE_KEY]:next,gm_invites_off:{...old,allOff:setting!=="auto",at:next.at}}})
+    return result.error||result.data.user?.id!==user.id?deny():json({ok:true,state:next})
+   }
+   if(finish){
+    const next=finishGuidance(state,finish.id,finish.shownAt,finish.result,Date.now())
+    if(next===state)return json({ok:true,state})
+    const result=await sb.auth.updateUser({data:{[GUIDE_STATE_KEY]:next}})
+    return result.error||result.data.user?.id!==user.id?deny():json({ok:true,state:next})
+   }
+   if(!g||legacy?.allOff===true||!canPresent(state,g.id,Date.now(),user.created_at))return deny()
+   const shownAt=Date.now(),key=hashLimitKey("contextual-guidance:account:"+user.id),until=new Date(shownAt+guidanceGap(user.created_at,shownAt)).toISOString()
+   if(await lock.insertLock(key,until)!=="ok"&&!await lock.takeExpiredLock(key,until,new Date(shownAt).toISOString()))return deny()
+   if(Date.now()>=now+115_000)return deny()
+   const next=presented(state,g.id,shownAt)
+   const result=await sb.auth.updateUser({data:{[GUIDE_STATE_KEY]:next}})
+   if(result.error||result.data.user?.id!==user.id)return deny()
+   return json({ok:true,state:next,shownAt})
+  }finally{
+   // Conditional expiration: a late response cannot release somebody else's lease.
+   try{await lock.releaseOwnedLock(mutex,lease,new Date(Date.now()-1).toISOString())}catch{}
   }
-  if(body.op!=="claim"||!exact(body,["op","expectedUserId","id"])||typeof body.id!=="string")return json({ok:false},400)
-  const g=GUIDE_BY_ID.get(body.id)
-  if(!g||g.mode==="manual"||g.chapter==="admin"||legacy?.allOff===true||!canPresent(state,g.id,now,user.created_at))return deny()
-  // Existing aggregate presence counter, read only the signed-in user's row.
-  const {data:presence,error:presenceError}=await sb.from("user_presence").select("total_active_seconds").eq("user_id",user.id).maybeSingle()
-  if(presenceError||!presence||Number(presence.total_active_seconds)<(g.mode==="referral"?10800:600))return deny()
-  const lock=supabaseLockClient(),key=hashLimitKey("contextual-guidance:account:"+user.id)
-  const until=new Date(now+guidanceGap(user.created_at,now)).toISOString(),at=new Date(now).toISOString()
-  const first=await lock.insertLock(key,until)
-  if(first!=="ok"&&!await lock.takeExpiredLock(key,until,at))return deny()
-  // Re-read after the atomic account lock, in case this user's preferences changed.
-  const fresh=await sb.auth.getUser()
-  if(fresh.error||fresh.data.user?.id!==user.id)return deny()
-  const freshMeta=fresh.data.user.user_metadata??{}
-  const freshLegacy=freshMeta.gm_invites_off as {allOff?:boolean}|undefined
-  const current=initialGuidance(freshMeta[GUIDE_STATE_KEY],freshLegacy?.allOff===true)
-  if(freshLegacy?.allOff===true||!canPresent(current,g.id,now,user.created_at))return deny()
-  const next=presented(current,g.id,now)
-  const result=await sb.auth.updateUser({data:{[GUIDE_STATE_KEY]:next}})
-  if(result.error||result.data.user?.id!==user.id)return deny()
-  return json({ok:true,state:next,shownAt:now})
  } catch{return deny()}
 }

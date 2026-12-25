@@ -133,6 +133,7 @@ export function QuickScannedIngredient({ pending, userId, businessId, ingredient
       if (!await allowed()) throw Error("session")
       if (!("status" in linked) || linked.status !== "confirmed" || linked.count !== 1) throw Error("unconfirmed")
       markGuidanceFact(userId,businessId,"barcode-linked")
+      if(line.createPresentation)markGuidanceFact(userId,businessId,"barcode-count-eligible")
       onDone(saved.next)
     } catch {
       if (live.current) setStage(confirmedSave.current ? "retryLink" : "retrySave")
@@ -141,7 +142,13 @@ export function QuickScannedIngredient({ pending, userId, businessId, ingredient
   const exactNames = form.name.trim() ? ingredients.filter(i => i.name.trim().toLowerCase() === form.name.trim().toLowerCase()) : []
   const publicStatus = hint && hint.status !== "found" ? t(hint.status === "not_found" ? "quick_scan_not_found" : hint.status === "already_linked" ? "quick_scan_already_linked" : hint.status === "disabled" ? "quick_scan_disabled" : hint.status === "limited" ? "quick_scan_limited" : "quick_scan_unavailable") : null
 
-  return <Dialog open onOpenChange={v => { if (!v && !busy) onClose() }}>
+  const closeByChoice=()=>{
+    // Only an explicit dismissal of a verified unknown-code form before a write.
+    // Auth loss and uncertain save/link retries never count as a new unknown product.
+    if(live.current&&editing&&!frozen.current&&!confirmedSave.current)markGuidanceFact(userId,businessId,"unknown-scan-dismissed")
+    onClose()
+  }
+  return <Dialog open onOpenChange={v => { if (!v && !busy) closeByChoice() }}>
     <DialogContent className="sm:max-w-lg max-h-[90dvh] flex flex-col gap-3 overflow-hidden gm-scanner-workspace" data-scanner-screen="review" data-testid="quick-scanned-ingredient" onInteractOutside={e=>e.preventDefault()}>
       <DialogHeader className="shrink-0"><DialogTitle>{t("quick_scan_title")}</DialogTitle><DialogDescription>{t("quick_scan_description")}</DialogDescription></DialogHeader>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-3 pr-1" data-testid="quick-scan-body">
@@ -203,7 +210,7 @@ export function QuickScannedIngredient({ pending, userId, businessId, ingredient
       </div>
       </div>
       <DialogFooter className="shrink-0 grid grid-cols-2 gap-2 border-t bg-card pt-3 sm:grid-cols-3">
-        <Button type="button" variant="outline" className="min-h-11 col-span-2 sm:col-span-1" disabled={busy} onClick={onClose}>{t(stage==="retryLink"||stage==="retrySave"?"quick_scan_exit":"common_cancel")}</Button>
+        <Button type="button" variant="outline" className="min-h-11 col-span-2 sm:col-span-1" disabled={busy} onClick={closeByChoice}>{t(stage==="retryLink"||stage==="retrySave"?"quick_scan_exit":"common_cancel")}</Button>
         {editing ? <><Button type="button" variant="outline" disabled={!valid} className="whitespace-normal min-h-11" onClick={()=>submit(false)}>{t("quick_scan_save")}</Button><Button type="button" disabled={!valid} className="whitespace-normal min-h-11" onClick={()=>submit(true)} data-testid="quick-scan-save-next">{t("quick_scan_save_next")}</Button></> :
           <Button type="button" className="min-h-11 col-span-2" disabled={busy} onClick={()=>submit(frozen.current?.next??false)}>{t("barcode_catalog_retry")}</Button>}
       </DialogFooter>

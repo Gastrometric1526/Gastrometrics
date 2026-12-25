@@ -1,4 +1,5 @@
 "use client"
+import {markGuidanceFact} from "@/lib/contextual-guidance/client"
 
 import { fetchConfirmedReceiptsForReport } from "@/lib/storage/confirmed-receipts"
 import { useEffect, useRef, useState } from "react"
@@ -143,6 +144,8 @@ export function ReportExportDialog({ businessId }: { businessId: string }) {
         rangeLabel: formatDate(dateRange.from) + " – " + formatDate(dateRange.to),
         emptyLabel: t("report_export_empty"),
       })
+      markGuidanceFact(ownerId,businessId,"report-pdf-generated")
+      markGuidanceFact(ownerId,businessId,full?"report-full-generated":"report-custom-generated")
       setOpen(false)
     } catch (error) {
       console.error("[reports] Error exporting PDF:", error)

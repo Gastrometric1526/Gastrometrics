@@ -58,6 +58,8 @@ import { useRouter } from "next/navigation"
 import { Eye } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { useLanguage } from "@/contexts/language-context"
+import { AdviceSignal,hasGuidanceFact,markGuidanceFact } from "@/lib/contextual-guidance/client"
+import { countOwnRecipesAllBusinesses } from "@/lib/storage/recipes"
 import { useAuth } from "@/contexts/auth-context"
 import { logActivity } from "@/lib/services/activity-log"
 import { getAllBusinesses } from "@/lib/storage/businesses"
@@ -180,6 +182,8 @@ function EquipoContent() {
   const [members, setMembers] = useState<TeamMember[]>([])
   const [businesses, setBusinesses] = useState<Business[]>([])
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [guideTeamReady,setGuideTeamReady]=useState(false)
+  const [guideRecipes,setGuideRecipes]=useState(0)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<MemberFormState>(emptyForm())
   // Cola de personas por invitar en esta misma sesión del diálogo — permite armar
@@ -199,8 +203,12 @@ function EquipoContent() {
   }
 
   useEffect(() => {
-    load()
-  }, [])
+    let alive=true
+    setGuideTeamReady(false);setGuideRecipes(0)
+    void load().then(()=>{if(alive)setGuideTeamReady(true)}).catch(()=>{})
+    if(user?.id)void countOwnRecipesAllBusinesses(user.id).then(n=>{if(alive&&n!==null)setGuideRecipes(n)}).catch(()=>{})
+    return()=>{alive=false}
+  }, [user?.id])
 
   const canInviteMore = members.length < MAX_TEAM_MEMBERS
   const slotsUsed = members.length + inviteQueue.length
@@ -213,6 +221,7 @@ function EquipoContent() {
   }, [businesses])
 
   const openInviteDialog = () => {
+    if(user?.id)markGuidanceFact(user.id,null,"team-invite-opened")
     setEditingId(null)
     setForm(emptyForm())
     setInviteQueue([])
@@ -450,6 +459,8 @@ function EquipoContent() {
                 </Button>
               </Link>
               <div data-tour="equipo-header">
+                <AdviceSignal id="equipo-02" when={guideTeamReady&&guideRecipes>=3&&canInviteMore&&!members.length&&!dialogOpen&&!hasGuidanceFact(user?.id,null,"team-invite-opened")} selector='[data-tour="equipo-invite"]'/>
+                <AdviceSignal id="equipo-04" when={guideTeamReady&&!!user?.id&&members.some(m=>m.ownerId===user.id&&m.activity.length>0)&&!dialogOpen} selector='[data-tour="equipo-members"]'/>
                 <h1 className="text-2xl md:text-3xl font-bold text-foreground flex items-center gap-2">
                   <GmTeam className="h-6 w-6 text-primary" />
                   {t("equipo_title")}

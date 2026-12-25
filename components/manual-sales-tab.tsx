@@ -15,6 +15,9 @@ import {
   Wallet,
 } from "lucide-react"
 import { DetailPanel, openOnActivate } from "@/components/detail-panel"
+import { localDayOf } from "@/lib/date-format"
+import { AdviceSignal } from "@/lib/contextual-guidance/client"
+import { isExampleRecipeName } from "@/lib/example-seed"
 import { ActionHint } from "@/components/action-hint"
 import { useToast } from "@/hooks/use-toast"
 import { useLanguage } from "@/contexts/language-context"
@@ -87,6 +90,7 @@ export function ManualSalesTab({ businessId, salesImports, recipes, menus, showI
     return { totalRevenue, totalUnits, count: manualEntries.length }
   }, [manualEntries])
 
+  const pendingClosedCashUp = manualEntries.find(imp=>!imp.cashUp&&imp.lines.length>0&&imp.periodEnd&&Number.isFinite(Date.parse(imp.periodEnd))&&localDayOf(imp.periodEnd)<localDayOf(new Date().toISOString()))
   const detailEntry = manualEntries.find((imp) => imp.id === detailId) ?? null
   const detailCashUp = detailEntry?.cashUp ? computeCashUp(detailEntry, detailEntry.cashUp) : null
 
@@ -242,7 +246,7 @@ export function ManualSalesTab({ businessId, salesImports, recipes, menus, showI
                             size="sm"
                             className="gap-1.5"
                             onClick={() => setCashUpId(imp.id)}
-                            data-tour={index === 0 ? "ventas-cashup" : undefined}
+                            data-tour={imp.id === pendingClosedCashUp?.id ? "ventas-cashup" : undefined}
                             title={t("cashup_title")}
                           >
                             <Wallet className="h-4 w-4" />
@@ -307,9 +311,10 @@ export function ManualSalesTab({ businessId, salesImports, recipes, menus, showI
           {renderBreakdown(detailEntry)}
         </DetailPanel>
       )}
+      <AdviceSignal id="ventas-02" when={!salesImports.length&&!isDialogOpen&&recipes.some(r=>!isExampleRecipeName(r.name)&&!r.isSubRecipe&&r.classification!=="Sub Receta / produccion (Mise en place)"&&((r.customUnitPrice??r.unitPrice??0)>0))} selector='[data-tour="ventas-register-button"]'/>
       <ActionHint
         id="sales-cashup"
-        when={canCashUp && manualEntries.length > 0 && !manualEntries.some((imp) => imp.cashUp) && !detailEntry}
+        when={canCashUp && !!pendingClosedCashUp && !detailEntry && !cashUpId && !isDialogOpen}
         title={t("hint_sales_cashup_title")}
         description={t("hint_sales_cashup_desc")}
         tip={t("hint_sales_cashup_tip")}

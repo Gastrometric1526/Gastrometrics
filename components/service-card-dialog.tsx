@@ -1,4 +1,5 @@
 "use client"
+import {markGuidanceFact} from "@/lib/contextual-guidance/client"
 
 import { useId, useLayoutEffect, useRef, useState } from "react"
 import { ArrowDown, ArrowUp, FileDown, Plus, Trash2 } from "lucide-react"
@@ -133,6 +134,7 @@ export function ServiceCardDialog({ businessId, userId, entry, initialMenu = nul
         setTimeout(() => URL.revokeObjectURL(String(url)), 600_000)
       } else doc.save(safeFilePart(t("service_card_title"), "service-card") + "-" + safeFilePart(draft.date || "", "service") + ".pdf")
       // No table, guest, menu name, medical/dietary notes or actual checkmarks in telemetry.
+      markGuidanceFact(userId,businessId,"service-card-generated")
       recordPdfExport("service_card", businessId, { variant: "service_card" })
       toast({ title:t("menus_toast_pdf_generated_title") })
     } catch (error) {

@@ -48,7 +48,7 @@ import { useTeamPreview } from "@/lib/plan-access"
 import { useContextualGuide, GuidanceTip, GuideCatalogue, FocalGuide, focalFor, focalRoute, currentGuideAccess } from "@/components/contextual-guidance"
 import { GUIDE_BY_ID, guideAllowed, guideManual, type Guide } from "@/lib/contextual-guidance/catalog"
 import { guideCopy } from "@/lib/contextual-guidance/copy"
-import { currentScope, visibleGuideTarget } from "@/lib/contextual-guidance/client"
+import { currentScope, visibleGuideTarget,markGuidanceFact,screenQuiet } from "@/lib/contextual-guidance/client"
 import { isQuiet } from "@/components/feedback/feedback-orchestrator"
 import { compressImageToDataUrl } from "@/lib/utils/image-compress"
 import { formatDate, formatDateTime } from "@/lib/date-format"
@@ -165,6 +165,7 @@ function AuthenticatedSupportChat() {
   const [shotFailed, setShotFailed] = useState(false)
   const [focusedGuide, setFocusedGuide] = useState<string|null>(null)
   const [focalGuide, setFocalGuide] = useState<{id:string;title:string;body:string;selector:string;path:string;scope:string}|null>(null)
+  const pendingFocal=useRef<{id:string;userId:string;scope:string;path:string}|null>(null)
   const identityRef=useRef({id:user?.id,path:pathname,scope:currentScope()})
   identityRef.current={id:user?.id,path:pathname,scope:currentScope()}
 
@@ -226,12 +227,41 @@ function AuthenticatedSupportChat() {
     const help=url.searchParams.get("tour")==="ayuda"
     if(!id&&!help)return
     const g=GUIDE_BY_ID.get(help?"problemas-03":id??"")
-    if(g&&g.chapter!=="admin"&&guideAllowed(g,currentGuideAccess())){
-      setView("help");setFocusedGuide(g.id);setOpen(true)
-    }
+    const requested=pendingFocal.current
+    pendingFocal.current=null
     url.searchParams.delete("guide");if(help)url.searchParams.delete("tour")
     window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash)
-  },[hidden,pathname])
+    if(!g||g.chapter==="admin"||!guideAllowed(g,currentGuideAccess()))return
+    const here={...identityRef.current}
+    const showText=()=>{setView("help");setFocusedGuide(g.id);setOpen(true)}
+    // Only a deliberate tap on "Show on screen" may navigate and highlight.
+    // Generic/deep links are text only, and the guide never opens a modal/tab for the user.
+    if(!requested||requested.id!==g.id||requested.userId!==here.id||requested.scope!==here.scope||requested.path!==here.path){showText();return}
+    const selector=focalFor(g.id,here.path??"")
+    if(!selector){showText();return}
+    let alive=true
+    const deadline=Date.now()+6500
+    const check=async()=>{
+      try{
+       const r=await fetch(`/help/manual-${language}.json`)
+       const index:HelpEntry[]|null=r.ok?await r.json():null
+       const manual=index?guideManual(g,language,index):undefined
+       const copy=guideCopy(g,language,manual)
+       while(alive&&Date.now()<deadline){
+        const n=identityRef.current
+        if(n.id!==here.id||n.scope!==here.scope||n.path!==here.path||!guideAllowed(g,currentGuideAccess()))return
+        if(copy&&visibleGuideTarget(selector)&&screenQuiet()){
+          setOpen(false);setFocusedGuide(g.id);setFocalGuide({id:g.id,title:copy.title,body:manual?.text??copy.body,selector,path:here.path??"",scope:here.scope});return
+        }
+        await new Promise(resolve=>setTimeout(resolve,200))
+       }
+      }catch{}
+      const n=identityRef.current
+      if(alive&&n.id===here.id&&n.scope===here.scope&&n.path===here.path&&guideAllowed(g,currentGuideAccess()))showText()
+    }
+    void check()
+    return()=>{alive=false}
+  },[hidden,pathname,language])
   useEffect(()=>{
     const onRestart=(e:Event)=>{
       if((e as CustomEvent<{storageKey?:string}>).detail?.storageKey==="tour_completed_ayuda"){
@@ -330,11 +360,15 @@ function AuthenticatedSupportChat() {
   const showGuide = async (guide:Guide, fromTip=false, onScreen=false) => {
     if(!guideAllowed(guide,currentGuideAccess()))return
     const here={...identityRef.current}
+    if(here.id)markGuidanceFact(here.id,here.scope,"guide-opened:"+guide.id)
     const suggestion=fromTip?guidance.selected:null
     if(fromTip)void guidance.clear("opened")
-    const selector=focalFor(guide.id,pathname??"")
+    const mapped=focalFor(guide.id,pathname??"")
+    const actual=suggestion?.selector?visibleGuideTarget(suggestion.selector):null
+    const selector=mapped&&actual?.matches(mapped)?suggestion!.selector:mapped
     const route=focalRoute(guide.id)
-    if(onScreen&&route&&!selector){
+    if(onScreen&&route&&!selector&&here.id){
+      pendingFocal.current={id:guide.id,userId:here.id,scope:here.scope,path:route}
       const params=new URLSearchParams({guide:guide.id})
       if(here.scope!=="main")params.set("business",here.scope)
       setOpen(false);router.push(route+"?"+params.toString());return
@@ -616,7 +650,7 @@ function AuthenticatedSupportChat() {
                   )}
                 </div>
 
-                <GuideCatalogue index={helpIndex} chapters={chapters} profile={guidance.business} access={guidance.access} focused={focusedGuide} path={pathname??""} query={query} preference={guidance.preference} onPreference={guidance.setPreference} onSelect={(g,screen)=>void showGuide(g,false,screen)}/>
+                <GuideCatalogue index={helpIndex} chapters={chapters} profile={guidance.business} access={guidance.access} focused={focusedGuide} path={pathname??""} query={query} preference={guidance.preference} prefSync={guidance.prefSync} onPreference={guidance.setPreference} onSelect={(g,screen)=>void showGuide(g,false,screen)}/>
                 <div className="space-y-2">
                   <button type="button" onClick={()=>{setOpen(false);try{sessionStorage.removeItem(JOURNEY_PAUSED_KEY)}catch{};writeJourney(restartJourney(readJourney()??EMPTY_JOURNEY));router.push("/dashboard")}} className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left hover:bg-muted/50">
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-primary"><Compass className="h-4 w-4"/></span><span className="flex-1 text-sm font-medium">{t("journey_start")}</span><ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground"/>

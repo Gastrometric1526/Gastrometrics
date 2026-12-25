@@ -9206,6 +9206,8 @@ const da: Record<string, string> = {
   guidance_show_on_screen: "Vis på skærmen",
   guidance_later: "Du kan vende tilbage senere.",
   guidance_referral: "Se hvordan det virker",
+  guidance_sync_failed: "Kunne ikke synkronisere med dine andre enheder.",
+  guidance_sync_retry: "Prøv igen",
   guidance_catalog: "Vejledninger",
   guidance_more: "Vis mere",
   guidance_less: "Vis mindre",

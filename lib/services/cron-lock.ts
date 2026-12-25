@@ -13,6 +13,8 @@ export interface LockClient {
   /** Toma el candado solo si ya venció (cambio condicional, atómico en la base). */
   takeExpiredLock(key: string, untilIso: string, nowIso: string): Promise<boolean>
   releaseLock(key: string, nowIso: string): Promise<void>
+  /** Release only the lease held by this caller; optional for legacy test clients. */
+  releaseOwnedLock?(key:string,untilIso:string,nowIso:string):Promise<void>
 }
 
 const keyOf = (job: string) => `cron-lock:${job}`
@@ -40,7 +42,7 @@ type Untyped = {
   from(table: string): {
     insert(row: Record<string, unknown>): Promise<{ error: { code?: string } | null }>
     update(row: Record<string, unknown>): {
-      eq(col: string, v: string): { lt(col: string, v: string): { select(cols: string): Promise<{ data: unknown[] | null; error: unknown }> } } & Promise<{ error: unknown }>
+      eq(col: string, v: string): { eq(col:string,v:string):Promise<{error:unknown}>; lt(col: string, v: string): { select(cols: string): Promise<{ data: unknown[] | null; error: unknown }> } } & Promise<{ error: unknown }>
     }
   }
 }
@@ -60,6 +62,10 @@ export function supabaseLockClient(): LockClient {
       const { data, error } = await table().update({ locked_until: untilIso, window_start: nowIso }).eq("key", key).lt("locked_until", nowIso).select("key")
       if (error) throw error
       return (data?.length ?? 0) > 0
+    },
+    async releaseOwnedLock(key, untilIso, nowIso) {
+      const {error}=await table().update({locked_until:nowIso}).eq("key",key).eq("locked_until",untilIso)
+      if(error)throw error
     },
     async releaseLock(key, nowIso) {
       const { error } = await table().update({ locked_until: nowIso }).eq("key", key)

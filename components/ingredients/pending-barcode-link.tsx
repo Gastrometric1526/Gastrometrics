@@ -29,7 +29,7 @@ export function PendingBarcodeLink({pending,ingredient,userId,businessId,onClose
    const result=await barcodeCatalog({businessId,expectedUserId:userId,context:"ingredients",op:"linkBatch",operationId:opId.current,lines:[{identity:catalogIdentity(pending.identity),ingredientId:ingredient.id,...(selected==="pack"&&pack?{createPresentation:{label:pack.label,unit:pack.unit,content:pack.content}}:{}),...(pending.provider?{providerId:pending.provider.id}:{})}]})
    if(!live.current)return
    if(!("status" in result)||result.status!=="confirmed"||result.count!==1)throw Error("barcode_unavailable")
-   markGuidanceFact(userId,businessId,"barcode-linked");toast({title:t("barcode_catalog_saved")});onClose()
+   markGuidanceFact(userId,businessId,"barcode-linked");if(selected==="pack"&&pack)markGuidanceFact(userId,businessId,"barcode-count-eligible");toast({title:t("barcode_catalog_saved")});onClose()
   }catch(e){if(live.current){const msg=e instanceof Error?e.message:"";setError(true);setUncertain(!(msg==="barcode_conflict"||msg==="barcode_trial_limit"||msg==="barcode_forbidden"||msg==="barcode_session_changed"||msg.startsWith("barcode_invalid_")))}}
   finally{writing.current=false;if(live.current)setBusy(false)}
  }

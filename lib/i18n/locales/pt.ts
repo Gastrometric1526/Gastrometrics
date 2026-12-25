@@ -9209,6 +9209,8 @@ const pt: Record<string, string> = {
   guidance_show_on_screen: "Mostrar na tela",
   guidance_later: "Você pode voltar a isso depois.",
   guidance_referral: "Veja como funciona",
+  guidance_sync_failed: "Não foi possível sincronizar com outros dispositivos.",
+  guidance_sync_retry: "Tentar novamente",
   guidance_catalog: "Catálogo de guias",
   guidance_more: "Mostrar mais",
   guidance_less: "Mostrar menos",

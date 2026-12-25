@@ -30,20 +30,27 @@ async function fetchDoc(id: string): Promise<MepDoc> {
 
 export function useMepPlan(businessId?: string | null): {
   doc: MepDoc
+  /** Verified only after a successful scoped read; never infer empty on error/cache. */
+  loadedFor: {userId:string; key:string}|null
   /** Aplica un cambio y lo guarda. `false` si no se pudo: la pantalla vuelve a como estaba. */
   update: (change: (doc: MepDoc) => MepDoc) => Promise<boolean>
 } {
   const k = businessId && businessId !== "main" ? businessId : "main"
   const [doc, setDoc] = useState<MepDoc>(() => cache.get(k) ?? EMPTY_MEP_DOC)
+  const [loadedFor,setLoadedFor]=useState<{userId:string;key:string}|null>(null)
 
   useEffect(() => {
     let alive = true
+    setLoadedFor(null)
     setDoc(cache.get(k) ?? EMPTY_MEP_DOC)
     rowFor(k)
-      .then((row) => fetchDoc(row.id))
-      .then((next) => {
-        cache.set(k, next)
-        if (alive) setDoc(next)
+      .then(async(row) => {
+        const next=await fetchDoc(row.id)
+        const {data,error}=await getSupabaseBrowserClient().auth.getSession()
+        if(!alive||error||data.session?.user.id!==row.userId)return
+        cache.set(k,next)
+        setDoc(next)
+        setLoadedFor({userId:row.userId,key:k})
       })
       .catch(() => {
         /* sin conexión: la MEP completa del menú, como antes */
@@ -82,5 +89,5 @@ export function useMepPlan(businessId?: string | null): {
     },
     [k],
   )
-  return { doc, update }
+  return { doc, update, loadedFor }
 }

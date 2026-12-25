@@ -30,7 +30,7 @@ import {
 import { GmMenus } from "@/components/icons/gm-icons" // ícono propio del módulo (docs/307)
 import { DetailPanel, openOnActivate } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
-import { AdviceSignal } from "@/lib/contextual-guidance/client"
+import { AdviceSignal,hasGuidanceFact,markGuidanceFact } from "@/lib/contextual-guidance/client"
 import { isExampleRecipeName } from "@/lib/example-seed"
 import { normalizeMepDoc, menuPlanOf } from "@/lib/mep-plan"
 import { useActiveMembership } from "@/lib/plan-access"
@@ -144,6 +144,7 @@ function MenusPageContent({ businessId, userId }: { businessId: string | null; u
   const [detailMenu, setDetailMenu] = useState<Menu | null>(null)
   const [mepNotUsed,setMepNotUsed]=useState(false)
   const [guidanceLoaded,setGuidanceLoaded]=useState(false)
+  const [firstMenuSaved,setFirstMenuSaved]=useState<string|null>(null)
   const menusProofKey=menus.map(m=>m.id).join("|")
   useEffect(()=>{
     setMepNotUsed(false)
@@ -331,6 +332,7 @@ function MenusPageContent({ businessId, userId }: { businessId: string | null; u
       const prefix = safeFilePart(t("menus_pdf_file_menu"), "menu")
       const suffix = safeFilePart(t(type === "interno" ? "menus_pdf_file_internal" : "menus_pdf_file_client"), type)
       doc.save(`${prefix}-${safeFilePart(menu.name.toLowerCase(), "menu")}-${suffix}.pdf`)
+      if(userId)markGuidanceFact(userId,scopeBusiness,"menu-pdf-generated")
       recordPdfExport("menu", businessId, { name: menu.name, variant: type })
       toast({
         title: t("menus_toast_pdf_generated_title"),
@@ -348,6 +350,7 @@ function MenusPageContent({ businessId, userId }: { businessId: string | null; u
   }
 
   const handleMenuSaved = (savedMenu: Menu) => {
+    if(guidanceLoaded&&!editingMenu&&!menus.length&&savedMenu.businessId===scopeBusiness&&savedMenu.items.some(i=>i.enabled&&recipes.some(r=>r.id===i.recipeId&&!isExampleRecipeName(r.name)))) setFirstMenuSaved(savedMenu.id)
     setMenus((prev) => {
       const existing = prev.find((m) => m.id === savedMenu.id)
       if (existing) {
@@ -744,6 +747,10 @@ function MenusPageContent({ businessId, userId }: { businessId: string | null; u
                   }}
                 />
               )}
+              <AdviceSignal id="pdfs-02" when={guidanceLoaded&&menus.length>0&&canExportMenuPDF===true&&hasGuidanceFact(userId,scopeBusiness,"menu-pdf-generated")} selector='[data-menu-card]'/>
+              <AdviceSignal id="extra-07" when={guidanceLoaded&&menus.length>0&&canExportMenuPDF===true&&hasGuidanceFact(userId,scopeBusiness,"menu-pdf-generated")} selector='[data-menu-card]'/>
+              <AdviceSignal id="menus-03" when={guidanceLoaded&&!!firstMenuSaved&&menus.some(m=>m.id===firstMenuSaved)&&canExportMenuPDF===true&&!hasGuidanceFact(userId,scopeBusiness,"menu-pdf-generated")} selector={firstMenuSaved?`[data-menu-card="${firstMenuSaved}"]`:null}/>
+              <AdviceSignal id="menus-08" when={guidanceLoaded&&!!firstMenuSaved&&menus.some(m=>m.id===firstMenuSaved&&!!m.serviceDate)&&canExportMenuPDF===true&&!hasGuidanceFact(userId,scopeBusiness,"service-card-generated")} selector={firstMenuSaved?`[data-menu-card="${firstMenuSaved}"]`:null}/>
               <AdviceSignal id="menus-02" when={guidanceLoaded&&!menus.length&&recipes.filter(r=>!isExampleRecipeName(r.name)).length>=2&&canAccessMenus===true} selector='[data-tour="menus-new"]'/>
               <AdviceSignal id="menus-04" when={guidanceLoaded&&mepNotUsed&&canAccessMep===true&&!detailMenu&&!showEditor} selector='[data-tour="menus-mep"]'/>
               <ActionHint

@@ -105,3 +105,28 @@ test("one quiet suggestion after a verified ingredient milestone, then no repeat
   expect(errors).toEqual([])
  }finally{await admin.from("businesses").delete().eq("id",business)}
 })
+
+test("manual guide opens its exact control in another module, retaining the selected business",async({page,errors},info)=>{
+ test.skip(!isLocal(),"Local disposable Supabase only")
+ const env=localEnv(),owner=env.E2E_OWNER_ID,admin=createClient(env.NEXT_PUBLIC_SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
+ const business="test-guide-route-"+randomUUID()
+ try{
+  expect((await admin.from("businesses").insert({id:business,owner_id:owner,name:"Synthetic route guide",data:{type:"restaurant"}})).error).toBeNull()
+  await page.route("**/api/support",r=>r.fulfill({status:200,json:{available:true,conversation:null,messages:[],history:[]}}))
+  await page.goto("/mis-recetas?business="+business)
+  await page.locator("[data-support-fab]").click()
+  await page.locator('[role="dialog"] input').first().fill("Merma")
+  await page.locator('[data-guide-id="ingredientes-06"]').click()
+  const guide=page.getByTestId("guidance-focused")
+  await expect(guide).toBeVisible()
+  await guide.getByRole("button",{name:"Ver en pantalla",exact:true}).click()
+  await expect(page).toHaveURL(new RegExp("/ingredientes\\?"))
+  await expect(page.locator("[data-tour-overlay]")).toBeVisible()
+  expect(new URL(page.url()).searchParams.get("business")).toBe(business)
+  await page.screenshot({path:info.outputPath("contextual-section-visible.png")})
+  await page.locator("[data-tour-overlay] button").first().click()
+  await expect(page.locator("[data-tour-overlay]")).toHaveCount(0)
+  expect(await page.evaluate(()=>localStorage.getItem("tour_completed_ingredientes"))).toBe("true")
+  expect(errors).toEqual([])
+ }finally{await admin.from("businesses").delete().eq("id",business)}
+})

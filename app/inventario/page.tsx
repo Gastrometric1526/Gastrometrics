@@ -109,7 +109,7 @@ import { useValuationMethod } from "@/lib/inventory-valuation-setting"
 import { InventoryValuationCard } from "@/components/inventory/inventory-valuation-card"
 import { DetailPanel } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
-import { AdviceSignal,hasGuidanceFact } from "@/lib/contextual-guidance/client"
+import { AdviceSignal,hasGuidanceFact,markGuidanceFact } from "@/lib/contextual-guidance/client"
 import { isExampleIngredientName } from "@/lib/example-seed"
 import { stockStatus, displayStockStatus, needsRestock, estimatedStock, type DisplayStockStatus } from "@/lib/inventory-status"
 
@@ -613,6 +613,7 @@ export default function InventoryPage() {
   const valuation = useMemo(() => valueInventory(items, ingredients, packageLookup), [items, ingredients, packageLookup])
   const valueById = useMemo(() => new Map(valuation.lines.map((l) => [l.id, l.value[valuationMethod]])), [valuation, valuationMethod])
   const showStatus = (next: "" | DisplayStockStatus | "restock") => {
+    if(user?.id&&next)markGuidanceFact(user.id,businessId,"inventory-status-used")
     setStatusFilter(next)
     setActiveTab("inventory")
   }
@@ -766,7 +767,7 @@ export default function InventoryPage() {
             <StatStrip>
               {seeCosts && (
                 <StatStripItem
-                  value={<StatAmount value={formatCurrency(valuation.totals[valuationMethod])} />}
+                  value={<span data-tour="inv-value"><StatAmount value={formatCurrency(valuation.totals[valuationMethod])} /></span>}
                   label={t("inventario_stat_estimated_value")}
                   help={
                     <CalcHelp
@@ -830,7 +831,7 @@ export default function InventoryPage() {
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2 md:flex">
-                    <Select value={statusFilter || "all"} onValueChange={(v) => setStatusFilter(v === "all" ? "" : (v as typeof statusFilter))}>
+                    <Select value={statusFilter || "all"} onValueChange={(v) => {if(user?.id&&v!=="all")markGuidanceFact(user.id,businessId,"inventory-status-used");setStatusFilter(v === "all" ? "" : (v as typeof statusFilter))}}>
                       <SelectTrigger className="min-h-[40px] w-full md:w-[180px]" aria-label={t("inventario_status_label")} data-testid="inventory-status-filter">
                         <SelectValue />
                       </SelectTrigger>
@@ -1292,14 +1293,17 @@ export default function InventoryPage() {
       </DetailPanel>
       {confirmDialog}
 
+      <AdviceSignal id="inventario-02" when={guidanceStockLoaded&&!isLoading&&ownCounted&&items.some(i=>!isExampleIngredientName(i.name)&&i.currentStock!==null&&Number.isFinite(i.currentStock)&&i.minStock>0)&&!hasGuidanceFact(user?.id,businessId,"inventory-status-used")&&canAccessInventory===true} selector='[data-testid="inventory-status-filter"]'/>
+      <AdviceSignal id="inventario-06" when={guidanceStockLoaded&&!isLoading&&seeCosts&&items.some(i=>!isExampleIngredientName(i.name)&&i.currentStock!==null&&i.currentStock>0&&i.price>0&&(packageLookup(i.id)??0)>0)&&canAccessInventory===true} selector='[data-tour="inv-value"]'/>
+      <AdviceSignal id="extra-05" when={guidanceStockLoaded&&guidanceHistoryLoaded&&!isLoading&&ownCounted&&items.some(i=>!!i.presentation&&i.currentStock!==null&&!isExampleIngredientName(i.name)&&(packageLookup(i.id)??0)>1)&&historyForStock.some(s=>s.inventoryMode==="metric"&&s.type!=="purchase")&&!historyForStock.some(s=>s.inventoryMode==="presentation")&&canAccessInventory===true} selector='[data-tour="inv-register"]'/>
       <AdviceSignal id="inventario-03" when={guidanceStockLoaded&&guidanceHistoryLoaded&&!isLoading&&ownIngredientsForCount&&!ownCounted&&!historyForStock.length&&canAccessInventory===true} selector='[data-tour="inv-register"]'/>
       <AdviceSignal id="inventario-05" when={guidanceStockLoaded&&guidanceHistoryLoaded&&hasStations&&ownCounted&&!historyForStock.some(s=>!!s.stationId)&&canAccessInventory===true} selector='[data-tour="inv-register"]'/>
       <AdviceSignal id="inventario-11" when={canAccessInventory===true&&canExportCountSheet===true&&hasGuidanceFact(user?.id,businessId,"count-sheet-exported")&&!hasGuidanceFact(user?.id,businessId,"count-sheet-bound")} selector='[data-tour="inv-register"]'/>
-      <AdviceSignal id="inventario-12" when={canAccessInventory===true&&guidanceStockLoaded&&ownIngredientsForCount&&hasGuidanceFact(user?.id,businessId,"barcode-linked")&&!hasGuidanceFact(user?.id,businessId,"barcode-count-used")} selector='[data-tour="inv-register"]'/>
+      <AdviceSignal id="inventario-12" when={canAccessInventory===true&&guidanceStockLoaded&&ownIngredientsForCount&&hasGuidanceFact(user?.id,businessId,"barcode-count-eligible")&&!hasGuidanceFact(user?.id,businessId,"barcode-count-used")} selector='[data-tour="inv-register"]'/>
       {/* Pistas por acción (docs/219): después del primer conteo, el stock teórico; y el primer panel. */}
       <ActionHint
         id="inventory-theoretical"
-        when={guidanceStockLoaded&&guidanceHistoryLoaded&&ownCounted&&theoreticalStock.size > 0&&historyForStock.length>0}
+        when={guidanceStockLoaded&&guidanceHistoryLoaded&&ownCounted&&[...theoreticalStock.entries()].some(([id,s])=>items.some(i=>i.id===id&&!isExampleIngredientName(i.name))&&(s.consumed>0||s.received!==0))&&historyForStock.length>0}
         selector='[data-tour="inv-table"]'
         title={t("hint_inventory_theoretical_title")}
         description={t("hint_inventory_theoretical_desc")}

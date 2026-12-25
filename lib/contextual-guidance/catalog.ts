@@ -1,6 +1,7 @@
 import raw from "./catalog.json"
 import type { LanguageCode } from "@/lib/i18n/translations"
-import type { FeatureKey } from "@/lib/plans"
+import {plans,type FeatureKey} from "@/lib/plans"
+import {planFeaturesFor} from "@/lib/team-access"
 import type { TeamPart, TeamPdfKind } from "@/lib/team-parts"
 import type { HelpEntry } from "@/lib/support/core"
 export type GuideMode = "context" | "manual" | "referral"
@@ -21,7 +22,7 @@ const groupRequirements: Record<string, Requirement> = {
 const req: Record<string, Requirement> = {
   "bienvenida-03":{all:["recipes"],parts:["info.costs"]}, "bienvenida-04":{all:["ingredients","recipes"]},
   "cuenta-03":{owner:true}, "cuenta-04":{owner:true}, "cuenta-07":{owner:true},
-  "ingredientes-06":{all:["ingredients","merma"]},"ingredientes-07":{all:["ingredients","merma"]},
+  "ingredientes-06":{all:["ingredients","merma"]},"ingredientes-07":{all:["ingredients","merma","merma_custom"]},
   "ingredientes-11":{all:["recipes"]},"ingredientes-12":{all:["recipes"]},"ingredientes-13":{all:["recipes"],pdf:["recipe","export"]},
   "ingredientes-15":{all:["ingredients","recipes"]},
   "ficha-04":{all:["recipes"],parts:["info.costs"]},"ficha-05":{all:["recipes"],parts:["info.costs"]},
@@ -43,7 +44,7 @@ const req: Record<string, Requirement> = {
   "reportes-03":{all:["stats_finance"],parts:["info.costs"]},"reportes-04":{all:["stats_panorama","sales_history"]},"reportes-06":{all:["stats_finance"],parts:["info.costs"]},"reportes-07":{all:["stats_finance","team"],owner:true},
   "reportes-08":{all:["stats_panorama"],parts:["info.costs"]},"reportes-09":{all:["stats_panorama","merma"],parts:["info.costs"]},"reportes-10":{all:["stats_panorama"],pdf:["reports","export"]},
   "invita-04":{},"equipo-01":{any:["team"],owner:true},
-  "extra-01":{all:["ingredients","price_import"],parts:["info.costs"]},"extra-02":{all:["ingredients"]},"extra-03":{all:["ingredients"],pdf:["inventory","export"]},"extra-04":{all:["ingredients"]},
+  "extra-01":{all:["ingredients","price_import"],parts:["info.costs"]},"extra-02":{all:["ingredients"]},"extra-03":{all:["ingredients"],pdf:["inventory","export"]},"extra-04":{all:["ingredients"],owner:true},
   "extra-05":{all:["inventory"]},"extra-06":{all:["pos"]},"extra-07":{all:["team","pdf_admin"],owner:true},"extra-08":{all:["stats_panorama"],pdf:["reports","export"]},"extra-09":{all:["team"],owner:true},
 }
 export const requirementFor = (g:Guide):Requirement => req[g.id] ?? groupRequirements[g.chapter] ?? {}
@@ -58,6 +59,16 @@ export function lockedFeatures(g:Guide,a:GuideAccess):FeatureKey[] {
   const r=requirementFor(g)
   return [...(r.all??[]).filter(f=>!a.feature(f)),...((r.any??[]).some(a.feature)?[]:r.any??[])]
 }
+
+/** Minimum owner plan satisfying ALL requirements, including at least one of alternatives.
+ * Never advertise a higher plan for merely a member permission or unavailable scope. */
+export function minimumGuidePlan(g:Guide):string|null {
+ const r=requirementFor(g)
+ if(r.admin||r.member)return null
+ const always=new Set<FeatureKey>(["ingredients","recipes","pdf_export"])
+ const match=(plan:typeof plans[number],f:FeatureKey)=>always.has(f)||planFeaturesFor(f).some(k=>plan.unlockedFeatures.includes(k))
+ return plans.find(p=>!p.comingSoon&&(!r.all||r.all.every(f=>match(p,f)))&&(!r.any||r.any.some(f=>match(p,f)))&&(!r.pdf||match(p,r.pdf[1]==="admin"?"pdf_admin":"pdf_export"))&&(g.id!=="extra-07"||["sous-chef","chef-ejecutivo"].includes(p.slug)))?.name??null
+}
 const priorities:Record<string,string[]> = {
  restaurant:["ingredientes","ficha","inventario","menus","compras","ventas","salon","reportes","equipo"],
  cafe:["ingredientes","barra","ficha","inventario","ventas","salon","compras","reportes"],
@@ -70,7 +81,7 @@ const priorities:Record<string,string[]> = {
  personal_chef:["ficha","menus","salon","compras","ingredientes","ventas","pdfs"],
  other:["ingredientes","ficha","subrecetas","inventario","compras","menus","ventas","reportes"],
 }
-const aliases:Record<string,string>={restaurante:"restaurant",cafeteria:"cafe",panaderia:"bakery",pasteleria:"bakery",food_truck:"food_truck",bar_pub:"bar",hotel_resort:"hotel",cocina_en_la_nube:"cloud_kitchen",dark_kitchen:"cloud_kitchen",chef_personal:"personal_chef",otro:"other"}
+const aliases:Record<string,string>={restaurante:"restaurant",cafeteria:"cafe",panaderia:"bakery",pasteleria:"bakery",food_truck:"food_truck",bar_pub:"bar",hotel_resort:"hotel",cocina_en_la_nube:"cloud_kitchen",dark_kitchen:"cloud_kitchen",chef_personal:"personal_chef",pizzeria:"restaurant",comida_rapida:"food_truck",fast_food:"food_truck",otro:"other"}
 export function businessKey(raw:string|null|undefined):string {
  const key=(raw??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"")
  return priorities[key]?key:aliases[key]??"other"

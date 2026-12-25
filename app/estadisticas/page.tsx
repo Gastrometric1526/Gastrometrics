@@ -1,7 +1,7 @@
 "use client"
 
-import { AdviceSignal } from "@/lib/contextual-guidance/client"
-import { isExampleRecipeName } from "@/lib/example-seed"
+import { AdviceSignal,hasGuidanceFact,markGuidanceFact } from "@/lib/contextual-guidance/client"
+import { isExampleIngredientName,isExampleRecipeName } from "@/lib/example-seed"
 
 import { recipeServingCost } from "@/lib/menu-cost"
 import { Suspense, useEffect, useMemo, useState } from "react"
@@ -71,6 +71,8 @@ import { getCategoryLabel, getUnitLabel, getUnitLabelFor } from "@/lib/ingredien
 import { buildPackageContentLookup } from "@/lib/inventory-value"
 import { valueInventory, valueByCategory } from "@/lib/inventory-valuation"
 import { useValuationMethod } from "@/lib/inventory-valuation-setting"
+import { toIsoDate } from "@/lib/date-format"
+import { forecastSales } from "@/lib/forecast"
 import { useAuth } from "@/contexts/auth-context"
 import { formatUnitPrice } from "@/lib/currency"
 import { formatDate } from "@/lib/date-format"
@@ -367,6 +369,12 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
   // docs/428: los tres valores de inventario de Panorama (total, los de más valor y por categoría)
   // con el método de valoración del negocio (docs/313), igual que Finanzas y «Tus negocios».
   const { user: authUser } = useAuth()
+  const guideTab=(searchParams.get("tab")||"panorama")
+  useEffect(()=>{if(authUser?.id&&!isLoading&&["panorama","finanzas","planear","personal","proveedores","merma"].includes(guideTab))markGuidanceFact(authUser.id,businessId,"report-tab-"+guideTab)},[authUser?.id,businessId,isLoading,guideTab])
+  const guideRecipeIds=useMemo(()=>new Set(recipes.filter(r=>!isExampleRecipeName(r.name)).map(r=>r.id)),[recipes])
+  const guideSales=useMemo(()=>!isLoading&&salesImports.some(imp=>(imp.lines??[]).some(l=>l.quantity>0&&l.revenue>0&&l.recipeId&&guideRecipeIds.has(l.recipeId))),[isLoading,salesImports,guideRecipeIds])
+  const guideCosts=useMemo(()=>guideSales&&salesImports.some(imp=>(imp.lines??[]).some(l=>l.quantity>0&&l.revenue>0&&l.theoreticalCost>0&&l.recipeId&&guideRecipeIds.has(l.recipeId))),[guideSales,salesImports,guideRecipeIds])
+  const guideForecast=useMemo(()=>guideSales&&forecastSales(salesImports,toIsoDate(new Date()),{horizon:7,weeks:4}).some(d=>d.basis.length>=2),[guideSales,salesImports])
   const [valuationMethod] = useValuationMethod(businessId, authUser?.user_metadata as Record<string, unknown> | undefined)
   const packageLookup = useMemo(() => buildPackageContentLookup(ingredients), [ingredients])
   const valuation = useMemo(() => valueInventory(inventoryItems, ingredients, packageLookup), [inventoryItems, ingredients, packageLookup])
@@ -411,6 +419,12 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
         <div className="flex-1 overflow-hidden">
           <div className="h-full overflow-y-auto">
             <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8 space-y-6">
+              <AdviceSignal id="reportes-10" when={guideSales&&seeCosts&&canAccessPanorama===true&&!hasGuidanceFact(authUser?.id,businessId,"report-pdf-generated")} selector='[data-tour="stats-export"]'/>
+              <AdviceSignal id="extra-08" when={guideSales&&seeCosts&&canAccessPanorama===true&&hasGuidanceFact(authUser?.id,businessId,"report-full-generated")&&!hasGuidanceFact(authUser?.id,businessId,"report-custom-generated")} selector='[data-tour="stats-export"]'/>
+              <AdviceSignal id="reportes-03" when={guideCosts&&seeCosts&&canAccessFinance===true&&!hasGuidanceFact(authUser?.id,businessId,"report-tab-finanzas")} selector='#stats-tab-finanzas'/>
+              <AdviceSignal id="reportes-05" when={guideForecast&&canAccessPanorama===true&&!hasGuidanceFact(authUser?.id,businessId,"report-tab-planear")} selector='#stats-tab-planear'/>
+              <AdviceSignal id="reportes-08" when={!isLoading&&seeCosts&&ingredients.filter(i=>!i.recipeId&&i.supplier?.trim()&&!isExampleIngredientName(i.name)&&i.pricing?.purchasePrice>0).length>=2&&!hasGuidanceFact(authUser?.id,businessId,"report-tab-proveedores")} selector='#stats-tab-proveedores'/>
+              <AdviceSignal id="reportes-09" when={!isLoading&&seeCosts&&ingredients.some(i=>!i.recipeId&&!isExampleIngredientName(i.name)&&i.merma?.enabled&&i.pricing?.purchasePrice>0)&&!hasGuidanceFact(authUser?.id,businessId,"report-tab-merma")} selector='#stats-tab-merma'/>
               <AdviceSignal id="reportes-02" when={!isLoading&&canAccessPanorama===true&&recipes.some(r=>!isExampleRecipeName(r.name))&&salesImports.length>0} selector='[data-tour="stats-overview-cards"]'/>
               <EstadisticasTour canAccessFinance={!!canAccessFinance && seeCosts} canAccessPlan={!!canAccessPanorama} isBusiness={businessId !== "main"} />
               {/* Header */}
@@ -456,6 +470,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
               ) : (
                 <Tabs
                   defaultValue={["panorama", "finanzas", "planear", ...(businessId !== "main" ? ["personal"] : []), "proveedores", "merma"].includes(searchParams.get("tab") || "") ? searchParams.get("tab")! : "panorama"}
+                  onValueChange={tab=>{if(authUser?.id)markGuidanceFact(authUser.id,businessId,"report-tab-"+tab)}}
                   className="w-full"
                 >
                   <TabsList className="flex h-auto w-full flex-wrap justify-start gap-x-1 gap-y-0 sm:w-fit [&>[role=tab]]:min-h-11 [&>[role=tab]]:min-w-0 [&>[role=tab]]:max-w-full [&>[role=tab]]:whitespace-normal [&>[role=tab]]:break-words">

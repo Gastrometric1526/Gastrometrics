@@ -1,6 +1,8 @@
 import {describe,it,expect} from "vitest"
 import {canPresent,DAY,EMPTY_GUIDANCE,finishGuidance,initialGuidance,parseGuidance,preferenceChanged,presented} from "./engine"
-import {GUIDES,GUIDE_BY_ID,guideOrder,guideAllowed,guideManual,businessKey,requirementFor} from "./catalog"
+import {GUIDES,GUIDE_BY_ID,guideOrder,guideAllowed,guideManual,businessKey,requirementFor,minimumGuidePlan} from "./catalog"
+import {liveBindings,isLiveBinding} from "./bindings"
+import {focal} from "./focal"
 import {guideCopy} from "./copy"
 import fs from "node:fs"
 import type {LanguageCode} from "@/lib/i18n/translations"
@@ -12,6 +14,8 @@ describe("contextual assistance: only useful, never repeated",()=>{
  it("a manual or unknown guide can never become an automatic tip",()=>{
   expect(canPresent(EMPTY_GUIDANCE,"problemas-03",now,newAccount)).toBe(false)
   expect(canPresent(EMPTY_GUIDANCE,"unknown",now,newAccount)).toBe(false)
+  expect(canPresent(EMPTY_GUIDANCE,"salon-03",now,newAccount)).toBe(false)
+  expect(canPresent(EMPTY_GUIDANCE,"compras-03",now,newAccount)).toBe(false)
  })
  it("honors 72 hours and at most two tips in any rolling week for new accounts",()=>{
   let s=presented(EMPTY_GUIDANCE,a,now)
@@ -80,4 +84,35 @@ describe("catalogue retains all approved content and exact localized sections",(
   expect(guideAllowed(GUIDE_BY_ID.get("invita-01")!,member)).toBe(false)
   expect(guideAllowed(GUIDE_BY_ID.get("invitado-01")!,member)).toBe(true)
  })
+})
+
+describe("live binding and exact focal coverage",()=>{
+ it("activates only explicitly documented scoped producers; all outstanding guides remain manual",()=>{
+  const active=Object.keys(liveBindings)
+  expect(active.length).toBe(48)
+  for(const id of active)expect(GUIDE_BY_ID.get(id)?.mode).not.toBe("manual")
+  for(const g of GUIDES)expect(canPresent(EMPTY_GUIDANCE,g.id,now,newAccount)).toBe(isLiveBinding(g.id))
+ })
+ it("all focal selectors are bounded to configured page controls and known guide IDs",()=>{
+  expect(Object.keys(focal).length).toBeGreaterThan(100)
+  for(const [id,entry] of Object.entries(focal)){
+   expect(GUIDE_BY_ID.has(id)).toBe(true)
+   expect(entry.path).toMatch(/^\/[a-z-]+$/)
+   expect(entry.selector).toMatch(/^(\[data-[a-z-]+(?:="[^"]+")?\]|#[a-z-]+)$/)
+  }
+ })
+ it.each(["en","da","fr","pt","zh"] as const)("each live binding is localized or explicitly supplied by the existing localized action hint (%s)",lang=>{
+   for(const id of Object.keys(liveBindings)){
+    if(["ficha-12","inventario-07","compras-04","ventas-04"].includes(id))continue
+    expect(guideCopy(GUIDE_BY_ID.get(id)!,lang),id).toBeTruthy()
+   }
+ })
+})
+
+it("shows the first real plan that satisfies conjunctive and alternative access",()=>{
+ expect(minimumGuidePlan(GUIDE_BY_ID.get("ingredientes-07")!)).toBe("Home Cook")
+ expect(minimumGuidePlan(GUIDE_BY_ID.get("inventario-06")!)).toBe("Chef de Partie")
+ expect(minimumGuidePlan(GUIDE_BY_ID.get("extra-07")!)).toBe("Sous Chef")
+ expect(minimumGuidePlan(GUIDE_BY_ID.get("salon-05")!)).toBe("Chef de Partie")
+ expect(minimumGuidePlan(GUIDE_BY_ID.get("extra-11")!)).toBeNull()
 })

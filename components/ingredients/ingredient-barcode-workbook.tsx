@@ -1,4 +1,5 @@
 "use client"
+import {markGuidanceFact} from "@/lib/contextual-guidance/client"
 import {useEffect,useRef,useState} from "react"
 import {Button} from "@/components/ui/button"
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription,DialogFooter} from "@/components/ui/dialog"
@@ -22,7 +23,7 @@ export function IngredientBarcodeWorkbook({userId,businessId,ingredients}:{userI
    const [{buildBarcodeCatalogWorkbook},snapshot]=await Promise.all([import("@/lib/barcode-catalog-transfer"),exportBarcodeCatalog(businessId,userId)])
    const blob=await buildBarcodeCatalogWorkbook(snapshot,ingredients.map(i=>({id:i.id,name:i.name,unit:i.unit})))
    if(!await allowed())throw Error("scope")
-   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="GastroMetrics_Codes.xlsx";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
+   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="GastroMetrics_Codes.xlsx";a.click();markGuidanceFact(userId,businessId,"barcode-workbook-exported");setTimeout(()=>URL.revokeObjectURL(url),2000)
   }catch{fail()}finally{if(live.current)setBusy(false)}
  }
  async function read(file:File){

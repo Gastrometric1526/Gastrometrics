@@ -158,6 +158,18 @@ jobs:
       - name: Pruebas de toda la app
         run: node e2e/local/with-env.mjs npx playwright test --project=local
 
+      - name: Evidencia de ayuda contextual (solo datos sintéticos)
+        if: always() && !cancelled() && steps.app-build.conclusion == 'success' && steps.app-browser.conclusion == 'success'
+        uses: actions/upload-artifact@v5
+        with:
+          name: contextual-guidance-ui-captures
+          path: |
+            test-results/**/contextual-section-visible.png
+            test-results/**/contextual-tip-desktop.png
+            test-results/**/contextual-tip-mobile.png
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Evidencia del formulario rápido (solo datos sintéticos)
         if: always() && !cancelled() && steps.app-build.conclusion == 'success' && steps.app-browser.conclusion == 'success'
         uses: actions/upload-artifact@v5

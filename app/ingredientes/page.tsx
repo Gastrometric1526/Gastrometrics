@@ -118,7 +118,8 @@ import { DraftRestoredNotice } from "@/components/draft-restored-notice"
 import { useConfirmDialog } from "@/components/confirm-dialog"
 import { DetailPanel } from "@/components/detail-panel"
 import { ActionHint } from "@/components/action-hint"
-import { AdviceSignal } from "@/lib/contextual-guidance/client"
+import { isBeverageCategory,getPackageContent } from "@/lib/beverage"
+import { AdviceSignal,hasGuidanceFact } from "@/lib/contextual-guidance/client"
 import {pendingSuggestions} from "@/lib/allergen-suggest"
 import { isExampleIngredientName, isExampleRecipeName } from "@/lib/example-seed"
 import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
@@ -241,6 +242,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
   const ingredientsLoaded = useIngredientsLoaded(businessId)
   const isLoading = !ingredientsLoaded
   const ownGuidanceIngredients = useMemo(()=>ingredients.filter(i=>i.category!==SUBRECIPE_CLASSIFICATION&&!i.recipeId&&!isExampleIngredientName(i.name)),[ingredients])
+  const [justCreatedIngredient,setJustCreatedIngredient]=useState<string|null>(null)
   const guidanceAllergenPending=useMemo(()=>ownGuidanceIngredients.some(i=>pendingSuggestions(i).length>0),[ownGuidanceIngredients])
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [loadTimedOut, setLoadTimedOut] = useState(false)
@@ -783,6 +785,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
         }
 
         await saveIngredientRows([newIngredient], businessId, user?.id)
+        if(user?.id&&mounted.current&&activeAccountRef.current===user.id)setJustCreatedIngredient(newIngredient.id)
 
         window.dispatchEvent(
           new CustomEvent("ingredientsUpdated", {
@@ -837,6 +840,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
     if (!pendingCode || pendingCodeRef.current !== pendingCode || !ingredientsLoaded || !mounted.current || !user || activeAccountRef.current !== user.id || !hasFeatureAccess("ingredients")) throw Error("scope")
     await saveIngredientRows([item], businessId, user.id)
     if(!mounted.current||activeAccountRef.current!==user.id||pendingCodeRef.current!==pendingCode)throw Error("scope")
+    setJustCreatedIngredient(item.id)
     window.dispatchEvent(new CustomEvent("ingredientsUpdated",{detail:{businessId:businessId||"main",action:"create",ingredientId:item.id}}))
     ActivityTracker.addActivity(t("ingredientes_activity_created").replace("{name}",item.name),"ingredient",businessId||undefined,{action:"create",ingredientId:item.id})
     logActivity({user,businessId:businessId&&businessId!=="main"?businessId:null,module:"ingredientes",action:"created",entityLabel:item.name})
@@ -2201,6 +2205,14 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
         )}
       </DetailPanel>
 
+      <AdviceSignal id="ingredientes-16" when={ingredientsLoaded&&ownGuidanceIngredients.length>0&&hasGuidanceFact(user?.id,businessId,"barcode-unlinked-reviewed")&&!hasGuidanceFact(user?.id,businessId,"barcode-linked")&&!pendingCode} selector='[data-testid="scanner-open-catalog"]'/>
+      <AdviceSignal id="ingredientes-17" when={ingredientsLoaded&&hasGuidanceFact(user?.id,businessId,"unknown-scan-dismissed")&&!hasGuidanceFact(user?.id,businessId,"barcode-linked")&&!pendingCode} selector='[data-testid="scanner-open-catalog"]'/>
+      <AdviceSignal id="extra-03" when={ingredientsLoaded&&ownGuidanceIngredients.length>0&&hasGuidanceFact(user?.id,businessId,"internal-code-created")&&!hasGuidanceFact(user?.id,businessId,"internal-label-viewed")&&!pendingCode} selector='[data-tour="ing-table"]'/>
+      <AdviceSignal id="extra-04" when={ingredientsLoaded&&ownGuidanceIngredients.length>0&&hasGuidanceFact(user?.id,businessId,"barcode-multiple-confirmed")&&!hasGuidanceFact(user?.id,businessId,"barcode-workbook-exported")&&!pendingCode} selector='[data-tour="ing-more-actions"]'/>
+      <AdviceSignal id="ingredientes-02" when={ingredientsLoaded&&ownGuidanceIngredients.length===1&&ownGuidanceIngredients.some(i=>i.id===justCreatedIngredient&&(!i.supplier?.trim()||!i.presentation))} selector='[data-tour="ing-table"]'/>
+      <AdviceSignal id="ingredientes-08" when={ingredientsLoaded&&ownGuidanceIngredients.some(i=>i.id===justCreatedIngredient&&i.allergens===undefined)} selector='[data-tour="ing-table"]'/>
+      <AdviceSignal id="barra-02" when={ingredientsLoaded&&ownGuidanceIngredients.filter(i=>isBeverageCategory(i.category)).length===1&&ownGuidanceIngredients.some(i=>i.id===justCreatedIngredient&&isBeverageCategory(i.category)&&getPackageContent(i)>0)} selector='[data-tour="ing-table"]'/>
+      <AdviceSignal id="ingredientes-07" when={ingredientsLoaded&&ownGuidanceIngredients.some(i=>i.merma?.enabled===true&&i.merma.customType==="quantity"&&i.merma.customValue>0&&!i.yieldTest)} selector='[data-tour="ingredientes-merma-button"]'/>
       <AdviceSignal id="ingredientes-05" when={ingredientsLoaded&&ownGuidanceIngredients.length===0&&recipesLoaded&&recipes.some(r=>!isExampleRecipeName(r.name))} selector='[data-tour="ing-import"]'/>
       <AdviceSignal id="ingredientes-09" when={ingredientsLoaded&&guidanceAllergenPending} selector='[data-tour="ing-allergen-review"]'/>
       {/* Pistas por acción (docs/219): con 3 ingredientes, invitar a la merma; y el primer panel. */}

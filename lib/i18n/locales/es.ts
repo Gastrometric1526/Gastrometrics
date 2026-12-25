@@ -9246,6 +9246,8 @@ const es = {
   guidance_show_on_screen: "Ver en pantalla",
   guidance_later: "No es necesario verlo ahora.",
   guidance_referral: "Ver cómo funciona",
+  guidance_sync_failed: "No se pudo sincronizar en tus otros dispositivos.",
+  guidance_sync_retry: "Reintentar",
   guidance_catalog: "Catálogo de guías",
   guidance_more: "Mostrar más",
   guidance_less: "Mostrar menos",
