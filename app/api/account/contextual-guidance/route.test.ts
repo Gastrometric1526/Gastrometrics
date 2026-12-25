@@ -26,6 +26,7 @@ describe("account-scoped fail closed assistance reservation",()=>{
   expect(mock.insert).toHaveBeenCalledTimes(2)
  })
  it("database errors, insufficient activity and cross-device lease contention stay quiet",async()=>{
+  mock.presence=Number.NaN;expect((await (await POST(request(claim()))).json()).ok).toBe(false)
   mock.presence=599;expect((await (await POST(request(claim()))).json()).ok).toBe(false)
   mock.presence=600;mock.error=true;expect((await (await POST(request(claim()))).json()).ok).toBe(false)
   mock.error=false;mock.insert.mockResolvedValue("exists")

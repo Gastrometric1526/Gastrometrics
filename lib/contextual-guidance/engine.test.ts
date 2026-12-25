@@ -89,7 +89,7 @@ describe("catalogue retains all approved content and exact localized sections",(
 describe("live binding and exact focal coverage",()=>{
  it("activates only explicitly documented scoped producers; all outstanding guides remain manual",()=>{
   const active=Object.keys(liveBindings)
-  expect(active.length).toBe(61)
+  expect(active.length).toBe(70)
   for(const id of active)expect(GUIDE_BY_ID.get(id)?.mode).not.toBe("manual")
   for(const g of GUIDES)expect(canPresent(EMPTY_GUIDANCE,g.id,now,newAccount)).toBe(isLiveBinding(g.id))
  })

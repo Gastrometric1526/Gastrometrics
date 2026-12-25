@@ -5,6 +5,22 @@ type Copy={title:string;body:string}
 // Fixed localized wording for new contextual triggers; full localized manual
 // section is the authority for deeper explanations. No runtime translation or AI.
 const localized:Record<string,Record<Exclude<LanguageCode,"es">,readonly [string,string]>>={
+ "ficha-10":{
+ en:["Cooking for more people?","Change PAX to calculate quantities without rewriting the recipe."],da:["Laver du mad til flere?","Skift PAX for at beregne mængder uden at skrive opskriften om."],fr:["Cuisinez-vous pour plus de personnes ?","Modifiez le PAX pour calculer les quantités sans refaire la recette."],pt:["Cozinha para mais pessoas?","Mude o PAX para calcular quantidades sem refazer a receita."],zh:["需要为更多人烹饪吗？","调整 PAX 计算用量，无需重写配方。"]},
+ "reportes-04":{
+ en:["Which dishes sell best?","Compare performance from your actual recorded dish sales."],da:["Hvilke retter sælger bedst?","Sammenlign resultaterne fra de registrerede retters salg."],fr:["Quels plats se vendent le mieux ?","Comparez la performance des ventes réellement enregistrées."],pt:["Quais pratos mais vendem?","Compare o desempenho das vendas de pratos registradas."],zh:["哪些菜品卖得最好？","比较实际记录的菜品销售表现。"]},
+ "barra-07":{
+ en:["How is your bar doing?","Review beverage performance separately from kitchen dishes."],da:["Hvordan går det i baren?","Se drikkevarernes salg adskilt fra køkkenretter."],fr:["Comment se porte votre bar ?","Consultez les performances des boissons séparément des plats."],pt:["Como está seu bar?","Veja o desempenho de bebidas separado dos pratos."],zh:["吧台经营得如何？","将饮品与厨房菜品的经营表现分开查看。"]},
+ "cuenta-07":{
+ en:["What if the connection drops?","Prepare a private read-only copy of supported modules, without prices or customer data."],da:["Hvad hvis forbindelsen afbrydes?","Klargør en privat skrivebeskyttet kopi af understøttede moduler uden priser eller kundedata."],fr:["Et si la connexion est coupée ?","Préparez une copie privée en lecture seule des modules compatibles, sans prix ni données clients."],pt:["E se a internet cair?","Prepare uma cópia privada somente para leitura dos módulos compatíveis, sem preços ou dados de clientes."],zh:["如果网络中断怎么办？","准备兼容模块的私密只读副本，不包含价格或客户数据。"]},
+ "salon-05":{
+ en:["Your first order is recorded","Review how to add items and confirm orders correctly."],da:["Din første ordre er registreret","Se hvordan du tilføjer varer og bekræfter ordrer korrekt."],fr:["Votre première commande est enregistrée","Consultez comment ajouter des articles et confirmer les commandes."],pt:["Seu primeiro pedido está registrado","Veja como adicionar itens e confirmar comandas."],zh:["首个订单已记录","查看如何添加商品并正确确认订单。"]},
+ "salon-06":{
+ en:["Connect dining and kitchen","Review kitchen orders and how to mark preparations."],da:["Forbind restaurant og køkken","Se køkkenordrer og hvordan tilberedninger markeres."],fr:["Reliez salle et cuisine","Consultez les commandes de cuisine et le marquage des préparations."],pt:["Conecte salão e cozinha","Veja as comandas e como marcar preparações."],zh:["连接前厅和厨房","查看厨单并了解如何标记备餐状态。"]},
+ "salon-12":{
+ en:["Give customers the right document","Review receipt, invoice and change options for orders."],da:["Giv kunden det rigtige dokument","Se muligheder for kvittering, faktura og byttepenge."],fr:["Remettez le bon document","Consultez les options de reçu, facture et monnaie."],pt:["Entregue o documento certo","Veja opções de recibo, nota e troco."],zh:["提供正确的凭证","查看订单的收据、发票和找零选项。"]},
+ "salon-15":{
+ en:["Prepare your next service","Review service cards and course tracking before opening the pass."],da:["Forbered næste service","Se servicekort og opfølgning på serveringer, før passet åbner."],fr:["Préparez votre prochain service","Consultez les fiches et le suivi des étapes avant d’ouvrir le passe."],pt:["Prepare seu próximo serviço","Veja fichas de serviço e acompanhamento antes de abrir o passe."],zh:["准备下一次服务","开餐前查看服务卡和出餐步骤跟踪。"]},
  "ventas-08":{
  en:["Selling through different channels?","Compare recorded sales from dining, delivery or other channels."],da:["Sælger du gennem forskellige kanaler?","Sammenlign registreret salg fra restaurant, levering og andre kanaler."],fr:["Vendez-vous via plusieurs canaux ?","Comparez les ventes enregistrées en salle, livraison ou autres canaux."],pt:["Vende por canais diferentes?","Compare vendas registradas no salão, delivery ou outros canais."],zh:["通过多个渠道销售吗？","比较堂食、配送或其他渠道的实际销售记录。"]},
  "ventas-09":{

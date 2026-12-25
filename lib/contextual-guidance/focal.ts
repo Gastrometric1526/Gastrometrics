@@ -1,6 +1,8 @@
 /** Existing real PageTour controls. Never force a hidden tab or open a transaction.
  * If the selector is unavailable in the actual context, the exact manual section wins. */
 export const focal:Record<string,{path:string;selector:string}>={
+ "extra-09":{path:"/dashboard",selector:'[data-testid="team-activity-feed"]'},
+ "cuenta-07":{path:"/dashboard",selector:'[data-testid="offline-snapshot-card"]'},
  "cuenta-03":{path:"/negocios",selector:'[data-tour="negocios-new"]'},
  "cuenta-04":{path:"/negocios",selector:'[data-tour="negocios-header"]'},
  "cuenta-05":{path:"/dashboard",selector:'[data-tour="dash-header"]'},
@@ -30,7 +32,7 @@ export const focal:Record<string,{path:string;selector:string}>={
  "barra-04":{path:"/ficha-tecnica",selector:'[data-tour="ficha-kind"]'},
  "barra-05":{path:"/ficha-tecnica",selector:'[data-tour="ficha-pricing"]'},
  "barra-06":{path:"/inventario",selector:'[data-tour="inv-register"]'},
- "barra-07":{path:"/estadisticas",selector:'[data-tour="stats-overview-cards"]'},
+ "barra-07":{path:"/estadisticas",selector:'#stats-tab-finanzas'},
  "inventario-01":{path:"/inventario",selector:'[data-tour="inv-header"]'},
  "inventario-04":{path:"/inventario",selector:'[data-tour="inv-register"]'},
  "inventario-05":{path:"/inventario",selector:'[data-tour="inv-stations-tab"]'},
@@ -66,7 +68,7 @@ export const focal:Record<string,{path:string;selector:string}>={
  "salon-15":{path:"/salon",selector:'[data-tour="salon-service-card"]'},
  "reportes-01":{path:"/estadisticas",selector:'[data-tour="stats-header"]'},
  "reportes-03":{path:"/estadisticas",selector:'#stats-tab-finanzas'},
- "reportes-04":{path:"/estadisticas",selector:'[data-tour="finanzas-dish-types"]'},
+ "reportes-04":{path:"/estadisticas",selector:'#stats-tab-finanzas'},
  "reportes-05":{path:"/estadisticas",selector:'#stats-tab-planear'},
  "reportes-06":{path:"/estadisticas",selector:'[data-testid="budget-edit"]'},
  "reportes-07":{path:"/estadisticas",selector:'[data-tour="stats-personal"]'},
@@ -121,5 +123,6 @@ export const focal:Record<string,{path:string;selector:string}>={
 }
 export const focalRoute=(id:string)=>focal[id]?.path??null
 export function focalFor(id:string,path:string):string|null {
- const f=focal[id];return f&&(path===f.path||path.startsWith(f.path+"/"))?f.selector:null
+ const f=focal[id];if(id==="cuenta-07"&&/^\/business\/[^/]+$/.test(path))return f.selector
+ return f&&(path===f.path||path.startsWith(f.path+"/"))?f.selector:null
 }

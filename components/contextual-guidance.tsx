@@ -5,6 +5,8 @@ import {usePathname} from "next/navigation"
 import {ChevronDown,Lightbulb,X,Compass,BookOpen} from "lucide-react"
 import {useAuth} from "@/contexts/auth-context"
 import {useLanguage} from "@/contexts/language-context"
+import {posQuietGuides} from "@/lib/contextual-guidance/pos-proof"
+import {verifyPosIdle} from "@/lib/contextual-guidance/pos-idle"
 import {hasActiveMembership,hasFeatureAccess,hasPart,hasPdfAccess,useCurrentPlanSlug} from "@/lib/plan-access"
 import {GUIDES,GUIDE_BY_ID,guideAllowed,guideManual,guideOrder,groupFor,minimumGuidePlan,lockedFeatures,type Guide,type GuideAccess} from "@/lib/contextual-guidance/catalog"
 import {guideCopy} from "@/lib/contextual-guidance/copy"
@@ -133,15 +135,24 @@ export function useContextualGuide({hidden,open,unread,ready,chapters}:{hidden:b
    if(!copy)return
    // Check the shared attention lane BEFORE the expensive reservation; only
    // claim if the browser remained safe and the same user/scope/route is live.
-   if(claimAttention("tip")!=="granted")return
-   tried.current.add(c.id);inFlight.current=true
+   // Never query or reserve a POS tip in service. The real prior ticket proof
+   // comes from the scoped sales workspace; recheck current outstanding orders
+   // immediately before reserving, and fail closed on any uncertain read.
+   inFlight.current=true
    const controller=new AbortController()
-   void changeGuidance(user.id,{op:"claim",id:c.id},controller.signal).then(result=>{
+   const proceed=async()=>{
+     if(posQuietGuides.has(c.id)){tried.current.add(c.id);if(!await verifyPosIdle(c.userId,c.scope))return}
+     const before=current.current
+     if(before.userId!==c.userId||before.scope!==c.scope||before.pathname!==c.path||before.hidden||before.open||before.unread>0||!screenQuiet()||liveEligibility.current.preference!=="auto"||!liveEligibility.current.candidates.some(x=>x.id===c.id&&x.scope===c.scope&&x.userId===c.userId&&x.path===c.path&&x.selector===c.selector)||!guideAllowed(g,currentGuideAccess()))return
+     if(claimAttention("tip")!=="granted")return
+     tried.current.add(c.id)
+     const result=await changeGuidance(c.userId,{op:"claim",id:c.id},controller.signal)
      const cur=current.current
      if(!result.ok||!result.shownAt||liveEligibility.current.preference!=="auto"||!liveEligibility.current.candidates.some(x=>x.id===c.id&&x.scope===c.scope&&x.userId===c.userId&&x.path===c.path&&x.selector===c.selector)||cur.userId!==c.userId||cur.scope!==c.scope||cur.pathname!==c.path||cur.hidden||cur.open||cur.unread>0||!screenQuiet()||!guideAllowed(g,currentGuideAccess())||c.selector&&!visibleGuideTarget(c.selector))return
      const s={id:c.id,shownAt:result.shownAt,userId:c.userId,scope:c.scope,path:c.path,selector:c.selector,...copy}
      selectedRef.current=s;setSelected(s)
-   }).finally(()=>{inFlight.current=false})
+   }
+   void proceed().finally(()=>{inFlight.current=false})
    // Do not cancel a committed reservation based on a harmless pulse; scope/account is rechecked.
  },[authChecked,user?.id,userProfile,plan,hidden,open,ready,unread,preference,busyPath,pulse,candidates,pathname,scope,language,chapters,localState])
  const renderSelected=selected&&selected.userId===user?.id&&selected.scope===scope&&selected.path===pathname&&!hidden&&!open&&!unread&&!busyPath&&preference==="auto"&&guideAllowed(GUIDE_BY_ID.get(selected.id)!,access)?selected:null
@@ -163,7 +174,8 @@ export function GuidanceTip({selected,onOpen,onClose}:{selected:Selected;onOpen:
  return <aside data-testid="contextual-tip" className="fixed right-3 z-40 bottom-[calc(7.85rem+env(safe-area-inset-bottom))] md:bottom-[4.85rem] md:right-5 max-w-[calc(100vw-1.5rem)] w-auto md:w-[272px] print:hidden">
    <div className="rounded-xl border border-border bg-card shadow-sm text-card-foreground">
     <div className="flex items-center justify-between gap-2 px-3 py-1.5 md:pt-2">
-     <button type="button" className="flex gap-1.5 items-center text-xs font-medium text-muted-foreground min-h-9 md:pointer-events-none" onClick={()=>setExpanded(x=>!x)} aria-expanded={expanded}><Lightbulb className="h-4 w-4 text-primary shrink-0"/>{t("guidance_label")}<ChevronDown className="h-3 w-3 md:hidden"/></button>
+     <span className="hidden md:flex gap-1.5 items-center text-xs font-medium text-muted-foreground"><Lightbulb className="h-4 w-4 text-primary shrink-0"/>{t("guidance_label")}</span>
+     <button type="button" className="flex md:hidden gap-1.5 items-center text-xs font-medium text-muted-foreground min-h-9" onClick={()=>setExpanded(x=>!x)} aria-expanded={expanded}><Lightbulb className="h-4 w-4 text-primary shrink-0"/>{t("guidance_label")}<ChevronDown className="h-3 w-3"/></button>
      <button type="button" aria-label={t("guidance_not_now")} onClick={onClose} className="flex h-9 w-9 rounded-full items-center justify-center hover:bg-muted"><X className="h-4 w-4"/></button>
     </div>
     <div className={("px-3 pb-3 max-w-[270px] ")+(expanded?"block":"hidden md:block")}>

@@ -1,5 +1,7 @@
 "use client"
 
+import { priorPosFacts } from "@/lib/contextual-guidance/pos-proof"
+import {toIsoDate} from "@/lib/date-format"
 import { AdviceSignal,hasGuidanceFact } from "@/lib/contextual-guidance/client"
 import { useEffect, useState,useMemo } from "react"
 import Link from "next/link"
@@ -53,6 +55,7 @@ function ScopedRegistration({ businessId,guidanceUserId, canAccessPos, canImport
    }
    return values.size
   },[salesImports,ready])
+  const posFacts=useMemo(()=>ready&&canAccessPos?priorPosFacts(salesImports,toIsoDate(new Date())):{count:0,paid:false,kitchenUsed:false},[ready,canAccessPos,salesImports])
   const [isImportOpen, setIsImportOpen] = useState(false)
   const [timedOut, setTimedOut] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -77,7 +80,7 @@ function ScopedRegistration({ businessId,guidanceUserId, canAccessPos, canImport
         {canAccessPos && <section className="flex min-w-0 flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
           <h2 className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">{t("ventas_pos_own_title")} {" "}<InfoHint about={t("ventas_pos_own_title")}>{t("ventas_pos_own_desc")}</InfoHint></h2>
           <Link href={businessId !== "main" ? `/salon?business=${encodeURIComponent(businessId)}` : "/salon"} className="self-start sm:shrink-0">
-            <Button variant="outline" className="h-auto min-h-11 max-w-full gap-2 whitespace-normal py-2 text-left"><Armchair className="h-4 w-4" />{t("ventas_pos_own_open")}</Button>
+            <Button data-tour="ventas-open-pos" variant="outline" className="h-auto min-h-11 max-w-full gap-2 whitespace-normal py-2 text-left"><Armchair className="h-4 w-4" />{t("ventas_pos_own_open")}</Button>
           </Link>
         </section>}
         {canImport && <section className="flex min-w-0 flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
@@ -101,6 +104,10 @@ function ScopedRegistration({ businessId,guidanceUserId, canAccessPos, canImport
       </CardContent></Card>
     ) : <>
       {guidanceUserId&&<AdviceSignal id="ventas-08" when={canRecord&&canSeeHistory&&channelCount>=2&&!hasGuidanceFact(guidanceUserId,businessId,"sales-history-filter-used")} selector='[data-tour="ventas-tables-card"]'/>}
+      {guidanceUserId&&canAccessPos&&<><AdviceSignal id="salon-05" when={posFacts.count===1} selector='[data-tour="ventas-open-pos"]'/>
+      <AdviceSignal id="salon-06" when={posFacts.count===1&&!posFacts.kitchenUsed&&!hasGuidanceFact(guidanceUserId,businessId,"pos-kitchen-used")} selector='[data-tour="ventas-open-pos"]'/>
+      <AdviceSignal id="salon-12" when={posFacts.count===1&&posFacts.paid&&!hasGuidanceFact(guidanceUserId,businessId,"pos-receipt-generated")} selector='[data-tour="ventas-open-pos"]'/>
+      <AdviceSignal id="salon-15" when={posFacts.count>0&&!hasGuidanceFact(guidanceUserId,businessId,"service-card-generated")} selector='[data-tour="ventas-open-pos"]'/></>}
       {canRecord && <ManualSalesTab businessId={businessId} salesImports={salesImports} recipes={recipes} menus={menus} showInsights={canSeeHistory} canCashUp={canCashUp} />}
       {canSeeHistory && <SalesHistoryBreakdown salesImports={salesImports} recipes={recipes} menus={menus} businessId={businessId} guidanceUserId={guidanceUserId} />}
       {canImport && <POSSalesImportDialog open={isImportOpen} onOpenChange={setIsImportOpen} businessId={businessId} recipes={recipes} onImported={() => setIsImportOpen(false)} />}

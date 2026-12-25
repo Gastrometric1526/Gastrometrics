@@ -1,5 +1,6 @@
 "use client"
 
+import {AdviceSignal} from "@/lib/contextual-guidance/client"
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { RefreshCw } from "lucide-react"
@@ -7,7 +8,7 @@ import { useLanguage } from "@/contexts/language-context"
 import { formatDateTime } from "@/lib/date-format"
 import { TEAM_ACTIVITY_ACTION_LABELS, TEAM_ACTIVITY_MODULE_LABELS, TEAM_ACTIVITY_PDF_LABELS, type TeamActivityResult, type TeamActivityBusiness } from "@/lib/services/team-activity"
 
-export function TeamActivityFeed() {
+export function TeamActivityFeed({guidanceUserId}:{guidanceUserId?:string}={}) {
   const { t } = useLanguage()
   const [scope, setScope] = useState("")
   const [revision, setRevision] = useState(0)
@@ -29,6 +30,7 @@ export function TeamActivityFeed() {
     return () => controller.abort()
   }, [scope, revision])
   return <div data-testid="team-activity-feed" className="space-y-2">
+    {guidanceUserId&&<AdviceSignal id="extra-09" when={status==="ready"&&results?.events.some(e=>e.module==="pdf"&&e.action==="exported")===true&&!scope} selector='[data-testid="team-activity-feed"]'/>}
     <div className="flex gap-2 items-center">
       <select aria-label={t("team_activity_business_filter")} value={scope} disabled={status === "loading" || status === "restricted"} onChange={event => setScope(event.target.value)} className="min-w-0 flex-1 border rounded-md bg-background px-2 min-h-10 text-sm">
         <option value="">{t("team_activity_all_businesses")}</option>

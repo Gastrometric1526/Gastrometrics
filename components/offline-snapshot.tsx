@@ -1,5 +1,6 @@
 "use client"
 
+import {AdviceSignal,hasGuidanceFact,markGuidanceFact} from "@/lib/contextual-guidance/client"
 import { useEffect,useState,useRef } from "react"
 import { usePathname,useSearchParams } from "next/navigation"
 import { useAuth } from "@/contexts/auth-context"
@@ -70,7 +71,8 @@ export function OfflineSnapshotCard({businessId}:{businessId:string}){
     finally{if(alive.current){setPhrase("");setAgain("");setBusy(false)}}
   }
   return <section className="rounded-lg border border-border p-3 text-sm bg-card" data-testid="offline-snapshot-card">
-    <div className="flex items-center justify-between flex-wrap gap-2"><strong>{t[0]}</strong><Button size="sm" variant="outline" aria-label={t[4]} aria-expanded={open} onClick={()=>setOpen(!open)}>{open?"−":"+"}</Button></div>
+    <AdviceSignal id="cuenta-07" when={allowed&&!expires&&!open&&!busy&&!hasGuidanceFact(user.id,businessId,"offline-copy-opened")} selector='[data-testid="offline-snapshot-card"]'/>
+    <div className="flex items-center justify-between flex-wrap gap-2"><strong>{t[0]}</strong><Button size="sm" variant="outline" aria-label={t[4]} aria-expanded={open} onClick={()=>{if(!open)markGuidanceFact(user.id,businessId,"offline-copy-opened");setOpen(!open)}}>{open?"−":"+"}</Button></div>
     {expires&&<div className="flex items-center justify-between gap-2 mt-2"><span>{t[6]} {new Date(expires).toLocaleString(language)}</span><Button variant="ghost" size="sm" onClick={()=>void clearSnapshot().then(()=>setExpires(null)).catch(()=>setError(true))}>{t[5]}</Button></div>}
     {open&&<div className="space-y-2 mt-2"><p className="text-muted-foreground">{t[1]}</p><p className="text-xs text-muted-foreground">{t[8]}</p>
       <Input type="password" autoComplete="new-password" value={phrase} onChange={e=>setPhrase(e.target.value)} aria-label={t[2]} placeholder={t[2]}/>

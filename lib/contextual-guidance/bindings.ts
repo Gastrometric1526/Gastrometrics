@@ -2,6 +2,15 @@
  * only when a real, scoped producer has verified evidence. Everything else remains
  * available as exact on-demand help. This list is enforced at both API and client. */
 export const liveBindings = {
+ "ficha-10":"Real successfully saved recipe with known yield, ingredients and no scaling event or original snapshot",
+ "reportes-04":"Genuine recorded sales linked to at least two own recipes, authorized finance and cost access",
+ "barra-07":"Genuine sale linked to real beverage recipe, authorized finance/cost views, no finance visit on device",
+ "extra-09":"Owner-only verified team activity endpoint returned an actual PDF export record from a member",
+ "cuenta-07":"Verified owner offline snapshot availability, no current encrypted copy and no configuration intent on device, three hours active",
+ "salon-05":"One genuine previous-day paid POS ticket, fresh owner-scoped zero outstanding order count, no tip in POS",
+ "salon-06":"One genuine previous-day POS sale and professional kitchen access, no observed kitchen action on device, fresh idle count",
+ "salon-12":"One genuine previous-day paid POS ticket, receipt permission, fresh owner idle check",
+ "salon-15":"Genuine previous-day POS sale, live-service feature permission, fresh idle count; no service card generated on device",
  "ventas-08":"Loaded genuine positive sales in at least two recorded ticket channels with history access",
  "ventas-09":"Loaded positive historical sales period before current day, date filter not used on device",
  "ventas-10":"Loaded prior period and actual administrative PDF access; no completed history export on device",

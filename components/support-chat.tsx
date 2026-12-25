@@ -366,7 +366,7 @@ function AuthenticatedSupportChat() {
     const mapped=focalFor(guide.id,pathname??"")
     const actual=suggestion?.selector?visibleGuideTarget(suggestion.selector):null
     const selector=mapped&&actual?.matches(mapped)?suggestion!.selector:mapped
-    const route=focalRoute(guide.id)
+    const route=guide.id==="cuenta-07"&&here.scope!=="main"?"/business/"+encodeURIComponent(here.scope):focalRoute(guide.id)
     if(onScreen&&route&&!selector&&here.id){
       pendingFocal.current={id:guide.id,userId:here.id,scope:here.scope,path:route}
       const params=new URLSearchParams({guide:guide.id})

@@ -3,6 +3,7 @@
 import { AdviceSignal,hasGuidanceFact,markGuidanceFact } from "@/lib/contextual-guidance/client"
 import { isExampleIngredientName,isExampleRecipeName } from "@/lib/example-seed"
 
+import {isBeverageRecipe} from "@/lib/beverage"
 import { recipeServingCost } from "@/lib/menu-cost"
 import { Suspense, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
@@ -372,6 +373,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
   const guideTab=(searchParams.get("tab")||"panorama")
   useEffect(()=>{if(authUser?.id&&!isLoading&&["panorama","finanzas","planear","personal","proveedores","merma"].includes(guideTab))markGuidanceFact(authUser.id,businessId,"report-tab-"+guideTab)},[authUser?.id,businessId,isLoading,guideTab])
   const guideRecipeIds=useMemo(()=>new Set(recipes.filter(r=>!isExampleRecipeName(r.name)).map(r=>r.id)),[recipes])
+  const guideSoldRecipeIds=useMemo(()=>!isLoading?new Set(salesImports.flatMap(imp=>(imp.lines??[]).filter(l=>l.quantity>0&&l.revenue>0&&l.recipeId&&guideRecipeIds.has(l.recipeId)).map(l=>l.recipeId!))):new Set<string>(),[isLoading,salesImports,guideRecipeIds])
   const guideSales=useMemo(()=>!isLoading&&salesImports.some(imp=>(imp.lines??[]).some(l=>l.quantity>0&&l.revenue>0&&l.recipeId&&guideRecipeIds.has(l.recipeId))),[isLoading,salesImports,guideRecipeIds])
   const guideCosts=useMemo(()=>guideSales&&salesImports.some(imp=>(imp.lines??[]).some(l=>l.quantity>0&&l.revenue>0&&l.theoreticalCost>0&&l.recipeId&&guideRecipeIds.has(l.recipeId))),[guideSales,salesImports,guideRecipeIds])
   const guideForecast=useMemo(()=>guideSales&&forecastSales(salesImports,toIsoDate(new Date()),{horizon:7,weeks:4}).some(d=>d.basis.length>=2),[guideSales,salesImports])
@@ -421,6 +423,8 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
             <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8 space-y-6">
               <AdviceSignal id="reportes-10" when={guideSales&&seeCosts&&canAccessPanorama===true&&!hasGuidanceFact(authUser?.id,businessId,"report-pdf-generated")} selector='[data-tour="stats-export"]'/>
               <AdviceSignal id="extra-08" when={guideSales&&seeCosts&&canAccessPanorama===true&&hasGuidanceFact(authUser?.id,businessId,"report-full-generated")&&!hasGuidanceFact(authUser?.id,businessId,"report-custom-generated")} selector='[data-tour="stats-export"]'/>
+              <AdviceSignal id="reportes-04" when={guideSoldRecipeIds.size>=2&&canAccessFinance===true&&seeCosts&&!hasGuidanceFact(authUser?.id,businessId,"report-tab-finanzas")} selector='#stats-tab-finanzas'/>
+              <AdviceSignal id="barra-07" when={guideSoldRecipeIds.size>0&&recipes.some(r=>guideSoldRecipeIds.has(r.id)&&isBeverageRecipe(r))&&canAccessFinance===true&&seeCosts&&!hasGuidanceFact(authUser?.id,businessId,"report-tab-finanzas")} selector='#stats-tab-finanzas'/>
               <AdviceSignal id="reportes-03" when={guideCosts&&seeCosts&&canAccessFinance===true&&!hasGuidanceFact(authUser?.id,businessId,"report-tab-finanzas")} selector='#stats-tab-finanzas'/>
               <AdviceSignal id="reportes-05" when={guideForecast&&canAccessPanorama===true&&!hasGuidanceFact(authUser?.id,businessId,"report-tab-planear")} selector='#stats-tab-planear'/>
               <AdviceSignal id="reportes-08" when={!isLoading&&seeCosts&&ingredients.filter(i=>!i.recipeId&&i.supplier?.trim()&&!isExampleIngredientName(i.name)&&i.pricing?.purchasePrice>0).length>=2&&!hasGuidanceFact(authUser?.id,businessId,"report-tab-proveedores")} selector='#stats-tab-proveedores'/>

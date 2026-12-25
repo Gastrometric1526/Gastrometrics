@@ -173,3 +173,45 @@ for(const planned of [false,true])test(`MEP suggestion uses verified scope, exis
   expect(errors).toEqual([])
  }finally{await db.from("businesses").delete().eq("id",business)}
 })
+
+for(const outstanding of [false,true])test(`POS contextual help only with confirmed prior-day sale and no outstanding order: ${outstanding}`,async({page,errors},info)=>{
+ test.skip(!isLocal(),"Local disposable Supabase only")
+ const env=localEnv(),owner=env.E2E_OWNER_ID,db=createClient(env.NEXT_PUBLIC_SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
+ const business="test-guide-pos-"+randomUUID(),recipe=business+"-r",ticket="pos-"+business+"-01-1",yesterday=new Date(Date.now()-86400_000).toISOString()
+ try{
+  expect((await db.from("businesses").insert({id:business,owner_id:owner,name:"Synthetic POS restaurant",data:{type:"restaurant"}})).error).toBeNull()
+  expect((await db.from("recipes").insert({id:recipe,owner_id:owner,business_id:business,name:"Synthetic booked dish",classification:"Plato fuerte",data:{servings:1,yieldAmount:1,yieldUnit:"porciones",totalCost:20,costPerServing:20,unitPrice:50,ingredients:[]}})).error).toBeNull()
+  expect((await db.from("sales_imports").insert({id:business+"-day",owner_id:owner,business_id:business,data:{businessId:business,fileName:"Synthetic POS sale",importedAt:yesterday,periodStart:yesterday,periodEnd:yesterday,totalRevenue:50,totalTheoreticalCost:20,lineCount:1,unmatchedDishNames:[],source:"manual",tickets:[{id:ticket,pos:true,channel:"dine_in",table:null,guests:1,time:null,waiter:null,payment:"card",discount:0,tip:0}],lines:[{id:"l",rawDishName:"Synthetic booked dish",recipeId:recipe,ticketId:ticket,quantity:1,unitPrice:50,revenue:50,theoreticalCost:20,date:yesterday}]}})).error).toBeNull()
+  if(outstanding)expect((await db.from("pos_data").insert({id:business+"::order::open",business_id:business,owner_id:owner,kind:"order",data:{tableId:null,tableLabel:"Synthetic open order",areaName:null,channel:"takeaway",guests:1,waiter:null,openedAt:new Date().toISOString(),status:"open",items:[],updatedAt:new Date().toISOString(),rev:1}})).error).toBeNull()
+  let claims=0
+  await page.route("**/api/support",r=>r.fulfill({status:200,json:{available:true,conversation:null,messages:[],history:[]}}))
+  await page.route("**/api/account/contextual-guidance",r=>{
+   const body=r.request().postDataJSON();if(body.op==="claim"){
+    claims++;expect(body.id).toBe("salon-05");const at=Date.now();return r.fulfill({status:200,json:{ok:true,shownAt:at,state:presented(EMPTY_GUIDANCE,body.id,at)}})
+   }
+   return r.fulfill({status:200,json:{ok:true}})
+  })
+  await page.clock.install({time:new Date()})
+  await page.goto("/ventas?business="+business)
+  await expect(page.locator('[data-tour="ventas-open-pos"]')).toBeVisible()
+  await expect(page.locator('[data-tour="ventas-history"]')).toBeVisible()
+  await page.evaluate(({id,scope})=>{
+   for(const k of ["gm_hints_off","gm_attention_v1","gm_invites:"+id,"gm_contextual_local:"+id])localStorage.removeItem(k)
+   const now=Date.now()
+   localStorage.setItem("gm_guidance_facts:"+id+":"+scope,JSON.stringify(Object.fromEntries(["ventas-04","ventas-09","ventas-10"].map(g=>["guide-opened:"+g,now]))))
+   window.dispatchEvent(new CustomEvent("gm:contextual-guidance:changed",{detail:{userId:id}}))
+  },{id:owner,scope:business})
+  const check=page.waitForResponse(r=>r.url().includes("/rest/v1/pos_data")&&r.request().method()==="HEAD")
+  await page.clock.fastForward(160_000)
+  expect((await check).ok()).toBe(true)
+  if(outstanding){await expect(page.getByTestId("contextual-tip")).toHaveCount(0);expect(claims).toBe(0)}
+  else{
+   const tip=page.getByTestId("contextual-tip");await expect(tip).toBeVisible()
+   await expect(tip).toContainText("Tu primer pedido está listo");expect(claims).toBe(1)
+   await page.screenshot({path:info.outputPath("contextual-tip-desktop.png")})
+   await tip.getByRole("button",{name:"Ahora no",exact:true}).first().click()
+   await page.clock.fastForward(180_000);expect(claims).toBe(1)
+  }
+  expect(errors).toEqual([])
+ }finally{await db.from("businesses").delete().eq("id",business)}
+})

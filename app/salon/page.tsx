@@ -1,4 +1,5 @@
 "use client"
+import {markGuidanceFact} from "@/lib/contextual-guidance/client"
 
 /**
  * Salón — POS propio de GastroMetrics (pedido del dueño, docs/268): «el sistema POS lo
@@ -930,12 +931,14 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
   }
 
   const onKitchenStatus = (orderId: string, itemId: string, status: "sent" | "ready") => {
+    if(user?.id&&scope.active())markGuidanceFact(user.id,businessId,"pos-kitchen-used")
     const order = orders.find((o) => o.id === orderId)
     // Lo que se marca listo en este aparato (la cocina) no avisa aquí mismo (docs/302).
     if (status === "ready") seenReady.current?.add(itemId)
     if (order) persistOrder(setItemStatus(order, itemId, status))
   }
   const onKitchenAllReady = (orderId: string) => {
+    if(user?.id&&scope.active())markGuidanceFact(user.id,businessId,"pos-kitchen-used")
     const order = orders.find((o) => o.id === orderId)
     if (!order) return
     const waiting = order.items.filter((i) => i.status === "sent")
@@ -1347,6 +1350,7 @@ function SalonPageInner({ businessId, userId }: { businessId: string; userId: st
         businessName={businessName}
         canInvoice={canInvoice}
         canReceipts={canReceipts}
+        onDocumentGenerated={()=>{if(user?.id&&scope.active())markGuidanceFact(user.id,businessId,"pos-receipt-generated")}}
         customer={receipt?.customer}
       />
     </AuthGuard>

@@ -33,7 +33,7 @@ export function ReceiptDialog({
   businessName,
   canInvoice,
   canReceipts = true,
-  customer,
+  customer,onDocumentGenerated,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -47,6 +47,7 @@ export function ReceiptDialog({
   canReceipts?: boolean
   /** Cliente del encargo (docs/445): la factura ya sale con sus datos. */
   customer?: { name: string; taxId: string; email: string }
+  onDocumentGenerated?:()=>void
 }) {
   const { t } = useLanguage()
   const { toast } = useToast()
@@ -89,6 +90,7 @@ export function ReceiptDialog({
   const printReceipt = () => {
     try {
       downloadPosReceiptPDF(receipt, { businessId, businessName, seatName })
+      onDocumentGenerated?.()
     } catch (error) {
       console.error("[salon] No se pudo hacer el recibo:", error)
       toast({ title: t("pos_receipt_error"), variant: "destructive" })
@@ -120,6 +122,7 @@ export function ReceiptDialog({
       const { number: _n, ...withoutNumber } = draft
       const saved = await addInvoiceWithNextNumber(businessId, withoutNumber)
       setInvoiceNumber(saved.number)
+      onDocumentGenerated?.()
       // El PDF de la factura, si la persona puede bajar facturas (docs/303).
       if (hasPdfAccess("invoice", "export")) downloadInvoicePDF(saved, { businessName: business?.name ?? businessName ?? undefined, businessLogo: business?.logo, businessId })
       toast({ title: t("pos_invoice_done").replace("{n}", saved.number) })

@@ -1,4 +1,5 @@
 "use client"
+import {markGuidanceFact} from "@/lib/contextual-guidance/client"
 
 import type React from "react"
 import { estimateYieldWeightGrams, fallbackYield, formatYieldWeight } from "@/lib/yield-weight"
@@ -1841,7 +1842,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                       id="paxModifier"
                       ref={paxModifierInputRef}
                       value={paxModifier || ""}
-                      onChange={(value) => setPaxModifier(value)}
+                      onChange={(value) => {if(user?.id&&value>0)markGuidanceFact(user.id,businessId,"recipe-pax-used");setPaxModifier(value)}}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           e.preventDefault()
