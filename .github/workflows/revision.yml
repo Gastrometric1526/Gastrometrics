@@ -114,6 +114,10 @@ jobs:
     timeout-minutes: 55
     env:
       NEXT_TELEMETRY_DISABLED: "1"
+      # Disposable CI-only code for the real /admin navigation regression.
+      ADMIN_PASSCODE: "synthetic-interaction-audit-only-2026"
+      RESEND_API_KEY: ""
+      STRIPE_SECRET_KEY: ""
     steps:
       - uses: actions/checkout@v5
 
