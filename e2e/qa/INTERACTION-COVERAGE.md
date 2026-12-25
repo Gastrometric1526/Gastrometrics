@@ -258,3 +258,30 @@ the upstream stable bundled version and demonstrate the observed app routes
 were clean in the specified sample. They do not prove the absence of all
 possible future errors; exact authenticated CI, WebKit and release approval
 remain mandatory before deployment.
+
+CI147: the authenticated production build and fresh screenshot step reached
+completion before the strict final audit. Its 36 actual UI shots match the
+reviewed manual images byte-for-byte for 24; the remaining 12 differ only in
+synthetic sales/POS item identifiers (checked visually and by difference
+bounds in six languages). The exact screenshot source is the CI147 merge
+`c63cca967ec77adc4f7dadd9e0fbf472a55a23ba`, not a mock.
+
+The development-only login diagnostic failed separately: webpack repeatedly
+rebuilt app/layout with a chunk timeout and invalid JS token. An isolated
+actual local development login reproduced the invalid JS token twice (forms
+stayed correctly disabled); the static generated chunk itself parsed in Node.
+The dev compiler invalidation probe showed Tailwind's nonexistent `src` and
+`pages` directories registered as removed during the initial compile, and
+creating a root test config invalidated the entire project root and re-emitted
+the layout CSS hash. Narrowed Tailwind scanning to the actual `app` and
+`components` trees, and explicitly preserved the formerly discovered `ring`
+utility. Direct Tailwind CLI output before/after is byte-identical (SHA256
+`5a1f4178fb48e330219a8d3cc1a4a77dab1d1a255636811024859aff3f10001b`). A local
+browser login (no real backend) became enabled and tolerated 30 synthetic
+report-file writes with zero browser errors and no file-driven compiler
+invalidation. Two Fast Refresh messages accompanied on-demand `/api/track`
+compilation, not report writes. Development's Vercel Analytics SDK also
+attempted a remote debug script blocked by the existing CSP; mount only in
+production, retaining the deployed analytics behavior and CSP. Full real
+synthetic authenticated development CI is still required; no tests skipped,
+timeouts increased, or errors filtered to claim success.
