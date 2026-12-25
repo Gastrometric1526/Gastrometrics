@@ -285,3 +285,25 @@ attempted a remote debug script blocked by the existing CSP; mount only in
 production, retaining the deployed analytics behavior and CSP. Full real
 synthetic authenticated development CI is still required; no tests skipped,
 timeouts increased, or errors filtered to claim success.
+
+### Vercel Preview packaging regression (CI148 candidate)
+
+Authenticated deployment details for `b506eadeb6cb23beed92b27d417a95ee0ab129c9`
+reported that compilation completed, but deployment rejected `opengraph-image`:
+the Edge function was 1.1 MB, above the account's 1 MB limit. No plan or
+security settings were changed. The social card is fixed content, so Next 16
+can generate it at build time using the Node runtime and the same local logo.
+The artwork, dimensions, text, alt and public endpoint are retained.
+
+Local exact-lock installation, asset manifest (84/84), TypeScript and optimized
+production build passed. The prerender manifest identifies `/opengraph-image`
+as static and the Edge-function manifest contains no such function. Twice
+requesting the metadata image from a local production build returned HTTP 200,
+image/png, 1200×630, 52,436 bytes and identical SHA256
+`3825b826279bce8f5601be855d6970030d12ffc43214b914aed15433fcb810f8`.
+Root OG URL/alt/width/height and actual rendered artwork were inspected. The
+new repeated desktop/mobile public browser regression checks these properties
+and both PNG responses; local browser launch was blocked by the missing
+Chromium binary and the official download endpoint was unavailable. The new
+browser regression and full CI must pass on GitHub, and the exact Vercel
+Preview must deploy successfully before production changes.

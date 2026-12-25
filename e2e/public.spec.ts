@@ -57,6 +57,30 @@ for (const path of PUBLIC_PAGES) {
   })
 }
 
+test("la imagen social pública se sirve como PNG válido y conserva su tamaño y metadatos", async ({ page, request }) => {
+  await page.goto("/")
+  const image = page.locator('meta[property="og:image"]')
+  await expect(image).toHaveCount(1)
+  const url = new URL((await image.getAttribute("content"))!)
+  expect(url.pathname).toBe("/opengraph-image")
+  await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute("content", "1200")
+  await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute("content", "630")
+  await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", "Gastrometrics — Costeo, fichas técnicas e inventario para restaurantes")
+  // Pide el recurso al entorno bajo prueba, no al dominio canónico de producción.
+  const path = url.pathname + url.search
+  const first = await request.get(path)
+  const second = await request.get(path)
+  for (const response of [first, second]) {
+    expect(response.ok()).toBe(true)
+    expect(response.headers()["content-type"]).toMatch(/^image\/png\b/)
+    const png = await response.body()
+    expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a")
+    expect(png.readUInt32BE(16)).toBe(1200)
+    expect(png.readUInt32BE(20)).toBe(630)
+  }
+  expect(await second.body()).toEqual(await first.body())
+})
+
 /** Pantallas de la app: sin sesión, todas mandan a entrar (docs/440). */
 const APP_ROUTES = ["/dashboard", "/ingredientes", "/mis-recetas", "/ficha-tecnica", "/inventario", "/menus", "/mep", "/ordenes-compra", "/procesar-ordenes", "/ventas", "/salon", "/estadisticas", "/equipo", "/negocios", "/mi-plan"]
 

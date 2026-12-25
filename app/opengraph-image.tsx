@@ -1,18 +1,22 @@
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
 import { ImageResponse } from "next/og"
 
 // Imagen de vista previa al compartir el sitio (WhatsApp, Facebook, LinkedIn, X, Slack…)
 // — antes no existía ninguna y los enlaces se veían sin imagen (docs/135). Next la usa
 // automáticamente como og:image y twitter:image de todas las rutas que no definan la suya.
 
-export const runtime = "edge"
+// La tarjeta es fija. Next la prerenderiza en Node durante el build, sin empaquetar
+// el motor de imágenes como una función Edge (límite de Vercel Hobby: 1 MB).
+export const runtime = "nodejs"
 export const alt = "Gastrometrics — Costeo, fichas técnicas e inventario para restaurantes"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
 export default async function OpengraphImage() {
-  // next/og acepta el ArrayBuffer directo como src (no hay Buffer en el runtime edge).
-  const logo = await fetch(new URL("../public/icon-512x512.png", import.meta.url)).then((res) => res.arrayBuffer())
-  const logoSrc = logo as unknown as string
+  // El mismo PNG local; no depende de la red, una sesión ni datos de producción.
+  const logo = await readFile(join(process.cwd(), "public", "icon-512x512.png"))
+  const logoSrc = `data:image/png;base64,${logo.toString("base64")}`
 
   return new ImageResponse(
     (
