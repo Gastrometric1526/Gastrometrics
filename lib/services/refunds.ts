@@ -169,7 +169,7 @@ export async function createRefundRequest(user: User, kind: RefundKind, reason: 
       ["Motivo", kind],
       ["Detalle", row.reason],
     ],
-    footnote: "Solicitud pendiente de revisión. La ejecución monetaria en GastroMetrics está suspendida hasta verificar la conciliación; no se ha enviado dinero.",
+    footnote: "Solicitud pendiente de revisión; no se ha enviado dinero. Solo se confirma la devolución después de verificar la operación.",
     label: "devolución",
     url: adminAccountUrl({ userId: user.id }),
   }).catch(() => undefined)

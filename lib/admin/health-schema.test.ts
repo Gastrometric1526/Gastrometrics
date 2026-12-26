@@ -9,9 +9,10 @@ describe("read-only schema health",()=>{
     expect(rows.every(r=>r.ok)).toBe(true)
     expect(limit.mock.calls.every(([count])=>count===0)).toBe(true)
     expect(select.mock.calls.every(([columns])=>columns!=="*")).toBe(true)
-    expect(rpc.mock.calls.map(([fn,,opts])=>[fn,opts])).toEqual([["workspace_recovery_status",{get:true}],["refund_claim_status",{get:true}],["scanner_metric_summary",{get:true}]])
+    expect(rpc.mock.calls.map(([fn,,opts])=>[fn,opts])).toEqual([["workspace_recovery_status",{get:true}],["refund_claim_status",{get:true}],["scanner_metric_summary",{get:true}],["workspace_settings_recovery_status",{get:true}]])
     expect(JSON.stringify(rows)).not.toContain("must not appear")
     expect(rows.some(r=>r.id==="0073"&&r.table==="purchase_receipt_returns")).toBe(true)
+    expect(rows.some(r=>r.id==="0077"&&r.table==="workspace_settings_recovery_status")).toBe(true)
     expect(from).not.toHaveBeenCalledWith("workspace_recovery")
   })
   it("fails closed and sanitizes response errors rather than claiming migrations ran",async()=>{

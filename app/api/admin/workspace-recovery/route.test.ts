@@ -2,15 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 const mock = vi.hoisted(() => ({ identity:vi.fn(), member:vi.fn(), rpc:vi.fn(), enabled:vi.fn() }))
 vi.mock("@/lib/admin-auth", () => ({ getAdminIdentity:mock.identity }))
 vi.mock("@/lib/admin/members-server", () => ({ getAdminMember:mock.member }))
-vi.mock("@/lib/services/workspace-recovery", () => ({ recoveryEnabled:mock.enabled,recoveryRpc:mock.rpc }))
+vi.mock("@/lib/services/workspace-recovery", () => ({ supportRecoveryEnabled:()=>mock.enabled() && process.env.VERIFIED_ADMIN_WORKSPACE_RESTORE === "true",recoveryRpc:mock.rpc }))
 import { GET, POST } from "./route"
 const userId="11111111-1111-1111-1111-111111111111", recoveryId="22222222-2222-2222-2222-222222222222"
 const subject="owner@example.test", customer="customer@example.test"
 const snapshot={ accountId:userId,serverNow:"2026-12-26T10:00:00Z",state:"available",
-  point:{ id:recoveryId,createdAt:"2026-12-26T09:00:00Z",expiresAt:"2027-01-09T09:00:00Z",restoredAt:null,restoredByAdmin:null },
+  point:{ id:recoveryId,createdAt:"2026-12-26T09:00:00Z",settingsWipeConfirmedAt:"2026-12-26T09:00:01Z",expiresAt:"2027-01-09T09:00:00Z",restoredAt:null,restoredByAdmin:null },
   accountDeletion:null }
 const get=()=>GET(new Request("http://localhost/api/admin/workspace-recovery?userId="+userId))
-const post=(extra={})=>POST(new Request("http://localhost/api/admin/workspace-recovery",{method:"POST",body:JSON.stringify({action:"restore",userId,recoveryId,confirmEmail:customer,...extra})}))
+const post=(extra={})=>POST(new Request("http://localhost/api/admin/workspace-recovery",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"restore",userId,recoveryId,confirmEmail:customer,...extra})}))
 beforeEach(()=>{
   vi.resetAllMocks(); vi.stubEnv("VERIFIED_ADMIN_WORKSPACE_RESTORE","")
   mock.identity.mockResolvedValue({kind:"account",email:subject})
@@ -49,15 +49,24 @@ describe("admin workspace recovery",()=>{
   })
   it("calls only the transactional audited wrapper when both gates open and inputs valid",async()=>{
     mock.enabled.mockReturnValue(true);vi.stubEnv("VERIFIED_ADMIN_WORKSPACE_RESTORE","true")
-    mock.rpc.mockResolvedValue(true)
+    mock.rpc.mockResolvedValueOnce(snapshot).mockResolvedValueOnce(true)
     expect(await (await post({actorEmail:"fake",sourceId:"fake",confirmEmail:" "+customer+" "}))!.json()).toEqual({ok:true})
-    expect(mock.rpc).toHaveBeenCalledExactlyOnceWith("admin_workspace_restore_verified",{p_account:userId,p_recovery:recoveryId,p_actor_email:subject,p_confirm_email:customer})
+    expect(mock.rpc).toHaveBeenNthCalledWith(1,"admin_workspace_recovery_status",{p_account:userId,p_actor_email:subject})
+    expect(mock.rpc).toHaveBeenNthCalledWith(2,"admin_workspace_restore_verified",{p_account:userId,p_recovery:recoveryId,p_actor_email:subject,p_confirm_email:customer})
+  })
+  it("never mutates against old schema, unmarked or nonmatching points",async()=>{
+    mock.enabled.mockReturnValue(true);vi.stubEnv("VERIFIED_ADMIN_WORKSPACE_RESTORE","true")
+    mock.rpc.mockResolvedValueOnce({...snapshot,point:{...snapshot.point,settingsWipeConfirmedAt:undefined}})
+      .mockResolvedValueOnce({...snapshot,state:"none",point:null})
+      .mockResolvedValueOnce({...snapshot,point:{...snapshot.point,id:"33333333-3333-3333-3333-333333333333"}})
+    for(let i=0;i<3;i++) expect((await post())?.status).toBe(409)
+    expect(mock.rpc.mock.calls.every(([name])=>name==="admin_workspace_recovery_status")).toBe(true)
   })
   it("does not mutate invalid requests or report success for conflict/replay",async()=>{
     mock.enabled.mockReturnValue(true);vi.stubEnv("VERIFIED_ADMIN_WORKSPACE_RESTORE","true")
     for(const bad of [{action:"wipe"},{userId:"x"},{recoveryId:"x"},{confirmEmail:""}]) expect((await post(bad))?.status).toBe(400)
     expect(mock.rpc).not.toHaveBeenCalled()
-    mock.rpc.mockRejectedValueOnce(Error("workspace_changed")).mockResolvedValueOnce(false)
+    mock.rpc.mockResolvedValueOnce(snapshot).mockRejectedValueOnce(Error("workspace_changed")).mockResolvedValueOnce(snapshot).mockResolvedValueOnce(false)
     expect((await post())?.status).toBe(409)
     expect((await post())?.status).toBe(409)
   })

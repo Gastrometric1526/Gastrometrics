@@ -121,7 +121,7 @@ export function WorkspaceRecoveryPanel({ userId, email, onBackups }: { userId: s
           </dl>}
           {state === "available" && <>
             {!status?.restoreEnabled && <p className="text-xs text-muted-foreground">{t("admin_workspace_recovery_paused")}</p>}
-            {confirming !== point?.id ? <Button size="sm" variant="outline" disabled={!canRestore} onClick={() => { setConfirmEmail(""); setConfirming(point!.id); setResult(null) }}>
+            {status?.restoreEnabled && (confirming !== point?.id ? <Button size="sm" variant="outline" disabled={!canRestore} onClick={() => { setConfirmEmail(""); setConfirming(point!.id); setResult(null) }}>
               <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden />{t("admin_workspace_recovery_restore")}
             </Button> : <div className="space-y-2 border-t pt-3">
               <p className="text-sm">{t("admin_workspace_recovery_confirm").replace("{email}", email)}</p>
@@ -131,7 +131,7 @@ export function WorkspaceRecoveryPanel({ userId, email, onBackups }: { userId: s
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => { setConfirming(null); setConfirmEmail("") }}>{t("common_cancel")}</Button>
                 <Button size="sm" disabled={!canRestore || !matches} onClick={() => void restore()}>{t(busy ? "admin_accounts_applying" : "admin_workspace_recovery_restore")}</Button>
               </div>
-            </div>}
+            </div>)}
           </>}
           {state === "conflict" && <p className="text-xs text-muted-foreground">{t("admin_workspace_recovery_conflict_desc")}</p>}
         </div>}

@@ -335,3 +335,57 @@ jobs:
       - name: Apagar Supabase sintético
         if: always()
         run: npx supabase stop --no-backup
+
+  # Independent fresh runner; never shares synthetic state with the full-app job.
+  # Only the single opt-in Playwright step enables the two recovery gates.
+  recuperacion-verificada:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      ADMIN_PASSCODE: "synthetic-interaction-audit-only-2026"
+      RESEND_API_KEY: ""
+      STRIPE_SECRET_KEY: ""
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Verificar capturas, manuales e índices revisados
+        run: node manual/scripts/verify-scanner-release-assets.mjs
+      - name: Instalar dependencias
+        run: npm ci || (sleep 15 && npm ci)
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            .next/cache
+          key: navegador-y-build-${{ github.job }}-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            navegador-y-build-${{ github.job }}-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+            navegador-y-build-app-completa-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - name: Supabase nuevo y desechable
+        id: recovery-db
+        run: node e2e/local/setup-local.mjs --reset
+      - name: Build contra Supabase desechable
+        run: node e2e/local/with-env.mjs npm run build
+      - name: Navegador para la prueba
+        run: npx playwright install --with-deps chromium || (sleep 20 && npx playwright install --with-deps chromium)
+      - name: Recuperación real de contenido — solo entorno desechable
+        env:
+          GM_RECOVERY_ENABLE_TEST: "1"
+          VERIFIED_WORKSPACE_RECOVERY: "true"
+          VERIFIED_ADMIN_WORKSPACE_RESTORE: "true"
+        run: node e2e/local/with-env.mjs npx playwright test --config=playwright.recovery.config.ts
+      - name: Diagnóstico de recuperación sintética
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: recuperacion-verificada-diagnostico
+          path: test-results
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Apagar Supabase desechable
+        if: always() && steps.recovery-db.conclusion != 'skipped'
+        run: npx supabase stop --no-backup

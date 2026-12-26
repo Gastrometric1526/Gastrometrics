@@ -28,7 +28,7 @@ test("Admin danger zone reads a genuine same-account point and refuses paused re
     const {error:ingredientError}=await admin.from("ingredients").insert({id:"synthetic-recovery-ingredient",owner_id:id,business_id:null,name:"Synthetic test ingredient",category:"test"})
     if(ingredientError) throw ingredientError
     // Seed a genuine recovery point via the exact migration RPC on a brand new disposable account only.
-    const {data:pointId,error:wipeError}=await admin.rpc("workspace_wipe_verified",{p_account:id})
+    const {data:pointId,error:wipeError}=await admin.rpc("workspace_wipe_from_settings_verified",{p_account:id,p_confirm_email:email})
     if(wipeError || typeof pointId!=="string") throw wipeError || Error("Missing synthetic point")
     await context.addInitScript(()=>localStorage.setItem("tour_completed_admin-panel","true"))
     await page.goto("/admin")
@@ -46,11 +46,11 @@ test("Admin danger zone reads a genuine same-account point and refuses paused re
     await expect(panel).toBeVisible()
     await expect(panel.getByTestId("admin-workspace-recovery-state")).toHaveText("Punto disponible")
     await expect(panel.getByTestId("admin-workspace-recovery-countdown")).toBeVisible()
-    await expect(panel.getByRole("button",{name:"Restaurar datos"})).toBeDisabled()
+    await expect(panel.getByRole("button",{name:"Restaurar datos"})).toHaveCount(0)
     for(const viewport of [{width:1280,height:900},{width:360,height:780}]){
       await page.setViewportSize(viewport)
       await expectNoHorizontalOverflow(page)
-      await expect(panel.getByRole("button",{name:"Restaurar datos"})).toBeDisabled()
+      await expect(panel.getByRole("button",{name:"Restaurar datos"})).toHaveCount(0)
     }
     const blocked=await page.request.post("/api/admin/workspace-recovery",{data:{action:"restore",userId:id,recoveryId:pointId,confirmEmail:email,force:true}})
     expect(blocked.status()).toBe(503)

@@ -29,6 +29,7 @@ export const HEALTH_SCHEMA_PROBES: readonly HealthProbe[] = [
   { id: "0071", table: "purchase_receipt_operations", columns: "id,owner_id,business_id,confirmed_at,stock_applied,tax_to_cost" },
   { id: "0072", table: "scanner_metric_summary", rpc: "scanner_metric_summary", args: { p_days: 1 } },
   { id: "0073", table: "purchase_receipt_returns", columns: "id,receipt_id,owner_id,business_id,confirmed_at,stock_applied" },
+  { id: "0077", table: "workspace_settings_recovery_status", rpc: "workspace_settings_recovery_status", args: { p_account: emptyId } },
 ]
 
 type QueryResult = { error: unknown; data?: unknown }

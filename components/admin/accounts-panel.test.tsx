@@ -139,7 +139,8 @@ describe("/admin → ficha → Zona de peligro",()=>{
     await act(async()=>danger.dispatchEvent(new MouseEvent("mousedown",{bubbles:true,button:0})))
     await act(async()=>{})
     const panel=container.querySelector('[data-testid="admin-workspace-recovery"]')
-    expect(panel?.textContent).toContain("No hay un punto de recuperación conservado")
+    expect(panel?.textContent).toContain(translations.es.admin_workspace_recovery_none)
+    expect([...panel!.querySelectorAll("button")].some(b=>b.textContent===translations.es.admin_workspace_recovery_restore)).toBe(false)
     expect(calls.filter(c=>c.includes("workspace-recovery"))).toEqual(["/api/admin/workspace-recovery?userId="+id])
     const backup=[...panel!.querySelectorAll<HTMLButtonElement>("button")].find(b=>b.textContent==="Respaldos históricos")!
     await act(async()=>backup.click())

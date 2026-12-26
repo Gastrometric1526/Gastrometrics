@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { normalizeWorkspaceRecovery, remainingRecoveryTime } from "./workspace-recovery"
-const accountId="11111111-1111-1111-1111-111111111111",point={id:"22222222-2222-2222-2222-222222222222",createdAt:"2026-12-26T09:00:00Z",expiresAt:"2027-01-09T09:00:00Z",restoredAt:null,restoredByAdmin:null}
+const accountId="11111111-1111-1111-1111-111111111111",point={id:"22222222-2222-2222-2222-222222222222",createdAt:"2026-12-26T09:00:00Z",settingsWipeConfirmedAt:"2026-12-26T09:00:01Z",expiresAt:"2027-01-09T09:00:00Z",restoredAt:null,restoredByAdmin:null}
 const good={accountId,serverNow:"2026-12-26T10:00:00Z",state:"available",point,accountDeletion:null}
 describe("verified metadata only",()=>{
   it("accepts independent states and doesn't invent expiration",()=>{

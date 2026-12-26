@@ -30,12 +30,12 @@ const a = require('node:assert/strict')
   await a.rejects(state(owner,'pending@example.test'))
   a.equal((await state()).state,'none')
   a.equal((await state(other)).state,'none')
-  const id=(await db.query('select workspace_wipe_verified($1) id',[owner])).rows[0].id
+  const id=(await db.query('select workspace_wipe_from_settings_verified($1,$2) id',[owner,customer])).rows[0].id
   const before=await state()
   a.equal(before.accountId,owner); a.equal(before.state,'available'); a.equal(before.point.id,id)
   a.equal(Date.parse(before.point.expiresAt)-Date.parse(before.point.createdAt),14*86400000)
   a.ok(Date.parse(before.serverNow)>=Date.parse(before.point.createdAt))
-  a.deepEqual(Object.keys(before.point).sort(),['createdAt','expiresAt','id','restoredAt','restoredByAdmin'].sort())
+  a.deepEqual(Object.keys(before.point).sort(),['createdAt','expiresAt','id','restoredAt','restoredByAdmin','settingsWipeConfirmedAt'].sort())
   a.equal((await state(other)).state,'none')
   await a.rejects(restore(other,id,actor,'other@example.test'))
   await a.rejects(restore(owner,id,actor,'wrong@example.test'))
@@ -78,11 +78,11 @@ const a = require('node:assert/strict')
   a.equal((await db.query("select payload='{}'::jsonb cleared from workspace_recovery where id=$1",[id])).rows[0].cleared,true)
   // Create another genuine transactional point, force its expiry only in this synthetic DB.
   await db.exec('set role service_role')
-  const id2=(await db.query('select workspace_wipe_verified($1) id',[owner])).rows[0].id
+  const id2=(await db.query('select workspace_wipe_from_settings_verified($1,$2) id',[owner,customer])).rows[0].id
   await db.exec('reset role')
-  await db.query("update workspace_recovery set created_at=now()-interval '15 days',expires_at=now()-interval '1 day' where id=$1",[id2])
+  await db.query("update workspace_recovery set created_at=now()-interval '15 days',expires_at=now()-interval '1 day',settings_wipe_confirmed_at=now()-interval '15 days' where id=$1",[id2])
   // Make old restored point older as well to test the most recent (expired) point.
-  await db.query("update workspace_recovery set created_at=now()-interval '16 days',expires_at=now()-interval '2 days' where id=$1",[id])
+  await db.query("update workspace_recovery set created_at=now()-interval '16 days',expires_at=now()-interval '2 days',settings_wipe_confirmed_at=now()-interval '16 days' where id=$1",[id])
   await db.exec('set role service_role')
   a.equal((await state()).state,'expired')
   await a.rejects(restore(owner,id2))
