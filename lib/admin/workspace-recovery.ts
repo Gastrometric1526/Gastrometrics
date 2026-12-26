@@ -4,7 +4,7 @@ export type WorkspaceRecoveryStatus = {
   accountId: string
   serverNow: string
   state: RecoveryState
-  point: { id: string; createdAt: string; expiresAt: string; restoredAt: string | null; restoredByAdmin: string | null } | null
+  point: { id: string; createdAt: string; expiresAt: string; settingsWipeConfirmedAt: string; restoredAt: string | null; restoredByAdmin: string | null } | null
   accountDeletion: { requestedAt: string; purgeAt: string } | null
   restoreEnabled: boolean
 }
@@ -20,7 +20,10 @@ export function normalizeWorkspaceRecovery(raw: unknown, accountId: string, rest
   const a = d.accountDeletion as Record<string, unknown> | null
   if (d.state === "none" ? p !== null : !p || !isRecoveryUuid(p.id) || !isDate(p.createdAt) || !isDate(p.expiresAt) ||
       Date.parse(p.createdAt) >= Date.parse(p.expiresAt) ||
-      Date.parse(p.createdAt) > Date.parse(d.serverNow) ||
+      Date.parse(p.createdAt) > Date.parse(d.serverNow) || !isDate(p.settingsWipeConfirmedAt) ||
+      Date.parse(p.settingsWipeConfirmedAt) < Date.parse(p.createdAt) ||
+      Date.parse(p.settingsWipeConfirmedAt) >= Date.parse(p.expiresAt) ||
+      Date.parse(p.settingsWipeConfirmedAt) > Date.parse(d.serverNow) ||
       (p.restoredAt !== null && !isDate(p.restoredAt)) ||
       (p.restoredByAdmin !== null && typeof p.restoredByAdmin !== "string")) return null
   if (a !== null && (!a || !isDate(a.requestedAt) || !isDate(a.purgeAt) || Date.parse(a.requestedAt) >= Date.parse(a.purgeAt))) return null
@@ -30,9 +33,9 @@ export function normalizeWorkspaceRecovery(raw: unknown, accountId: string, rest
   if (d.state === "available" && a !== null) return null
   // Explicit allowlist prevents accidental transmission of payloads from malformed RPCs.
   return {
-    accountId, serverNow: d.serverNow, state: d.state as RecoveryState, restoreEnabled,
+    accountId, serverNow: d.serverNow, state: d.state as RecoveryState, restoreEnabled: restoreEnabled && d.state === "available",
     point: p === null ? null : { id: p.id as string, createdAt: p.createdAt as string, expiresAt: p.expiresAt as string,
-      restoredAt: p.restoredAt as string | null, restoredByAdmin: p.restoredByAdmin as string | null },
+      settingsWipeConfirmedAt: p.settingsWipeConfirmedAt as string, restoredAt: p.restoredAt as string | null, restoredByAdmin: p.restoredByAdmin as string | null },
     accountDeletion: a === null ? null : { requestedAt: a.requestedAt as string, purgeAt: a.purgeAt as string },
   }
 }

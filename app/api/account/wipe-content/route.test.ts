@@ -1,57 +1,49 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-const mock = vi.hoisted(() => ({ getUser: vi.fn(), admin: vi.fn(), snapshot: vi.fn(), push: vi.fn() }))
+const mock = vi.hoisted(() => ({ getUser: vi.fn(), admin: vi.fn() }))
 vi.mock("@/lib/supabase/server", () => ({ getSupabaseServerClient: () => ({ auth: { getUser: mock.getUser } }) }))
 vi.mock("@/lib/supabase/admin", () => ({ getSupabaseAdminClient: mock.admin }))
-vi.mock("@/lib/services/account-snapshots", () => ({ takeAccountSnapshot: mock.snapshot }))
-vi.mock("@/lib/services/activity-push-server", () => ({ sendActivityPush: mock.push }))
-import { POST } from "./route"
-
-const request = (confirmEmail = "owner@example.test", extra = {}) => new Request("http://localhost/api/account/wipe-content", { method: "POST", body: JSON.stringify({ confirmEmail, accountId: "other-account", ...extra }) })
-
-describe("self-service content wipe is fail closed until complete restore is verified", () => {
-  beforeEach(() => {
-    vi.resetAllMocks()
-    mock.getUser.mockResolvedValue({ data: { user: { id: "owner", email: "owner@example.test" } } })
-  })
-  function noSideEffects() {
-    expect(mock.admin).not.toHaveBeenCalled()
-    expect(mock.snapshot).not.toHaveBeenCalled()
-    expect(mock.push).not.toHaveBeenCalled()
-  }
-  it("rejects unauthenticated requests without any side effect", async () => {
-    mock.getUser.mockResolvedValue({ data: { user: null } })
+import { GET, POST } from "./route"
+const request = (confirmEmail = "owner@example.test", extra = {}) => new Request("http://localhost/api/account/wipe-content", { method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmEmail,action:"wipe",accountId:"other-account",...extra}) })
+beforeEach(()=>{vi.resetAllMocks();vi.stubEnv("VERIFIED_WORKSPACE_RECOVERY","false");vi.stubEnv("VERIFIED_ADMIN_WORKSPACE_RESTORE","false");mock.getUser.mockResolvedValue({data:{user:{id:"owner",email:"owner@example.test"}}})})
+afterEach(()=>vi.unstubAllEnvs())
+const enabled=()=>{vi.stubEnv("VERIFIED_WORKSPACE_RECOVERY","true");vi.stubEnv("VERIFIED_ADMIN_WORKSPACE_RESTORE","true")}
+describe("confirmed account owner wipe / support-only restore",()=>{
+  it("denies unauthenticated and email mismatch without an RPC",async()=>{
+    expect((await POST(request("wrong@example.test"))).status).toBe(400)
+    mock.getUser.mockResolvedValue({data:{user:null}})
     expect((await POST(request())).status).toBe(401)
-    noSideEffects()
+    expect((await GET()).status).toBe(401)
+    expect(mock.admin).not.toHaveBeenCalled()
   })
-  it("rejects incorrect confirmation", async () => {
-    expect((await POST(request("other@example.test"))).status).toBe(400)
-    noSideEffects()
+  it.each([["false","true"],["true","false"],["false","false"]])("requires both gates",async(a,b)=>{
+    vi.stubEnv("VERIFIED_WORKSPACE_RECOVERY",a);vi.stubEnv("VERIFIED_ADMIN_WORKSPACE_RESTORE",b)
+    expect((await POST(request())).status).toBe(503)
+    expect(await (await GET()).json()).toEqual({enabled:false})
+    expect(mock.admin).not.toHaveBeenCalled()
   })
-  it("verified account/email still cannot bypass pause or claim success", async () => {
-    const response = await POST(request(" OWNER@example.test ", { backupVerified: true, force: true, confirmAll: true }))
-    expect(response.status).toBe(503)
-    expect(await response.json()).toMatchObject({ code: "wipe_restore_unverified", supportPath: "/contacto" })
-    noSideEffects()
+  it.each(["restore","",null,"unknown"])("rejects every non-wipe action",async(action)=>{
+    enabled();const response=await POST(request("owner@example.test",{action,recoveryId:"11111111-1111-1111-1111-111111111111"}))
+    expect(response.status).toBe(400);expect(await response.json()).toMatchObject({code:"support_restore_only"});expect(mock.admin).not.toHaveBeenCalled()
   })
-})
-
-describe("verified recovery",()=>{
-  beforeEach(()=>{vi.stubEnv("VERIFIED_WORKSPACE_RECOVERY","true");mock.getUser.mockResolvedValue({data:{user:{id:"owner",email:"owner@example.test"}}})})
-  afterEach(()=>{vi.unstubAllEnvs()})
-  it("only calls atomic RPC for authenticated owner, ignores supplied accountId",async()=>{
-    const rpc=vi.fn().mockResolvedValue({data:"synthetic-recovery",error:null});mock.admin.mockReturnValue({rpc})
-    const response=await POST(request())
-    expect(await response.json()).toMatchObject({ok:true,recoveryId:"synthetic-recovery"})
-    expect(rpc).toHaveBeenCalledExactlyOnceWith("workspace_wipe_verified",{p_account:"owner"})
+  it("uses only authenticated account/email, never user-supplied target or returned point ID",async()=>{
+    enabled();const rpc=vi.fn().mockResolvedValue({data:"synthetic-point",error:null});mock.admin.mockReturnValue({rpc})
+    const response=await POST(request(" OWNER@example.test ",{actor:"other",recoveryId:"fake",force:true}))
+    expect(await response.json()).toEqual({ok:true})
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("workspace_wipe_from_settings_verified",{p_account:"owner",p_confirm_email:"owner@example.test"})
   })
-  it("never reports success on RPC failure",async()=>{
-    mock.admin.mockReturnValue({rpc:vi.fn().mockResolvedValue({data:null,error:{code:"23505"}})})
+  it("never reports success on failed RPC",async()=>{
+    enabled();mock.admin.mockReturnValue({rpc:vi.fn().mockResolvedValue({data:null,error:{code:"23505"}})})
     expect((await POST(request())).status).toBe(409)
   })
-  it("restores only specified recovery for session owner",async()=>{
-    const id="11111111-1111-1111-1111-111111111111"
-    const rpc=vi.fn().mockResolvedValue({data:true,error:null});mock.admin.mockReturnValue({rpc})
-    expect((await POST(request("owner@example.test",{action:"restore",recoveryId:id}))).status).toBe(200)
-    expect(rpc).toHaveBeenCalledExactlyOnceWith("workspace_restore_verified",{p_account:"owner",p_recovery:id})
+  it("reports only safe owner status, does not expose a snapshot or legacy ID",async()=>{
+    enabled();const rpc=vi.fn().mockResolvedValue({data:{canWipe:false,pending:true,expiresAt:"2027-01-09T00:00:00Z",id:"private",payload:"private"},error:null});mock.admin.mockReturnValue({rpc})
+    const response=await GET();expect(response.headers.get("cache-control")).toBe("private, no-store")
+    expect(await response.json()).toEqual({enabled:true,canWipe:false,pending:true,expiresAt:"2027-01-09T00:00:00Z"})
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("workspace_settings_recovery_status",{p_account:"owner"})
+  })
+  it("fails closed when migration is missing or status is malformed",async()=>{
+    enabled();const rpc=vi.fn().mockResolvedValueOnce({data:null,error:"missing RPC"}).mockResolvedValueOnce({data:{canWipe:true,pending:true,expiresAt:null},error:null});mock.admin.mockReturnValue({rpc})
+    expect(await (await GET()).json()).toEqual({enabled:false})
+    expect(await (await GET()).json()).toEqual({enabled:false})
   })
 })

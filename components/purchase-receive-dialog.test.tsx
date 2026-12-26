@@ -27,7 +27,11 @@ const btn=(container:Element|null,text:string)=>[...(container?.querySelectorAll
 const click=async(element:HTMLElement|undefined|null)=>{expect(element).toBeTruthy();await act(async()=>element!.click())}
 const input=async(field:HTMLInputElement|null|undefined,value:string)=>{expect(field).toBeTruthy();await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value")!.set!.call(field,value);field!.dispatchEvent(new Event("input",{bubbles:true}))})}
 const review=()=>[...receiver()!.querySelectorAll("label")].find(l=>l.textContent?.includes(receiptScannerCopy.es.reviewCheck))?.querySelector("input")
-const lookup=async()=>{await click(document.querySelector<HTMLButtonElement>('[data-testid="scanner-open-receiving"]'));await input(document.querySelector<HTMLInputElement>("#scanner-code"),"4006381333931");await act(async()=>{scanner()?.querySelector("form")?.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,100))})}
+const submitAndWaitForReview=async()=>{
+  await act(async()=>{scanner()?.querySelector("form")?.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}))})
+  await vi.waitFor(async()=>{await act(async()=>{});expect(scanner()?.getAttribute("data-scanner-screen")).toBe("review");expect(scanner()?.textContent).not.toContain(es.scanner_working)},{timeout:2500,interval:25})
+}
+const lookup=async()=>{await click(document.querySelector<HTMLButtonElement>('[data-testid="scanner-open-receiving"]'));await input(document.querySelector<HTMLInputElement>("#scanner-code"),"4006381333931");await submitAndWaitForReview()}
 const choose=async(which:number)=>{const b=[...scanner()!.querySelectorAll("button")].find(b=>b.textContent?.includes("Línea "+which+" ·"));await click(b)}
 const finish=async(q:string)=>{await input(document.querySelector<HTMLInputElement>("#scanner-qty"),q);await click(btn(scanner(),es.scanner_finish));await click(btn(scanner(),es.scanner_confirm))}
 beforeEach(()=>{
@@ -94,7 +98,7 @@ describe("actual purchase receipt dialog with contextual scanner",()=>{
     await input(document.querySelector<HTMLInputElement>("#scanner-qty"),"2");await click(btn(scanner(),es.scanner_next))
     mocks.resolve.mockResolvedValueOnce({status:"matched",matches:[{...match,aliasId:"alias-2",presentationId:"pack-2",content:1000,canonical:"05901234123457"}]})
     await input(document.querySelector<HTMLInputElement>("#scanner-code"),"5901234123457")
-    await act(async()=>{scanner()?.querySelector("form")?.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,50))})
+    await submitAndWaitForReview()
     await choose(1);await input(document.querySelector<HTMLInputElement>("#scanner-qty"),"1")
     await click(btn(scanner(),es.scanner_finish))
     // Revalidation must return each original alias by its own exact canonical code.

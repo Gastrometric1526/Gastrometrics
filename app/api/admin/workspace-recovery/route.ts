@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { getAdminIdentity } from "@/lib/admin-auth"
 import { getAdminMember } from "@/lib/admin/members-server"
-import { recoveryEnabled, recoveryRpc } from "@/lib/services/workspace-recovery"
+import { supportRecoveryEnabled, recoveryRpc } from "@/lib/services/workspace-recovery"
 import { isRecoveryUuid, normalizeWorkspaceRecovery } from "@/lib/admin/workspace-recovery"
 
 export const dynamic = "force-dynamic"
@@ -19,7 +19,7 @@ async function ownerIdentity(): Promise<{ error: NextResponse } | { email: strin
 
 // Separate explicit rollout gate. Never infer enablement from presence of a snapshot,
 // installation of SQL or the ordinary user recovery gate. Production stays paused.
-const adminRestoreEnabled = () => recoveryEnabled() && process.env.VERIFIED_ADMIN_WORKSPACE_RESTORE === "true"
+const adminRestoreEnabled = supportRecoveryEnabled
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } })
 
 export async function GET(request: Request) {
@@ -41,11 +41,16 @@ export async function POST(request: Request) {
   const who = await ownerIdentity()
   if ("error" in who) return who.error
   if (!adminRestoreEnabled()) return json({ error: "restore_paused" }, 503)
+  if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) return json({ error: "invalid_content_type" }, 415)
   const body = await request.json().catch(() => null)
   if (body?.action !== "restore" || !isRecoveryUuid(body.userId) || !isRecoveryUuid(body.recoveryId) ||
       typeof body.confirmEmail !== "string" || !body.confirmEmail.trim() || body.confirmEmail.length > 254)
     return json({ error: "invalid_request" }, 400)
   try {
+    // Refuse an older schema (0074 does not return the Settings confirmation marker).
+    const raw = await recoveryRpc("admin_workspace_recovery_status", { p_account: body.userId, p_actor_email: who.email })
+    const status = normalizeWorkspaceRecovery(raw, body.userId, true)
+    if (!status || !status.restoreEnabled || status.point?.id !== body.recoveryId) return json({ error: "restore_unavailable" }, 409)
     // SQL rechecks current owner, target email, account existence, same-account point,
     // expiration and write conflicts and writes the admin audit in the same transaction.
     const restored = await recoveryRpc("admin_workspace_restore_verified", {

@@ -65,7 +65,7 @@ export default defineConfig({
           {
             name: "local",
             testMatch: /local\/.*\.spec\.ts/,
-            testIgnore: [/23-scanner-manual-captures\.spec\.ts/, ...(interactionAudit ? [] : [/24-interaction-audit\.spec\.ts/]), ...(hydrationDev ? [] : [/29-hydration-navigations\.spec\.ts/])],
+            testIgnore: [/23-scanner-manual-captures\.spec\.ts/, /35-settings-support-recovery\.spec\.ts/, ...(interactionAudit ? [] : [/24-interaction-audit\.spec\.ts/]), ...(hydrationDev ? [] : [/29-hydration-navigations\.spec\.ts/])],
             dependencies: ["local-sesion"],
             fullyParallel: false,
             timeout: 90_000,

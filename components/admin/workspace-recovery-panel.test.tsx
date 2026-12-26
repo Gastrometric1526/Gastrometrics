@@ -2,12 +2,13 @@ import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { afterEach,beforeEach,describe,expect,it,vi } from "vitest"
 import translations from "@/lib/i18n/all-translations"
-vi.mock("@/contexts/language-context",()=>({useLanguage:()=>({language:"es",t:(key:string)=>(translations.es as Record<string,string>)[key]??key})}))
+let locale: keyof typeof translations = "es"
+vi.mock("@/contexts/language-context",()=>({useLanguage:()=>({language:locale,t:(key:string)=>(translations[locale] as Record<string,string>)[key]??key})}))
 vi.mock("@/components/admin/live",()=>({useAdminTick:()=>0}))
 import { WorkspaceRecoveryPanel } from "./workspace-recovery-panel"
 ;(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true
 const userId="11111111-1111-1111-1111-111111111111",recoveryId="22222222-2222-2222-2222-222222222222",email="customer@example.test"
-const point={id:recoveryId,createdAt:"2026-12-26T09:00:00Z",expiresAt:"2027-01-09T09:00:00Z",restoredAt:null,restoredByAdmin:null}
+const point={id:recoveryId,createdAt:"2026-12-26T09:00:00Z",settingsWipeConfirmedAt:"2026-12-26T09:00:01Z",expiresAt:"2027-01-09T09:00:00Z",restoredAt:null,restoredByAdmin:null}
 const snapshot={accountId:userId,serverNow:"2026-12-26T10:00:00Z",state:"available",point,accountDeletion:null,restoreEnabled:false}
 let host:HTMLDivElement,root:Root
 const btn=(label:string)=>[...host.querySelectorAll("button")].find(b=>b.textContent?.trim()===label)!
@@ -19,17 +20,22 @@ async function render(data:unknown,code=200){
   await act(async()=>{})
   return {fetcher,go}
 }
-beforeEach(()=>{host=document.createElement("div");document.body.appendChild(host);root=createRoot(host)})
+beforeEach(()=>{locale="es";host=document.createElement("div");document.body.appendChild(host);root=createRoot(host)})
 afterEach(()=>{act(()=>root.unmount());host.remove();vi.unstubAllGlobals()})
 describe("Zona de peligro",()=>{
   it("shows actual creation/expiry and countdown, restore paused, manual backups still reachable",async()=>{
     const {fetcher,go}=await render(snapshot)
     expect(host.textContent).toContain("Punto disponible")
     expect(host.querySelector("[data-testid=admin-workspace-recovery-countdown]")?.textContent).toMatch(/13 d · 23 h/)
-    expect(btn("Restaurar datos").disabled).toBe(true)
+    expect(btn("Restaurar datos")).toBeUndefined()
     await act(async()=>btn("Respaldos históricos").click())
     expect(go).toHaveBeenCalledOnce()
     expect(fetcher).toHaveBeenCalledTimes(1)
+  })
+  it.each(["none","expired","restored"])("never offers restore for %s",async(state)=>{
+    const data=state==="none"?{...snapshot,state,point:null,restoreEnabled:true}:state==="expired"?{...snapshot,state,serverNow:point.expiresAt,restoreEnabled:true}:{...snapshot,state,point:{...point,restoredAt:snapshot.serverNow,restoredByAdmin:"admin@example.test"},restoreEnabled:true}
+    await render(data)
+    expect(btn("Restaurar datos")).toBeUndefined()
   })
   it("shows unavailable for failed schema/authorization, never no point",async()=>{
     await render({state:"unavailable"})
@@ -82,5 +88,12 @@ describe("Zona de peligro",()=>{
     expect(JSON.parse(init.body)).toEqual({action:"restore",userId,recoveryId,confirmEmail:email})
     expect(host.textContent).toContain("Punto restaurado")
     expect(host.textContent).toContain("Restauración confirmada por el servidor.")
+  })
+  it.each(["es","en","da","fr","pt","zh"] as const)("no restore without eligible point or open gate in %s",async lang=>{
+    locale=lang
+    const dictionary=translations[lang]
+    await render({...snapshot,state:"none",point:null,restoreEnabled:true})
+    expect(host.textContent).toContain(dictionary.admin_workspace_recovery_none)
+    expect(btn(dictionary.admin_workspace_recovery_restore)).toBeUndefined()
   })
 })

@@ -11,7 +11,7 @@ name: Revisión
 
 on:
   push:
-    branches: [main]
+    branches: [main, dot/stripe-sandbox-verification]
   pull_request:
   workflow_dispatch:
 
@@ -172,6 +172,15 @@ jobs:
       - name: Pruebas de toda la app
         id: app-complete-check
         run: node e2e/local/with-env.mjs npx playwright test --project=local
+
+      # Separate local server on port 3117, no change to default or production flags.
+      - name: Recuperación real de contenido — solo Supabase desechable y puertas de prueba habilitadas
+        if: steps.app-complete-check.conclusion == 'success'
+        env:
+          GM_RECOVERY_ENABLE_TEST: "1"
+          VERIFIED_WORKSPACE_RECOVERY: "true"
+          VERIFIED_ADMIN_WORKSPACE_RESTORE: "true"
+        run: node e2e/local/with-env.mjs npx playwright test --config=playwright.recovery.config.ts
 
       - name: Diagnóstico de toda la app antes de reiniciar datos desechables
         if: always() && !cancelled() && steps.app-complete-check.conclusion == 'failure'

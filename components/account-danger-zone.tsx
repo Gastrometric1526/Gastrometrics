@@ -92,8 +92,8 @@ export function AccountDangerZone() {
   const [deleteError, setDeleteError] = useState("")
   const [isDeleting, setIsDeleting] = useState(false)
 
-  const [recovery, setRecovery] = useState<{enabled:boolean;recovery?:{id:string;expiresAt:string}|null}>({enabled:false})
-  const [wipeAction, setWipeAction] = useState<"wipe"|"restore"|null>(null)
+  const [recovery, setRecovery] = useState<{enabled:boolean;canWipe?:boolean;pending?:boolean;expiresAt?:string|null}>({enabled:false})
+  const [wipeAction, setWipeAction] = useState<"wipe"|null>(null)
   const [wipeEmail,setWipeEmail] = useState("")
   const [wipeError,setWipeError] = useState("")
   const [wipeBusy,setWipeBusy] = useState(false)
@@ -104,9 +104,10 @@ export function AccountDangerZone() {
     return ()=>{active=false}
   },[user?.id])
   const submitRecovery=async()=>{
+    if (wipeAction !== "wipe" || !recovery.enabled || !recovery.canWipe || !matches(wipeEmail)) return
     setWipeBusy(true);setWipeError("")
     try{
-      const response=await fetch("/api/account/wipe-content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmEmail:wipeEmail,action:wipeAction,recoveryId:recovery.recovery?.id})})
+      const response=await fetch("/api/account/wipe-content",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirmEmail:wipeEmail,action:"wipe"})})
       if(!response.ok) throw Error()
       window.location.reload()
     } catch {setWipeError(t("settings_recovery_error"));setWipeBusy(false)}
@@ -151,9 +152,12 @@ export function AccountDangerZone() {
           <CardDescription>{t(recovery.enabled?"settings_recovery_desc":"settings_wipe_content_paused")}</CardDescription>
         </CardHeader>
         {recovery.enabled ? <CardContent className="space-y-4">
-          {wipeAction ? <ConfirmByEmail id="workspace-recovery-email" intro={t(wipeAction==="restore"?"settings_recovery_restore_confirm":"settings_recovery_confirm")} value={wipeEmail} onChange={setWipeEmail} error={wipeError} busy={wipeBusy} busyLabel={t("settings_wipe_content_wiping")} confirmLabel={t(wipeAction==="restore"?"settings_recovery_restore":"settings_wipe_content_confirm_button")} onCancel={()=>{setWipeAction(null);setWipeEmail("");setWipeError("")}} onConfirm={()=>void submitRecovery()} /> :
-          <Button variant="destructive" onClick={()=>setWipeAction(recovery.recovery?"restore":"wipe")}>{t(recovery.recovery?"settings_recovery_restore":"settings_wipe_content_button")}</Button>}
-          {recovery.recovery && <p className="text-sm text-muted-foreground">{t("settings_recovery_until").replace("{date}",formatDateTime(recovery.recovery.expiresAt))}</p>}
+          {recovery.canWipe ? (wipeAction ? <ConfirmByEmail id="workspace-recovery-email" intro={t("settings_recovery_confirm")} value={wipeEmail} onChange={setWipeEmail} error={wipeError} busy={wipeBusy} busyLabel={t("settings_wipe_content_wiping")} confirmLabel={t("settings_wipe_content_confirm_button")} onCancel={()=>{setWipeAction(null);setWipeEmail("");setWipeError("")}} onConfirm={()=>void submitRecovery()} /> :
+          <Button variant="destructive" onClick={()=>setWipeAction("wipe")}>{t("settings_wipe_content_button")}</Button>) : <>
+            <p className="text-sm text-muted-foreground">{t("settings_recovery_support_only")}</p>
+            {recovery.pending && recovery.expiresAt && <p className="text-sm text-muted-foreground">{t("settings_recovery_until").replace("{date}",formatDateTime(recovery.expiresAt))}</p>}
+            <Button variant="outline" asChild><a href="/contacto">{t("settings_recovery_contact_support")}</a></Button>
+          </>}
         </CardContent> :         <CardContent className="space-y-4" data-testid="wipe-content-paused">
           <Badge variant="outline">{t("settings_wipe_content_unavailable")}</Badge>
           <p className="text-sm text-muted-foreground">{t("settings_wipe_content_scope_warning")}</p>
