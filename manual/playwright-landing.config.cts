@@ -2,14 +2,15 @@
  * test:e2e projects or contacts a production API. Start the disposable
  * local backend first with e2e/local/setup-local.mjs --reset. */
 import path from "node:path"
-import { fileURLToPath } from "node:url"
 import { defineConfig, devices } from "@playwright/test"
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
+// manual/package.json is ESM; .cts keeps this suite compatible with the
+// existing CommonJS Playwright fixtures and their app aliases on Node 22.
+const ROOT = path.resolve(__dirname, "..")
 export default defineConfig({
   tsconfig: path.join(ROOT, "tsconfig.json"),
   testDir: "./e2e",
-  testMatch: "public-landing-baseline.spec.ts",
+  testMatch: "public-landing-baseline.spec.cts",
   outputDir: path.join(ROOT, "test-results", "landing-baseline-diagnostics"),
   timeout: 420_000,
   expect: { timeout: 20_000 },

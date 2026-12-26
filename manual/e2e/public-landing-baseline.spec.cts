@@ -5,7 +5,6 @@
  * No DOM insertion, mock API, production login or generated artwork.
  */
 import path from "node:path"
-import { fileURLToPath } from "node:url"
 import fs from "node:fs"
 import { createHash, randomUUID } from "node:crypto"
 import { execFileSync } from "node:child_process"
@@ -25,7 +24,7 @@ import { buildDemo } from "../scripts/landing-demo-data.mjs"
 const texts = { es, en, da, fr, pt, zh }
 type Locale = keyof typeof texts
 const LANGS = Object.keys(texts) as Locale[]
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
+const ROOT = path.resolve(__dirname, "../..")
 const OUT = path.join(ROOT, "test-results", "public-landing-baseline-captures")
 const APP = "http://localhost:3100"
 const hash = (data: Buffer) => createHash("sha256").update(data).digest("hex")

@@ -7,8 +7,8 @@ on:
   pull_request:
     paths:
       - ".github/workflows/public-landing-captures.yml"
-      - "manual/playwright-landing.config.ts"
-      - "manual/e2e/public-landing-baseline.spec.ts"
+      - "manual/playwright-landing.config.cts"
+      - "manual/e2e/public-landing-baseline.spec.cts"
       - "manual/scripts/landing-demo-data.mjs"
   workflow_dispatch:
 
@@ -44,7 +44,7 @@ jobs:
       - name: Navegador Chromium
         run: npx playwright install --with-deps chromium
       - name: Capturar los estados normales de los 14 módulos en seis idiomas
-        run: node e2e/local/with-env.mjs npx playwright test --config=manual/playwright-landing.config.ts
+        run: node e2e/local/with-env.mjs npx playwright test --config=manual/playwright-landing.config.cts
       - name: Capturas y manifest por idioma, originales sin alterar
         uses: actions/upload-artifact@v5
         with:
