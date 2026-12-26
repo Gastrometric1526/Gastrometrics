@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest"
-import { getFromStorage, saveToStorage, removeFromStorage, clearReadCache, STORAGE_KEYS } from "./core"
+import { getFromStorage, saveToStorage, removeFromStorage, clearReadCache, clearBusinessData, setAccountStorageScope, STORAGE_KEYS } from "./core"
 
 // Cubre el bug real corregido en esta sesión: datos de un negocio no-"main" se
 // filtraban hacia/desde las llaves globales compartidas (gastrometrics_${key} / ${key}),
@@ -87,5 +87,67 @@ describe("lib/storage/core: aislamiento de datos por negocio", () => {
     saveToStorage(STORAGE_KEYS.INVENTORY, [], "biz-a")
 
     expect(getFromStorage(STORAGE_KEYS.INVENTORY, "biz-a")).toBeNull()
+  })
+})
+
+
+describe("private local price history and calculation defaults", () => {
+  beforeEach(() => { localStorage.clear(); setAccountStorageScope(null); clearReadCache() })
+  it("quarantines ownerless history and preferences without deleting or adopting legacy bytes", () => {
+    const bytes=JSON.stringify([{ ingredientName: "legacy private product", oldPrice: 15, newPrice: 20 }])
+    const preference=JSON.stringify({ targetFoodCostPercent: 19 })
+    localStorage.setItem("priceChangeNotifications_main", bytes)
+    localStorage.setItem("business_shared_priceChangeNotifications", bytes)
+    localStorage.setItem("pricingDefaults", preference)
+    setAccountStorageScope("owner-a")
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"main")).toBeNull()
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"shared")).toBeNull()
+    expect(getFromStorage(STORAGE_KEYS.PRICING_DEFAULTS,"main")).toBeNull()
+    saveToStorage(STORAGE_KEYS.NOTIFICATIONS,[{ingredientName:"new owner-a product"}],"main")
+    saveToStorage(STORAGE_KEYS.PRICING_DEFAULTS,{targetFoodCostPercent:32},"main")
+    expect(localStorage.getItem("priceChangeNotifications_main")).toBe(bytes)
+    expect(localStorage.getItem("business_shared_priceChangeNotifications")).toBe(bytes)
+    expect(localStorage.getItem("pricingDefaults")).toBe(preference)
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"main")).toEqual([{ingredientName:"new owner-a product"}])
+  })
+  it("isolates main aliases, a shared team business, sign-out and rapid account switching", () => {
+    setAccountStorageScope("a")
+    saveToStorage(STORAGE_KEYS.NOTIFICATIONS,[{oldPrice:15}],"main")
+    saveToStorage(STORAGE_KEYS.NOTIFICATIONS,[{oldPrice:25}],"shared")
+    saveToStorage(STORAGE_KEYS.PRICING_DEFAULTS,{targetFoodCostPercent:25},"shared")
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS)).toEqual([{oldPrice:15}])
+    setAccountStorageScope(null)
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"main")).toBeNull()
+    saveToStorage(STORAGE_KEYS.NOTIFICATIONS,[{oldPrice:999}],"main")
+    setAccountStorageScope("b")
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"main")).toBeNull()
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"shared")).toBeNull()
+    expect(getFromStorage(STORAGE_KEYS.PRICING_DEFAULTS,"shared")).toBeNull()
+    saveToStorage(STORAGE_KEYS.NOTIFICATIONS,[{oldPrice:99}],"shared")
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"shared")).toEqual([{oldPrice:99}])
+    // A previous user's confirmed-but-late callback cannot write to the new account.
+    saveToStorage(STORAGE_KEYS.NOTIFICATIONS,[{oldPrice:333}],"shared","a")
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"shared","a")).toBeNull()
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"shared")).toEqual([{oldPrice:99}])
+    setAccountStorageScope("a")
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"shared")).toEqual([{oldPrice:25}])
+    expect(getFromStorage(STORAGE_KEYS.PRICING_DEFAULTS,"shared")).toEqual({targetFoodCostPercent:25})
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"main")).toEqual([{oldPrice:15}])
+    setAccountStorageScope(null)
+  })
+  it("scoped removal and business cleanup never delete another account or legacy bytes", () => {
+    localStorage.setItem("business_shared_priceChangeNotifications","[{\"oldPrice\":7}]")
+    setAccountStorageScope("a")
+    saveToStorage(STORAGE_KEYS.NOTIFICATIONS,[{oldPrice:1}],"shared")
+    setAccountStorageScope("b")
+    saveToStorage(STORAGE_KEYS.NOTIFICATIONS,[{oldPrice:2}],"shared")
+    clearBusinessData("shared")
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"shared")).toBeNull()
+    setAccountStorageScope("a")
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"shared")).toEqual([{oldPrice:1}])
+    removeFromStorage(STORAGE_KEYS.NOTIFICATIONS,"shared")
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"shared")).toBeNull()
+    expect(localStorage.getItem("business_shared_priceChangeNotifications")).toBe('[{"oldPrice":7}]')
+    setAccountStorageScope(null)
   })
 })

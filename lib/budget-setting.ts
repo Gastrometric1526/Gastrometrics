@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
-import { getBusinessById, updateBusiness } from "@/lib/storage/businesses"
+import { getBusinessById, updateBusiness, useAllBusinesses } from "@/lib/storage/businesses"
 import { isMonthlyBudget, type MonthlyBudget } from "@/lib/forecast"
 
 const MAIN_KEY = "budget_main"
@@ -30,22 +30,26 @@ export async function saveBudget(businessId: string | null | undefined, budget: 
 }
 
 export function useBudget(businessId: string | null | undefined, userMetadata?: Record<string, unknown>): [MonthlyBudget | null, (b: MonthlyBudget) => Promise<boolean>] {
-  const [budget, setBudget] = useState<MonthlyBudget | null>(() => budgetFor(businessId, userMetadata))
+  const isMain = !businessId || businessId === "main"
+  // Named businesses arrive asynchronously. Subscribe to the accepted cache rather
+  // than freezing its initial empty snapshot when the user enters Planning.
+  const businesses = useAllBusinesses(!isMain)
+  const named = businesses.find(b => b.id === businessId)?.budget
+  const [mainBudget, setMainBudget] = useState<MonthlyBudget | null>(() => budgetFor("main", userMetadata))
   useEffect(() => {
-    setBudget(budgetFor(businessId, userMetadata))
+    setMainBudget(budgetFor("main", userMetadata))
     const onChange = (e: Event) => {
       const d = (e as CustomEvent<{ businessId: string; budget: MonthlyBudget }>).detail
-      if (d.businessId === (businessId || "main")) setBudget(d.budget)
+      if (d.businessId === "main") setMainBudget(d.budget)
     }
     window.addEventListener(EVENT, onChange)
     return () => window.removeEventListener(EVENT, onChange)
-  }, [businessId, userMetadata])
+  }, [userMetadata])
   const save = useCallback(
-    async (b: MonthlyBudget) => {
-      setBudget(b)
-      return saveBudget(businessId, b)
-    },
+    // The accepted update reaches the business cache / main event only after the
+    // server confirms. Do not present rejected edits as the current budget.
+    (b: MonthlyBudget) => saveBudget(businessId, b),
     [businessId],
   )
-  return [budget, save]
+  return [isMain ? mainBudget : isMonthlyBudget(named) ? named : null, save]
 }

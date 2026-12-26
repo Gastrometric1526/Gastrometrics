@@ -324,7 +324,7 @@ export const EMAIL_LABELS: Record<EmailLang, Record<EmailLabelKeys, string>> = {
     e05_label_next_charge: "Próximo cobro",
     e05_value_none: "Ninguno",
     e05_body2:
-      "En Foodie no vas a poder generar PDFs con el costo real de tus platos, y hay límites de cantidad en ingredientes y recetas. <strong style=\"color:#1A1512\">Tus datos no se borran</strong> — fichas, ingredientes, menús e inventario se quedan guardados tal cual están.",
+      "En Foodie mantienes recetas e ingredientes ilimitados en tu espacio personal. No podrás crear negocios nuevos ni generar PDFs administrativos con costos. <strong style=\"color:#1A1512\">Tus datos no se borran</strong> — fichas, ingredientes, menús e inventario se quedan guardados tal cual están.",
     e05_cta: "Reactivar mi plan",
     e05_footnote: "¿Cancelaste por algo que nos falta? Responde este correo y cuéntanos — lo leemos nosotros, no un bot.",
     e06_title: "Cambio de plan aplicado",
@@ -522,7 +522,7 @@ export const EMAIL_LABELS: Record<EmailLang, Record<EmailLabelKeys, string>> = {
     e05_label_next_charge: "Next charge",
     e05_value_none: "None",
     e05_body2:
-      "On Foodie you won't be able to generate PDFs with the real cost of your dishes, and there are quantity limits on ingredients and recipes. <strong style=\"color:#1A1512\">Your data isn't deleted</strong> — recipe sheets, ingredients, menus, and inventory stay exactly as they are.",
+      "On Foodie you keep unlimited recipes and ingredients in your personal workspace. You cannot create new businesses or generate administrative PDFs with costs. <strong style=\"color:#1A1512\">Your data isn't deleted</strong> — recipe sheets, ingredients, menus, and inventory stay exactly as they are.",
     e05_cta: "Reactivate my plan",
     e05_footnote: "Cancelled because something's missing? Reply to this email and tell us — a real person reads it, not a bot.",
     e06_title: "Plan change applied",
@@ -720,7 +720,7 @@ export const EMAIL_LABELS: Record<EmailLang, Record<EmailLabelKeys, string>> = {
     e05_label_next_charge: "Næste opkrævning",
     e05_value_none: "Ingen",
     e05_body2:
-      "På Foodie kan du ikke længere generere PDF'er med den reelle omkostning for dine retter, og der er mængdebegrænsninger på ingredienser og opskrifter. <strong style=\"color:#1A1512\">Dine data bliver ikke slettet</strong> — opskrifter, ingredienser, menuer og lager forbliver præcis som de er.",
+      "Med Foodie beholder du ubegrænsede opskrifter og ingredienser i dit personlige arbejdsområde. Du kan ikke oprette nye virksomheder eller generere administrative PDF’er med omkostninger. <strong style=\"color:#1A1512\">Dine data bliver ikke slettet</strong> — opskrifter, ingredienser, menuer og lager forbliver præcis som de er.",
     e05_cta: "Genaktiver min plan",
     e05_footnote: "Annullerede du på grund af noget, vi mangler? Svar på denne e-mail og fortæl os det — en rigtig person læser den, ikke en bot.",
     e06_title: "Planændring udført",
@@ -918,7 +918,7 @@ export const EMAIL_LABELS: Record<EmailLang, Record<EmailLabelKeys, string>> = {
     e05_label_next_charge: "Prochain prélèvement",
     e05_value_none: "Aucun",
     e05_body2:
-      "Sur Foodie, vous ne pourrez plus générer de PDF avec le coût réel de vos plats, et le nombre d'ingrédients et de recettes est limité. <strong style=\"color:#1A1512\">Vos données ne sont pas supprimées</strong> : fiches techniques, ingrédients, menus et inventaire restent exactement tels quels.",
+      "Foodie conserve les recettes et ingrédients illimités dans votre espace personnel. Vous ne pouvez pas créer de nouveaux établissements ni générer des PDF administratifs avec les coûts. <strong style=\"color:#1A1512\">Vos données ne sont pas supprimées</strong> : fiches techniques, ingrédients, menus et inventaire restent exactement tels quels.",
     e05_cta: "Réactiver mon forfait",
     e05_footnote: "Vous avez annulé parce qu'il nous manque quelque chose ? Répondez à cet e-mail et dites-le-nous : une vraie personne le lit, pas un robot.",
     e06_title: "Changement de forfait appliqué",
@@ -1116,7 +1116,7 @@ export const EMAIL_LABELS: Record<EmailLang, Record<EmailLabelKeys, string>> = {
     e05_label_next_charge: "Próxima cobrança",
     e05_value_none: "Nenhuma",
     e05_body2:
-      "No Foodie você não vai conseguir gerar PDFs com o custo real dos seus pratos, e há limites de quantidade em ingredientes e receitas. <strong style=\"color:#1A1512\">Seus dados não são apagados</strong> — fichas técnicas, ingredientes, menus e estoque continuam exatamente como estão.",
+      "No Foodie você mantém receitas e ingredientes ilimitados em seu espaço pessoal. Não pode criar novos negócios nem gerar PDFs administrativos com custos. <strong style=\"color:#1A1512\">Seus dados não são apagados</strong> — fichas técnicas, ingredientes, menus e estoque continuam exatamente como estão.",
     e05_cta: "Reativar meu plano",
     e05_footnote: "Cancelou por algo que está faltando? Responda este e-mail e nos conte — uma pessoa real lê, não um robô.",
     e06_title: "Mudança de plano aplicada",
@@ -1311,7 +1311,7 @@ export const EMAIL_LABELS: Record<EmailLang, Record<EmailLabelKeys, string>> = {
     e05_label_next_charge: "下次扣费",
     e05_value_none: "无",
     e05_body2:
-      "在 Foodie 套餐下，你将无法生成包含菜品真实成本的 PDF，食材和菜谱数量也会受到限制。<strong style=\"color:#1A1512\">你的数据不会被删除</strong>——菜谱、食材、菜单和库存都会保持原样。",
+      "Foodie 保留个人工作区中的无限配方和食材。你不能创建新商户或生成包含成本的管理 PDF。 <strong style=\"color:#1A1512\">你的数据不会被删除</strong>——菜谱、食材、菜单和库存都会保持原样。",
     e05_cta: "重新激活我的套餐",
     e05_footnote: "如果是因为我们缺少某项功能而取消的，请回复此邮件告诉我们——我们是真人查看，不是机器人。",
     e06_title: "套餐变更已生效",

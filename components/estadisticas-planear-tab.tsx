@@ -6,7 +6,7 @@
  * lib/forecast.ts (y lib/labor.ts para el personal); aquí solo se muestran.
  */
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import {
   ShoppingCart,
@@ -29,11 +29,11 @@ import { formatCurrency } from "@/lib/currency"
 import { formatMonthYear, formatWeekdayDate, toIsoDate } from "@/lib/date-format"
 import { getDateLocale } from "@/lib/i18n/translations"
 import { cn } from "@/lib/utils"
-import { getSalesImports } from "@/lib/storage/sales-imports"
-import { getSellableRecipes } from "@/lib/storage/products"
+import { useSalesImports } from "@/lib/storage/sales-imports"
+import { useSellableRecipes, useProductsLoaded, ensureProductsLoaded } from "@/lib/storage/products"
 import { lineTaxAndCommission } from "@/lib/sales-analytics"
-import { getMenus } from "@/lib/menus"
-import { getBusinessById } from "@/lib/storage/businesses"
+import { useMenus } from "@/lib/menus"
+import { useAllBusinesses, useBusinessesLoaded, refreshBusinesses } from "@/lib/storage/businesses"
 import { budgetFoodCost, budgetLine, dayOf, forecastSales, monthDays, type BudgetLine, type MonthlyBudget } from "@/lib/forecast"
 import { laborInRange } from "@/lib/labor"
 import { useBudget } from "@/lib/budget-setting"
@@ -55,8 +55,27 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
   const { schedule: staffSchedule } = useStaffSchedule(businessId)
 
   const today = toIsoDate(new Date())
-  const imports = getSalesImports(businessId)
-  const business = businessId !== "main" ? getBusinessById(businessId) : null
+  const imports = useSalesImports(businessId)
+  const recipes = useSellableRecipes(businessId)
+  const menus = useMenus(businessId)
+  const businesses = useAllBusinesses(businessId !== "main")
+  const business = businessId !== "main" ? businesses.find(b => b.id === businessId) : null
+  const productsReady = useProductsLoaded(businessId)
+  const businessesReady = useBusinessesLoaded()
+  const budgetReady = productsReady && (businessId === "main" || businessesReady)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const [loadTimedOut, setLoadTimedOut] = useState(false)
+  useEffect(() => {
+    setLoadTimedOut(false)
+    if (budgetReady || !canBudget) return
+    const timer = setTimeout(() => setLoadTimedOut(true), 15_000)
+    return () => clearTimeout(timer)
+  }, [budgetReady, canBudget, loadAttempt])
+  const retryBudgetData = () => {
+    setLoadAttempt(n => n + 1)
+    void ensureProductsLoaded(businessId)
+    if (businessId !== "main") void refreshBusinesses()
+  }
   const locale = getDateLocale(language)
   const forecast = useMemo(() => forecastSales(imports, today, { horizon: 7, weeks: 4 }), [imports, today])
   const weekTotal = Math.round(forecast.reduce((s, d) => s + d.revenue, 0) * 100) / 100
@@ -70,8 +89,6 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
     let foodCost = 0
     // ISV incluido y comisiones de lo vendido (docs/386): no son ganancia.
     let deductions = 0
-    const recipes = getSellableRecipes(businessId)
-    const menus = getMenus(businessId)
     for (const imp of imports) {
       for (const line of imp.lines ?? []) {
         // Una nota de crédito (docs/449) viene con cantidad 0 y venta en negativo: también cuenta.
@@ -86,7 +103,7 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
       }
     }
     return { sales: Math.round(sales * 100) / 100, foodCost: Math.round(foodCost * 100) / 100, deductions }
-  }, [imports, start, today, businessId])
+  }, [imports, start, today, recipes, menus])
   const shiftsMonth = staffSchedule.shifts.length ? laborInRange(staffSchedule.shifts, start, today) : null
   const laborActual = shiftsMonth && shiftsMonth.shifts > 0 ? shiftsMonth.cost : Math.round(((business?.expenses?.laborCosts || 0) * elapsed) / daysInMonth * 100) / 100
   const laborFromShifts = !!shiftsMonth && shiftsMonth.shifts > 0
@@ -196,7 +213,7 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
                   {t("budget_desc").replace("{elapsed}", String(elapsed)).replace("{days}", String(daysInMonth))}
                 </p>
               </div>
-              {!isMember && (
+              {!isMember && budgetReady && (
                 <Button variant={budget ? "outline" : "default"} onClick={() => setEditing(true)} data-testid="budget-edit">
                   {budget ? t("budget_edit") : t("budget_set")}
                 </Button>
@@ -204,7 +221,12 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            {!budget || !lines ? (
+            {!budgetReady ? (
+              loadTimedOut ? <div role="alert" className="space-y-2">
+                <p>{t("estadisticas_toast_load_error_desc")}</p>
+                <Button variant="outline" onClick={retryBudgetData}>{t("admin_ui_retry")}</Button>
+              </div> : <p role="status" className="text-muted-foreground">{t("common_loading")}</p>
+            ) : !budget || !lines ? (
               <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">{isMember ? t("budget_empty_member") : t("budget_empty")}</p>
             ) : (
               <>
@@ -243,7 +265,7 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
       </CostOnly>
       )}
 
-      <BudgetDialog
+      {editing && budgetReady && canBudget && !isMember && <CostOnly><BudgetDialog
         open={editing}
         onOpenChange={setEditing}
         initial={
@@ -256,11 +278,11 @@ export function EstadisticasPlanearTab({ businessId }: { businessId: string }) {
           }
         }
         onSave={async (b) => {
-          const ok = await saveBudget(b)
+          const ok = await saveBudget(b).catch(() => false)
           toast(ok ? { title: t("budget_saved") } : { title: t("budget_save_error"), variant: "destructive" })
           if (ok) setEditing(false)
         }}
-      />
+      /></CostOnly>}
     </div>
   )
 }
@@ -350,8 +372,8 @@ function BudgetDialog({
             ] as const
           ).map(([k, label]) => (
             <div key={k}>
-              <Label className="text-xs">{label}</Label>
-              <NumericInput value={b[k]} onChange={(v) => set(k, v)} decimalPlaces={k === "foodCostPercent" ? 1 : 2} min={0} max={k === "foodCostPercent" ? 100 : undefined} />
+              <Label htmlFor={`budget-${k}`} className="text-xs">{label}</Label>
+              <NumericInput id={`budget-${k}`} value={b[k]} onChange={(v) => set(k, v)} decimalPlaces={k === "foodCostPercent" ? 1 : 2} min={0} max={k === "foodCostPercent" ? 100 : undefined} />
             </div>
           ))}
         </div>

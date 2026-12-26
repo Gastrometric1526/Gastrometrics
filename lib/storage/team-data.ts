@@ -23,7 +23,9 @@ export interface TeamRouteRow {
 const decisions = new Map<string, Promise<boolean>>()
 onStorageReset(() => decisions.clear())
 
-export function usesTeamRoute(businessId?: string | null): Promise<boolean> {
+/** A read must not accept an empty direct-RLS result after a failed route lookup.
+ * Writes retain the old fallback, but no failed decision is cached. */
+export function usesTeamRoute(businessId?: string | null, strictRead = false): Promise<boolean> {
   if (!businessId || businessId === "main") return Promise.resolve(false)
   let decision = decisions.get(businessId)
   if (!decision) {
@@ -32,12 +34,23 @@ export function usesTeamRoute(businessId?: string | null): Promise<boolean> {
         rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>
       }
       const { data, error } = await supabase.rpc("member_sees_costs", { target_business_id: businessId })
-      if (error) return false
+      if (error) {
+        // Pre-0044 compatibility only; a transient auth/network/RPC failure is
+        // not evidence that the caller can read costs directly.
+        const code = (error as { code?: string }).code
+        if (code === "42883" || code === "PGRST202") return false
+        throw error
+      }
+      if (typeof data !== "boolean") throw new Error("team-route-unconfirmed")
       return data === false
-    })().catch(() => false)
-    decisions.set(businessId, decision)
+    })()
+    const pending = decision
+    decisions.set(businessId, pending)
+    void pending.catch(() => {
+      if (decisions.get(businessId) === pending) decisions.delete(businessId)
+    })
   }
-  return decision
+  return strictRead ? decision : decision.catch(() => false)
 }
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {

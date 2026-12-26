@@ -10,7 +10,8 @@ import { CRON_JOBS } from "@/lib/cron-jobs"
 vi.mock("@/contexts/language-context", () => ({ useLanguage: () => ({ t: (key: keyof typeof es) => es[key] ?? key, language: "es" }) }))
 const healthy = {
   checkedAt: "2026-12-25T18:00:00Z", problems: [], database: { ok: true }, config: { stripeMode: "live" },
-  provider: { available: true }, webhook: { configured: true, healthy: true },
+  checks: { schema: true, crons: true, dailySteps: true, appEmails: true },
+  provider: { available: true, complete: true }, webhook: { configured: true, healthy: true },
   crons: CRON_JOBS.map(c => ({ job: c.job, ok: true, late: false })),
 } as unknown as HealthResponse
 const zero = { mode: "live", currency: "usd", mrr: 0, collected30d: 0, activeSubscriptions: 0, failed: [], scheduledCancellations: [] } as unknown as RevenueSnapshot
@@ -34,6 +35,10 @@ describe("Admin actionable summary", () => {
     expect(host.textContent).not.toContain(es.admin_todo_clear)
     expect(host.textContent).toContain(es.admin_todo_incomplete)
     render("ready", null)
+    expect(host.textContent).not.toContain(es.admin_todo_clear)
+    render("ready", { ...healthy, provider: { ...healthy.provider, complete: false } } as HealthResponse)
+    expect(host.textContent).not.toContain(es.admin_todo_clear)
+    render("ready", { ...healthy, checks: { ...healthy.checks, dailySteps: false } } as HealthResponse)
     expect(host.textContent).not.toContain(es.admin_todo_clear)
     render("ready", healthy, {...zero,mode:"test"})
     expect(host.textContent).not.toContain(es.admin_todo_clear)

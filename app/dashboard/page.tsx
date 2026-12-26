@@ -4,7 +4,7 @@ import {onboardingState} from "@/lib/onboarding"
 import {isExampleIngredientName,isExampleRecipeName} from "@/lib/example-seed"
 import {useIngredientsLoaded} from "@/lib/storage/ingredients"
 import {useRecipesLoaded} from "@/lib/storage/recipes"
-import { OfflineSnapshotCard } from "@/components/offline-snapshot"
+import { OfflineSnapshotAdviceSignal } from "@/components/offline-snapshot"
 import { recipeServingCost } from "@/lib/menu-cost"
 import { useState, useEffect, useCallback, useRef } from "react"
 import { AccountDeletionNotice } from "@/components/account-recovery-cards"
@@ -66,7 +66,7 @@ import { BusinessLockedNotice } from "@/components/business-lock-overlay"
 import { AllergenFeaturePrompt } from "@/components/allergen-feature-prompt"
 import { ReferralInviteeCard } from "@/components/referral-invitee-card"
 import { refreshPlanStatus } from "@/lib/plan-status"
-import { useFeatureAccess, useActiveMembership, setCurrentPlanSlug, getMinimumPlanForFeature,getMaxBusinesses } from "@/lib/plan-access"
+import { useFeatureAccess, useActiveMembership, setCurrentPlanSlug, getMinimumPlanForFeature,getMaxBusinesses,useCurrentPlanSlug } from "@/lib/plan-access"
 import type { FeatureKey } from "@/lib/plans"
 import { Lock, Sparkles } from "lucide-react"
 import { useNavigationItems } from "@/components/sidebar"
@@ -121,6 +121,8 @@ function DashboardContent() {
   const canAccessPurchaseOrdersAuto = useFeatureAccess("purchase_orders_auto")
   const canAccessStatsPanorama = useFeatureAccess("stats_panorama")
   const { active: previewActive, member: previewMember } = useActiveMembership()
+  useCurrentPlanSlug()
+  const businessCreationLocked = getMaxBusinesses() === 0
   const [showAddDialog, setShowAddDialog] = useState(false)
   // A request started during auth bootstrap can be invalidated before it resolves.
   // Subscribe to accepted cache snapshots instead of freezing its transient [] result.
@@ -581,7 +583,7 @@ function DashboardContent() {
           <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8 space-y-10">
             {/* Cuenta por eliminarse: «Reactivar mi cuenta» (docs/285). */}
             <AccountDeletionNotice />
-            <OfflineSnapshotCard businessId="main" />
+            <OfflineSnapshotAdviceSignal businessId="main" />
             {/* Header Section */}
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
               <div className="space-y-1.5 flex-1 min-w-0" data-tour="dash-header">
@@ -737,7 +739,7 @@ function DashboardContent() {
                 cuatro valores reales de siempre (calculateCurrentStats más arriba),
                 solo cambia cómo se presentan. */}
             <AdviceSignal id="bienvenida-04" when={welcomeWasSkipped&&mainIngReady&&mainRecipeReady&&guideBusinessesLoaded&&!businesses.length&&getIngredients(null).every(i=>isExampleIngredientName(i.name))&&getRecipes(null).every(r=>isExampleRecipeName(r.name))&&!previewActive} selector='[data-tour="dash-quick-actions"]'/>
-            <AdviceSignal id="cuenta-03" when={mainRecipeReady&&guideBusinessesLoaded&&!previewActive&&businesses.filter(b=>b.ownerId===user?.id&&b.isActive!==false).length===1&&businesses.length<getMaxBusinesses()&&getRecipes(null).filter(r=>!isExampleRecipeName(r.name)).length>=3} selector='[data-tour="dash-add-business"]'/>
+            <AdviceSignal id="cuenta-03" when={mainRecipeReady&&guideBusinessesLoaded&&!previewActive&&businesses.filter(b=>b.ownerId===user?.id&&b.isActive!==false).length===1&&businesses.filter(b=>b.ownerId===user?.id).length<getMaxBusinesses()&&getRecipes(null).filter(r=>!isExampleRecipeName(r.name)).length>=3} selector='[data-tour="dash-add-business"]'/>
             <AdviceSignal id="cuenta-04" when={guideBusinessesLoaded&&!previewActive&&businesses.filter(b=>b.ownerId===user?.id&&b.isActive!==false).length>=2&&hasGuidanceFact(user?.id,null,"second-business-created")&&!hasGuidanceFact(user?.id,null,"business-visited")} selector='[data-tour="dash-business-card"]'/>
             <AdviceSignal id="ingredientes-06" when={mainIngReady&&canMermaGuidance===true&&getIngredients(null).filter(i=>!i.recipeId&&!isExampleIngredientName(i.name)).length>=3&&!getIngredients(null).some(i=>i.merma?.enabled)} selector='[data-tour="dash-quick-actions"]'/>
             <AdviceSignal id="bienvenida-03" when={mainRecipeReady&&seeCosts&&getRecipes(null).filter(r=>!isSubRecipe(r)&&!isExampleRecipeName(r.name)&&r.totalCost>0).length===1} selector='[data-tour="dash-stats"]'/>
@@ -817,8 +819,8 @@ function DashboardContent() {
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <h2 className="text-xl font-semibold tracking-[-0.02em] text-foreground">{t("dashboard_quick_actions")}</h2>
                 <Button onClick={() => setShowAddDialog(true)} data-tour="dash-add-business" size="sm" variant="outline">
-                  <PlusCircle className="h-4 w-4 mr-2" />
-                  {t("dashboard_add_business")}
+                  {businessCreationLocked ? <Lock className="h-4 w-4 mr-2" /> : <PlusCircle className="h-4 w-4 mr-2" />}
+                  {t(businessCreationLocked ? "addbiz_paid_cta" : "dashboard_add_business")}
                 </Button>
               </div>
 

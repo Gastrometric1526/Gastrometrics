@@ -3,6 +3,7 @@ import { act, createElement } from "react"
 import { createRoot } from "react-dom/client"
 import { getAllBusinesses, refreshBusinesses, useAllBusinesses } from "./businesses"
 import { resetAllStorageCaches } from "./supabase-cache"
+import { teamRead, usesTeamRoute } from "./team-data"
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 const { mockClient } = vi.hoisted(() => ({ mockClient: vi.fn() }))
 vi.mock("@/lib/supabase/client", () => ({ getSupabaseBrowserClient: mockClient }))
@@ -31,6 +32,19 @@ describe("businesses accepted-snapshot localStorage mirror", () => {
     expect(getAllBusinesses().map(b => b.id)).toEqual(["account-b"])
     expect(localStorage.getItem("businesses")).toContain("account-b")
     expect(localStorage.getItem("businesses")).not.toContain("account-a-secret")
+  })
+  it("does not accept an incomplete membership lookup as loaded and retries", async () => {
+    const owner = row("own"), invited = row("invited")
+    const selectMembers = vi.fn().mockResolvedValueOnce({ data: null, error: new Error("temporary membership failure") }).mockResolvedValue({ data: [{ business_id: invited.id }], error: null })
+    mockClient.mockReturnValue({ from: (table: string) => ({ select: () => table === "businesses" ? { order: () => Promise.resolve({ data: [owner], error: null }) } : selectMembers() }) })
+    vi.mocked(usesTeamRoute).mockResolvedValueOnce(true)
+    vi.mocked(teamRead).mockResolvedValueOnce([{ ...invited, business_id: null }])
+    await refreshBusinesses()
+    expect(getAllBusinesses()).toEqual([])
+    await refreshBusinesses()
+    expect(getAllBusinesses().map(b=>b.id).sort()).toEqual(["invited", "own"])
+    expect(teamRead).toHaveBeenCalledWith("businesses", invited.id)
+    expect(usesTeamRoute).toHaveBeenCalledWith(invited.id, true)
   })
   it("reactive dashboard ownership becomes visible after bootstrap supersedes a pending business read", async () => {
     let resolveOld!: (value: { data: ReturnType<typeof row>[]; error: null }) => void

@@ -27,32 +27,61 @@ export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS]
 const recentReads = new Map<string, { data: any; timestamp: number }>()
 const READ_CACHE_TTL = 1000 // 1 segundo de cache para lecturas frecuentes
 
+// These are the only legacy core-store keys still used by production workflows.
+// A business id alone is insufficient: "main" is shared by all accounts, and even
+// a real team business may be used by several different authenticated users.
+const ACCOUNT_PRIVATE_KEYS = new Set<StorageKey>([STORAGE_KEYS.NOTIFICATIONS, STORAGE_KEYS.PRICING_DEFAULTS])
+const ACCOUNT_STORAGE_PREFIX = "gm:account-storage:v1:"
+let accountScope: string | null = null
+
+/** Called by the authenticated provider, never inferred from old localStorage keys. */
+export function setAccountStorageScope(userId: string | null): void {
+  if (accountScope === userId) return
+  accountScope = userId
+  recentReads.clear()
+}
+
+export function getAccountStorageScope(): string | null { return accountScope }
+
+function accountKey(key: StorageKey, businessId?: string | null): string | null {
+  if (!accountScope) return null
+  return `${ACCOUNT_STORAGE_PREFIX}${encodeURIComponent(accountScope)}:${key}:${encodeURIComponent(businessId || "main")}`
+}
+
+/** Legacy private records had no authenticated owner. Leave their bytes intact but never
+ * read, mirror or guess an owner for them in a new account. A future verified migration
+ * may recover them with explicit provenance; automatic adoption would leak past data. */
+function storageKeys(key: StorageKey, businessId?: string | null, expectedAccount?: string | null): string[] {
+  if (ACCOUNT_PRIVATE_KEYS.has(key)) {
+    if (expectedAccount !== undefined && expectedAccount !== accountScope) return []
+    const scoped = accountKey(key, businessId)
+    return scoped ? [scoped] : []
+  }
+  const scope = businessId || "main"
+  return scope === "main"
+    ? [`${key}_main`, `business_main_${key}`, `gastrometrics_${key}`, key]
+    : [`${key}_${scope}`, `business_${scope}_${key}`]
+}
+
+function readCacheKey(key: StorageKey, businessId?: string | null): string {
+  return ACCOUNT_PRIVATE_KEYS.has(key) ? accountKey(key, businessId) || "" : `${key}_${businessId || "main"}`
+}
+
 /**
  * Get data from localStorage with multi-key fallback strategy
- * Searches in order: business-prefixed, simple key, gastrometrics-prefixed
+ * Private active-store records use only the authenticated account + business key;
+ * obsolete non-private storage keeps compatibility aliases.
  */
-export function getFromStorage<T>(key: StorageKey, businessId?: string | null): T | null {
+export function getFromStorage<T>(key: StorageKey, businessId?: string | null, expectedAccount?: string | null): T | null {
   if (typeof window === "undefined") return null
 
-  const cacheKey = businessId ? `${key}_${businessId}` : key
+  const possibleKeys = storageKeys(key, businessId, expectedAccount)
+  if (!possibleKeys.length) return null
+  const cacheKey = readCacheKey(key, businessId)
   const cached = recentReads.get(cacheKey)
   if (cached && Date.now() - cached.timestamp < READ_CACHE_TTL) {
     return cached.data
   }
-
-  // "main" (o sin businessId) es el workspace legado de antes de que existiera
-  // multi-negocio — para ese caso sí tiene sentido caer a las llaves globales
-  // (gastrometrics_${key} / ${key}), es la misma data de siempre. Para CUALQUIER
-  // OTRO negocio, esas llaves globales NO le pertenecen — si un negocio nuevo
-  // todavía no guardó nada propio, debe leer una lista vacía, no heredar por
-  // accidente los datos de "main" (o de otro negocio) a través del fallback
-  // global. Este era el bug real detrás de "inventario no aislado por negocio":
-  // cualquier tipo de dato (no solo inventario) de un negocio recién creado caía
-  // en cascada hasta esas llaves compartidas.
-  const isMainOrDefault = !businessId || businessId === "main"
-  const possibleKeys = isMainOrDefault
-    ? [`${key}_main`, `business_main_${key}`, `gastrometrics_${key}`, key]
-    : [`${key}_${businessId}`, `business_${businessId}_${key}`]
 
   for (const storageKey of possibleKeys) {
     try {
@@ -73,25 +102,17 @@ export function getFromStorage<T>(key: StorageKey, businessId?: string | null): 
 }
 
 /**
- * Save data to localStorage in ALL relevant keys for backwards compatibility
+ * Save current private data only to the scoped key. Legacy non-private storage
+ * keeps its aliases for backwards compatibility.
  * This ensures data is accessible from any entry point
  */
-export function saveToStorage<T>(key: StorageKey, data: T, businessId?: string | null): void {
+export function saveToStorage<T>(key: StorageKey, data: T, businessId?: string | null, expectedAccount?: string | null): void {
   if (typeof window === "undefined") return
 
-  // Simétrico al fix de getFromStorage: solo "main" escribe también en las
-  // llaves globales (gastrometrics_${key} / ${key}). Si cualquier OTRO negocio
-  // escribiera ahí también, pisaría silenciosamente los datos de "main" (o de
-  // cualquier negocio nuevo que todavía no tenga llaves propias y cayera en el
-  // fallback global) la próxima vez que ese negocio guardara algo.
   const targetBusinessId = businessId || "main"
-  const isMainOrDefault = targetBusinessId === "main"
-  const keys = isMainOrDefault
-    ? [`${key}_main`, `business_main_${key}`, `gastrometrics_${key}`, key]
-    : [`${key}_${targetBusinessId}`, `business_${targetBusinessId}_${key}`]
-
-  const cacheKey = businessId ? `${key}_${businessId}` : key
-  recentReads.delete(cacheKey)
+  const keys = storageKeys(key, businessId, expectedAccount)
+  if (!keys.length) return
+  recentReads.delete(readCacheKey(key, businessId))
 
   const serializedData = JSON.stringify(data)
 
@@ -121,17 +142,9 @@ export function saveToStorage<T>(key: StorageKey, data: T, businessId?: string |
 export function removeFromStorage(key: StorageKey, businessId?: string | null): void {
   if (typeof window === "undefined") return
 
-  // Mismo motivo que en saveToStorage: borrar datos de un negocio que NO es
-  // "main" nunca debe tocar las llaves globales, o borraría también los datos
-  // de "main" (o de cualquier otro negocio que dependa del fallback global).
-  const targetBusinessId = businessId || "main"
-  const isMainOrDefault = targetBusinessId === "main"
-  const keys = isMainOrDefault
-    ? [`${key}_main`, `business_main_${key}`, `gastrometrics_${key}`, key]
-    : [`${key}_${targetBusinessId}`, `business_${targetBusinessId}_${key}`]
-
-  const cacheKey = businessId ? `${key}_${businessId}` : key
-  recentReads.delete(cacheKey)
+  const keys = storageKeys(key, businessId)
+  if (!keys.length) return
+  recentReads.delete(readCacheKey(key, businessId))
 
   keys.forEach((storageKey) => {
     try {
@@ -153,11 +166,13 @@ export function clearBusinessData(businessId: string): void {
 
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i)
-      if (key && (key.includes(`_${businessId}`) || key.includes(`${businessId}_`))) {
+      if (key && !key.startsWith(ACCOUNT_STORAGE_PREFIX) && ![...ACCOUNT_PRIVATE_KEYS].some(privateKey => key === privateKey || key.startsWith(`${privateKey}_`) || key.endsWith(`_${privateKey}`)) && (key.includes(`_${businessId}`) || key.includes(`${businessId}_`))) {
         keysToRemove.push(key)
       }
     }
 
+    // Do not remove any other account’s private key, or unowned legacy history.
+    for (const key of ACCOUNT_PRIVATE_KEYS) keysToRemove.push(...storageKeys(key, businessId))
     keysToRemove.forEach((key) => localStorage.removeItem(key))
 
     for (const key of recentReads.keys()) {

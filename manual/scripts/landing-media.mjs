@@ -3,21 +3,19 @@
  * en computadora (1440×900) y en celular (390 de ancho, captura alta para que el teléfono de la
  * landing la recorra sola).
  *
- * Uso (con `next dev` corriendo y la cuenta de tester en TESTER_ALLOWLIST_EMAILS):
- *   cd manual && node scripts/landing-media.mjs http://localhost:3000 es,en,da,fr,pt,zh
- *
- * Sin tocar la base real (docs/372): con el servidor de ejemplo local (Supabase falso) y
- * LANDING_LOGIN_URL apuntando a su entrada sin formulario, p. ej.
- *   LANDING_LOGIN_URL=http://localhost:54321/entrar node scripts/landing-media.mjs http://localhost:3300
+ * Uso EXCLUSIVO con la app y el servidor de ejemplo locales (docs/372):
+ *   LANDING_CAPTURE_SYNTHETIC=true LANDING_LOGIN_URL=http://localhost:54321/entrar \
+ *     node scripts/landing-media.mjs http://localhost:3300 es,en,da,fr,pt,zh
+ * No iniciar sesión en producción ni usar una cuenta de cliente. Las capturas de
+ * flujos verificados se toman preferentemente en el CI con Supabase desechable.
  *
  * Nunca sale un tutorial, una pista ni el recorrido guiado en las capturas (pedido del dueño,
  * docs/372): toda bandera de tutorial se lee como «visto» y, por si acaso, se ocultan; si aun así
  * aparece uno, el script lo avisa. El color es siempre el base, Naranja Brasa.
  *
- * Red de seguridad (igual que marketing/instagram/tools/phone-shots.mjs): ninguna escritura sale
- * del navegador — todo POST/PATCH/DELETE a Supabase o a /api se responde en el navegador, salvo
- * el login de desarrollo. Así cambiar el idioma no toca el perfil de la cuenta real.
- * El nombre de la cuenta de prueba se reemplaza por «Chef» y el correo por uno genérico.
+ * Red de seguridad: ambas entradas requieren loopback HTTP y consentimiento
+ * explícito de entorno sintético. Se bloquea toda solicitud de red externa de
+ * la página de la app; las mutaciones de API/REST/Storage se interceptan.
  *
  * Salida: public/landing/{idioma}/desk-<id>.webp, phone-<id>.webp y phone-nav-<id>.webp.
  */
@@ -32,7 +30,19 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const CHROME = process.env.CHROME_PATH || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
 const BASE = process.argv[2] || "http://localhost:3000"
 const LANGS = (process.argv[3] || "es,en,da,fr,pt,zh").split(",")
-const TESTER = process.env.MANUAL_TESTER_EMAIL || "josedanielromero.cr@outlook.com"
+const LOGIN = process.env.LANDING_LOGIN_URL
+function isLocalHttp(raw) {
+  try {
+    const url = new URL(raw)
+    return url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) &&
+      !url.username && !url.password && !url.hash && !url.search
+  } catch { return false }
+}
+if (process.env.LANDING_CAPTURE_SYNTHETIC !== "true" || !isLocalHttp(BASE) || !isLocalHttp(LOGIN) || new URL(BASE).pathname !== "/") {
+  throw new Error("Landing captures require LANDING_CAPTURE_SYNTHETIC=true and local HTTP app/login fixture URLs; production login is forbidden")
+}
+if (!LANGS.length || LANGS.some(lang => !["es", "en", "da", "fr", "pt", "zh"].includes(lang))) throw new Error("Unsupported landing capture locale")
+const allowedOrigins = new Set([new URL(BASE).origin, new URL(LOGIN).origin])
 const RECIPE = process.env.LANDING_RECIPE_PATH || "/ficha-tecnica/demo-recipe-burger?business=main&mode=view"
 const OUT = path.join(__dirname, "..", "..", "public", "landing")
 const ONLY = process.env.LANDING_ONLY ? process.env.LANDING_ONLY.split(",") : null
@@ -66,9 +76,9 @@ const browser = await puppeteer.launch({ executablePath: CHROME, headless: "new"
 const page = await browser.newPage()
 page.setDefaultNavigationTimeout(180000) // next dev compila cada ruta la primera vez
 
-// Restaurante de demostración (scripts/landing-demo-data.mjs): las lecturas de estas tablas
-// se responden con él; el resto de lecturas va a la base real (perfil, plan) sin cambios,
-// salvo la moneda y el nombre del perfil.
+// Restaurante de demostración (scripts/landing-demo-data.mjs): estas lecturas
+// se responden con el fixture; el resto va exclusivamente al backend local de
+// demostración. Estas imágenes no prueban una persistencia de datos real.
 let demo = buildDemo(LANGS[0], "demo-owner")
 const DEMO_TABLES = new Set([...Object.keys(demo.tables), "inventory_snapshots", "purchase_orders", "recipes_trash", "recipe_drafts", "businesses", "invoices"])
 
@@ -97,9 +107,14 @@ await page.setRequestInterception(true)
 page.on("request", async (req) => {
   const url = req.url()
   const method = req.method()
+  // Only loopback requests may reach the fixture. The app can read local data,
+  // but must never authenticate against or mutate a remote service.
+  let address
+  try { address = new URL(url) } catch { return req.abort() }
+  if (["data:", "blob:", "about:"].includes(address.protocol)) return req.continue()
+  if (address.protocol !== "http:" || !allowedOrigins.has(address.origin)) return req.abort()
   const isWrite = !["GET", "HEAD", "OPTIONS"].includes(method)
-  if (isWrite && url.includes("/api/auth/dev-login")) return req.continue()
-  // Lecturas de Supabase por POST (rpc) sí pasan; escrituras no.
+  // Local fixture RPCs may include mutations; no other origin reaches this branch.
   if (isWrite && url.includes("/rest/v1/rpc/")) return req.continue()
   if (isWrite && (url.includes("/rest/v1/") || url.includes("/storage/v1/") || url.includes("/api/")))
     return req.respond({ status: 200, contentType: "application/json", body: url.includes("/rest/") ? "[]" : "{}" })
@@ -114,10 +129,10 @@ page.on("request", async (req) => {
     }
     return req.respond({ status: 200, contentType: "application/json", headers, body: method === "HEAD" ? "" : JSON.stringify(rows) })
   }
-  // Perfil: misma fila real, con la moneda del idioma y sin el nombre de la cuenta de prueba.
+  // Perfil: fila del fixture local, con moneda del idioma y nombre genérico.
   if (table === "profiles" && method === "GET") {
     try {
-      const res = await fetch(url, { headers: req.headers() })
+      const res = await fetch(url, { headers: req.headers(), redirect: "error" })
       const text = await res.text()
       let body = text
       try {
@@ -174,16 +189,8 @@ await page.evaluateOnNewDocument((tours) => {
 }, TOURS)
 
 await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 })
-if (process.env.LANDING_LOGIN_URL) {
-  await page.goto(process.env.LANDING_LOGIN_URL, { waitUntil: "load", timeout: 180000 })
-} else {
-  await page.goto(`${BASE}/login`, { waitUntil: "networkidle2", timeout: 120000 })
-  const st = await page.evaluate(
-    async (email) => (await fetch("/api/auth/dev-login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) })).status,
-    TESTER,
-  )
-  if (st !== 200) throw new Error("dev-login falló " + st)
-}
+await page.goto(LOGIN, { waitUntil: "load", timeout: 180000 })
+
 
 const scrub = () =>
   page.evaluate(() => {
@@ -302,10 +309,17 @@ async function capturePdf(dir) {
   const b64 = readFileSync(path.join(PDF_TMP, file)).toString("base64")
   const viewer = await browser.newPage()
   await viewer.setViewport({ width: 1000, height: 1400 })
-  await viewer.setContent(`<html><body style="margin:0;background:#fff"><canvas id="c"></canvas><script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script></body></html>`)
+  await viewer.setContent('<html><body style="margin:0;background:#fff"><canvas id="c"></canvas></body></html>')
+  // Both library and worker are the installed version, embedded locally for
+  // a self-contained offline renderer; no CDN or remote request.
+  const pdfAssets = path.join(__dirname, "..", "node_modules", "pdfjs-dist", "build")
+  await viewer.addScriptTag({ path: path.join(pdfAssets, "pdf.min.js") })
+  const workerSource = readFileSync(path.join(pdfAssets, "pdf.worker.min.js"), "utf8")
+  await viewer.evaluate((source) => {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([source], { type: "application/javascript" }))
+  }, workerSource)
   await viewer.waitForFunction(() => window.pdfjsLib, { timeout: 30000 })
   const size = await viewer.evaluate(async (data) => {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"
     const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
     const doc = await pdfjsLib.getDocument({ data: bytes }).promise
     const pg = await doc.getPage(1)

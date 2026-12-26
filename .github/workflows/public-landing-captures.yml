@@ -1,0 +1,67 @@
+# Optional, synthetic asset pipeline. Separate from the normal app revision so
+# routine code fixes do not need a fifth expensive job. A PR changing this
+# pipeline or a manual dispatch produces the actual baseline; nothing deploys.
+name: Capturas públicas auténticas
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/public-landing-captures.yml"
+      - "manual/playwright-landing.config.ts"
+      - "manual/e2e/public-landing-baseline.spec.ts"
+      - "manual/scripts/landing-demo-data.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-landing-captures-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  public-landing-captures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_SCANNER_RELEASE_READY: "true"
+      GM_CAPTURE_LANDING_BASELINE: "1"
+      RESEND_API_KEY: ""
+      STRIPE_SECRET_KEY: ""
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Instalar dependencias exactas
+        run: npm ci || (sleep 15 && npm ci)
+      - name: Supabase nuevo, solo local
+        run: node e2e/local/setup-local.mjs --reset
+      - name: Compilar la app exacta
+        run: node e2e/local/with-env.mjs npm run build
+      - name: Navegador Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Capturar los estados normales de los 14 módulos en seis idiomas
+        run: node e2e/local/with-env.mjs npx playwright test --config=manual/playwright-landing.config.ts
+      - name: Capturas y manifest por idioma, originales sin alterar
+        uses: actions/upload-artifact@v5
+        with:
+          name: public-landing-baseline-captures
+          path: test-results/public-landing-baseline-captures/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Diagnóstico de rutas si falla
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: public-landing-capture-diagnostics
+          path: |
+            test-results/landing-baseline-diagnostics/
+            test-results/public-landing-baseline-captures/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Apagar solo Supabase desechable
+        if: always()
+        run: npx supabase stop --no-backup

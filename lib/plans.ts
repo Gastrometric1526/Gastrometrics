@@ -81,6 +81,7 @@ export interface Plan {
   description: string
   features: string[]
   locked: string[]
+  /** Retention/access limit for businesses already created, including after a downgrade. */
   maxBusinesses: number
   maxUsers: number
   unlockedFeatures: FeatureKey[]
@@ -114,6 +115,7 @@ export const plans: Plan[] = [
       "Inventario",
       "Menús",
       "Estadísticas y Finanzas",
+      "Crear un negocio (desde Home Cook)",
     ],
     maxBusinesses: 1,
     maxUsers: 1,
@@ -128,6 +130,7 @@ export const plans: Plan[] = [
     description: "Todo lo de Foodie, más merma personalizada, PDF administrativo, facturación, cotizaciones, registro de ventas y órdenes de compra manuales: del costo a la venta.",
     features: [
       "Todo lo del plan Foodie",
+      "Crear 1 negocio separado de tu espacio personal",
       "Merma personalizada por ingrediente (% o cantidad)",
       "Facturación a clientes",
       "Órdenes de compra manuales",
@@ -225,6 +228,15 @@ export const plans: Plan[] = [
 export const MIN_PDF_BRANDING_PLAN = "sous-chef"
 export function planAllowsPdfBranding(slug: string | null | undefined): boolean {
   return slug === MIN_PDF_BRANDING_PLAN || slug === "chef-ejecutivo"
+}
+
+/** New named-business records require a paid-tier entitlement; main is not a row.
+ * Do not use this quota for downgrade locking: maxBusinesses retains the existing
+ * oldest-business access rule, preserving existing customer data and access.
+ * Foodie overrides cannot grant creation without a paid-tier entitlement.
+ */
+export function getBusinessCreationLimit(plan: Plan, extraBusinesses = 0): number {
+  return plan.priceUsdCents > 0 ? Math.max(0, plan.maxBusinesses + Math.max(0, extraBusinesses)) : 0
 }
 
 export function getPlanBySlug(slug: string | null | undefined): Plan {

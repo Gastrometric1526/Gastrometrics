@@ -7,7 +7,7 @@ import {useAuth} from "@/contexts/auth-context"
 import {useLanguage} from "@/contexts/language-context"
 import {posQuietGuides} from "@/lib/contextual-guidance/pos-proof"
 import {verifyPosIdle} from "@/lib/contextual-guidance/pos-idle"
-import {hasActiveMembership,hasFeatureAccess,hasPart,hasPdfAccess,useCurrentPlanSlug} from "@/lib/plan-access"
+import {hasActiveMembership,hasFeatureAccess,hasPart,hasPdfAccess,useCurrentPlanSlug,getMaxBusinesses} from "@/lib/plan-access"
 import {GUIDES,GUIDE_BY_ID,guideAllowed,guideManual,guideOrder,groupFor,minimumGuidePlan,lockedFeatures,type Guide,type GuideAccess} from "@/lib/contextual-guidance/catalog"
 import {guideCopy} from "@/lib/contextual-guidance/copy"
 import {useCandidates,currentScope,screenQuiet,visibleGuideTarget,changeGuidance,readLocalGuidance,saveLocalGuidance,GUIDANCE_CHANGED,useGuidanceCandidate,hasGuidanceFact} from "@/lib/contextual-guidance/client"
@@ -30,7 +30,7 @@ import {Button} from "@/components/ui/button"
 import {PageTour} from "@/components/page-tour"
 
 export function currentGuideAccess(admin=false):GuideAccess {
-  return {feature:hasFeatureAccess,part:hasPart,pdf:hasPdfAccess,member:hasActiveMembership(),admin,branding:canEditPdfBranding(currentScope())}
+  return {feature:hasFeatureAccess,part:hasPart,pdf:hasPdfAccess,member:hasActiveMembership(),admin,branding:canEditPdfBranding(currentScope()),businessCreation:getMaxBusinesses()>0}
 }
 function readableState(userId:string,remote:unknown,legacyOff:boolean):GuidanceState {
  const r=initialGuidance(remote,legacyOff),local=readLocalGuidance(userId)
@@ -211,7 +211,7 @@ export function GuideCatalogue({index,chapters,profile,access,focused,onSelect,p
  const sectionTitle=(g:Guide)=>g.sections[language]??guideCopy(g,language,index?guideManual(g,language,index):undefined)?.title??g.sections[language]??g.title
  const locked=(g:Guide)=>{
   if(guideAllowed(g,access))return null
-  const p=access.member||(!lockedFeatures(g,access).length&&g.id!=="extra-07")?null:minimumGuidePlan(g)
+  const p=access.member||(!lockedFeatures(g,access).length&&g.id!=="extra-07"&&g.id!=="cuenta-03")?null:minimumGuidePlan(g)
   return p?t("guidance_locked_plan").replace("{plan}",p):t("guidance_restricted")
  }
  const currentGroupTitle=(ch:string)=>index?.find(e=>e.chapterId===ch)?.chapter??items.find(g=>g.chapter===ch)?.sections[language]??ch

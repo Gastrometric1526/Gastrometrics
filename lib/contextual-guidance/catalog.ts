@@ -1,6 +1,6 @@
 import raw from "./catalog.json"
 import type { LanguageCode } from "@/lib/i18n/translations"
-import {plans,type FeatureKey} from "@/lib/plans"
+import {plans,getBusinessCreationLimit,type FeatureKey} from "@/lib/plans"
 import {planFeaturesFor} from "@/lib/team-access"
 import type { TeamPart, TeamPdfKind } from "@/lib/team-parts"
 import type { HelpEntry } from "@/lib/support/core"
@@ -48,10 +48,11 @@ const req: Record<string, Requirement> = {
   "extra-05":{all:["inventory"]},"extra-06":{all:["pos"]},"extra-07":{all:["team","pdf_admin"],owner:true},"extra-08":{all:["stats_panorama"],pdf:["reports","export"]},"extra-09":{all:["team"],owner:true},
 }
 export const requirementFor = (g:Guide):Requirement => req[g.id] ?? groupRequirements[g.chapter] ?? {}
-export type GuideAccess = { feature:(f:FeatureKey)=>boolean; part:(p:TeamPart)=>boolean; pdf:(k:TeamPdfKind,l:"export"|"admin")=>boolean; member:boolean; admin:boolean; branding?:boolean }
+export type GuideAccess = { feature:(f:FeatureKey)=>boolean; part:(p:TeamPart)=>boolean; pdf:(k:TeamPdfKind,l:"export"|"admin")=>boolean; member:boolean; admin:boolean; branding?:boolean; businessCreation?:boolean }
 export function guideAllowed(g:Guide, a:GuideAccess):boolean {
   const r=requirementFor(g)
   if (g.id==="extra-07"&&a.branding!==true)return false
+  if (g.id==="cuenta-03"&&a.businessCreation!==true)return false
   if (g.chapter==="admin"&&!a.admin || r.admin&&!a.admin||r.owner&&a.member||r.member&&!a.member) return false
   return (!r.all||r.all.every(a.feature))&&(!r.any||r.any.some(a.feature))&&(!r.parts||r.parts.every(a.part))&&(!r.pdf||a.pdf(...r.pdf))
 }
@@ -67,7 +68,7 @@ export function minimumGuidePlan(g:Guide):string|null {
  if(r.admin||r.member)return null
  const always=new Set<FeatureKey>(["ingredients","recipes","pdf_export"])
  const match=(plan:typeof plans[number],f:FeatureKey)=>always.has(f)||planFeaturesFor(f).some(k=>plan.unlockedFeatures.includes(k))
- return plans.find(p=>!p.comingSoon&&(!r.all||r.all.every(f=>match(p,f)))&&(!r.any||r.any.some(f=>match(p,f)))&&(!r.pdf||match(p,r.pdf[1]==="admin"?"pdf_admin":"pdf_export"))&&(g.id!=="extra-07"||["sous-chef","chef-ejecutivo"].includes(p.slug)))?.name??null
+ return plans.find(p=>!p.comingSoon&&(!r.all||r.all.every(f=>match(p,f)))&&(!r.any||r.any.some(f=>match(p,f)))&&(!r.pdf||match(p,r.pdf[1]==="admin"?"pdf_admin":"pdf_export"))&&(g.id!=="cuenta-03"||getBusinessCreationLimit(p)>0)&&(g.id!=="extra-07"||["sous-chef","chef-ejecutivo"].includes(p.slug)))?.name??null
 }
 const priorities:Record<string,string[]> = {
  restaurant:["ingredientes","ficha","inventario","menus","compras","ventas","salon","reportes","equipo"],

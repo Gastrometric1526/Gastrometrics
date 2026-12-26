@@ -12,6 +12,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { AccountInsightsPanel } from "@/components/admin/account-insights"
 import { AccountBackupsPanel } from "@/components/admin/account-backups-panel"
+import { WorkspaceRecoveryPanel } from "@/components/admin/workspace-recovery-panel"
 import { AdminSubTabs } from "@/components/admin/sub-tabs"
 import { AccountBusinessesBreakdown } from "@/components/admin/account-businesses-breakdown"
 import {
@@ -977,13 +978,14 @@ export function AccountsPanel() {
                   {
                     value: "respaldos",
                     label: t("admin_backups_tab"),
-                    content: <AccountBackupsPanel userId={selected.userId} email={selected.email} />,
+                    content: <AccountBackupsPanel key={selected.userId} userId={selected.userId} email={selected.email} />,
                   },
                   {
                     value: "eliminar",
                     label: t("admin_accounts_danger_zone_title"),
                     content: (
                       <>
+              <WorkspaceRecoveryPanel key={selected.userId} userId={selected.userId} email={selected.email} onBackups={() => setDetailTab("respaldos")} />
               <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 space-y-3">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 text-destructive" />

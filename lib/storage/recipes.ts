@@ -43,7 +43,7 @@ function rowToRecipe(row: RecipeRow): Recipe {
 async function fetchRecipes(businessId?: string | null): Promise<Recipe[]> {
   const dbBusinessId = toDbBusinessId(businessId)
   // Invitado sin «Ver costos» (docs/381): por el servidor, sin costos.
-  if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) return (await teamRead("recipes", dbBusinessId)).map((r) => rowToRecipe(r as unknown as RecipeRow))
+  if (dbBusinessId && (await usesTeamRoute(dbBusinessId, true))) return (await teamRead("recipes", dbBusinessId)).map((r) => rowToRecipe(r as unknown as RecipeRow))
   const supabase = getSupabaseBrowserClient()
   try {
     const rows = await selectAllById<RecipeRow>(() => {

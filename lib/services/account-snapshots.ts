@@ -1,41 +1,13 @@
 /**
- * Respaldos automáticos por cuenta y restauración desde /admin (docs/229).
- *
- * Pedido del dueño: «si a un usuario se le borra todo, poder restaurar al último respaldo
- * de su cuenta, sin que yo vea su información». Antes solo existía el respaldo que la
- * persona descarga como ZIP (lib/backup/export-account-backup.ts); del lado del servidor
- * no había nada que restaurar.
- *
- * Dónde: Supabase Storage, bucket privado `account-backups` (se crea solo; no hace falta
- * migración). Un archivo JSON comprimido por respaldo: `<cuenta>/<fecha>_<motivo>_<hash>_<conteos>.json.gz`.
- * El nombre lleva los conteos, así /admin lista fecha, motivo y cuántos ingredientes,
- * recetas, negocios, menús e inventario hay, sin abrir el contenido.
- *
- * Cuándo:
- * - cada día, en el cron diario, para las cuentas que entraron en las últimas 26 horas
- *   (solo si algo cambió desde el último respaldo: mismo hash = no se repite);
- * - antes de «Borrar todo el contenido» y de «Eliminar cuenta»;
- * - antes de restaurar (así la restauración también se puede deshacer);
- * - a mano desde /admin («Crear respaldo ahora»).
- *
- * Retención (pedido del dueño, docs/252): de 3 a 6 meses, sin que nadie haga nada.
- * - todos los de los últimos 14 días;
- * - de 14 a 90 días, el más nuevo de cada semana;
- * - de 90 a 180 días, el más nuevo de cada mes;
- * - los de antes de un borrado o una restauración, los 180 días completos;
- * - nada pasa de 180 días. El cron diario poda también las cuentas eliminadas.
- *
- * Cuenta eliminada: antes de eliminarla se guarda `<cuenta>/cuenta.json` con su correo, para
- * encontrar sus respaldos después. Se borra junto con el último respaldo.
- *
- * Cuándo se puede restaurar (pedido del dueño, docs/252): solo si la cuenta borró su
- * contenido, pidió eliminarse o ya fue eliminada. Una cuenta eliminada se restaura en la
- * cuenta nueva de la misma persona: las filas pasan a ser de esa cuenta.
- *
- * Restaurar: deja el contenido que la cuenta POSEE igual al del respaldo. Por tabla,
- * borra las filas propias que no estaban en el respaldo y vuelve a escribir las del
- * respaldo (mismo id). No borra los negocios que sí estaban (así no se arrastran sus
- * miembros de equipo ni invitaciones por el cascade).
+ * Respaldos históricos y manuales en Storage privado account-backups (docs/229,252).
+ * Copias de filas propiedad de la cuenta; no son un punto transaccional completo.
+ * Intentos diarios para cuentas activas, manuales y antes de eliminar la cuenta.
+ * Retención de hasta 180 días, reducida por calendario y presupuesto de espacio;
+ * snapshotBeforeSafely es best-effort, no demuestra recuperación ni bloquea el borrado.
+ * El endpoint histórico devuelve 503 para restaurar o transferir entre cuentas.
+ * No llamar restoreAccountSnapshot desde una ruta nueva: es una implementación
+ * histórica no transaccional. Consulta la recuperación verificada de la misma cuenta
+ * en lib/services/workspace-recovery y /api/admin/workspace-recovery.
  */
 
 import { createHash } from "node:crypto"

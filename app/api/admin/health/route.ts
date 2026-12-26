@@ -21,6 +21,8 @@ import { CRON_EVENT_PREFIX, cronStepHistory, latestCronRuns, type CronStepState 
 import { selectAll } from "@/lib/admin/select-all"
 import { founderDeliveryAudit, type FounderDeliveryAudit } from "@/lib/services/founder-delivery-audit"
 import { CONTACT_EMAIL } from "@/lib/site-links"
+import { checkHealthSchema, type HealthSchemaClient } from "@/lib/admin/health-schema"
+import { collectHealthProviderPages } from "@/lib/admin/health-provider"
 
 export const dynamic = "force-dynamic"
 
@@ -29,13 +31,6 @@ const HOUR = 60 * 60 * 1000
 // Tareas de vercel.json: ambas diarias; «atrasada» si pasaron más de 26 h.
 // Tareas y su margen: lib/cron-jobs.ts (docs/391), lo mismo que usa el vigilante.
 const JOBS = CRON_JOBS
-// Migraciones recientes y una tabla que crea cada una (supabase/migrations/).
-const MIGRATION_TABLES = [
-  { id: "0042", table: "security_rate_limits" },
-  { id: "0043", table: "stripe_events" },
-  { id: "0049", table: "url_import_reservations" },
-  { id: "0051", table: "products" },
-]
 const PROBLEM_EVENTS = new Set(["bounced", "failed", "complained", "suppressed", "delivery_delayed"])
 
 let cache: { at: number; data: unknown } | null = null
@@ -72,26 +67,15 @@ export async function GET(request: Request) {
   let database: { ok: boolean; ms: number | null } = { ok: false, ms: null }
   try {
     const t0 = Date.now()
-    const { error } = await admin.from("account_plans").select("account_id", { head: true, count: "exact" }).limit(1)
+    const { error } = await admin.from("account_plans").select("account_id").limit(0)
     database = { ok: !error, ms: Date.now() - t0 }
   } catch {
     database = { ok: false, ms: null }
   }
 
-  // Migraciones que el dueño corre a mano (docs/377): si su tabla existe. Consulta GET normal:
-  // con `head: true`, PostgREST contesta 404 sin cuerpo a una tabla que no existe y
-  // supabase-js lo toma como «sin filas», así que toda migración salía como corrida.
-  const migrations = await Promise.all(
-    MIGRATION_TABLES.map(async (m) => {
-      try {
-        const { error } = await admin.from(m.table as "account_plans").select("*").limit(1)
-        // El código del error (nunca datos) dice por qué no se ve: tabla que no existe, permisos…
-        return { ...m, ok: !error, code: error ? String(error.code || error.message || "error").slice(0, 80) : null }
-      } catch (error) {
-        return { ...m, ok: false, code: error instanceof Error ? error.message.slice(0, 80) : "error" }
-      }
-    }),
-  )
+  // Probe selected required schema surfaces, not whole-migration execution.
+  const migrations = await checkHealthSchema(admin as unknown as HealthSchemaClient)
+  const checks = { schema: migrations.length > 0 && migrations.every(m=>m.ok), crons: false, dailySteps: false, appEmails: false }
 
   // Webhook de Stripe (como mucho una consulta cada 10 minutos)
   let webhook: (WebhookHealthResult & { checkedAt: string }) | { error: string } = { error: "" }
@@ -106,18 +90,20 @@ export async function GET(request: Request) {
   // Tareas programadas
   let crons: { job: string; schedule: string; lastRunAt: string | null; ok: boolean | null; failedSteps: string[]; late: boolean }[] = []
   try {
-    const { data } = await admin
+    const { data, error } = await admin
       .from("product_events")
       .select("event_name, created_at")
       .like("event_name", `${CRON_EVENT_PREFIX}%`)
       .order("created_at", { ascending: false })
       .limit(100)
+    if (error || !Array.isArray(data)) throw error || new Error("cron_unavailable")
     const latest = latestCronRuns((data ?? []) as { event_name: string; created_at: string }[], JOBS.map((j) => j.job))
     crons = latest.map((r) => {
       const def = JOBS.find((j) => j.job === r.job)!
       // Sin ningún registro también cuenta como atrasada (docs/391).
       return { ...r, schedule: def.schedule, late: overdueCronJobs([r], now).length > 0 }
     })
+    checks.crons = true
   } catch (error) {
     console.error("[api/admin/health] crons:", error)
   }
@@ -125,13 +111,15 @@ export async function GET(request: Request) {
   // Cada paso de «Correos y procesos diarios»: último día bueno y desde cuándo falla (docs/396).
   let dailySteps: CronStepState[] = []
   try {
-    const { data } = await admin
+    const { data, error } = await admin
       .from("product_events")
       .select("event_name, created_at")
       .like("event_name", `${CRON_EVENT_PREFIX}activation-emails:%`)
       .order("created_at", { ascending: false })
       .limit(120)
+    if (error || !Array.isArray(data)) throw error || new Error("daily_steps_unavailable")
     dailySteps = cronStepHistory((data ?? []) as { event_name: string; created_at: string }[], "activation-emails", DAILY_STEP_KEYS)
+    checks.dailySteps = true
   } catch (error) {
     console.error("[api/admin/health] pasos de la tarea diaria:", error)
   }
@@ -146,40 +134,34 @@ export async function GET(request: Request) {
       admin.from("reengagement_emails_sent").select("email_type, sent_at").gte("sent_at", since7d).order("sent_at").range(from, to),
     ),
   ])
-  const appEmails = [...(activationSent.data ?? []), ...(reengagementSent.data ?? [])]
+  checks.appEmails = !activationSent.error && !reengagementSent.error && Array.isArray(activationSent.data) && Array.isArray(reengagementSent.data)
+  const appEmails = checks.appEmails ? [...(activationSent.data ?? []), ...(reengagementSent.data ?? [])] : []
   const appEmailsByType = new Map<string, number>()
   for (const r of appEmails) appEmailsByType.set(r.email_type, (appEmailsByType.get(r.email_type) || 0) + 1)
 
   // Estado de los últimos correos en Resend. Una llave «solo enviar» no puede listar: se avisa.
   let founderProviderSample: { id: string; last_event: string }[] | null = null
   let provider:
-    | { available: true; sampled: number; counts: Record<string, number>; last24h: number; problems: { to: string; subject: string; at: string; status: string }[] }
+    | { available: true; complete: boolean; sampled: number; counts: Record<string, number>; last24h: number; problems: { to: string; subject: string; at: string; status: string }[] }
     | { available: false; reason: string } = { available: false, reason: "missing" }
   if (process.env.RESEND_API_KEY) {
     try {
       const resend = new Resend(process.env.RESEND_API_KEY)
-      const rows: { id: string; to: string[] | string; subject: string; created_at: string; last_event: string }[] = []
-      let listError: string | null = null
-      let after: string | undefined
-      for (let page = 0; page < 3; page++) {
+      type ProviderRow={ id: string; to: string[] | string; subject: string; created_at: string; last_event: string }
+      const {rows,complete,error:listError}=await collectHealthProviderPages<ProviderRow>(async after=>{
         const res = await resend.emails.list(after ? { limit: 100, after } : { limit: 100 })
-        if (res.error || !res.data) {
-          listError = String(res.error?.message || "error")
-          break
-        }
-        const pageRows = res.data.data as unknown as typeof rows
-        rows.push(...pageRows)
-        if (!res.data.has_more || pageRows.length === 0) break
-        after = pageRows[pageRows.length - 1].id
-      }
-      if (listError && rows.length === 0) {
+        if (res.error || !res.data) return {rows:[],hasMore:false,error:String(res.error?.message || "error")}
+        return {rows:res.data.data as unknown as ProviderRow[],hasMore:!!res.data.has_more}
+      })
+      if (listError) {
         provider = { available: false, reason: /restricted|permission|not allowed|sending/i.test(listError) ? "restricted_key" : "error" }
       } else {
-        founderProviderSample = rows.map(({ id, last_event }) => ({ id, last_event }))
+        founderProviderSample = complete ? rows.map(({ id, last_event }) => ({ id, last_event })) : null
         const counts: Record<string, number> = {}
         for (const r of rows) counts[r.last_event] = (counts[r.last_event] || 0) + 1
         provider = {
           available: true,
+          complete,
           sampled: rows.length,
           counts,
           last24h: rows.filter((r) => now - new Date(r.created_at).getTime() < 24 * HOUR).length,
@@ -203,18 +185,19 @@ export async function GET(request: Request) {
   for (const c of crons) if (c.ok === false || c.late) problems.push(`cron:${c.job}`)
   if (provider.available && emailProblemsNeedAttention(provider.problems, now)) problems.push("emails")
   for (const i of config.items) if (!i.set) problems.push(`config:${i.key}`)
-  for (const m of migrations) if (!m.ok) problems.push(`migration:${m.id}`)
+  for (const id of new Set(migrations.filter(m=>!m.ok).map(m=>m.id))) problems.push(`migration:${id}`)
 
   const data = {
     checkedAt: new Date(now).toISOString(),
     problems,
     config,
+    checks,
     migrations,
     database,
     webhook,
     crons,
     dailySteps,
-    appEmails: { total7d: appEmails.length, byType: [...appEmailsByType.entries()].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count) },
+    appEmails: { total7d: checks.appEmails ? appEmails.length : null, byType: [...appEmailsByType.entries()].map(([type, count]) => ({ type, count })).sort((a, b) => b.count - a.count) },
     provider,
     founderDelivery,
   }

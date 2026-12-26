@@ -28,3 +28,14 @@ NODE_PATH=/tmp/gm-recovery-test/node_modules node scripts/recovery-smoke/full-sc
 The second applies all actual migration files in order in embedded PostgreSQL with
 a synthetic Supabase auth stub, lists the FK dependency coverage and executes the
 real table validators during workspace roundtrip. No production service is accessed.
+
+For 0074 admin status and audited restore (same database, no data changed by installation):
+```
+NODE_PATH=/tmp/gm-recovery-test/node_modules node scripts/recovery-smoke/admin-workspace.cjs
+```
+This applies the actual migration chain in embedded PostgreSQL with synthetic accounts only.
+The default administrative POST additionally requires VERIFIED_ADMIN_WORKSPACE_RESTORE;
+do not enable either gate or change the WAF until a reviewed full staging test with actual
+concurrent sessions and the normal Admin entry point. Expired points may be pruned and then
+appear as no retained point. Admin actor audit is atomic and lives for the existing point's
+retention, not indefinitely. See manual/ADMIN-WORKSPACE-RECOVERY.md.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { PLAN_COMPARISON } from "./plan-comparison"
-import { plans } from "./plans"
+import { getBusinessCreationLimit, plans } from "./plans"
 
 const row = (id: string) => PLAN_COMPARISON.flatMap((g) => g.rows).find((r) => r.id === id)!
 const bySlug = (slug: string) => plans.find((p) => p.slug === slug)!
@@ -44,7 +44,7 @@ describe("tabla para comparar planes", () => {
   })
 
   it("negocios y usuarios son los topes de cada plan", () => {
-    expect(plans.map((p) => row("businesses").value(p))).toEqual(plans.map((p) => p.maxBusinesses))
+    expect(plans.map((p) => row("businesses").value(p))).toEqual(plans.map((p) => getBusinessCreationLimit(p)))
     expect(plans.map((p) => row("users").value(p))).toEqual(plans.map((p) => p.maxUsers))
   })
 

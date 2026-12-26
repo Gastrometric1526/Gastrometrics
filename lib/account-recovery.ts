@@ -5,8 +5,8 @@
  * Tipos de solicitud:
  * - «forgot_email»: no recuerda con qué correo se registró;
  * - «lost_email»: ya no tiene acceso a su correo (quiere cambiarlo por otro);
- * - «restore_content»: borró su contenido por error y pide un respaldo (con la sesión abierta).
- * El dueño las resuelve desde /admin (cambiar correo, enlace de contraseña o Respaldos).
+ * - «restore_content»: borró su contenido por error y pide una revisión de recuperación (con la sesión abierta).
+ * El dueño las revisa desde /admin (Acceso o Zona de peligro para verificar recuperación).
  */
 
 export type RecoveryKind = "forgot_email" | "lost_email" | "restore_content"

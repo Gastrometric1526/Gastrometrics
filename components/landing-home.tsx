@@ -14,6 +14,7 @@ import { useLanguage } from "@/contexts/language-context"
 import type { TranslationKey } from "@/lib/i18n/translations"
 import { BUTTER_DEMO, butterDemo, butterWeeklyImpact, type ButterRecipeKey } from "@/lib/landing-butter-demo"
 import { SCANNER_RELEASE_READY } from "@/lib/scanner-publication"
+import { VerifiedPublicCapture } from "./verified-public-capture"
 import { scannerReleaseCopy, scannerPlanCopy } from "@/lib/i18n/scanner-release-copy"
 import { getLocalizedPlans } from "@/lib/plans"
 import { useUsedOnce } from "@/components/tools/tool-fields"
@@ -211,10 +212,13 @@ export function LandingScannerRelease() {
   const {language}=useLanguage()
   if(!SCANNER_RELEASE_READY)return null
   const copy=scannerReleaseCopy(language)
-  return <section className="rounded-xl border border-hairline bg-card p-4 sm:p-6 space-y-3" aria-labelledby="landing-scanner-title" data-testid="landing-scanner-release">
-    <h3 id="landing-scanner-title" className="text-xl font-semibold text-foreground">{copy.landingTitle}</h3>
-    <p className="text-sm text-text-3 max-w-3xl">{copy.landingIntro}</p>
-    <p className="text-xs text-text-3">{copy.landingNote}</p>
+  return <section className="rounded-xl border border-hairline bg-card p-4 sm:p-6 grid gap-5 md:grid-cols-[1fr_1.15fr] md:items-center" aria-labelledby="landing-scanner-title" data-testid="landing-scanner-release">
+    <div className="space-y-3 min-w-0">
+      <h3 id="landing-scanner-title" className="text-xl font-semibold text-foreground">{copy.landingTitle}</h3>
+      <p className="text-sm text-text-3">{copy.landingIntro}</p>
+      <p className="text-xs text-text-3">{copy.landingNote}</p>
+    </div>
+    <VerifiedPublicCapture kind="catalog" />
   </section>
 }
 

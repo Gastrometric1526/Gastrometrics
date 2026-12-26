@@ -28,9 +28,10 @@ import type { Business, PricingMethod } from "@/types/business"
 import { DEFAULT_PRICING_METHOD, DEFAULT_TARGET_FOOD_COST_PERCENT } from "@/types/business"
 import { cn } from "@/lib/utils"
 import { useToast } from "@/hooks/use-toast"
-import { getMaxBusinesses, getCurrentPlan } from "@/lib/plan-access"
+import { getMaxBusinesses, getCurrentPlan, useCurrentPlanSlug } from "@/lib/plan-access"
 import { getCurrentCurrencyOption } from "@/lib/currency"
-import { getAllBusinesses, addBusiness } from "@/lib/storage/businesses"
+import { useAllBusinesses, addBusiness } from "@/lib/storage/businesses"
+import { useAuth } from "@/contexts/auth-context"
 import Link from "next/link"
 import { useLanguage } from "@/contexts/language-context"
 import { compressLogoToDataUrl } from "@/lib/utils/logo-compress"
@@ -77,10 +78,13 @@ export function AddBusinessDialog({ open, onOpenChange, onBusinessAdded }: AddBu
   // Limite de negocios por plan (ver docs, tabla de precios confirmada por el dueño
   // del proyecto): se revisa al abrir el dialogo, no en cada tecla, para no leer
   // localStorage de mas.
-  const existingBusinessCount = open ? getAllBusinesses().length : 0
+  const { user } = useAuth()
+  useCurrentPlanSlug() // React to a plan change even while the dialog is open.
+  const businesses = useAllBusinesses(open)
+  const existingBusinessCount = businesses.filter(b => b.ownerId === user?.id).length
   const maxBusinesses = getMaxBusinesses()
   const currentPlan = getCurrentPlan()
-  const limitReached = existingBusinessCount >= maxBusinesses
+  const limitReached = open && existingBusinessCount >= maxBusinesses
   // BUG CORREGIDO: estos campos mostraban "$" fijo sin importar la moneda elegida en
   // Configuración — el resto de la app (formatCurrency) sí respeta esa elección.
   const currencySymbol = open ? getCurrentCurrencyOption().symbol : "$"
@@ -130,6 +134,7 @@ export function AddBusinessDialog({ open, onOpenChange, onBusinessAdded }: AddBu
   }
 
   const handleSubmit = async () => {
+    if (limitReached || loading) return
     setLoading(true)
 
     try {
@@ -170,9 +175,9 @@ export function AddBusinessDialog({ open, onOpenChange, onBusinessAdded }: AddBu
         logo: logoPreview || undefined,
       }
 
-      await addBusiness(newBusiness)
+      const created = await addBusiness(newBusiness)
 
-      onBusinessAdded(newBusiness)
+      onBusinessAdded(created)
 
       // Reset form and close
       setFormData({
@@ -192,12 +197,12 @@ export function AddBusinessDialog({ open, onOpenChange, onBusinessAdded }: AddBu
       setStep(1)
       onOpenChange(false)
       // En vez del aviso corto, la bienvenida con «Traer de mi espacio principal» (docs/284).
-      setWelcomeBusiness(newBusiness)
+      setWelcomeBusiness(created)
     } catch (error) {
       console.error("Error creating business:", error)
       toast({
         title: t("addbiz_toast_error_title"),
-        description: t("addbiz_toast_create_error_desc"),
+        description: t((error as { message?: string })?.message === "gm_business_creation_plan_required" ? "addbiz_paid_required_desc" : (error as { message?: string })?.message === "gm_business_creation_limit_reached" ? "addbiz_limit_refresh_desc" : "addbiz_toast_create_error_desc"),
         variant: "destructive",
       })
     } finally {
@@ -254,7 +259,7 @@ export function AddBusinessDialog({ open, onOpenChange, onBusinessAdded }: AddBu
         <DialogContent className="sm:max-w-[440px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              {t("addbiz_limit_reached_title")}
+              {t(maxBusinesses === 0 ? "addbiz_paid_required_title" : "addbiz_limit_reached_title")}
             </DialogTitle>
           </DialogHeader>
           <div className="flex flex-col items-center text-center gap-4 py-4">
@@ -262,11 +267,13 @@ export function AddBusinessDialog({ open, onOpenChange, onBusinessAdded }: AddBu
               <Lock className="h-6 w-6 text-primary" />
             </div>
             <p className="text-sm text-muted-foreground">
-              {t("addbiz_limit_reached_plan_prefix")}{" "}
-              <span className="font-semibold text-foreground">{currentPlan.name}</span>{" "}
-              {t("addbiz_limit_reached_allows")
-                .replace("{max}", String(maxBusinesses))
-                .replace("{count}", String(existingBusinessCount))}
+              {maxBusinesses === 0 ? t("addbiz_paid_required_desc") : <>
+                {t("addbiz_limit_reached_plan_prefix")}{" "}
+                <span className="font-semibold text-foreground">{currentPlan.name}</span>{" "}
+                {t("addbiz_limit_reached_allows")
+                  .replace("{max}", String(maxBusinesses))
+                  .replace("{count}", String(existingBusinessCount))}
+              </>}
             </p>
             <Link href="/planes">
               <Button className="gap-2">

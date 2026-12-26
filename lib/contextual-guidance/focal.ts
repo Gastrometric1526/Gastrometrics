@@ -2,7 +2,7 @@
  * If the selector is unavailable in the actual context, the exact manual section wins. */
 export const focal:Record<string,{path:string;selector:string}>={
  "extra-09":{path:"/dashboard",selector:'[data-testid="team-activity-feed"]'},
- "cuenta-07":{path:"/dashboard",selector:'[data-testid="offline-snapshot-card"]'},
+ "cuenta-07":{path:"/dashboard",selector:'[data-offline-settings-link]'},
  "cuenta-03":{path:"/negocios",selector:'[data-tour="negocios-new"]'},
  "cuenta-04":{path:"/negocios",selector:'[data-tour="negocios-header"]'},
  "cuenta-05":{path:"/dashboard",selector:'[data-tour="dash-header"]'},

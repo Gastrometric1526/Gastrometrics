@@ -35,6 +35,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
         "Importa recetas desde un enlace: 3 al mes",
       ],
       locked: [
+        "Crear un negocio (desde Home Cook)",
         "Actualización de precios desde tickets o listas",
         "Merma personalizada por ingrediente",
         "PDF administrativo (con costos y rentabilidad)",
@@ -51,6 +52,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       description: "Todo lo de Foodie, más merma personalizada, PDF administrativo, facturación, cotizaciones, registro de ventas y órdenes de compra manuales: del costo a la venta.",
       features: [
         "Todo lo del plan Foodie",
+        "Crear 1 negocio separado de tu espacio personal",
         "Merma personalizada por ingrediente (% o cantidad)",
         "Facturación a clientes",
         "Órdenes de compra manuales",
@@ -133,6 +135,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
         "Import recipes from a link: 3 a month",
       ],
       locked: [
+        "Create a business (from Home Cook)",
         "Price updates from receipts or lists",
         "Custom waste per ingredient",
         "Administrative PDF (with costs and profitability)",
@@ -149,6 +152,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       description: "Everything in Foodie, plus custom waste, the admin PDF, invoicing, quotes, sales logging and manual purchase orders: from cost to sale.",
       features: [
         "Everything in the Foodie plan",
+        "Create 1 business separate from your personal workspace",
         "Custom waste per ingredient (% or amount)",
         "Client invoicing",
         "Manual purchase orders",
@@ -231,6 +235,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
         "Importér opskrifter fra et link: 3 om måneden",
       ],
       locked: [
+        "Opret virksomhed (fra Home Cook)",
         "Prisopdatering fra kvitteringer eller lister",
         "Tilpasset svind pr. ingrediens",
         "Administrativ PDF (med omkostninger og rentabilitet)",
@@ -247,6 +252,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       description: "Alt i Foodie, plus tilpasset svind, administrativ PDF, fakturering, tilbud, salgsregistrering og manuelle indkøbsordrer: fra pris til salg.",
       features: [
         "Alt fra Foodie-planen",
+        "Opret 1 virksomhed adskilt fra dit personlige arbejdsområde",
         "Tilpasset svind pr. ingrediens (% eller mængde)",
         "Fakturering til kunder",
         "Manuelle indkøbsordrer",
@@ -329,6 +335,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
         "Importez des recettes depuis un lien : 3 par mois",
       ],
       locked: [
+        "Créer un établissement (dès Home Cook)",
         "Mise à jour des prix depuis des tickets ou des listes",
         "Pertes personnalisées par ingrédient",
         "PDF administratif (avec coûts et rentabilité)",
@@ -345,6 +352,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       description: "Tout Foodie, plus la perte personnalisée, le PDF administratif, la facturation, les devis, la saisie des ventes et les bons de commande manuels : du coût à la vente.",
       features: [
         "Tout ce qu'offre le plan Foodie",
+        "Créer 1 établissement distinct de votre espace personnel",
         "Pertes personnalisées par ingrédient (% ou quantité)",
         "Facturation client",
         "Bons de commande manuels",
@@ -427,6 +435,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
         "Importe receitas a partir de um link: 3 por mês",
       ],
       locked: [
+        "Criar um negócio (a partir do Home Cook)",
         "Atualização de preços a partir de cupons ou listas",
         "Perdas personalizadas por ingrediente",
         "PDF administrativo (com custos e rentabilidade)",
@@ -443,6 +452,7 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       description: "Tudo do Foodie, mais perda personalizada, PDF administrativo, faturamento, orçamentos, registro de vendas e pedidos de compra manuais: do custo à venda.",
       features: [
         "Tudo do plano Foodie",
+        "Criar 1 negócio separado do seu espaço pessoal",
         "Perdas personalizadas por ingrediente (% ou quantidade)",
         "Faturamento para clientes",
         "Pedidos de compra manuais",
@@ -516,13 +526,15 @@ export const planContentByLanguage: Record<LanguageCode, Record<string, PlanLoca
       tagline: "开始整理你的配方",
       description: "食材数据库、无限配方卡（菜品和饮品）、按类别损耗、配方和食材导入以及厨房版PDF。",
       features: ["食材用在哪些配方中？", "食材数据库", "无限配方卡（菜品和饮品，含子配方、成本和售价）", "从你现有的资料直接导入配方和食材：Excel、PDF、文本、照片和小票", "按类别计算损耗，并重新计算配方", "导出厨房版PDF（食材和步骤，不含成本）", "过敏原与菜品类型（纯素、无麸质、含牛肉……），在配方表和菜单上以图标显示"],
-      locked: ["通过小票或价目表更新价格", "按食材自定义损耗", "管理版PDF（含成本和利润率）", "客户开票", "采购订单", "库存", "菜单", "统计与财务"],
+      locked: ["创建商户（Home Cook 起）","通过小票或价目表更新价格", "按食材自定义损耗", "管理版PDF（含成本和利润率）", "客户开票", "采购订单", "库存", "菜单", "统计与财务"],
     },
     "home-cook": {
       price: "$15/月",
       tagline: "适合已经认真核算成本的你",
       description: "包含Foodie的全部功能，另加自定义损耗、管理版PDF、开票、报价单、销售登记和手动采购订单：从成本到销售。",
-      features: ["Foodie套餐的全部功能", "按食材自定义损耗（百分比或数量）", "客户开票", "手动采购订单", "管理版PDF（含成本和利润率）", "用小票照片或供应商价目表更新价格", "对照发票核对收货、退货给供应商，以及按部位的出成率测试", "手动录入销售和收银对账", "预订单和报价单，可发PDF给客户"],
+      features: [
+        "Foodie套餐的全部功能",
+        "创建 1 个独立于个人工作区的商户", "按食材自定义损耗（百分比或数量）", "客户开票", "手动采购订单", "管理版PDF（含成本和利润率）", "用小票照片或供应商价目表更新价格", "对照发票核对收货、退货给供应商，以及按部位的出成率测试", "手动录入销售和收银对账", "预订单和报价单，可发PDF给客户"],
       locked: ["库存及自动订单建议", "菜单", "高级统计与财务", "多商家"],
     },
     "chef-de-partie": {

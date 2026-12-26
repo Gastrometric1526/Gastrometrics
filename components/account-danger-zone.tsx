@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
+import { formatDateTime } from "@/lib/date-format"
 
 function ConfirmByEmail({
   id,
@@ -98,6 +99,7 @@ export function AccountDangerZone() {
   const [wipeBusy,setWipeBusy] = useState(false)
   useEffect(() => {
     let active=true
+    setRecovery({enabled:false});setWipeAction(null);setWipeEmail("");setWipeError("")
     if(user?.id) fetch("/api/account/wipe-content",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{if(active&&v) setRecovery(v)}).catch(()=>{})
     return ()=>{active=false}
   },[user?.id])
@@ -151,7 +153,7 @@ export function AccountDangerZone() {
         {recovery.enabled ? <CardContent className="space-y-4">
           {wipeAction ? <ConfirmByEmail id="workspace-recovery-email" intro={t(wipeAction==="restore"?"settings_recovery_restore_confirm":"settings_recovery_confirm")} value={wipeEmail} onChange={setWipeEmail} error={wipeError} busy={wipeBusy} busyLabel={t("settings_wipe_content_wiping")} confirmLabel={t(wipeAction==="restore"?"settings_recovery_restore":"settings_wipe_content_confirm_button")} onCancel={()=>{setWipeAction(null);setWipeEmail("");setWipeError("")}} onConfirm={()=>void submitRecovery()} /> :
           <Button variant="destructive" onClick={()=>setWipeAction(recovery.recovery?"restore":"wipe")}>{t(recovery.recovery?"settings_recovery_restore":"settings_wipe_content_button")}</Button>}
-          {recovery.recovery && <p className="text-sm text-muted-foreground">{t("settings_recovery_until").replace("{date}",new Date(recovery.recovery.expiresAt).toLocaleDateString())}</p>}
+          {recovery.recovery && <p className="text-sm text-muted-foreground">{t("settings_recovery_until").replace("{date}",formatDateTime(recovery.recovery.expiresAt))}</p>}
         </CardContent> :         <CardContent className="space-y-4" data-testid="wipe-content-paused">
           <Badge variant="outline">{t("settings_wipe_content_unavailable")}</Badge>
           <p className="text-sm text-muted-foreground">{t("settings_wipe_content_scope_warning")}</p>

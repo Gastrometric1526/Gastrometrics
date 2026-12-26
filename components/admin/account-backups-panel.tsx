@@ -1,10 +1,8 @@
 "use client"
 
-// Pestaña «Respaldos» de una cuenta en /admin (docs/229): lista los respaldos automáticos
-// (fecha, motivo y conteos, sin el contenido), crea uno ahora y restaura uno. Restaurar
-// respalda antes el estado actual, así que también se puede deshacer.
-// Desde docs/252: solo se restaura si la cuenta borró su contenido o se eliminó, y se pueden
-// traer los respaldos de una cuenta eliminada (buscada por correo) a esta cuenta nueva.
+// Respaldos históricos/manuales: solo metadatos y creación; la restauración histórica
+// permanece pausada, incluida la copia entre cuentas. La recuperación verificada de la
+// misma cuenta se consulta en Zona de peligro, nunca desde un archivo histórico.
 
 import { useState } from "react"
 import { DatabaseBackup, RotateCcw } from "lucide-react"
@@ -74,6 +72,7 @@ export function AccountBackupsPanel({ userId, email }: { userId: string; email: 
   }
 
   const restore = async (s: SnapshotInfo, sourceId?: string) => {
+    if (!data?.restoreAllowed || sourceId) return
     const ok = await confirm(
       t(sourceId ? "admin_backups_deleted_confirm_desc" : "admin_backups_restore_confirm_desc")
         .replace("{date}", formatDateTime(s.createdAt))
@@ -105,7 +104,7 @@ export function AccountBackupsPanel({ userId, email }: { userId: string; email: 
         </Button>
       }
     >
-      {data && !data.restoreAllowed && data.snapshots.length > 0 && (
+      {data && !data.restoreAllowed && (
         <p className="mb-3 text-xs text-muted-foreground">{t("admin_backups_restore_locked")}</p>
       )}
       {loading && !data ? (
@@ -165,7 +164,7 @@ export function AccountBackupsPanel({ userId, email }: { userId: string; email: 
                 <div className="min-w-0 text-sm">
                   {formatDateTime(s.createdAt)} · {t(REASON_KEY[s.reason])}
                 </div>
-                <Button size="sm" variant="outline" onClick={() => restore(s, deleted.accountId)} disabled={busy !== null} className="shrink-0">
+                <Button size="sm" variant="outline" onClick={() => restore(s, deleted.accountId)} disabled className="shrink-0">
                   <RotateCcw className="mr-1.5 h-4 w-4" aria-hidden />
                   {busy === s.path ? t("admin_accounts_applying") : t("admin_backups_deleted_restore")}
                 </Button>

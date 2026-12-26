@@ -2,7 +2,7 @@
 import { beforeEach,afterEach,describe,it,expect,vi } from "vitest"
 import { IDBFactory } from "fake-indexeddb"
 import { webcrypto } from "node:crypto"
-import { setSnapshotScope,clearSnapshot,snapshotStatus,saveSnapshot,unlockSnapshot,validateSnapshotEpoch } from "@/public/offline-snapshot-store.mjs"
+import { setSnapshotScope,clearSnapshot,snapshotStatus,saveSnapshot,unlockSnapshot,validateSnapshotEpoch,getSnapshotGeneration } from "@/public/offline-snapshot-store.mjs"
 const phrase="Synthetic strong phrase!"
 const data=()=>({schema:2,capabilities:{recipes:true,inventory:true,menus:true},userId:"owner",businessId:"business",epoch:"epoch-one",createdAt:Date.now(),expiresAt:Date.now()+3600000,recipes:[{name:"Private recipe"}],inventory:[],menus:[]})
 async function inspect(){
@@ -59,6 +59,24 @@ describe("encrypted scoped offline copy",()=>{
     const foodie={...data(),epoch:"downgraded-token",capabilities:{recipes:true,inventory:false,menus:false}}
     await saveSnapshot(foodie,phrase,next)
     expect(await unlockSnapshot("business",phrase)).toEqual(foodie)
+  })
+  it("scope-fences the Settings off switch and prevents old writes from reviving a removed copy",async()=>{
+    await setSnapshotScope("owner","business");await validateSnapshotEpoch("owner","business","epoch-one")
+    const prior=(await getSnapshotGeneration("owner","business"))!
+    await saveSnapshot(data(),phrase,prior)
+    expect(await snapshotStatus("business","another")).toBeNull()
+    expect(await clearSnapshot("another","business",prior)).toBe(false)
+    expect(await clearSnapshot("owner","other",prior)).toBe(false)
+    expect(await snapshotStatus("business","owner")).not.toBeNull()
+    expect(await clearSnapshot("owner","business",prior)).toBe(true)
+    expect(await snapshotStatus("business","owner")).toBeNull()
+    expect(await getSnapshotGeneration("owner","business")).not.toBe(prior)
+    await expect(saveSnapshot(data(),phrase,prior)).rejects.toThrow("scope_changed")
+    await validateSnapshotEpoch("owner","business","epoch-one")
+    const fresh=(await getSnapshotGeneration("owner","business"))!
+    await saveSnapshot(data(),phrase,fresh)
+    expect(await clearSnapshot("owner","business",prior)).toBe(false)
+    expect(await unlockSnapshot("business",phrase)).toMatchObject({userId:"owner"})
   })
   it("clears when server epoch changes or the expiry elapses",async()=>{
     await setSnapshotScope("owner","business");await validateSnapshotEpoch("owner","business","epoch-one");const g=await setSnapshotScope("owner","business")

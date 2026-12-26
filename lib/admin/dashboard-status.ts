@@ -10,7 +10,8 @@ export type RevenueSnapshot = RevenueSummary & { configured?: boolean; mode?: "l
 export function healthOverview(data: HealthResponse | null, error = false): "unknown" | "bad" | "ok" {
   if (error || !data || !Array.isArray(data.problems)) return "unknown"
   if (data.problems.length > 0) return "bad"
-  if (!data.database?.ok || !data.provider?.available || !data.webhook || "error" in data.webhook ||
+  if (!data.checks?.schema || !data.checks.crons || !data.checks.dailySteps || !data.checks.appEmails ||
+      !data.database?.ok || !data.provider?.available || !data.provider.complete || !data.webhook || "error" in data.webhook ||
       !data.webhook.configured || !data.webhook.healthy || data.config?.stripeMode !== "live" ||
       !CRON_JOBS.every((job) => data.crons?.some((c) => c.job === job.job && c.ok === true && !c.late))) return "unknown"
   return "ok"

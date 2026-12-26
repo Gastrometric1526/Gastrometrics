@@ -1,0 +1,23 @@
+# Recuperación de datos en Admin — candidato, no habilitado en producción
+
+Ruta: Personas → Todas las cuentas → ficha de la cuenta → Zona de peligro. Primero aparece el punto de recuperación; «Respaldos históricos» conserva la creación manual y la búsqueda/listado de copias privadas, sin descargar contenido ni simular una restauración.
+
+## Tres mecanismos distintos
+
+- **Punto transaccional del contenido** (0064, 0069, ampliado por 0070/0071/0073): mismo UUID de cuenta, fecha real de creación de la fila antes del borrado verificado, vencimiento de 14 días, máximo 4 MB por cuenta y 24 MB total. No es una copia independiente de la misma base de datos. Se comprueba el round-trip en la transacción, los FK conocidos y las protecciones de equipo. Una restauración con contenido nuevo, equipo cambiado, cuenta en proceso de eliminación o punto de otro UUID no se procesa.
+- **Eliminación de cuenta**: 30 días de gracia desde la solicitud real (`profiles.deletion_requested_at`; purga por tarea diaria desde ese plazo). Reactivar cancela la solicitud de cierre; no equivale a restaurar un punto de contenido y no reactiva una suscripción cancelada. El borrado definitivo de la cuenta elimina puntos transaccionales por FK.
+- **Respaldos históricos/manuales**: archivos privados en Storage con retención máxima 180 días, sujetos a espacio y calendario; el ZIP personal es exportación de datos, no backup completo. No garantizan recuperar todo. El endpoint de restauración histórica sigue en 503, tanto para misma como distinta cuenta. No se toca su retención, ni se abre contenido en Admin.
+
+## Protocolo y alcance
+
+Migración aditiva `0074_admin_workspace_recovery_controls.sql`: no copia/borra datos al instalar; agrega actor opcional a fila de recuperación, dos RPC nuevos solo `service_role`. El estado consulta exclusivamente el UUID solicitado y un propietario Admin vivo (rol owner, active), devuelve metadatos en formato ISO con hora real DB, sin payload ni nombres de datos. Estados: sin punto conservado (incluye purga previa), disponible, vencido (si la fila todavía existe), restaurado, conflicto, no verificable. Un estado disponible no promete éxito: las condiciones se revalidan durante la transacción bajo los bloqueos NOWAIT originales. La hora se comprueba con reloj real antes de restaurar, sin esperar a que otras escrituras terminen. El cliente calcula contador a partir del reloj de servidor y tiempo transcurrido monotónico; se vuelve a consultar automáticamente, no habilita acciones desde estado viejo o no verificable.
+
+POST solo acepta `restore`, UUID seleccionado, UUID del punto, correo exacto de la cuenta. El actor proviene de sesión Admin firmada y se verifica de nuevo dentro de SQL; la sesión por código de emergencia sin identidad no basta. La restauración llama la función transaccional existente, conserva la protección offline/POS de epoch, registra `restored_at` y `restored_by_admin` atómicamente (retención de la fila hasta su purga de 14 días); no se añade un registro personal de retención indefinida. No cambia plan, Stripe, equipo externo ni datos de otras cuentas. Repeticiones y solicitudes inciertas no indican éxito; se comprueba el estado antes de reintentar. No se ofrece restauración entre cuentas.
+
+**Guardas**: GET falla cerrado a no verificable si falta migración, rol, permisos o esquema. POST exige simultáneamente `VERIFIED_WORKSPACE_RECOVERY=true` y `VERIFIED_ADMIN_WORKSPACE_RESTORE=true`; no se configuran aquí. No se modifica la protección WAF ni el endpoint de borrado propio. Antes de plantear habilitar cualquiera, aplicar solo en staging desechable y ejecutar verificaciones completas de esquema y bloqueos concurrentes, privacidad, cron de purga y permisos/rol en navegador real. Revisar WAF para el endpoint nuevo antes de habilitar. Nunca usar usuarios reales para ensayos.
+
+## Verificación y mantenimiento
+
+- `scripts/recovery-smoke/admin-workspace.cjs` aplica todas las migraciones a PostgreSQL embebido PGlite con cuentas sintéticas, prueba estado, fecha, permisos, conflicto, restore, auditoría, repetición, vencimiento y purga; no contacta Supabase/Stripe producción.
+- Pruebas API, función pura de metadatos y panel React cubren guardas, estado no verificable, contador, confirmación y navegación secundaria. `e2e/local/34-admin-workspace-recovery.spec.ts` prueba ruta real y detalle Admin en base local de CI con cuenta sintética, sin habilitar el POST.
+- Guía Admin y recuperación de solicitudes apuntan a Zona de peligro. Ajustes y Mi Plan explican la diferencia de plazos y que el ZIP es exportación; seis idiomas, manuales e índices de ayuda actualizados. La política legal de retención existente no se cambia.

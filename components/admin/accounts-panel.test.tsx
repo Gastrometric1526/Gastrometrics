@@ -113,3 +113,38 @@ describe("/admin: clic en una cuenta desde otro panel abre su ficha (docs/214)",
     expect(container.querySelector("[data-insights='u9']")).not.toBeNull()
   })
 })
+
+describe("/admin → ficha → Zona de peligro",()=>{
+  it("consults selected account recovery only in its danger tab; historical backup remains secondary",async()=>{
+    const {AccountLink}=await import("./account-link")
+    const id="11111111-1111-1111-1111-111111111111", target=row(id,"fixture@x.test")
+    const calls:string[]=[]
+    vi.stubGlobal("fetch",vi.fn(async(url:string)=>{
+      const u=String(url);calls.push(u)
+      const body=u.includes("workspace-recovery")?{accountId:id,serverNow:"2026-12-26T10:00:00Z",state:"none",point:null,accountDeletion:null,restoreEnabled:false}:
+        u.includes("account-backups")?{snapshots:[],restoreAllowed:false}:
+        u.includes("/presence")?{presence:{}}:
+        u.includes("userId="+id)?{accounts:[target],total:1}:
+        u.includes("/account-plan")?{found:true,userId:id,email:target.email,planSlug:"foodie",planExpiresAt:null,extraBusinesses:0,extraTeamSeats:0}:
+        u.includes("/account-businesses")?{businesses:[]}:
+        u.includes("/account-team")?{members:[]}:{accounts:[],total:0}
+      return {ok:true,status:200,json:async()=>body}
+    }))
+    await act(async()=>root.render(<><AccountLink userId={id} email={target.email}/><AccountsPanel /></>))
+    const link=[...container.querySelectorAll("button")].find(b=>b.textContent===target.email)!
+    await act(async()=>link.click())
+    await act(async()=>{})
+    expect(calls.some(c=>c.includes("workspace-recovery"))).toBe(false)
+    const danger=[...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(b=>b.textContent==="Zona de peligro")!
+    await act(async()=>danger.dispatchEvent(new MouseEvent("mousedown",{bubbles:true,button:0})))
+    await act(async()=>{})
+    const panel=container.querySelector('[data-testid="admin-workspace-recovery"]')
+    expect(panel?.textContent).toContain("No hay un punto de recuperación conservado")
+    expect(calls.filter(c=>c.includes("workspace-recovery"))).toEqual(["/api/admin/workspace-recovery?userId="+id])
+    const backup=[...panel!.querySelectorAll<HTMLButtonElement>("button")].find(b=>b.textContent==="Respaldos históricos")!
+    await act(async()=>backup.click())
+    await act(async()=>{})
+    expect(container.querySelector('[data-testid="admin-workspace-recovery"]')).toBeNull()
+    expect(calls.some(c=>c.includes("account-backups?userId="+id))).toBe(true)
+  })
+})

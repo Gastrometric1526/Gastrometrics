@@ -66,7 +66,7 @@ async function currentUserId(): Promise<string | null> {
 async function fetchImports(businessId: string): Promise<SalesImport[]> {
   const dbBusinessId = toDbBusinessId(businessId)
   // Invitado sin «Ver costos» (docs/381): por el servidor, sin el costo de cada venta.
-  if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) {
+  if (dbBusinessId && (await usesTeamRoute(dbBusinessId, true))) {
     const rows = await teamRead("sales_imports", dbBusinessId)
     const at = (r: TeamRouteRow) => String(r.created_at ?? "")
     return rows.sort((a, b) => (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : 0)).map((r) => rowToImport(r as unknown as SalesImportRow))

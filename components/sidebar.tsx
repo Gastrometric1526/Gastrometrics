@@ -435,6 +435,7 @@ function SidebarInner() {
           className="relative h-10 w-10 text-sidebar-foreground hover:bg-sidebar-active hover:text-sidebar-foreground"
           onClick={() => setIsMobileOpen(!isMobileOpen)}
           data-journey="menu-button"
+          data-offline-settings-link={isMobile && !isMobileOpen ? "" : undefined}
           aria-label={t("sidebar_open_menu")}
         >
           {isMobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -778,10 +779,14 @@ function SidebarInner() {
 
           {/* Settings with Theme Selector */}
           <SettingsDialog
+            offlineBusinessId={currentBusinessId ?? "main"}
             trigger={
               <Button
                 variant="ghost"
                 size="sm"
+                aria-label={t("nav_ajustes")}
+                data-testid="sidebar-settings"
+                data-offline-settings-link={!isMobile || isMobileOpen ? "" : undefined}
                 className={cn(
                   "w-full justify-start gap-2 relative group text-sidebar-foreground hover:bg-sidebar-active hover:text-sidebar-foreground",
                   effectiveCollapsed && "justify-center px-2",

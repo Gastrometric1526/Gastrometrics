@@ -3,7 +3,7 @@ import { linesProductionCost, repriceRecipeLines } from "@/lib/recipe-lines"
 import { scaleBaseYield } from "@/lib/yield-units"
 import { getIngredients, saveIngredientRows, getIngredientByRecipeId, ensureIngredientsLoaded, ingredientsLoaded } from "./storage/ingredients"
 import { linkedIngredientFromRecipe } from "./subrecipe/core"
-import { getFromStorage, saveToStorage, STORAGE_KEYS } from "./storage/core"
+import { getAccountStorageScope, getFromStorage, saveToStorage, STORAGE_KEYS } from "./storage/core"
 import { SUBRECIPE_CLASSIFICATION, type Recipe } from "@/types/recipe"
 import type { Ingredient } from "@/types/ingredient"
 import { applyPriceRule, type PricingContext } from "./recipe-pricing"
@@ -254,8 +254,8 @@ function emptyResult(id: string, name: string, oldPrice: number, newPrice: numbe
   }
 }
 
-function dispatchRecalculated(result: RecalculationResult): void {
-  if (typeof window !== "undefined") {
+function dispatchRecalculated(result: RecalculationResult, expectedUserId: string): void {
+  if (typeof window !== "undefined" && getAccountStorageScope() === expectedUserId) {
     window.dispatchEvent(new CustomEvent("priceRecalculated", { detail: result }))
   }
 }
@@ -313,7 +313,7 @@ export async function updateIngredientPricesAndRecalculate(
     await saveRecipeRows(recipes.filter(r => ids.has(r.id)), businessId, userId)
     await assertSession()
     // History is appended only after both writes confirm. No false successful result.
-    const notifications = getFromStorage<PriceChangeNotification[]>(STORAGE_KEYS.NOTIFICATIONS, businessId) || []
+    const notifications = getFromStorage<PriceChangeNotification[]>(STORAGE_KEYS.NOTIFICATIONS, businessId, userId) || []
     for (const { before, after } of records) {
       const affected = cascade.affectedFor(before.id)
       const names = result.affectedRecipes.filter(r => affected.has(r.recipeId)).map(r => r.recipeName)
@@ -324,8 +324,8 @@ export async function updateIngredientPricesAndRecalculate(
         affectedRecipesCount: names.length, affectedRecipes: names, timestamp: result.timestamp, read: false,
       })
     }
-    saveToStorage(STORAGE_KEYS.NOTIFICATIONS, notifications, businessId)
-    dispatchRecalculated(result)
+    saveToStorage(STORAGE_KEYS.NOTIFICATIONS, notifications, businessId, userId)
+    dispatchRecalculated(result, userId)
     return result
   })
 }
@@ -356,7 +356,7 @@ export async function recalculateDependentsOfSubRecipe(
     await assertSession()
     await saveRecipeRows(recipes.filter(r => ids.has(r.id)), businessId, userId)
     await assertSession()
-    dispatchRecalculated(result)
+    dispatchRecalculated(result, userId)
     return result
   })
 }
@@ -417,7 +417,7 @@ export async function recalculateAfterIngredientChanges(
     await assertSession()
     await saveRecipeRows(recipes.filter(r => ids.has(r.id)), businessId, userId)
     await assertSession()
-    dispatchRecalculated(result)
+    dispatchRecalculated(result, userId)
     return result
   })
 }
