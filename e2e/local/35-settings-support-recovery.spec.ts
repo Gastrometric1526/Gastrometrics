@@ -110,7 +110,11 @@ test("confirmed Settings wipe → owner support restore, with both test-only gat
     const reloaded=customer.waitForEvent("framenavigated",{predicate:frame=>frame===customer.mainFrame()})
     await customer.getByRole("button",{name:"Sí, borrar todo",exact:true}).click()
     const wipe=await wipeResponse
-    expect(wipe.status()).toBe(200);expect(await wipe.json()).toEqual({ok:true});await reloaded;await customer.waitForLoadState("domcontentloaded")
+    expect(wipe.status()).toBe(200)
+    // Settings reloads immediately on success, so Chromium may discard the response body.
+    // The route unit test checks {ok:true}; here require the actual reload and persisted DB/UI state.
+    await reloaded
+    await customer.waitForLoadState("domcontentloaded")
     await expect.poll(()=>row(targetRow)).toBeNull()
     expect(await row(otherRow)).toEqual(untouched)
 
