@@ -16,8 +16,8 @@ describe("diffPlanCapabilities (docs/139)", () => {
 
   it("Sous Chef → Home Cook: lista lo que se pierde, incluidos negocios y usuarios", () => {
     const d = diffPlanCapabilities("sous-chef", "home-cook", "es")
-    expect(d.gained).toEqual([]) // bajar nunca lista "1 negocio" como ganado
-    expect(d.lost).toContain("Hasta 2 negocios")
+    expect(d.gained).toEqual([]) // bajar nunca lista "Creación de 1 negocio" como ganado
+    expect(d.lost).toContain("Creación de hasta 2 negocios")
     expect(d.lost).toContain("2 usuarios (tú y 1 más)")
     expect(d.lost.some((l) => l.startsWith("Finanzas"))).toBe(true)
     expect(d.lost.some((l) => l.startsWith("Equipo"))).toBe(true)
@@ -32,7 +32,7 @@ describe("diffPlanCapabilities (docs/139)", () => {
     expect(d.lost).toEqual([])
     expect(d.now).toContain("Waste by category, with recipes recalculated")
     expect(diffPlanCapabilities("foodie", "home-cook", "zh").gained).toContain("按食材自定义损耗（百分比或数量）")
-    expect(diffPlanCapabilities("home-cook", "sous-chef", "es").gained).toContain("Hasta 2 negocios")
+    expect(diffPlanCapabilities("home-cook", "sous-chef", "es").gained).toContain("Creación de hasta 2 negocios")
     expect(diffPlanCapabilities("home-cook", "sous-chef", "es").lost).toEqual([])
   })
 })

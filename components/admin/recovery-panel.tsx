@@ -4,7 +4,7 @@
  * /admin → Mensajes → «Recuperar cuentas» (docs/285): solicitudes de quien no recuerda su
  * correo, ya no tiene acceso a él o borró su contenido por error. Cada una dice qué pasa,
  * cómo contestarle y qué hacer; «Buscar la cuenta» abre su ficha (Acceso para cambiar el
- * correo o mandar el enlace; Respaldos para restaurar). Antes de cambiar nada, verificar
+ * correo o mandar el enlace; Zona de peligro para consultar el punto verificado). Antes de cambiar nada, verificar
  * que sea la dueña de la cuenta.
  */
 

@@ -395,7 +395,7 @@ export async function DELETE(request: Request) {
       }
     }
 
-    // Respaldo y correo antes de borrar: se puede restaurar en una cuenta nueva (docs/252).
+    // Intento de respaldo histórico y referencia de cuenta antes de borrar; transferencia pausada.
     const { data: target } = await admin.auth.admin.getUserById(userId)
     await snapshotBeforeSafely(userId, "before_delete")
     await rememberAccountIdentity(userId, { email: target?.user?.email ?? null, name: (target?.user?.user_metadata?.full_name as string | undefined) ?? null })

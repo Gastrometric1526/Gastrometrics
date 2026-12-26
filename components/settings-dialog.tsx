@@ -3,6 +3,7 @@
 import { PdfBrandingSettings } from "@/components/pdf-branding-settings"
 import { SalesChannelSettings } from "@/components/sales-channel-settings"
 import { TaxProfileSettings } from "@/components/tax-profile-settings"
+import { OfflineSnapshotSettings } from "@/components/offline-snapshot"
 import { InfoHint } from "@/components/info-hint"
 import { PushDeviceSetting } from "@/components/push-device-setting"
 import { InviteSetting } from "@/components/invite-setting"
@@ -107,9 +108,10 @@ const businessTypeLabelKeys = {
 interface SettingsDialogProps {
   trigger?: React.ReactNode
   businessId?: string
+  offlineBusinessId?: string
 }
 
-export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
+export function SettingsDialog({ trigger, businessId, offlineBusinessId = businessId ?? "main" }: SettingsDialogProps) {
   const router = useRouter()
   const { user, userProfile: realUserProfile, updateUserProfile } = useAuth()
   const { language, setLanguage, t } = useLanguage()
@@ -727,6 +729,7 @@ export function SettingsDialog({ trigger, businessId }: SettingsDialogProps) {
 
             {!isTeamPreview && (
             <TabsContent value="developer" className="space-y-4 mt-0">
+              <OfflineSnapshotSettings businessId={offlineBusinessId} />
               <Card className="rounded-none border-0 border-b border-border bg-transparent pb-2 shadow-none last:border-b-0">
                 <CardHeader className="px-0 pt-2">
                   <CardTitle className="flex items-center gap-2">

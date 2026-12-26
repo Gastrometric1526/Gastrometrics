@@ -36,11 +36,28 @@ export async function purgeForeignSnapshot(userId){
     return [undefined,false]
   })
 }
-export async function clearSnapshot(){return transact(s=>[newScope(s?.userId??null,s?.businessId??null),null])}
-export async function snapshotStatus(businessId){
+export async function getSnapshotGeneration(userId,businessId){
+  return transact(s=>[undefined,s?.userId===userId&&s?.businessId===businessId?s.generation:null])
+}
+/** With explicit identity, only the matching active generation can be erased. The
+ * offline reader and sign-out paths may still clear the one device copy unconditionally.
+ * @param {string=} userId
+ * @param {string=} businessId
+ * @param {string=} generation
+ */
+export async function clearSnapshot(userId,businessId,generation){
+  return transact(s=>{
+    if(userId!==undefined&&(s?.userId!==userId||s?.businessId!==businessId||generation!==undefined&&s.generation!==generation))return [undefined,false]
+    return [newScope(s?.userId??null,s?.businessId??null),true]
+  })
+}
+/** @param {string} businessId
+ * @param {string=} userId
+ */
+export async function snapshotStatus(businessId,userId){
   return transact(s=>{
     if(s?.snapshot && !validStored(s.snapshot))return [{...s,snapshot:null},null]
-    if(!s?.snapshot||s.businessId!==businessId)return [undefined,null]
+    if(!s?.snapshot||s.businessId!==businessId||userId!==undefined&&s.userId!==userId)return [undefined,null]
     const {createdAt,expiresAt,epoch,capabilities}=s.snapshot
     return [undefined,{createdAt,expiresAt,epoch,capabilities}]
   })

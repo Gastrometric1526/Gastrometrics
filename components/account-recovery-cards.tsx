@@ -6,7 +6,7 @@
  *   («Tu cuenta se eliminará el …») con «Reactivar mi cuenta». Antes solo se reactivaba
  *   escribiendo al soporte.
  * - `RestoreContentRequest`: en Mi Plan → Tu cuenta, para quien borró su contenido por error:
- *   pide que se restaure un respaldo (le llega al dueño en /admin → Recuperar cuentas).
+ *   pide revisión de recuperación (le llega al dueño en /admin → Recuperar cuentas).
  */
 
 import { useEffect, useState } from "react"

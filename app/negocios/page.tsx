@@ -26,9 +26,11 @@ import { useToast } from "@/hooks/use-toast"
 import { logActivity } from "@/lib/services/activity-log"
 import { Sidebar } from "@/components/sidebar"
 import { NegociosTour } from "@/components/page-tours"
+import { getMaxBusinesses, useCurrentPlanSlug } from "@/lib/plan-access"
 import { AddBusinessDialog } from "@/components/add-business-dialog"
 import {
   Building2,
+  Lock,
   Plus,
   Calendar,
   TrendingUp,
@@ -54,6 +56,8 @@ export default function NegociosPage() {
   const { t, language } = useLanguage()
   const { toast } = useToast()
 
+  useCurrentPlanSlug()
+  const businessCreationLocked = getMaxBusinesses() === 0
   const [businesses, setBusinesses] = useState<Business[]>([])
   const [loading, setLoading] = useState(true)
   const [showAddDialog, setShowAddDialog] = useState(false)
@@ -302,8 +306,8 @@ export default function NegociosPage() {
               </div>
             </div>
             <Button data-tour="negocios-new" onClick={() => setShowAddDialog(true)} className="w-full sm:w-auto gap-2">
-              <Plus className="h-4 w-4" />
-              {t("negocios_new_button")}
+              {businessCreationLocked ? <Lock className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+              {t(businessCreationLocked ? "addbiz_paid_cta" : "negocios_new_button")}
             </Button>
           </div>
 
@@ -352,10 +356,10 @@ export default function NegociosPage() {
                 <CardContent className="flex flex-col items-center justify-center py-16">
                   <Building2 className="h-12 w-12 text-text-4/50 mb-4" />
                   <h3 className="text-lg font-semibold mb-2">{t("negocios_empty_title")}</h3>
-                  <p className="text-text-3 text-center mb-6 max-w-md text-sm">{t("negocios_empty_desc")}</p>
+                  <p className="text-text-3 text-center mb-6 max-w-md text-sm">{t(businessCreationLocked ? "addbiz_paid_required_desc" : "negocios_empty_desc")}</p>
                   <Button onClick={() => setShowAddDialog(true)} className="gap-2">
-                    <Plus className="h-4 w-4" />
-                    {t("negocios_empty_cta")}
+                    {businessCreationLocked ? <Lock className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                    {t(businessCreationLocked ? "addbiz_paid_cta" : "negocios_empty_cta")}
                   </Button>
                 </CardContent>
               </Card>

@@ -23,6 +23,7 @@ export interface HealthResponse {
   checkedAt: string
   problems: string[]
   config: { stripeMode: "live" | "test" | "missing"; items: { key: string; set: boolean }[]; siteUrl: string | null }
+  checks?: { schema: boolean; crons: boolean; dailySteps: boolean; appEmails: boolean }
   migrations: { id: string; table: string; ok: boolean }[]
   database: { ok: boolean; ms: number | null }
   webhook:
@@ -30,10 +31,10 @@ export interface HealthResponse {
     | { error: string }
   crons: { job: string; schedule: string; lastRunAt: string | null; ok: boolean | null; failedSteps: string[]; late: boolean }[]
   dailySteps?: { step: string; failing: boolean; lastOkAt: string | null; failingSince: string | null }[]
-  appEmails: { total7d: number; byType: { type: string; count: number }[] }
+  appEmails: { total7d: number | null; byType: { type: string; count: number }[] }
   founderDelivery?: FounderDeliveryAudit
   provider:
-    | { available: true; sampled: number; counts: Record<string, number>; last24h: number; problems: { to: string; subject: string; at: string; status: string }[] }
+    | { available: true; complete: boolean; sampled: number; counts: Record<string, number>; last24h: number; problems: { to: string; subject: string; at: string; status: string }[] }
     | { available: false; reason: string }
 }
 
@@ -56,8 +57,8 @@ export function HealthPanel() {
   const webhook = data.webhook
   const webhookStatus: Status = "error" in webhook ? "unknown" : !webhook.configured ? "unknown" : webhook.healthy ? "ok" : "bad"
   // Mismo criterio que el aviso: solo los problemas de los últimos 7 días (docs/390).
-  const emailStatus: Status = !data.provider.available ? "unknown" : emailProblemsNeedAttention(data.provider.problems) ? "warn" : "ok"
-  const cronStatus: Status = data.crons.some((c) => c.ok === false || c.late) ? "bad" : !data.crons.length || data.crons.some((c) => c.ok === null) ? "unknown" : "ok"
+  const emailStatus: Status = !data.provider.available ? "unknown" : emailProblemsNeedAttention(data.provider.problems) ? "warn" : data.provider.complete ? "ok" : "unknown"
+  const cronStatus: Status = data.crons.some((c) => c.ok === false || c.late) ? "bad" : !data.checks?.crons || !data.crons.length || data.crons.some((c) => c.ok === null) ? "unknown" : "ok"
   const configMissing = data.config.items.filter((i) => !i.set)
 
   const problemLabel = (p: string) => {
@@ -158,6 +159,7 @@ export function HealthPanel() {
       </AdminCard>
 
       {/* Cada paso de la tarea diaria: el último día que salió bien (docs/396). */}
+      {!data.checks?.dailySteps && <AdminCard title={t("admin_health_steps_title")} icon={Clock} help={t("admin_health_steps_help")}><p className="text-sm text-muted-foreground">{t("admin_health_unverified")}</p></AdminCard>}
       {data.dailySteps && data.dailySteps.length > 0 && (
         <AdminCard title={t("admin_health_steps_title")} icon={Clock} help={t("admin_health_steps_help")}>
           <ul className="divide-y divide-border">
@@ -199,6 +201,7 @@ export function HealthPanel() {
               <p className="text-sm text-muted-foreground">
                 {t("admin_health_emails_sampled").replace("{count}", String(data.provider.sampled)).replace("{day}", String(data.provider.last24h))}
               </p>
+              {!data.provider.complete && <p className="text-sm text-muted-foreground">{t("admin_health_unverified")}</p>}
               <BarList
                 rows={Object.entries(data.provider.counts)
                   .sort((a, b) => b[1] - a[1])
@@ -208,8 +211,8 @@ export function HealthPanel() {
           )}
         </AdminCard>
 
-        <AdminCard title={t("admin_health_app_emails")} icon={Activity} help={t("admin_health_app_emails_help")} description={t("admin_health_app_emails_total").replace("{count}", String(data.appEmails.total7d))}>
-          <BarList rows={data.appEmails.byType.map((r) => ({ key: r.type, label: humanize(r.type), value: r.count }))} empty={t("admin_health_app_emails_empty")} />
+        <AdminCard title={t("admin_health_app_emails")} icon={Activity} help={t("admin_health_app_emails_help")} description={data.checks?.appEmails && data.appEmails.total7d!==null ? t("admin_health_app_emails_total").replace("{count}", String(data.appEmails.total7d)) : undefined}>
+          {data.checks?.appEmails ? <BarList rows={data.appEmails.byType.map((r) => ({ key: r.type, label: humanize(r.type), value: r.count }))} empty={t("admin_health_app_emails_empty")} /> : <p className="text-sm text-muted-foreground">{t("admin_health_unverified")}</p>}
         </AdminCard>
       </div>
 
@@ -282,7 +285,7 @@ export function HealthPanel() {
               <p className="text-xs text-muted-foreground">{t("admin_health_migrations_help")}</p>
               <ul className="grid gap-1.5 sm:grid-cols-2">
                 {data.migrations.map((m) => (
-                  <li key={m.id} className="flex items-center justify-between gap-2 rounded-md border border-border px-2.5 py-1.5 text-xs">
+                  <li key={`${m.id}:${m.table}`} className="flex items-center justify-between gap-2 rounded-md border border-border px-2.5 py-1.5 text-xs">
                     <span className="font-mono">{m.id} · {m.table}</span>
                     <StatusPill status={m.ok ? "ok" : "bad"} label={m.ok ? t("admin_health_migration_ok") : t("admin_health_migration_missing")} />
                   </li>

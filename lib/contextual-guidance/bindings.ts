@@ -6,7 +6,7 @@ export const liveBindings = {
  "reportes-04":"Genuine recorded sales linked to at least two own recipes, authorized finance and cost access",
  "barra-07":"Genuine sale linked to real beverage recipe, authorized finance/cost views, no finance visit on device",
  "extra-09":"Owner-only verified team activity endpoint returned an actual PDF export record from a member",
- "cuenta-07":"Verified owner offline snapshot availability, no current encrypted copy and no configuration intent on device, three hours active",
+ "cuenta-07":"Verified owner offline snapshot availability, no current encrypted copy and no configuration intent on device, three hours active; target Settings shortcut",
  "salon-05":"One genuine previous-day paid POS ticket, fresh owner-scoped zero outstanding order count, no tip in POS",
  "salon-06":"One genuine previous-day POS sale and professional kitchen access, no observed kitchen action on device, fresh idle count",
  "salon-12":"One genuine previous-day paid POS ticket, receipt permission, fresh owner idle check",

@@ -28,7 +28,7 @@ const toProduct = (row: { id: string; business_id: string | null; name?: unknown
 
 async function fetchProducts(businessId?: string | null): Promise<Product[]> {
   const db = toDb(businessId)
-  if (db && (await usesTeamRoute(db))) return (await teamRead("products", db)).map(toProduct)
+  if (db && (await usesTeamRoute(db, true))) return (await teamRead("products", db)).map(toProduct)
   try {
     const rows = await selectAllById<Parameters<typeof toProduct>[0]>(() => {
       const query = table().select("*")

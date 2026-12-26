@@ -16,6 +16,7 @@ import { ReferralSection, type ReferralOverview } from "@/components/referral-se
 import { CancelSubscriptionCard } from "@/components/cancel-subscription-card"
 import { lastPaymentFailed } from "@/lib/payment-notice"
 import { AccountDangerZone } from "@/components/account-danger-zone"
+import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
 import { useToast } from "@/hooks/use-toast"
 import { useAllBusinesses } from "@/lib/storage/businesses"
@@ -69,7 +70,8 @@ export default function MiPlanPage() {
   // es maxUsers − 1 + asientos extra, ver getTeamInviteLimit en lib/plans.ts). No se
   // agregó una barra de usuarios acá: el conteo de miembros vive en /equipo, que ya lo
   // muestra contra ese mismo tope. Recetas nunca tuvo tope en ningún plan.
-  const businesses = useAllBusinesses()
+  const { user } = useAuth()
+  const businesses = useAllBusinesses().filter(b => b.ownerId === user?.id)
   const currentPlanSlug = useCurrentPlanSlug()
   const currentPlan = getPlanBySlug(currentPlanSlug)
   // Suma lo que /admin le haya cedido de más a esta cuenta (ver lib/plan-overrides.ts)
@@ -295,17 +297,17 @@ export default function MiPlanPage() {
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-lg font-semibold text-foreground tabular-nums">
-                  {businesses.length} / {maxBusinesses}
+                  {maxBusinesses === 0 ? businesses.length : `${businesses.length} / ${maxBusinesses}`}
                 </span>
               </div>
-              <div className="relative h-1.5 w-full rounded-full bg-secondary overflow-hidden">
+              {maxBusinesses === 0 ? <p className="text-xs text-text-3">{t("addbiz_paid_required_desc")}</p> : <div className="relative h-1.5 w-full rounded-full bg-secondary overflow-hidden">
                 <div
                   className={`absolute inset-y-0 left-0 rounded-full ${
                     businesses.length >= maxBusinesses ? "bg-warning" : "bg-primary"
                   }`}
                   style={{ width: `${Math.min(100, (businesses.length / Math.max(1, maxBusinesses)) * 100)}%` }}
                 />
-              </div>
+              </div>}
             </div>
 
             </div>

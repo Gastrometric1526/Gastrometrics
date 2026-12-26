@@ -1,6 +1,6 @@
 // Only public, immutable shell assets are cached. Never cache authenticated HTML,
 // RSC payloads, API responses, billing, or any business records.
-const CACHE_NAME = "gastrometrics-offline-v3"
+const CACHE_NAME = "gastrometrics-offline-v4"
 const STATIC_ASSETS = ["/icon-192x192.png", "/icon-512x512.png", "/apple-icon.png", "/offline-shell.html", "/offline-shell.css", "/offline-shell.js", "/offline-snapshot-store.mjs", "/offline-snapshot-view.mjs"]
 const APP_ROUTES = new Set(["dashboard","business","negocios","ingredientes","ficha-tecnica","mis-recetas","menus","inventario","mep","estadisticas","ventas","salon","facturas","equipo","ordenes-compra","menu-y-compras","procesar-ordenes","mi-plan","invita","herramientas","bienvenida","completar-perfil"])
 self.addEventListener("install", event=>{

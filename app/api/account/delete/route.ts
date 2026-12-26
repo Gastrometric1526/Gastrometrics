@@ -51,7 +51,7 @@ export async function POST(request: Request) {
 
   const userId = user.id
   const admin = getSupabaseAdminClient()
-  // Respaldo automático antes de borrar: /admin puede restaurarlo (docs/229).
+  // Intento de respaldo histórico antes de solicitar borrado; no garantiza restauración.
   await snapshotBeforeSafely(userId, "before_delete")
   // Con el correo se encuentran sus respaldos si vuelve con otra cuenta (docs/252).
   await rememberAccountIdentity(userId, { email: user.email ?? null, name: (user.user_metadata?.full_name as string | undefined) ?? null })

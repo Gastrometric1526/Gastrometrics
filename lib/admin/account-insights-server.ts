@@ -10,7 +10,7 @@ import {
   computeUsageInsights,
   type ActivityRow,
 } from "@/lib/admin/account-insights";
-import { getPlanBySlug } from "@/lib/plans";
+import { getPlanBySlug, getBusinessCreationLimit } from "@/lib/plans";
 import { isTesterEmail } from "@/lib/tester-allowlist";
 import { getStripeClient, isStripeConfigured } from "@/lib/stripe/client";
 import { CLICK_PREFIX } from "@/lib/email-tracking";
@@ -396,7 +396,7 @@ export async function getAccountInsights(userId: string) {
     feedback: feedback.data ?? [],
     limits: {
       businessesUsed: (businesses ?? []).length,
-      businessesMax: planDef.maxBusinesses + (plan?.extra_businesses || 0),
+      businessesMax: getBusinessCreationLimit(plan?.plan_expires_at && Date.parse(plan.plan_expires_at)<=Date.now() ? getPlanBySlug("foodie") : planDef, plan?.extra_businesses || 0),
       usersUsed: 1 + (team.data ?? []).length,
       usersMax: planDef.maxUsers + (plan?.extra_team_seats || 0),
       unusedFeatures,

@@ -14,6 +14,7 @@ import { setCurrentPlanSlug } from "@/lib/plan-access"
 import { setCurrentPlanOverrides } from "@/lib/plan-overrides"
 import { refreshBusinesses } from "@/lib/storage/businesses"
 import { resetAllStorageCaches } from "@/lib/storage/supabase-cache"
+import { setAccountStorageScope } from "@/lib/storage/core"
 import { setMainPdfBranding, setPdfBrandingPlanReady } from "@/lib/pdf/pdf-branding"
 import { setMainTaxProfile } from "@/lib/storage/tax-profile"
 import { setMainChannelProfile } from "@/lib/storage/sales-channels"
@@ -136,6 +137,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUserProfile(null)
         setCurrentPlanSlug("foodie")
         setCurrentPlanOverrides({ extraBusinesses: 0, extraTeamSeats: 0 })
+        setAccountStorageScope(null)
         resetAllStorageCaches(Boolean(sessionUser))
         await purgeForeignSnapshot(nextUserId).catch(()=>{})
       }
@@ -201,6 +203,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (cancelled || generation !== sessionGeneration) return
 
+      setAccountStorageScope(sessionUser.id)
       const email = sessionUser.email ?? ""
       setIsLoggedIn(true)
       setUser({ id: sessionUser.id, email, name: profileRow?.full_name || email, app_metadata: sessionUser.app_metadata, user_metadata: sessionUser.user_metadata })
@@ -265,6 +268,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setUserProfile(null)
           setCurrentPlanSlug("foodie")
           setCurrentPlanOverrides({ extraBusinesses: 0, extraTeamSeats: 0 })
+          setAccountStorageScope(null)
           resetAllStorageCaches(false)
           appliedUserId = undefined
         })
@@ -307,6 +311,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       cancelled = true
+      setAccountStorageScope(null)
       subscription.unsubscribe()
     }
   }, [])

@@ -8,7 +8,7 @@
 // "Todo lo del plan Chef de Partie" en vez de las funciones concretas. Esto parte de los
 // permisos reales (Plan.unlockedFeatures) y de los límites (negocios y usuarios).
 
-import { getPlanBySlug, type FeatureKey, type Plan } from "@/lib/plans"
+import { getPlanBySlug, getBusinessCreationLimit, type FeatureKey, type Plan } from "@/lib/plans"
 
 export type CapabilityLang = "es" | "en" | "da" | "fr" | "pt" | "zh"
 
@@ -56,8 +56,8 @@ const LABELS: Record<CapabilityLang, Record<CapabilityKey, string> & { businesse
     bookings: "Encargos y cotizaciones con PDF",
     team: "Equipo: invitar personas con permisos por función",
     price_import: "Actualizar precios desde un ticket o una lista, con recálculo de recetas",
-    businesses: "Hasta {n} negocios",
-    businessesOne: "1 negocio",
+    businesses: "Creación de hasta {n} negocios",
+    businessesOne: "Creación de 1 negocio",
     users: "{n} usuarios (tú y {m} más)",
     usersOne: "1 usuario (solo tú)",
   },
@@ -80,8 +80,8 @@ const LABELS: Record<CapabilityLang, Record<CapabilityKey, string> & { businesse
     bookings: "Pre-orders and quotes with a PDF",
     team: "Team: invite people with per-role permissions",
     price_import: "Update prices from a receipt or a list, with recipe recalculation",
-    businesses: "Up to {n} businesses",
-    businessesOne: "1 business",
+    businesses: "Create up to {n} businesses",
+    businessesOne: "Create 1 business",
     users: "{n} users (you and {m} more)",
     usersOne: "1 user (just you)",
   },
@@ -104,8 +104,8 @@ const LABELS: Record<CapabilityLang, Record<CapabilityKey, string> & { businesse
     bookings: "Forudbestillinger og tilbud med PDF",
     team: "Team: inviter personer med rollebaserede tilladelser",
     price_import: "Opdater priser fra en kvittering eller en liste med genberegning af opskrifter",
-    businesses: "Op til {n} virksomheder",
-    businessesOne: "1 virksomhed",
+    businesses: "Opret op til {n} virksomheder",
+    businessesOne: "Opret 1 virksomhed",
     users: "{n} brugere (dig og {m} mere)",
     usersOne: "1 bruger (kun dig)",
   },
@@ -128,8 +128,8 @@ const LABELS: Record<CapabilityLang, Record<CapabilityKey, string> & { businesse
     bookings: "Commandes à l'avance et devis en PDF",
     team: "Équipe : inviter des personnes avec des autorisations par fonction",
     price_import: "Mettre à jour les prix depuis un ticket ou une liste, avec recalcul des recettes",
-    businesses: "Jusqu'à {n} établissements",
-    businessesOne: "1 établissement",
+    businesses: "Créer jusqu'à {n} établissements",
+    businessesOne: "Créer 1 établissement",
     users: "{n} utilisateurs (vous et {m} de plus)",
     usersOne: "1 utilisateur (vous seul)",
   },
@@ -152,8 +152,8 @@ const LABELS: Record<CapabilityLang, Record<CapabilityKey, string> & { businesse
     bookings: "Encomendas e orçamentos em PDF",
     team: "Equipe: convidar pessoas com permissões por função",
     price_import: "Atualizar preços a partir de um cupom ou uma lista, com recálculo das receitas",
-    businesses: "Até {n} negócios",
-    businessesOne: "1 negócio",
+    businesses: "Criar até {n} negócios",
+    businessesOne: "Criar 1 negócio",
     users: "{n} usuários (você e mais {m})",
     usersOne: "1 usuário (só você)",
   },
@@ -176,8 +176,8 @@ const LABELS: Record<CapabilityLang, Record<CapabilityKey, string> & { businesse
     bookings: "预订单和报价单（PDF）",
     team: "团队：邀请成员并按职能分配权限",
     price_import: "通过小票或价目表更新价格，并重新计算配方",
-    businesses: "最多 {n} 个商户",
-    businessesOne: "1 个商户",
+    businesses: "最多创建 {n} 个商户",
+    businessesOne: "创建 1 个商户",
     users: "{n} 个用户（你和另外 {m} 人）",
     usersOne: "1 个用户（仅你自己）",
   },
@@ -203,10 +203,11 @@ function capabilityItems(plan: Plan, lang: CapabilityLang): CapabilityItem[] {
   for (const key of CAPABILITY_ORDER) {
     if (key.startsWith("base_") || unlocked.has(key as FeatureKey)) items.push({ id: key, label: L[key] })
   }
-  items.push({
-    id: `businesses:${plan.maxBusinesses}`,
-    limit: { kind: "businesses", value: plan.maxBusinesses },
-    label: plan.maxBusinesses === 1 ? L.businessesOne : L.businesses.replace("{n}", String(plan.maxBusinesses)),
+  const businessLimit = getBusinessCreationLimit(plan)
+  if (businessLimit > 0) items.push({
+    id: `businesses:${businessLimit}`,
+    limit: { kind: "businesses", value: businessLimit },
+    label: businessLimit === 1 ? L.businessesOne : L.businesses.replace("{n}", String(businessLimit)),
   })
   items.push({
     id: `users:${plan.maxUsers}`,
@@ -229,7 +230,7 @@ export interface PlanCapabilityDiff {
 /**
  * Compara dos planes. Las funciones se comparan por clave; los límites (negocios, usuarios)
  * por valor y solo en la dirección que importa: al subir, el límite nuevo aparece como
- * ganado ("Hasta 2 negocios"); al bajar, el anterior aparece como perdido — nunca "1 negocio"
+ * ganado ("Hasta 2 negocios"); al bajar, el anterior aparece como perdido — nunca "Creación de 1 negocio"
  * como algo ganado en una bajada.
  */
 export function diffPlanCapabilities(fromSlug: string, toSlug: string, language: string | null | undefined): PlanCapabilityDiff {

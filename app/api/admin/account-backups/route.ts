@@ -1,8 +1,7 @@
 /**
- * Respaldos automáticos de una cuenta, desde /admin (docs/229). El dueño ve solo la lista
- * (fecha, motivo y conteos), nunca el contenido; puede crear uno ahora o restaurar uno.
- * Restaurar respalda antes el estado actual (se puede deshacer). Ver
- * lib/services/account-snapshots.ts.
+ * Respaldos históricos y manuales desde /admin. Solo listado de metadatos/creación;
+ * la restauración histórica permanece pausada (incluida la transferencia entre cuentas).
+ * La recuperación transaccional verificada se consulta por /api/admin/workspace-recovery.
  */
 
 import { NextResponse } from "next/server"

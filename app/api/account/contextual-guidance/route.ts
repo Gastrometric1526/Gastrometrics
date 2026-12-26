@@ -5,6 +5,7 @@ import { supabaseLockClient } from "@/lib/services/cron-lock"
 import { GUIDE_BY_ID } from "@/lib/contextual-guidance/catalog"
 import { GUIDE_STATE_KEY, initialGuidance, canPresent, presented, finishGuidance, preferenceChanged, guidanceGap } from "@/lib/contextual-guidance/engine"
 import { checkRateLimit } from "@/lib/rate-limit"
+import { getBusinessCreationLimit, getPlanBySlug } from "@/lib/plans"
 export const dynamic="force-dynamic"
 const json=(value:unknown,status=200)=>NextResponse.json(value,{status,headers:{"Cache-Control":"no-store"}})
 const deny=()=>json({ok:false})
@@ -35,6 +36,15 @@ export async function POST(request:Request) {
    const {data:presence,error:presenceError}=await sb.from("user_presence").select("total_active_seconds").eq("user_id",user.id).maybeSingle()
    const activeSeconds=Number(presence?.total_active_seconds)
    if(presenceError||!presence||!Number.isFinite(activeSeconds)||activeSeconds<(g.mode==="referral"||["equipo-02","cuenta-03","cuenta-07"].includes(g.id)?10800:600))return deny()
+   if(g.id==="cuenta-03"){
+    const [plan,businesses]=await Promise.all([
+      sb.from("account_plans").select("plan_slug,plan_expires_at,extra_businesses").eq("account_id",user.id).maybeSingle(),
+      sb.from("businesses").select("id",{count:"exact",head:true}).eq("owner_id",user.id),
+    ])
+    const expiry=plan.data?.plan_expires_at
+    const cap=getBusinessCreationLimit(getPlanBySlug(expiry&&Date.parse(expiry)<=Date.now()?"foodie":plan.data?.plan_slug),plan.data?.extra_businesses??0)
+    if(plan.error||businesses.error||businesses.count===null||businesses.count<1||businesses.count>=cap)return deny()
+   }
   }
   const lock=supabaseLockClient()
   if(!lock.releaseOwnedLock)return deny()

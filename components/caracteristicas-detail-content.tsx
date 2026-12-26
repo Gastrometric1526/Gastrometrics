@@ -10,6 +10,10 @@
 import Link from "next/link"
 import { featurePages, type FeaturePageDef, type FeatureScreenshotDef } from "@/lib/feature-pages"
 import { resourceArticles } from "@/lib/resource-articles"
+import { SCANNER_RELEASE_READY } from "@/lib/scanner-publication"
+import { scannerReleaseCopy } from "@/lib/i18n/scanner-release-copy"
+import { publicCaptureCopy, type PublicCaptureKind } from "@/lib/i18n/public-capture-copy"
+import { VerifiedPublicCapture } from "./verified-public-capture"
 import { useLanguage } from "@/contexts/language-context"
 import { ChefHat, Calculator, Package, UtensilsCrossed, ShoppingCart, BarChart3, ArrowRight, CheckCircle2, ListChecks } from "lucide-react"
 import { GmFinance, GmImport, GmPos, GmShifts } from "@/components/icons/gm-icons"
@@ -43,6 +47,41 @@ function Shot({ shot }: { shot: FeatureScreenshotDef }) {
       )}
       <figcaption className="text-sm text-text-3 text-center text-pretty">{t(shot.captionKey)}</figcaption>
     </figure>
+  )
+}
+
+/** Additional evidence for the relevant workflow, below the normal module steps.
+ * These are examples rather than claims that scanning is mandatory or automatic. */
+function CurrentWorkflowCapture({ slug }: { slug: string }) {
+  const { language } = useLanguage()
+  const scanner = scannerReleaseCopy(language)
+  const guide = publicCaptureCopy(language)
+  const config = ({ "ingredientes-inventario": { kind: "inventory", context: "inventario" }, "ordenes-compra": { kind: "receiving", context: "compras" }, "ventas-pos": { kind: "pos", context: "salon" } } as const)[slug as "ingredientes-inventario" | "ordenes-compra" | "ventas-pos"]
+  const showGuide = slug === "ingredientes-inventario"
+  if ((!config || !SCANNER_RELEASE_READY) && !showGuide) return null
+  return (
+    <section className={`${PAGE_WIDTH} py-12 md:py-16 space-y-8`}>
+      {config && SCANNER_RELEASE_READY && (
+        <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr] lg:items-center rounded-xl border border-hairline bg-card p-4 sm:p-6">
+          <div className="space-y-3 min-w-0">
+            <h2 className="text-xl font-semibold text-foreground">{scanner.contexts[config.context].title}</h2>
+            <p className="text-sm text-text-3">{scanner.contexts[config.context].description}</p>
+            <p className="text-xs text-text-3">{scanner.planNote}</p>
+            <p className="text-xs text-text-3">{scanner.landingNote}</p>
+          </div>
+          <VerifiedPublicCapture kind={config.kind satisfies PublicCaptureKind} />
+        </div>
+      )}
+      {showGuide && (
+        <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr] lg:items-center rounded-xl border border-hairline bg-card p-4 sm:p-6">
+          <div className="space-y-3 min-w-0">
+            <h2 className="text-xl font-semibold text-foreground">{guide.guideTitle}</h2>
+            <p className="text-sm text-text-3">{guide.guideDescription}</p>
+          </div>
+          <VerifiedPublicCapture kind="guide" />
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -104,6 +143,8 @@ export function CaracteristicasDetailContent({ feature }: { feature: FeaturePage
           </div>
         </div>
       </section>
+
+      <CurrentWorkflowCapture slug={feature.slug} />
 
       {moreShots.length > 0 && (
         <section className={`${PAGE_WIDTH} py-16 md:py-20 space-y-8`}>

@@ -1,13 +1,15 @@
 "use client"
 
-import {AdviceSignal,hasGuidanceFact,markGuidanceFact} from "@/lib/contextual-guidance/client"
+import {AdviceSignal,hasGuidanceFact,markGuidanceFact,GUIDANCE_CHANGED} from "@/lib/contextual-guidance/client"
 import { useEffect,useState,useRef } from "react"
 import { usePathname,useSearchParams } from "next/navigation"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
+import { hasActiveMembership,useActiveMembership } from "@/lib/plan-access"
+import { Switch } from "@/components/ui/switch"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { setSnapshotScope,clearSnapshot,snapshotStatus,saveSnapshot,validateSnapshotEpoch } from "@/public/offline-snapshot-store.mjs"
+import { setSnapshotScope,clearSnapshot,snapshotStatus,saveSnapshot,validateSnapshotEpoch,getSnapshotGeneration } from "@/public/offline-snapshot-store.mjs"
 
 const copy={
   es:["Copia privada sin conexión","Guarda recetas y los módulos que incluye tu plan (inventario y menús) sin precios ni datos de clientes durante 24 horas. Solo lectura. Usa una frase secreta exclusiva de este dispositivo; no guardamos la frase.","Frase secreta (12 caracteres mínimo)","Repite la frase","Guardar copia cifrada","Borrar copia","La copia está lista hasta","No pudimos guardar la copia. Comprueba la conexión y las frases.","Al cambiar de cuenta o negocio o salir de sesión se borra la copia."],
@@ -17,68 +19,176 @@ const copy={
   pt:["Cópia privada offline","Guarde receitas e os módulos do seu plano (estoque e menus) sem preços ou dados de clientes por 24 horas. Somente leitura. Use uma frase secreta exclusiva deste dispositivo; nunca a guardamos.","Frase secreta (mínimo 12 caracteres)","Repita a frase","Guardar cópia criptografada","Apagar cópia","Cópia disponível até","Não foi possível guardar a cópia. Confira a conexão e as frases.","Trocar a conta ou negócio ou sair apaga a cópia."],
   zh:["私密离线副本","将食谱及套餐包含的模块（库存和菜单）保存24小时，不含价格或客户数据。只读。使用此设备专属的秘密短语，我们不会保存该短语。","秘密短语（至少12个字符）","重复短语","保存加密副本","删除副本","副本有效期至","无法保存副本。请检查网络和短语。","切换账户、业务或退出登录会删除副本。"],
 } as const
+const controls={
+  es:["Renovar copia","Cancelar","Solo lectura · Hasta 24 h · Este dispositivo","Desactivar elimina solo la copia de este dispositivo, no tus datos en la nube."],
+  en:["Renew copy","Cancel","Read-only · Up to 24 h · This device","Turning off deletes only this device's copy, not your data in the cloud."],
+  da:["Forny kopi","Annuller","Skrivebeskyttet · Op til 24 t. · Denne enhed","Slår du fra, slettes kun kopien på denne enhed, ikke dine data i skyen."],
+  fr:["Renouveler la copie","Annuler","Lecture seule · Jusqu’à 24 h · Cet appareil","La désactivation supprime uniquement la copie de cet appareil, pas vos données dans le cloud."],
+  pt:["Renovar cópia","Cancelar","Somente leitura · Até 24 h · Este aparelho","Desativar apaga apenas a cópia deste aparelho, não os seus dados na nuvem."],
+  zh:["续建副本","取消","只读 · 最长 24 小时 · 此设备","关闭只会删除此设备的副本，不会删除云端数据。"],
+} as const
+export const OFFLINE_SETTINGS_TARGET='[data-offline-settings-link]'
 const url=(businessId:string,check=false)=>"/api/account/offline-snapshot?business="+encodeURIComponent(businessId)+(check?"&check=1":"")
-/** This component is shown only after the server confirms the exact owner. */
-export function OfflineSnapshotCard({businessId}:{businessId:string}){
-  const {user}=useAuth(),{language}=useLanguage()
-  const t=copy[language]??copy.en
-  const [allowed,setAllowed]=useState(false),[busy,setBusy]=useState(false),[open,setOpen]=useState(false)
-  const [phrase,setPhrase]=useState(""),[again,setAgain]=useState(""),[error,setError]=useState(false)
-  const [expires,setExpires]=useState<number|null>(null)
-  const alive=useRef(false)
+/** The device copy is strictly scoped to the real owner and active business. */
+function useAvailability(userId:string|undefined,businessId:string,enabled:boolean){
+  const [allowed,setAllowed]=useState(false),[expires,setExpires]=useState<number|null>(null)
   useEffect(()=>{
-    alive.current=true;setAllowed(false);setPhrase("");setAgain("");setOpen(false);setExpires(null)
+    setAllowed(false);setExpires(null)
+    if(!enabled||!userId||hasActiveMembership())return
     const controller=new AbortController()
-    const recheck=async()=>{
-      if(!user?.id||navigator.onLine===false||controller.signal.aborted)return
+    let serial=0
+    const current=(n:number)=>!controller.signal.aborted&&n===serial&&!hasActiveMembership()
+    const localStatus=async()=>{
+      if(controller.signal.aborted)return
       try{
-        const generation=await setSnapshotScope(user.id,businessId)
+        const status=await snapshotStatus(businessId,userId)
+        if(!controller.signal.aborted)setExpires(status?.expiresAt??null)
+      }catch{}
+    }
+    const recheck=async()=>{
+      const n=++serial
+      if(navigator.onLine===false||!current(n))return
+      try{
+        const generation=await setSnapshotScope(userId,businessId)
+        if(!current(n))return
         const r=await fetch(url(businessId,true),{cache:"no-store",signal:controller.signal})
-        if(!r.ok||controller.signal.aborted){
-          if(!controller.signal.aborted&&(r.status===401||r.status===403)){setAllowed(false);setExpires(null)}
+        if(!current(n))return
+        if(!r.ok){
+          if(r.status===401||r.status===403){await clearSnapshot(userId,businessId,generation);if(current(n)){setAllowed(false);setExpires(null)}}
           return
         }
         const data=await r.json()
-        if(data.userId!==user.id||data.businessId!==businessId||controller.signal.aborted)return
-        await validateSnapshotEpoch(user.id,businessId,data.epoch,generation)
-        const status=await snapshotStatus(businessId)
-        if(!controller.signal.aborted){setExpires(status?.expiresAt??null);setAllowed(true)}
+        if(data.userId!==userId||data.businessId!==businessId||!current(n))return
+        await validateSnapshotEpoch(userId,businessId,data.epoch,generation)
+        const status=await snapshotStatus(businessId,userId)
+        const active=await getSnapshotGeneration(userId,businessId)
+        if(current(n)&&active){setExpires(status?.expiresAt??null);setAllowed(true)}
       }catch{}
     }
     void recheck()
-    window.addEventListener("planChanged",recheck);window.addEventListener("focus",recheck)
-    return()=>{alive.current=false;controller.abort();window.removeEventListener("planChanged",recheck);window.removeEventListener("focus",recheck)}
+    window.addEventListener("planChanged",recheck);window.addEventListener("online",recheck);window.addEventListener("focus",recheck)
+    window.addEventListener("gm:offline-snapshot-changed",localStatus)
+    // Only check local expiry/device changes; never refresh a private copy automatically.
+    const interval=setInterval(()=>void localStatus(),10_000)
+    return()=>{controller.abort();clearInterval(interval);window.removeEventListener("planChanged",recheck);window.removeEventListener("online",recheck);window.removeEventListener("focus",recheck);window.removeEventListener("gm:offline-snapshot-changed",localStatus)}
+  },[userId,businessId,enabled])
+  return {allowed,expires,setExpires}
+}
+function deviceChanged(){window.dispatchEvent(new Event("gm:offline-snapshot-changed"))}
+
+/** No Dashboard card: passive eligible cue through the existing optional Help system. */
+export function OfflineSnapshotAdviceSignal({businessId}:{businessId:string}){
+  const {user,authChecked}=useAuth()
+  const {active}=useActiveMembership()
+  const {allowed,expires}=useAvailability(user?.id,businessId,authChecked&&!active)
+  const [seen,setSeen]=useState(false)
+  useEffect(()=>{
+    const refresh=()=>setSeen(hasGuidanceFact(user?.id,businessId,"offline-copy-opened"))
+    refresh()
+    window.addEventListener(GUIDANCE_CHANGED,refresh);window.addEventListener("storage",refresh)
+    return()=>{window.removeEventListener(GUIDANCE_CHANGED,refresh);window.removeEventListener("storage",refresh)}
   },[user?.id,businessId])
-  if(!allowed||!user)return null
+  return <AdviceSignal id="cuenta-07" when={allowed&&!active&&!expires&&!seen} selector={OFFLINE_SETTINGS_TARGET}/>
+}
+
+export function OfflineSnapshotSettings({businessId}:{businessId:string}){
+  const {user,authChecked}=useAuth()
+  const {active}=useActiveMembership()
+  if(!authChecked||!user?.id||active)return null
+  return <OfflineSnapshotSwitch key={JSON.stringify([user.id,businessId])} userId={user.id} businessId={businessId}/>
+}
+
+function OfflineSnapshotSwitch({userId,businessId}:{userId:string;businessId:string}){
+  const {language}=useLanguage()
+  const t=copy[language]??copy.en,c=controls[language]??controls.en
+  const {allowed,expires,setExpires}=useAvailability(userId,businessId,true)
+  const [busy,setBusy]=useState(false),[open,setOpen]=useState(false)
+  const [phrase,setPhrase]=useState(""),[again,setAgain]=useState(""),[error,setError]=useState(false)
+  const alive=useRef(false)
+  const operations=useRef<AbortController|null>(null)
+  const expiry=expires!==null&&expires>Date.now()?expires:null
+  useEffect(()=>{
+    alive.current=true
+    return()=>{alive.current=false;operations.current?.abort()}
+  },[])
+  useEffect(()=>{
+    if(allowed)return
+    operations.current?.abort()
+    setPhrase("");setAgain("");setOpen(false);setBusy(false);setError(false)
+  },[allowed])
+  useEffect(()=>{
+    if(!expiry)return
+    const timer=setTimeout(()=>setExpires(null),Math.max(0,expiry-Date.now()))
+    return()=>clearTimeout(timer)
+  },[expiry,setExpires])
+  if(!allowed)return null
+
+  const resetForm=()=>{setPhrase("");setAgain("");setOpen(false)}
+  const activate=()=>{
+    markGuidanceFact(userId,businessId,"offline-copy-opened")
+    setError(false);setOpen(true)
+  }
   const save=async()=>{
+    if(busy)return
+    if(phrase.length<12||phrase!==again||navigator.onLine===false||hasActiveMembership()){setError(true);return}
+    const controller=new AbortController()
+    operations.current=controller
+    const current=()=>alive.current&&!controller.signal.aborted&&!hasActiveMembership()
     setError(false);setBusy(true)
     try{
-      if(phrase.length<12||phrase!==again||navigator.onLine===false)throw Error()
-      const beforeCheck=await setSnapshotScope(user.id,businessId)
-      const check=await fetch(url(businessId,true),{cache:"no-store"})
-      if(!check.ok)throw Error()
+      const beforeCheck=await getSnapshotGeneration(userId,businessId)
+      if(!beforeCheck||!current())throw Error()
+      const check=await fetch(url(businessId,true),{cache:"no-store",signal:controller.signal})
+      if(!check.ok||!current())throw Error()
       const auth=await check.json()
-      if(auth.userId!==user.id||auth.businessId!==businessId||!alive.current)throw Error()
-      await validateSnapshotEpoch(user.id,businessId,auth.epoch,beforeCheck)
-      const generation=await setSnapshotScope(user.id,businessId)
-      const r=await fetch(url(businessId),{cache:"no-store"})
-      if(!r.ok)throw Error()
+      if(auth.userId!==userId||auth.businessId!==businessId||!current())throw Error()
+      await validateSnapshotEpoch(userId,businessId,auth.epoch,beforeCheck)
+      const generation=await getSnapshotGeneration(userId,businessId)
+      if(!generation||!current())throw Error()
+      const r=await fetch(url(businessId),{cache:"no-store",signal:controller.signal})
+      if(!r.ok||!current())throw Error()
       const snapshot=await r.json()
-      if(snapshot.userId!==user.id||snapshot.businessId!==businessId||!alive.current)throw Error()
+      if(snapshot.userId!==userId||snapshot.businessId!==businessId||snapshot.epoch!==auth.epoch||!current())throw Error()
       await saveSnapshot(snapshot,phrase,generation)
-      if(alive.current){setExpires(snapshot.expiresAt);setOpen(false)}
-    }catch{if(alive.current)setError(true)}
-    finally{if(alive.current){setPhrase("");setAgain("");setBusy(false)}}
+      if(current()){setExpires(snapshot.expiresAt);resetForm();deviceChanged()}
+    }catch{if(current())setError(true)}
+    finally{if(alive.current&&operations.current===controller){setPhrase("");setAgain("");setBusy(false);operations.current=null}}
   }
-  return <section className="rounded-lg border border-border p-3 text-sm bg-card" data-testid="offline-snapshot-card">
-    <AdviceSignal id="cuenta-07" when={allowed&&!expires&&!open&&!busy&&!hasGuidanceFact(user.id,businessId,"offline-copy-opened")} selector='[data-testid="offline-snapshot-card"]'/>
-    <div className="flex items-center justify-between flex-wrap gap-2"><strong>{t[0]}</strong><Button size="sm" variant="outline" aria-label={t[4]} aria-expanded={open} onClick={()=>{if(!open)markGuidanceFact(user.id,businessId,"offline-copy-opened");setOpen(!open)}}>{open?"−":"+"}</Button></div>
-    {expires&&<div className="flex items-center justify-between gap-2 mt-2"><span>{t[6]} {new Date(expires).toLocaleString(language)}</span><Button variant="ghost" size="sm" onClick={()=>void clearSnapshot().then(()=>setExpires(null)).catch(()=>setError(true))}>{t[5]}</Button></div>}
-    {open&&<div className="space-y-2 mt-2"><p className="text-muted-foreground">{t[1]}</p><p className="text-xs text-muted-foreground">{t[8]}</p>
-      <Input type="password" autoComplete="new-password" value={phrase} onChange={e=>setPhrase(e.target.value)} aria-label={t[2]} placeholder={t[2]}/>
-      <Input type="password" autoComplete="new-password" value={again} onChange={e=>setAgain(e.target.value)} aria-label={t[3]} placeholder={t[3]}/>
-      <Button size="sm" disabled={busy||phrase.length<12||phrase!==again} onClick={()=>void save()}>{t[4]}</Button></div>}
-    {error&&<p role="alert" className="mt-2 text-destructive">{t[7]}</p>}
+  const disable=async()=>{
+    if(busy)return
+    setBusy(true);setError(false)
+    try{
+      const generation=await getSnapshotGeneration(userId,businessId)
+      if(!generation||!alive.current||hasActiveMembership())throw Error()
+      if(!await clearSnapshot(userId,businessId,generation))throw Error()
+      if(alive.current){setExpires(null);resetForm();deviceChanged()}
+    }catch{if(alive.current)setError(true)}
+    finally{if(alive.current)setBusy(false)}
+  }
+  return <section className="space-y-2 border-b border-border pb-4 text-sm" data-testid="offline-snapshot-settings">
+    <div className="flex items-center justify-between gap-3">
+      <div className="min-w-0">
+        <h3 className="font-semibold">{t[0]}</h3>
+        <p className="text-xs text-muted-foreground">{c[2]}</p>
+      </div>
+      <Switch data-testid="offline-snapshot-switch" aria-label={t[0]} checked={expiry!==null} disabled={busy} onCheckedChange={next=>next?activate():void disable()}/>
+    </div>
+    {expiry!==null&&<div className="space-y-1">
+      <div className="flex justify-between items-center flex-wrap gap-2"><span className="text-xs text-muted-foreground">{t[6]} {new Date(expiry).toLocaleString(language)}</span>
+        {!open&&<Button type="button" size="sm" variant="outline" disabled={busy} onClick={activate}>{c[0]}</Button>}
+      </div>
+      <p className="text-xs text-muted-foreground">{c[3]}</p>
+    </div>}
+    {open&&<div className="rounded-md border border-border p-3 space-y-3">
+      <p className="text-muted-foreground">{t[1]}</p><p className="text-xs text-muted-foreground">{t[8]}</p>
+      <Input type="password" autoComplete="new-password" value={phrase} onChange={e=>setPhrase(e.target.value)} aria-label={t[2]} placeholder={t[2]} disabled={busy}/>
+      <Input type="password" autoComplete="new-password" value={again} onChange={e=>setAgain(e.target.value)} aria-label={t[3]} placeholder={t[3]} disabled={busy}/>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={()=>{resetForm();setError(false)}}>{c[1]}</Button>
+        <Button type="button" size="sm" disabled={busy||phrase.length<12||phrase!==again} onClick={()=>void save()}>{t[4]}</Button>
+      </div>
+    </div>}
+    {error&&<p role="alert" className="text-destructive">{t[7]}</p>}
   </section>
 }
 
@@ -98,10 +208,10 @@ export function OfflineSnapshotScopeGuard(){
       if(cancelled)return
       try{
         const generation=await setSnapshotScope(user.id,businessId)
-        if(cancelled||navigator.onLine===false||event?.type!=="planChanged"&&!await snapshotStatus(businessId))return
+        if(cancelled||navigator.onLine===false||event?.type!=="planChanged"&&!await snapshotStatus(businessId,user.id))return
         const response=await fetch(url(businessId,true),{cache:"no-store"})
         if(cancelled)return
-        if(response.status===401||response.status===403){await clearSnapshot();return}
+        if(response.status===401||response.status===403){await clearSnapshot(user.id,businessId,generation);return}
         if(response.ok){
           const data=await response.json()
           if(!cancelled&&data.userId===user.id&&data.businessId===businessId)await validateSnapshotEpoch(user.id,businessId,data.epoch,generation)

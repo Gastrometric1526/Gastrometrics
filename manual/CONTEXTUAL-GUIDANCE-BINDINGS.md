@@ -15,7 +15,7 @@
 | cuenta-04 | business.second_created | AUTOMÁTICO CANDIDATO — Successful second business creation, no observed navigation since on this device | `/negocios [data-tour="negocios-header"]` |
 | cuenta-05 | help.dashboard_requested | MANUAL — originalmente bajo demanda | `/dashboard [data-tour="dash-header"]` |
 | cuenta-06 | help.navigation_requested | MANUAL — originalmente bajo demanda | `/dashboard [data-tour="sidebar"]` |
-| cuenta-07 | account.offline_value_ready | AUTOMÁTICO CANDIDATO — Verified owner offline snapshot availability, no current encrypted copy and no configuration intent on device, three hours active | `/dashboard [data-testid="offline-snapshot-card"]` |
+| cuenta-07 | account.offline_value_ready | AUTOMÁTICO CANDIDATO — Verified owner offline snapshot availability, no current encrypted copy and no configuration intent on device, three hours active; target Settings shortcut | `/dashboard [data-offline-settings-link]` |
 | ingredientes-01 | help.ingredients_requested | MANUAL — originalmente bajo demanda | `/ingredientes [data-tour="ing-header"]` |
 | ingredientes-02 | ingredient.first_saved | AUTOMÁTICO CANDIDATO — Confirmed first ingredient save, optional field empty | `/ingredientes [data-tour="ing-new"]` |
 | ingredientes-03 | ingredient.units_mixed | MANUAL — Requiere una revisión explícita o intención confirmada; no inferir alérgenos, contenido, sustitución o códigos no asociados. | `/ingredientes [data-tour="ing-unit-switch"]` |

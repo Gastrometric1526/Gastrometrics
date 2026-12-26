@@ -3,6 +3,7 @@ import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import type { Session } from "@supabase/supabase-js"
 import { AuthProvider, useAuth } from "./auth-context"
+import { getAccountStorageScope, getFromStorage, saveToStorage, STORAGE_KEYS } from "@/lib/storage/core"
 
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 const { client, reset, refresh, setPlan } = vi.hoisted(() => ({ client: vi.fn(), reset: vi.fn(), refresh: vi.fn(), setPlan: vi.fn() }))
@@ -52,6 +53,7 @@ describe("AuthProvider account bootstrap (entry point of protected Dashboard)", 
     const app = setup(session("a"))
     await act(async () => root.render(<AuthProvider><Probe /></AuthProvider>))
     expect(state.user?.id).toBe("a")
+    expect(getAccountStorageScope()).toBe("a")
     expect(state.authChecked).toBe(true)
     expect(app.profiles).toHaveBeenCalledTimes(1)
     expect(reset).toHaveBeenCalledWith(true)
@@ -62,20 +64,29 @@ describe("AuthProvider account bootstrap (entry point of protected Dashboard)", 
   it("account switch clears old user and plan before hydration; late prior profile can't overwrite", async () => {
     const app = setup(session("a"))
     await act(async () => root.render(<AuthProvider><Probe /></AuthProvider>))
+    saveToStorage(STORAGE_KEYS.NOTIFICATIONS,[{oldPrice:123}],"main")
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"main")).toEqual([{oldPrice:123}])
     const old = defer<typeof profileResult>(), fresh = defer<typeof profileResult>()
     app.profiles.mockReturnValueOnce(old.promise).mockReturnValueOnce(fresh.promise)
     await act(async () => app.trigger("TOKEN_REFRESHED", session("a", 2)))
     await act(async () => app.trigger("SIGNED_IN", session("b")))
     expect(state.user).toBeNull()
+    expect(getAccountStorageScope()).toBeNull()
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"main")).toBeNull()
     expect(state.authChecked).toBe(false)
     expect(setPlan).toHaveBeenLastCalledWith("foodie")
     await act(async () => fresh.resolve(profileResult))
     expect(state.user?.id).toBe("b")
+    expect(getAccountStorageScope()).toBe("b")
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"main")).toBeNull()
     expect(state.authChecked).toBe(true)
     await act(async () => old.resolve(profileResult))
     expect(state.user?.id).toBe("b")
+    expect(getAccountStorageScope()).toBe("b")
     await act(async () => app.trigger("SIGNED_OUT", null))
     expect(state.user).toBeNull()
+    expect(getAccountStorageScope()).toBeNull()
+    expect(getFromStorage(STORAGE_KEYS.NOTIFICATIONS,"main")).toBeNull()
     expect(state.authChecked).toBe(true)
     expect(reset).toHaveBeenLastCalledWith(false)
   })

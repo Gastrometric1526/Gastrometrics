@@ -38,7 +38,7 @@ function rowToSnapshot(row: InventorySnapshotRow): InventorySnapshot {
 async function fetchInventory(businessId?: string | null): Promise<InventoryItem[]> {
   const dbBusinessId = toDbBusinessId(businessId)
   // Invitado sin «Ver costos» (docs/381): por el servidor, sin precios.
-  if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) return (await teamRead("inventory_items", dbBusinessId)).map((r) => rowToItem(r as unknown as InventoryItemRow))
+  if (dbBusinessId && (await usesTeamRoute(dbBusinessId, true))) return (await teamRead("inventory_items", dbBusinessId)).map((r) => rowToItem(r as unknown as InventoryItemRow))
   const supabase = getSupabaseBrowserClient()
   try {
     const rows = await selectAllById<InventoryItemRow>(() => {
@@ -54,7 +54,7 @@ async function fetchInventory(businessId?: string | null): Promise<InventoryItem
 
 async function fetchHistory(businessId?: string | null): Promise<InventorySnapshot[]> {
   const dbBusinessId = toDbBusinessId(businessId)
-  if (dbBusinessId && (await usesTeamRoute(dbBusinessId))) {
+  if (dbBusinessId && (await usesTeamRoute(dbBusinessId, true))) {
     const rows = (await teamRead("inventory_snapshots", dbBusinessId)).map((r) => rowToSnapshot(r as unknown as InventorySnapshotRow))
     return rows.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
   }

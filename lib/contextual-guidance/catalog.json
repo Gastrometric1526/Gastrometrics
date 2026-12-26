@@ -139,7 +139,7 @@
     "condition": "Titular con recetas propias y uso sostenido; tiene capacidad real para otro negocio y aún no añadió otro.",
     "title": "¿Gestionas otra cocina?",
     "body": "Puedes separar ingredientes, recetas y ventas por negocio.",
-    "accessLabel": "Titular + capacidad multi-negocio",
+    "accessLabel": "Titular + plan desde Home Cook + capacidad real",
     "area": "Tu cuenta y tus negocios",
     "chapter": "cuenta",
     "sections": {
@@ -214,7 +214,7 @@
     "event": "account.offline_value_ready",
     "condition": "Titular con actividad recurrente, conexión estable y función de copia disponible; aún no la configuró.",
     "title": "¿Y si se corta internet?",
-    "body": "Prepara una copia privada para consultar funciones compatibles sin conexión.",
+    "body": "Desde Configuración → Cuenta, prepara una copia privada de solo lectura de los módulos compatibles, sin precios ni datos de clientes.",
     "accessLabel": "Titular + permiso offline",
     "area": "Tu cuenta y tus negocios",
     "chapter": "cuenta",

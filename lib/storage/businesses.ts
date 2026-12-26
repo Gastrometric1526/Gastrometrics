@@ -17,7 +17,7 @@
  */
 
 import type { Business, PricingMethod } from "@/types/business"
-import { getFromStorage, saveToStorage, STORAGE_KEYS } from "./core"
+import { getAccountStorageScope, getFromStorage, saveToStorage, STORAGE_KEYS } from "./core"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { createBusinessScopedCache } from "./supabase-cache"
 import { teamRead, usesTeamRoute } from "./team-data"
@@ -63,15 +63,14 @@ async function fetchAllBusinesses(): Promise<Business[]> {
   const businesses = (data ?? []).map(rowToBusiness)
   // Negocios donde la persona es invitada sin «Ver costos» (docs/381): la base no le da la fila
   // directo; la pide al servidor, sin gastos ni porcentajes.
-  const { data: memberships } = await supabase.from("business_members").select("business_id")
+  const { data: memberships, error: membershipError } = await supabase.from("business_members").select("business_id")
+  if (membershipError) throw membershipError
   const missing = [...new Set((memberships ?? []).map((m) => m.business_id as string))].filter((id) => !businesses.some((b) => b.id === id))
   for (const id of missing) {
-    if (!(await usesTeamRoute(id))) continue
-    try {
-      businesses.push(...(await teamRead("businesses", id)).map((r) => rowToBusiness(r as unknown as BusinessRow)))
-    } catch (err) {
-      console.error("[Businesses] Error cargando un negocio del equipo:", err)
-    }
+    if (!(await usesTeamRoute(id, true))) continue
+    // Do not publish a partial roster as loaded if a delegated business read fails.
+    // The scoped cache will retain the prior accepted result and retry.
+    businesses.push(...(await teamRead("businesses", id)).map((r) => rowToBusiness(r as unknown as BusinessRow)))
   }
   businesses.sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
   return businesses
@@ -203,9 +202,10 @@ export function getPricingDefaults(businessId: string): PricingDefaults | null {
   return getFromStorage<PricingDefaults>(STORAGE_KEYS.PRICING_DEFAULTS, businessId)
 }
 
-function savePricingDefaults(businessId: string, defaults: PricingDefaults): void {
+function savePricingDefaults(businessId: string, defaults: PricingDefaults, account: string | null): void {
+  if (!account || getAccountStorageScope() !== account) return
   const current = getPricingDefaults(businessId) || {}
-  saveToStorage(STORAGE_KEYS.PRICING_DEFAULTS, { ...current, ...defaults }, businessId)
+  saveToStorage(STORAGE_KEYS.PRICING_DEFAULTS, { ...current, ...defaults }, businessId, account)
 }
 
 /**
@@ -237,8 +237,9 @@ export function getEffectivePricingDefaults(businessId: string): PricingDefaults
  * /negocios); si no existe esa fila, usa la clave dedicada en su lugar.
  */
 export async function setEffectivePricingDefaults(businessId: string, defaults: PricingDefaults): Promise<void> {
+  const account = getAccountStorageScope()
   const updated = await updateBusiness(businessId, defaults)
   if (!updated) {
-    savePricingDefaults(businessId, defaults)
+    savePricingDefaults(businessId, defaults, account)
   }
 }

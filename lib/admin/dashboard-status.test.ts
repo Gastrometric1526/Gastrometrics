@@ -7,11 +7,11 @@ function healthy(): HealthResponse {
   return {
     checkedAt: "2026-12-25T18:00:00Z",
     problems: [], config: { stripeMode: "live", items: [], siteUrl: null },
-    migrations: [], database: { ok: true, ms: 14 },
+    checks: { schema: true, crons: true, dailySteps: true, appEmails: true }, migrations: [], database: { ok: true, ms: 14 },
     webhook: { configured: true, livemode: true, healthy: true, endpoints: [], checkedAt: "2026-12-25T18:00:00Z" },
     crons: CRON_JOBS.map((c) => ({ job: c.job, schedule: c.schedule, lastRunAt: "2026-12-25T15:00:00Z", ok: true, failedSteps: [], late: false })),
     appEmails: { total7d: 0, byType: [] },
-    provider: { available: true, sampled: 0, counts: {}, last24h: 0, problems: [] },
+    provider: { available: true, complete: true, sampled: 0, counts: {}, last24h: 0, problems: [] },
   }
 }
 describe("admin summary only reports verified status", () => {
@@ -22,6 +22,9 @@ describe("admin summary only reports verified status", () => {
     expect(healthOverview({} as HealthResponse)).toBe("unknown")
     expect(healthOverview(data, true)).toBe("unknown")
     expect(healthOverview({ ...data, provider: { available: false, reason: "unavailable" } })).toBe("unknown")
+    expect(healthOverview({ ...data, provider: { available: true, complete: false, sampled: 300, counts: {}, last24h: 300, problems: [] } })).toBe("unknown")
+    expect(healthOverview({ ...data, checks: { schema: true, crons: false, dailySteps: true, appEmails: true } })).toBe("unknown")
+    expect(healthOverview({ ...data, checks: { schema: true, crons: true, dailySteps: true, appEmails: false } })).toBe("unknown")
     expect(healthOverview({ ...data, crons: [] })).toBe("unknown")
     expect(healthOverview({ ...data, crons: [data.crons[0]] })).toBe("unknown")
     expect(healthOverview({ ...data, config: { ...data.config, stripeMode: "test" } })).toBe("unknown")

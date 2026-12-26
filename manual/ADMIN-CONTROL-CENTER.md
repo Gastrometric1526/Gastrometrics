@@ -9,3 +9,7 @@ El rediseño conserva los cinco espacios, toda la navegación y sus destinos his
 - La hora global indica cuándo se solicitó una actualización; cada fuente que entrega una fecha verificada muestra la propia. No es una prueba de éxito de todos los servicios.
 - La documentación privada, el acceso a respaldos de cuenta, las herramientas y los tutoriales conservan sus ubicaciones y permisos.
 - Textos nuevos y recorrido adaptados en los seis idiomas de la aplicación.
+
+## Recuperación de contenido
+
+Ver [ADMIN-WORKSPACE-RECOVERY.md](ADMIN-WORKSPACE-RECOVERY.md): punto verificado por cuenta, estados y vencimiento, controles de seguridad; los respaldos históricos quedan como alternativa secundaria.

@@ -1,11 +1,11 @@
 /**
  * Tabla para comparar planes en /planes (docs/403). Cada fila sale de lib/plans.ts: una función
  * de pago se marca solo si está en `unlockedFeatures` del plan, y negocios y usuarios salen de
- * `maxBusinesses`/`maxUsers`. Las filas «todos» son funciones que no dependen del plan
+ * `getBusinessCreationLimit`/`maxUsers`. Las filas «todos» son funciones que no dependen del plan
  * (Ficha Técnica, subrecetas, bebidas, alérgenos, importar; ver DEFAULT_ALWAYS_ON_FEATURES).
  * Si cambia un plan, la tabla cambia sola; una fila nueva se agrega aquí con sus textos `pc_*`.
  */
-import { planAllowsPdfBranding, type FeatureKey, type Plan } from "@/lib/plans"
+import { getBusinessCreationLimit, planAllowsPdfBranding, type FeatureKey, type Plan } from "@/lib/plans"
 
 export type ComparisonValue = boolean | number
 
@@ -71,7 +71,7 @@ export const PLAN_COMPARISON: ComparisonGroup[] = [
   {
     id: "team",
     rows: [
-      { id: "businesses", value: (plan) => plan.maxBusinesses },
+      { id: "businesses", value: (plan) => getBusinessCreationLimit(plan) },
       { id: "users", value: (plan) => plan.maxUsers },
       { id: "team", value: has("team") },
     ],

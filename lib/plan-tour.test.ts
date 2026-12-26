@@ -16,6 +16,7 @@ describe("planTourModules", () => {
       "/salon",
       "/ventas",
       "/estadisticas",
+      "/negocios", // La creación de negocios se desbloquea desde Home Cook.
     ])
     expect(mods.every((m) => !m.waiting)).toBe(true)
   })
