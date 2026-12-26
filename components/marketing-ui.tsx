@@ -151,7 +151,7 @@ export function PageHero({
 
 /**
  * Captura REAL de una pantalla de la app (public/landing/{idioma}/desk-*.webp, generada por
- * manual/scripts/landing-media.mjs con un restaurante de ejemplo), dentro del marco de laptop.
+ * el flujo manual/playwright-landing.config.cts con un restaurante de ejemplo), dentro del marco de laptop.
  * Al entrar en pantalla se acerca despacio hacia `focus` (en %).
  */
 export function RealScreen({ screen, alt, url, focus = [50, 0], zoom = 1.06, className = "", priority = false }: { screen: string; alt: string; url: string; focus?: [number, number]; zoom?: number; className?: string; /** Imagen principal de la página (LCP): se pide de inmediato. */ priority?: boolean }) {

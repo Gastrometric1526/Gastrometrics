@@ -3,7 +3,8 @@
 /**
  * Piezas de la app real en las páginas públicas: marcos de laptop y celular, la pantalla alta de
  * celular que se recorre sola (PhoneScreen) y el idioma de las capturas (mediaLang). Las capturas
- * viven en public/landing/{idioma}/ y salen de manual/scripts/landing-media.mjs.
+ * viven en public/landing/{idioma}/; las tomas vigentes se registran en
+ * manual/public-landing-baseline-provenance.json.
  *
  * El recorrido por pestañas, la historia de precios y «en contexto» (docs/193) se reemplazaron
  * por el escenario fijo de la portada (components/landing-stage.tsx, docs/372).
@@ -59,13 +60,12 @@ export function PhoneFrame({ children, className = "" }: { children: React.React
   )
 }
 
-/** Captura alta de celular que el teléfono recorre sola hacia abajo (como si alguien la usara). */
+/** Captura del celular con navegación propia; solo desplaza aquellas que superan el viewport. */
 export function PhoneScreen({
   src,
   alt,
   play,
   duration,
-  navSrc,
   paused = false,
   loop = false,
 }: {
@@ -73,7 +73,6 @@ export function PhoneScreen({
   alt: string
   play: boolean
   duration: number
-  navSrc?: string
   /** Congela el recorrido donde va (no lo reinicia); al quitarlo sigue desde ahí. */
   paused?: boolean
   /** Baja y vuelve a subir sin parar mientras se vea. */
@@ -106,14 +105,10 @@ export function PhoneScreen({
         src={src}
         alt={alt}
         onLoad={measure}
-        className="gm-anim block w-full h-auto pt-6 will-change-transform"
+        className="gm-anim block w-full h-auto will-change-transform"
         style={style}
         decoding="async"
       />
-      {navSrc && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={navSrc} alt="" aria-hidden="true" className="absolute bottom-0 left-0 w-full h-auto" decoding="async" />
-      )}
     </div>
   )
 }

@@ -18,7 +18,7 @@ export interface FeatureStepDef {
 /**
  * Captura REAL de la app en el idioma de la página (docs/196): `screen` = pantalla de
  * public/landing/{idioma}/desk-{screen}.webp, o "pdf" para el PDF real de la Ficha Técnica
- * (pdf-ficha.webp). Las genera manual/scripts/landing-media.mjs con un restaurante de ejemplo.
+ * (pdf-ficha.webp). Las genera manual/playwright-landing.config.cts con un restaurante de ejemplo.
  */
 export interface FeatureScreenshotDef {
   screen: string

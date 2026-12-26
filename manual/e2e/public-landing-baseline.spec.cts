@@ -174,6 +174,34 @@ async function load(page: Page, screen: Screen, locale: Locale) {
   if (screen.fixtureText) await expect(page.locator("body")).toContainText(screen.fixtureText)
   await assertQuiet(page)
 }
+// DOM visibility can precede the compositor's first real painted frame. Decode
+// the actual JPEG bytes outside the DOM and require substantive luminance
+// variance; retry at most three times without altering the captured viewport.
+async function paintedCapture(page: Page, capture: () => Promise<Buffer>): Promise<Buffer> {
+  let deviation = 0
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+    const bytes = await capture()
+    deviation = await page.evaluate(async encoded => {
+      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(encoded), c => c.charCodeAt(0))], { type: "image/jpeg" }))
+      const canvas = new OffscreenCanvas(96, 96)
+      const ctx = canvas.getContext("2d")!
+      ctx.drawImage(image, 0, 0, 96, 96)
+      image.close()
+      const { data } = ctx.getImageData(0, 0, 96, 96)
+      let sum = 0, squares = 0
+      for (let i = 0; i < data.length; i += 4) {
+        const luma = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
+        sum += luma; squares += luma * luma
+      }
+      const n = data.length / 4
+      return Math.sqrt(Math.max(0, squares / n - (sum / n) ** 2))
+    }, bytes.toString("base64"))
+    if (deviation >= 8) return bytes
+    await page.waitForTimeout(200)
+  }
+  throw Error(`Blank or unpainted captured frame (luminance deviation ${deviation.toFixed(2)})`)
+}
 function record(locale: Locale, fixture: string, sourceSha: string, screen: Screen, page: Page, name: string, bytes: Buffer, navRegion?: Entry["navRegion"]): Entry {
   expect(bytes.length).toBeGreaterThan(navRegion ? 1_000 : 5_000)
   const target = path.join(OUT, locale, name)
@@ -197,7 +225,7 @@ async function shot(page: Page, screen: Screen, locale: Locale, fixture: string,
     expect(box).not.toBeNull()
     expect(box!.x).toBeGreaterThanOrEqual(0)
     expect(box!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1)
-    const bytes = await nav.screenshot({ type: "jpeg", quality: 92, animations: "disabled", caret: "hide" })
+    const bytes = await paintedCapture(page, () => nav.screenshot({ type: "jpeg", quality: 92, animations: "disabled", caret: "hide" }))
     entries.push(record(locale, fixture, sourceSha, { ...screen, marker: screen.importDialog ? "nav.fixed.bottom-0 (before opening import dialog)" : "nav.fixed.bottom-0" }, page, "phone-nav-" + screen.id + ".jpg", bytes, box!))
   }
   if (screen.importDialog) {
@@ -233,7 +261,7 @@ async function shot(page: Page, screen: Screen, locale: Locale, fixture: string,
   if (screen.importDialog) await expect(page.locator(screen.marker)).toBeInViewport()
   else await expect(page.locator(screen.marker).first()).toBeInViewport()
   if (screen.tab) await expect(page.locator(screen.tab)).toHaveAttribute("aria-selected", "true")
-  const bytes = await page.screenshot({ type: "jpeg", quality: 92, animations: "disabled", caret: "hide" })
+  const bytes = await paintedCapture(page, () => page.screenshot({ type: "jpeg", quality: 92, animations: "disabled", caret: "hide" }))
   entries.push(record(locale, fixture, sourceSha, screen, page, mode + "-" + screen.id + ".jpg", bytes))
   return entries
 }

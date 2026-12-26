@@ -14,7 +14,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import zipfile
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageStat
 
 LANGS = ("es", "en", "da", "fr", "pt", "zh")
 SCREENS = ("dashboard", "ingredientes", "mis-recetas", "ficha", "precio", "inventario", "reportes", "menus", "ordenes", "mep", "pos", "horario", "finanzas", "importar")
@@ -101,6 +101,9 @@ def main():
                     validate(abs(img.width - expected_size["width"]) <= 2 and abs(img.height - expected_size["height"]) <= 2,
                              f"Unexpected genuine viewport dimensions: {file}")
                     image = img.convert("RGB")
+            # A syntactically valid JPEG/PDF can still be an entirely blank compositor frame.
+            deviation = ImageStat.Stat(image.convert("L").resize((96, 96))).stddev[0]
+            validate(deviation >= 8, f"Blank or unpainted capture: {file} (deviation {deviation:.2f})")
             output = (args.output / file).with_suffix(".webp")
             image.save(output, "WEBP", quality=86, method=6)
             output_manifest["captures"].append({**entry, "output": str(output.relative_to(args.output)),
