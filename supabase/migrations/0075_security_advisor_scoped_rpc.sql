@@ -9,6 +9,11 @@
 -- service_role retained to preserve server semantics; it already bypasses RLS in Supabase.
 -- Abort transaction if a required policy/function has drifted or has been removed.
 begin;
+
+-- Canonical trigger contracts: abort if missing, extra, or disabled.
+DO $gm$ BEGIN
+ IF EXISTS (WITH expected(name,fingerprint) AS (VALUES ('dish_name_mappings','ee7f2d8216a898537413a703a147af2a'),('ingredients','d16172ec3518d03c7dcabbfd48a56443'),('pos_column_mappings','b6ef8df3574f16c33b90a38cc0e21cd9'),('sales_imports','7fb1c95e0c68f7b7e4aee90592f0435f')), actual AS (SELECT e.name,CASE WHEN to_regclass('public.'||e.name) IS NULL THEN 'ABSENT' ELSE md5(coalesce((SELECT jsonb_agg(jsonb_build_array(t.tgname,t.tgenabled::text,pg_catalog.pg_get_triggerdef(t.oid,false)) ORDER BY t.tgname) FROM pg_catalog.pg_trigger t WHERE t.tgrelid=to_regclass('public.'||e.name) AND NOT t.tgisinternal),'[]'::jsonb)::text) END AS fingerprint FROM expected e) SELECT 1 FROM expected e JOIN actual a USING(name) WHERE e.fingerprint IS DISTINCT FROM a.fingerprint) THEN RAISE EXCEPTION 'GastroMetrics 0075 trigger catalog drift'; END IF;
+END $gm$;
 alter policy "activity_log_insert" on public."activity_log" to authenticated, service_role;
 alter policy "activity_log_select" on public."activity_log" to authenticated, service_role;
 alter policy "business_invites_owner_manage" on public."business_invites" to authenticated, service_role;
@@ -119,6 +124,27 @@ returns boolean language sql stable security definer set search_path=public,pg_t
   ),false) end;
 $$;
 
+-- Keep membership at canonical 0037 seat/lock semantics when historical migrations are replayed.
+-- Preserve existing owner policy predicates.
+create or replace function public.is_business_member(target_business_id text)
+returns boolean
+language sql
+security definer
+stable
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from business_members bm
+    join businesses b on b.id = bm.business_id
+    where bm.business_id = target_business_id
+      and bm.user_id = auth.uid()
+      and owner_team_active(b.owner_id)
+      and member_has_seat(b.owner_id, auth.uid())
+      and not business_is_locked(b.id)
+  );
+$$;
+
 -- Existing feature callers already verify is_business_member in policy/route flows.
 -- Apply that same authoritative guard directly (including assigned business and seat),
 -- not merely a team grant at the owner-account level. Unknown/out-of-scope stays false.
@@ -155,4 +181,7 @@ revoke execute on function public.bump_presence(),public.business_is_locked(text
 grant execute on function public.bump_presence(),public.business_is_locked(text),
   public.can_manage_team(uuid),public.has_feature_access(text,text),public.is_business_member(text),
   public.is_business_owner(text),public.member_sees_costs(text) to authenticated,service_role;
+-- Complete 0037 locked-business read/delete-only semantics for the two sales mapping tables.
+CREATE TRIGGER block_locked_business_write BEFORE INSERT OR UPDATE ON public.pos_column_mappings FOR EACH ROW EXECUTE FUNCTION public.block_locked_business_write();
+CREATE TRIGGER block_locked_business_write BEFORE INSERT OR UPDATE ON public.dish_name_mappings FOR EACH ROW EXECUTE FUNCTION public.block_locked_business_write();
 commit;
