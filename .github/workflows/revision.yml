@@ -11,7 +11,7 @@ name: Revisión
 
 on:
   push:
-    branches: [main, dot/stripe-sandbox-verification]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
