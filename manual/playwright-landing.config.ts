@@ -7,6 +7,7 @@ import { defineConfig, devices } from "@playwright/test"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 export default defineConfig({
+  tsconfig: path.join(ROOT, "tsconfig.json"),
   testDir: "./e2e",
   testMatch: "public-landing-baseline.spec.ts",
   outputDir: path.join(ROOT, "test-results", "landing-baseline-diagnostics"),
