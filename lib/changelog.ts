@@ -16,7 +16,7 @@
 
 import type { LanguageCode } from "@/lib/i18n/translations"
 import { tourHref } from "@/lib/tour-links"
-import { GUIDANCE_RELEASE_VERSION, KITCHEN_RELEASE_VERSION } from "@/lib/changelog-version"
+import { GUIDANCE_RELEASE_VERSION, KITCHEN_RELEASE_VERSION, PAX_LAYOUT_RELEASE_VERSION } from "@/lib/changelog-version"
 import { SCANNER_RELEASE_READY, SCANNER_RELEASE_VERSION } from "@/lib/scanner-publication"
 import { SCANNER_RELEASE_COPY } from "@/lib/i18n/scanner-release-copy"
 
@@ -40,6 +40,14 @@ export const SCANNER_CHANGELOG_ENTRY: ChangelogEntry={
   content:Object.fromEntries(Object.entries(SCANNER_RELEASE_COPY).map(([lang,c])=>[lang,{title:c.newsTitle,items:c.news}])) as ChangelogEntry["content"],
 }
 export const CHANGELOG: ChangelogEntry[] = [
+  {version:PAX_LAYOUT_RELEASE_VERSION,tutorialHref:tourHref("ficha-tecnica"),content:{
+    es:{title:"Multiplicador por pax",items:["El multiplicador está junto al margen de contribución, con una explicación en el signo de interrogación. Escribe el rendimiento final: 10 → 12 equivale a ×1.2. Los PDF exportados durante la vista previa muestran el factor aplicado."]},
+    en:{title:"Pax multiplier",items:["The multiplier sits beside contribution margin with a question-mark explanation. Enter final yield: 10 → 12 means ×1.2. PDFs exported during the preview show the applied factor."]},
+    da:{title:"PAX-multiplikator",items:["Multiplikatoren står ved siden af dækningsgraden med en forklaring ved spørgsmålstegnet. Indtast slutudbyttet: 10 → 12 betyder ×1.2. PDF'er fra forhåndsvisningen viser den anvendte faktor."]},
+    fr:{title:"Multiplicateur PAX",items:["Le multiplicateur se trouve près de la marge de contribution avec une explication au point d’interrogation. Indiquez le rendement final : 10 → 12 signifie ×1.2. Les PDF exportés pendant l’aperçu affichent le facteur appliqué."]},
+    pt:{title:"Multiplicador por pax",items:["O multiplicador fica ao lado da margem de contribuição, com explicação na interrogação. Informe o rendimento final: 10 → 12 significa ×1.2. PDFs exportados durante a prévia exibem o fator aplicado."]},
+    zh:{title:"PAX 倍数",items:["倍数位于贡献毛利旁，点击问号可查看说明。输入目标产量：10 → 12 表示 ×1.2。预览期间导出的 PDF 显示实际倍数。"]}
+  }},
   {version:KITCHEN_RELEASE_VERSION,tutorialHref:tourHref("ficha-tecnica"),content:{
     es:{title:"Prepara la cantidad exacta",items:["En Ficha Técnica y preparaciones de barra, escribe cuánto quieres preparar. Las cantidades cambian en su sitio, con flechas; puedes restablecerlas y guardar una copia escalada sin sobrescribir la receta original.","En Ingredientes, elige un proveedor de tu catálogo en el escáner y revisa las trazas en una selección más clara.","Desde Sous Chef, Reportes incluye tiempos del servicio digital registrados y datos válidos según los permisos del negocio."]},
     en:{title:"Prepare the right amount",items:["In Recipe Sheet and bar preparations, enter how much you want to prepare. Quantities change in place with arrows; reset them and save a scaled copy without overwriting the original recipe.","In Ingredients, choose a supplier from your catalog in the scanner and review traces with a clearer picker.","From Sous Chef, Reports includes observed digital service times and valid data subject to business permissions."]},

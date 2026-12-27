@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, beforeAll, afterAll } from "vitest"
 import { readFileSync } from "fs"
 import path from "path"
 import { jsPDF } from "jspdf"
-import { generateRecipePDF } from "./recipe-pdf-generator"
+import { generateRecipePDF, paxPreviewFactor } from "./recipe-pdf-generator"
 import { __setCjkFontBinaryForTests, setPdfCjkMode } from "./pdf-cjk-font"
 import { getPdfLabels } from "@/lib/i18n/pdf-labels"
 import type { Recipe } from "@/types/recipe"
@@ -117,3 +117,40 @@ describe("bloque de datos de la Ficha administrativa: etiqueta y valor sin monta
     expect(calls.some(c => c.text === labels.porciones)).toBe(false)
     expect(calls.some(c => c.text === labels.rendPesoEstimado)).toBe(false)
   })
+
+describe("Pax multiplier in active recipe export only", () => {
+  for (const lang of ["es", "en", "da", "fr", "pt", "zh"] as const) {
+    it(`${lang}: actual factor in both PDF variants and no factor inferred from ordinary names`, () => {
+      localStorage.setItem("app_language", lang)
+      if (lang === "zh") {
+        __setCjkFontBinaryForTests(fontBinary)
+        setPdfCjkMode(true)
+      }
+      const scaled = {...recipe, yieldAmount: 12, servings: 12}
+      calls = []
+      const doc = generateRecipePDF(scaled, {type:"administrative", previewBaseYield:10})
+      const labels = getPdfLabels()
+      const i = calls.findIndex(c => c.text === labels.multiplicadorPax)
+      expect(i).toBeGreaterThanOrEqual(0)
+      const lab = calls[i], value = calls[i+1]
+      expect(value.text).toBe("×1.2")
+      const col = columnsFor(doc.internal.pageSize.getWidth()).find(c => Math.abs(c.x - lab.x) < 0.01)
+      expect(col).toBeDefined()
+      expect(lab.x + lab.width).toBeLessThan(value.x)
+      expect(value.x + value.width).toBeLessThanOrEqual(col!.right + 0.01)
+      calls = []
+      generateRecipePDF(scaled, {type:"employee", previewBaseYield:10})
+      expect(calls.some(c => c.text === labels.multiplicadorPax + " ×1.2")).toBe(true)
+      calls = []
+      generateRecipePDF({...scaled, name: "Sauce ×5"}, {type:"administrative"})
+      expect(calls.some(c => c.text === labels.multiplicadorPax)).toBe(false)
+    })
+  }
+  it("uses physical yield, rejects missing/invalid or unchanged preview base", () => {
+    const mass = {...recipe, yieldAmount:.875, yieldUnit:"kg"}
+    expect(paxPreviewFactor(mass, {type:"employee", previewBaseYield:.5})).toBe("×1.75")
+    expect(paxPreviewFactor(mass, {type:"employee", previewBaseYield:.875})).toBe("")
+    expect(paxPreviewFactor(mass, {type:"employee", previewBaseYield:Infinity})).toBe("")
+    expect(paxPreviewFactor(mass, {type:"employee"})).toBe("")
+  })
+})

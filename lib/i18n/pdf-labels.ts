@@ -15,6 +15,7 @@ export interface PdfLabels {
   plato: string
   etapaEstacion: string
   porciones: string
+  multiplicadorPax: string
   rendimiento: string
   ingredientes: string
   categoria: string
@@ -248,6 +249,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     plato: "Plato:",
     etapaEstacion: "Etapa/Estación:",
     porciones: "Porciones:",
+    multiplicadorPax: "Multiplicador por pax:",
     rendimiento: "Rendimiento:",
     ingredientes: "Ingredientes",
     categoria: "Categoría",
@@ -474,6 +476,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     plato: "Course:",
     etapaEstacion: "Stage/Station:",
     porciones: "Servings:",
+    multiplicadorPax: "Pax multiplier:",
     rendimiento: "Yield:",
     ingredientes: "Ingredients",
     categoria: "Category",
@@ -700,6 +703,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     plato: "Ret:",
     etapaEstacion: "Trin/Station:",
     porciones: "Portioner:",
+    multiplicadorPax: "PAX-multiplikator:",
     rendimiento: "Udbytte:",
     ingredientes: "Ingredienser",
     categoria: "Kategori",
@@ -926,6 +930,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     plato: "Plat :",
     etapaEstacion: "Étape/Poste :",
     porciones: "Portions :",
+    multiplicadorPax: "Multiplicateur PAX :",
     rendimiento: "Rendement :",
     ingredientes: "Ingrédients",
     categoria: "Catégorie",
@@ -1152,6 +1157,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     plato: "Prato:",
     etapaEstacion: "Etapa/Estação:",
     porciones: "Porções:",
+    multiplicadorPax: "Multiplicador por pax:",
     rendimiento: "Rendimento:",
     ingredientes: "Ingredientes",
     categoria: "Categoria",
@@ -1378,6 +1384,7 @@ const PDF_LABELS: Record<LanguageCode, PdfLabels> = {
     plato: "菜品：",
     etapaEstacion: "阶段/工位：",
     porciones: "份数：",
+    multiplicadorPax: "PAX 倍数：",
     rendimiento: "产量：",
     ingredientes: "食材",
     categoria: "类别",

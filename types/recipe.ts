@@ -321,6 +321,8 @@ export interface RecipeData {
 export type PDFExportType = "administrative" | "employee"
 
 export interface PDFExportOptions {
+  /** Base of an active, transient scale preview; never stored as recipe data. */
+  previewBaseYield?: number
   type: PDFExportType
   includeImage?: boolean
   includeCosts?: boolean

@@ -726,18 +726,18 @@
     "mode": "context",
     "event": "recipe.portion_scale_unused",
     "condition": "Primera receta con rendimiento válido; nunca usó escalado.",
-    "title": "¿Cuánto necesitas preparar?",
-    "body": "Indica la cantidad a preparar, sin cambiar tu receta original.",
+    "title": "Multiplicador por pax",
+    "body": "Indica el rendimiento final, no el factor. La receta original no cambia.",
     "accessLabel": "recipes",
     "area": "Recetas y Ficha Técnica",
     "chapter": "ficha",
     "sections": {
-      "es": "Escalar: cantidad a preparar",
-      "en": "Scaling: amount to prepare",
-      "da": "Skalér: mængde at tilberede",
-      "fr": "Adapter : quantité à préparer",
-      "pt": "Escalar: quantidade a preparar",
-      "zh": "缩放：准备数量"
+      "es": "Multiplicador por pax",
+      "en": "Pax multiplier",
+      "da": "PAX-multiplikator",
+      "fr": "Multiplicateur PAX",
+      "pt": "Multiplicador por pax",
+      "zh": "PAX 倍数"
     }
   },
   {
