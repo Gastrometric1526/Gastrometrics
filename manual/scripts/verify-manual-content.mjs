@@ -96,12 +96,12 @@ const nextReleaseQueries={
 }
 for(const lang of languages) queries[lang].push(...nextReleaseQueries[lang])
 const kitchenQueries={
- es:["Escalar: cantidad a preparar","Proveedor del escáner","Tiempos de servicio"],
- en:["Scaling: amount to prepare","Scanner supplier","Service times"],
- da:["Skalér: mængde at tilberede","Leverandør i scanneren","Serveringstider"],
- fr:["Adapter : quantité à préparer","Fournisseur du scanner","Temps de service"],
- pt:["Escalar: quantidade a preparar","Fornecedor do leitor","Tempos de serviço"],
- zh:["缩放：准备数量","扫描器供应商","服务时长"]
+ es:["Multiplicador por pax","Proveedor del escáner","Tiempos de servicio"],
+ en:["Pax multiplier","Scanner supplier","Service times"],
+ da:["PAX-multiplikator","Leverandør i scanneren","Serveringstider"],
+ fr:["Multiplicateur PAX","Fournisseur du scanner","Temps de service"],
+ pt:["Multiplicador por pax","Fornecedor do leitor","Tempos de serviço"],
+ zh:["PAX 倍数","扫描器供应商","服务时长"]
 }
 for(const lang of languages) queries[lang].push(...kitchenQueries[lang])
 const expectedChapters=["inventario","menus","reportes","equipo","ingredientes","inventario","salon","ventas","cuenta","ficha","ingredientes","reportes"]

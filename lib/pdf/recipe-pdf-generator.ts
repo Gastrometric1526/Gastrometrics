@@ -52,6 +52,16 @@ const sanitizeText = (input: string | undefined | null): string =>
 const yieldUnitLabel = (recipe: Recipe, amount: number = recipe.yieldAmount): string =>
   sanitizeText(getYieldUnitLabelFor(recipe.yieldUnit || "g", getCurrentPdfLanguage(), amount))
 
+// The editor supplies the actual base for this export only; ordinary saved recipes
+// (including names containing ×) do not imply a known multiplier.
+export function paxPreviewFactor(recipe: Recipe, options: PDFExportOptions): string {
+  const base = options.previewBaseYield ?? 0
+  const target = recipeMeasuredYield(recipe)
+  if (!(base > 0) || !Number.isFinite(base) || !(target > 0)) return ""
+  const factor = target / base
+  return Number.isFinite(factor) && factor > 0 && factor !== 1 ? `×${compactRecipeQuantity(factor)}` : ""
+}
+
 // Unidad, categoría y clasificación en el idioma del PDF (docs/141): se guardan como claves
 // en español ("gramos", "CARNES", "Plato fuerte") y se imprimían crudas en los 6 idiomas.
 const unitLabel = (unit: string | undefined, quantity: number): string =>
@@ -559,6 +569,7 @@ function generateAdministrativePDF(
   const yieldByWeight = estimateYieldWeightGrams(recipe.ingredients)
   const meta: [string, string][] = [
     [labels.clasificacion, classificationLabel(recipe)],
+    [labels.multiplicadorPax, paxPreviewFactor(recipe, options)],
     [labels.rendimiento, recipeMeasuredYield(recipe) > 0 ? `${compactRecipeQuantity(recipeMeasuredYield(recipe))} ${yieldUnitLabel(recipe, recipeMeasuredYield(recipe))}` : ""],
     [labels.porciones, isDiscreteYield(recipe.yieldUnit) && recipe.servings > 0 && recipe.servings !== recipe.yieldAmount ? compactRecipeQuantity(recipe.servings) : ""],
     [labels.plato, platoText],
@@ -944,6 +955,13 @@ function generateEmployeePDF(
   doc.setTextColor(...MUTED)
   doc.text(metaText, margin, yPosition)
   yPosition += 10
+  const factor = paxPreviewFactor(recipe, options)
+  if (factor) {
+    const scaleText = `${labels.multiplicadorPax} ${factor}`
+    fitFontSize(doc, scaleText, contentWidth, 10, 7)
+    doc.text(scaleText, margin, yPosition - 4)
+    yPosition += 5
+  }
 
   // ===== FOTO (docs/137): hasta el ancho útil × 95 mm, sin deformar =====
   if (recipe.image && options.includeImage) {

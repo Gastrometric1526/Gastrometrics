@@ -1,7 +1,8 @@
 "use client"
 
+import { getYieldUnitLabelFor } from "@/lib/ingredient-labels"
 import { compactRecipeQuantity } from "@/lib/recipe-quantity"
-import { use, useState, useEffect, useRef } from "react"
+import { use, useState, useEffect, useRef, useCallback } from "react"
 import { AuthGuard } from "@/components/auth-guard"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
@@ -40,7 +41,7 @@ export default function FichaTecnicaEditPage({
   const recipeId = params.id
   const { isLoggedIn, authChecked } = useAuth()
   const { toast } = useToast()
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   // El efecto de carga lee el idioma ya listo, no el de su primer render (docs/311).
   const tRef = useRef(t)
   tRef.current = t
@@ -60,7 +61,12 @@ export default function FichaTecnicaEditPage({
   // Versión escalada por PAX vigente dentro de <TechnicalSheet> (null si el PAX no
   // está activo) — permite exportar el PDF ya escalado sin tener que guardar primero.
   // Ver el comentario de onScaledPreviewChange en components/technical-sheet/index.tsx.
-  const [previewRecipe, setPreviewRecipe] = useState<Recipe | null>(null)
+  const [scaledPreview, setScaledPreview] = useState<{ recipe: Recipe; baseYield: number } | null>(null)
+  const setPreviewRecipe = useCallback((recipe: Recipe | null, baseYield?: number) => {
+    setScaledPreview(recipe && baseYield && Number.isFinite(baseYield) && baseYield > 0 ? { recipe, baseYield } : null)
+  }, [])
+  const previewRecipe = scaledPreview?.recipe ?? null
+  const packScale = scaledPreview ? scaledPreview.recipe.yieldAmount / scaledPreview.baseYield : 1
 
   useEffect(() => {
     const loadData = async () => {
@@ -209,7 +215,7 @@ export default function FichaTecnicaEditPage({
                 {t("ficha_tecnica_export_pdf")}
                 {previewRecipe && (
                   <span className="ml-1 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-deep">
-                    {t("ficha_tecnica_export_pax_badge").replace("{yield}", compactRecipeQuantity(previewRecipe.yieldAmount))}
+                    {t("ficha_tecnica_export_pax_badge").replace("{yield}", `${compactRecipeQuantity(previewRecipe.yieldAmount)} ${getYieldUnitLabelFor(previewRecipe.yieldUnit, language, previewRecipe.yieldAmount)}`).replace("{factor}", compactRecipeQuantity(packScale))}
                   </span>
                 )}
               </Button>
@@ -227,7 +233,7 @@ export default function FichaTecnicaEditPage({
                 {t("ficha_tecnica_generate_purchase_order")}
                 {previewRecipe && (
                   <span className="ml-1 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-deep">
-                    {t("ficha_tecnica_export_pax_badge").replace("{yield}", compactRecipeQuantity(previewRecipe.yieldAmount))}
+                    {t("ficha_tecnica_export_pax_badge").replace("{yield}", `${compactRecipeQuantity(previewRecipe.yieldAmount)} ${getYieldUnitLabelFor(previewRecipe.yieldUnit, language, previewRecipe.yieldAmount)}`).replace("{factor}", compactRecipeQuantity(packScale))}
                   </span>
                 )}
               </Button>
@@ -260,6 +266,7 @@ export default function FichaTecnicaEditPage({
         businessName={business?.name || t("ficha_tecnica_default_business_name")}
         businessLogo={business?.logo}
         isScaledPreview={!!previewRecipe}
+        previewBaseYield={scaledPreview?.baseYield}
       />
     </div>
   )

@@ -128,7 +128,7 @@ interface TechnicalSheetProps {
   // (app/ficha-tecnica/[id]/page.tsx), que no tiene acceso al estado interno de PAX
   // de este componente — este callback le avisa cuál es la versión escalada vigente
   // (o null si el PAX no está activo, para que use la receta guardada tal cual).
-  onScaledPreviewChange?: (scaledRecipe: Recipe | null) => void
+  onScaledPreviewChange?: (scaledRecipe: Recipe | null, baseYield?: number) => void
 }
 
 // Exportada (antes privada del componente) para poder cubrirla con una prueba
@@ -1029,11 +1029,12 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
       costPerServing: calculations.unitCost,
       unitPrice: calculations.finalPrice,
       totalPrice: calculations.finalPrice * scaledYield,
-    })
+    }, calculations.baseYield)
   }, [
     onScaledPreviewChange,
     paxModifier,
     calculations.paxMultiplier,
+    calculations.baseYield,
     calculations.yieldAmount,
     calculations.productionCost,
     calculations.unitCost,
@@ -1827,11 +1828,13 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" data-testid="ficha-margin-pax-row">
                 {/* El margen es un dato de costo: sin «Ver costos» no se muestra (docs/388). */}
                 {seeCosts && (
                 <div>
-                  <Label htmlFor="contributionMargin">{t("ficha_tecnica_field_contribution_margin")}</Label>
+                  <div className="flex items-center min-h-5">
+                    <Label htmlFor="contributionMargin">{t("ficha_tecnica_field_contribution_margin")}</Label>
+                  </div>
                   <div className="relative">
                     <Input
                       id="contributionMargin"
@@ -1849,24 +1852,16 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                   </div>
                 </div>
                 )}
-              </div>
-
-              {calculations.yieldSanityWarning && (
-                <div className="flex items-start gap-2 text-sm bg-warning-soft text-warning border border-warning/40 rounded-lg px-4 py-3">
-                  <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-                  <p>{t("ficha_tecnica_yield_sanity_warning")}</p>
+                <div className={cn("min-w-0", isServedDrink && "hidden")} data-tour="ficha-pax">
+                <div className="flex items-center gap-1 min-h-5">
+                  <Label htmlFor="paxModifier">{t("tour_ficha_pax_title")}</Label>
+                  <InfoHint about={t("tour_ficha_pax_title")}>{t("tour_ficha_pax_desc")}</InfoHint>
                 </div>
-              )}
-
-              <div className={cn("bg-muted p-4 rounded-lg", isServedDrink && "hidden")} data-tour="ficha-pax">
-                <Label htmlFor="paxModifier" className="font-semibold">
-                  {/* Rendimiento en peso o volumen (docs/307): no son personas, es el nuevo rendimiento. */}
-                  {t("tour_ficha_pax_title")}
-                </Label>
-                <div className="flex flex-wrap items-center gap-2 mt-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {linesEditable ? (
                     <NumericInput
                       id="paxModifier"
+                      aria-describedby="pax-target-help"
                       ref={paxModifierInputRef}
                       value={paxModifier || ""}
                       onChange={(value) => {if(user?.id&&value>0)markGuidanceFact(user.id,businessId,"recipe-pax-used");setPaxModifier(value)}}
@@ -1876,8 +1871,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                           e.currentTarget.blur()
                         }
                       }}
-                      className="w-24"
-                      placeholder="0"
+                      className="flex-1 min-w-[4rem]"
+                      placeholder={calculations.baseYield > 0 ? compactRecipeQuantity(calculations.baseYield) : ""}
                       decimalPlaces={scaleTargetDecimals(recipe.yieldUnit)}
                       displayDecimalPlaces={2}
                       min={0}
@@ -1886,18 +1881,19 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                     <Input
                       id="paxModifier"
                       type="text"
-                      value={paxModifier > 0 ? paxModifier : ""}
-                      className="w-24"
+                      value={paxModifier > 0 ? compactRecipeQuantity(paxModifier) : ""}
+                      className="flex-1 min-w-[4rem]"
                       disabled
                       placeholder=""
                     />
                   )}
                   <span className="text-sm text-muted-foreground">{getYieldUnitLabel(recipe.yieldUnit, language)}</span>
                   {scaleActive && <span className="text-sm font-medium">×{compactRecipeQuantity(calculations.paxMultiplier)}</span>}
-                  {linesEditable && paxModifier !== 0 && <Button type="button" size="sm" variant="outline" onClick={() => setPaxModifier(0)}>
-                    <RotateCcw className="h-4 w-4 mr-1" />{t("ficha_tecnica_scale_reset")}
-                  </Button>}
                 </div>
+                <p id="pax-target-help" className="mt-1 text-xs text-muted-foreground">{t("ficha_tecnica_pax_target_hint")}</p>
+                {linesEditable && paxModifier !== 0 && <Button type="button" size="sm" variant="outline" className="mt-2 max-w-full whitespace-normal h-auto py-1.5" onClick={() => setPaxModifier(0)}>
+                  <RotateCcw className="h-4 w-4 mr-1 shrink-0" />{t("ficha_tecnica_scale_reset")}
+                </Button>}
                 {paxTargetError && (
                   <p className="mt-2 text-sm text-destructive" data-testid="pax-target-error">
                     {t(`ficha_tecnica_pax_error_${paxTargetError}`)}
@@ -1911,13 +1907,21 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                     size="sm"
                     onClick={handleRestoreOriginalSize}
                     disabled={!linesEditable}
-                    className="mt-3 gap-2"
+                    className="mt-2 gap-2 max-w-full whitespace-normal h-auto py-1.5"
                   >
                     <RotateCcw className="h-4 w-4" />
                     {t("ficha_tecnica_restore_original_button")}
                   </Button>
                 )}
+                </div>
               </div>
+
+              {calculations.yieldSanityWarning && (
+                <div className="flex items-start gap-2 text-sm bg-warning-soft text-warning border border-warning/40 rounded-lg px-4 py-3">
+                  <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+                  <p>{t("ficha_tecnica_yield_sanity_warning")}</p>
+                </div>
+              )}
             </div>
 
             <div className="flex items-start">

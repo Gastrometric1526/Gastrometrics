@@ -37,6 +37,7 @@ interface RecipePDFExportDialogProps {
   // onScaledPreviewChange en components/technical-sheet/index.tsx), no la receta
   // realmente guardada — el aviso deja claro que este PDF no afecta lo guardado.
   isScaledPreview?: boolean
+  previewBaseYield?: number
 }
 
 export function RecipePDFExportDialog({
@@ -46,6 +47,7 @@ export function RecipePDFExportDialog({
   businessName,
   businessLogo,
   isScaledPreview,
+  previewBaseYield,
 }: RecipePDFExportDialogProps) {
   const canExportAdministrative = usePdfAccess("recipe", "admin")
   const canExportAtAll = usePdfAccess("recipe", "export")
@@ -86,6 +88,7 @@ export function RecipePDFExportDialog({
         includeNotes: true,
         businessName,
         businessLogo,
+        previewBaseYield: isScaledPreview ? previewBaseYield : undefined,
         // Alérgenos vigentes, desde los ingredientes actuales (docs/137).
         allergens: getRecipeAllergens(recipe, ings, allRecipes).map((key) => t(allergenLabelKey(key))),
         dishTags: dish.tagsByRecipeId[recipe.id] ?? [],
@@ -156,7 +159,7 @@ export function RecipePDFExportDialog({
             <Alert>
               <Users className="h-4 w-4" />
               <AlertDescription>
-                {t("pdfexport_scaled_preview_notice").replace("{yield}", `${compactRecipeQuantity(recipe.yieldAmount)} ${getYieldUnitLabelFor(recipe.yieldUnit, language, recipe.yieldAmount)}`)}
+                {t("pdfexport_scaled_preview_notice").replace("{yield}", `${compactRecipeQuantity(recipe.yieldAmount)} ${getYieldUnitLabelFor(recipe.yieldUnit, language, recipe.yieldAmount)}`).replace("{factor}", previewBaseYield && previewBaseYield > 0 ? compactRecipeQuantity(recipe.yieldAmount / previewBaseYield) : "")}
               </AlertDescription>
             </Alert>
           )}

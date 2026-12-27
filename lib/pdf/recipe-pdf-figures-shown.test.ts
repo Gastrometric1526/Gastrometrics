@@ -34,4 +34,13 @@ describe("cifras de los PDF de receta (docs/429)", () => {
     expect(out).toContain("720 gramos")
     for (const n of ["380.00", "400.00", "360.00", "100.00"]) expect(out).not.toContain(n)
   })
+  it("la copia de cocina escalada por pax no muestra costos ni precios", () => {
+    const scaled = {...recipe, yieldAmount:6, servings:6, totalCost:600, ingredients:recipe.ingredients.map(line => ({...line, quantity:line.quantity*1.5, extension:(line.extension||0)*1.5}))}
+    const out = generateRecipePDF(scaled, {type:"employee", previewBaseYield:4}).output()
+    expect(out).toContain("Multiplicador por pax:")
+    expect(out).toContain("1.5")
+    expect(out).toContain("1080 gramos")
+    for (const n of ["380.00","600.00","540.00","60.00","100.00"]) expect(out).not.toContain(n)
+  })
+
 })
