@@ -12,7 +12,7 @@ import {getSupabaseBrowserClient} from "@/lib/supabase/client"
 import {getBusinessById} from "@/lib/storage/businesses"
 import {useToast} from "@/hooks/use-toast"
 
-export function IngredientBarcodePanel({userId,businessId,ingredient}:{userId:string;businessId:string|null;ingredient:Ingredient}){
+export function IngredientBarcodePanel({userId,businessId,ingredient,supplierIngredients=[ingredient]}:{userId:string;businessId:string|null;ingredient:Ingredient;supplierIngredients?:readonly Ingredient[]}){
  const {t,language}=useLanguage(),{toast}=useToast()
  const [open,setOpen]=useState(false),[data,setData]=useState<BarcodeCatalogSnapshot|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(false)
  const [preview,setPreview]=useState<{code:string;url:string;blob:Blob}|null>(null)
@@ -73,7 +73,7 @@ export function IngredientBarcodePanel({userId,businessId,ingredient}:{userId:st
   <summary className="cursor-pointer font-medium min-h-9 flex items-center">{t("barcode_catalog_title")}</summary>
   {open&&<div className="grid gap-3 min-w-0">
    <p className="text-sm text-muted-foreground">{t("scanner_hint_catalog")}</p>
-   <IngredientBarcodeScanner userId={userId} businessId={businessId} ingredientId={ingredient.id} ingredients={[ingredient]} onSaved={reload} disabled={busy}/>
+   <IngredientBarcodeScanner userId={userId} businessId={businessId} ingredientId={ingredient.id} ingredients={[ingredient]} supplierIngredients={supplierIngredients} onSaved={reload} disabled={busy}/>
    {error&&<Button variant="outline" onClick={reload}>{t("barcode_catalog_retry")}</Button>}
    {data&&<>
     {!internal?<Button variant="outline" className="whitespace-normal min-h-11" disabled={busy} onClick={ensureCode}>{t("barcode_catalog_generate")}</Button>:<>

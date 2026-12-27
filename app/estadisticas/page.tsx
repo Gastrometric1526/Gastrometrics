@@ -16,6 +16,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Sidebar } from "@/components/sidebar"
 import { GastrometricsLogo } from "@/components/gastrometrics-logo"
+import { ServiceTimingReport } from "@/components/service-timing-report"
 import { ReportExportDialog } from "@/components/report-export-dialog"
 import { useCanSeeCosts } from "@/components/cost-gate"
 import { SalesReportsNav } from "@/components/sales-reports-nav"
@@ -24,11 +25,11 @@ import { AuthGuard } from "@/components/auth-guard"
 import { EstadisticasFinanzasTab } from "@/components/estadisticas-finanzas-tab"
 import { EstadisticasProveedoresTab } from "@/components/estadisticas-proveedores-tab"
 import { EstadisticasMermaTab } from "@/components/estadisticas-merma-tab"
-import { Truck, Scale } from "lucide-react"
+import { Truck, Scale, Clock } from "lucide-react"
 import { GmReports, GmPlan, GmShifts } from "@/components/icons/gm-icons" // ícono propio del módulo (docs/307)
 import { EstadisticasPlanearTab } from "@/components/estadisticas-planear-tab"
 import { EstadisticasPersonalTab } from "@/components/estadisticas-personal-tab"
-import { useFeatureAccess } from "@/lib/plan-access"
+import { useFeatureAccess, useActiveMembership } from "@/lib/plan-access"
 import { FeatureLockedPage, FeatureLockedInline } from "@/components/feature-locked"
 import { AdminRestrictedPage, AdminRestrictedInline } from "@/components/admin-restricted"
 import { getAccessBlockReason } from "@/lib/plan-access"
@@ -213,6 +214,9 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
   const searchParams = useSearchParams()
   const canAccessPanorama = useFeatureAccess("stats_panorama")
   const canAccessFinance = useFeatureAccess("stats_finance")
+  const serviceAccess=useFeatureAccess("pos_pro")
+  const membership=useActiveMembership()
+  const canServiceTiming=serviceAccess===true&&!membership.active
   const seeCosts = useCanSeeCosts()
   const { t, language } = useLanguage()
   // Subscribe to accepted cache snapshots. An early read can be superseded by
@@ -463,7 +467,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
                 <div className="flex items-center justify-center py-16" role="status">
                   <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
                 </div>
-              ) : !hasAnyData ? (
+              ) : !hasAnyData&&!canServiceTiming ? (
                 <Card className="border-border bg-card">
                   <CardContent className="flex flex-col items-center justify-center py-16">
                     <GastrometricsLogo className="h-24 w-24 opacity-[0.08] mb-6" />
@@ -473,7 +477,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
                 </Card>
               ) : (
                 <Tabs
-                  defaultValue={["panorama", "finanzas", "planear", ...(businessId !== "main" ? ["personal"] : []), "proveedores", "merma"].includes(searchParams.get("tab") || "") ? searchParams.get("tab")! : "panorama"}
+                  defaultValue={["panorama", "finanzas", "planear", ...(businessId !== "main" ? ["personal"] : []), "proveedores", "merma", ...(canServiceTiming?["service-times"]:[])].includes(searchParams.get("tab") || "") ? searchParams.get("tab")! : "panorama"}
                   onValueChange={tab=>{if(authUser?.id)markGuidanceFact(authUser.id,businessId,"report-tab-"+tab)}}
                   className="w-full"
                 >
@@ -504,9 +508,12 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
                       <Scale className="hidden h-4 w-4 sm:block" />
                       {t("estadisticas_tab_merma")}
                     </TabsTrigger>
+                    {canServiceTiming&&<TabsTrigger value="service-times" className="gap-2"><Clock className="hidden h-4 w-4 sm:block"/>{t("service_timing_title")}</TabsTrigger>}
                   </TabsList>
 
+                  {canServiceTiming&&authUser?.id&&<TabsContent value="service-times" className="mt-4"><ServiceTimingReport userId={authUser.id} businessId={businessId}/></TabsContent>}
                   <TabsContent value="panorama" className="space-y-6 mt-4">
+                  {!hasAnyData?<Card><CardContent className="py-12 text-center"><h3 className="font-semibold">{t("estadisticas_empty_title")}</h3><p className="text-muted-foreground">{t("estadisticas_empty_desc")}</p></CardContent></Card>:<>
                   <div className="flex justify-end">
                     <Button variant="outline" size="sm" onClick={() => setIsPanoramaInfoOpen(true)} className="gap-2">
                       <CircleHelp className="h-4 w-4" />
@@ -849,6 +856,7 @@ function ScopedEstadisticas({ businessId }: { businessId: string }) {
                   {/* Estaciones de trabajo (docs/424): todo dato llega a Reportes (docs/428). */}
                   <StationsReportCard businessId={businessId} items={inventoryItems} ingredients={ingredients} />
 
+                  </>}
                   </TabsContent>
 
                   <TabsContent value="proveedores" className="mt-4">

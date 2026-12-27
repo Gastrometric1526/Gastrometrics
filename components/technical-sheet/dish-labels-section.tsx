@@ -152,6 +152,9 @@ export function DishLabelsSection({
   const bodyId = useId()
   // Las 14 opciones de trazas solo se ven al pedirlas.
   const [pickingTraces, setPickingTraces] = useState(false)
+  const tracePickerId = useId()
+  const traceOptions = ALLERGENS.filter((k) => !labels.allergens.includes(k))
+  const selectedTraces = traceOptions.filter((k) => traces.includes(k))
 
   return (
     <Card className="w-full mx-auto" data-tour="ficha-dish-labels">
@@ -256,34 +259,40 @@ export function DishLabelsSection({
               </div>
             </section>
 
-            {/* 3. Trazas: solo las elegidas; la lista completa, al pedirla */}
+            {/* 3. Trazas: el control queda fijo; la selección se abre debajo, sin mezclarla con el título. */}
             <section className="space-y-3" data-testid="dish-traces">
-              <SectionTitle help={[t("dish_labels_help_traces")]}>{t("dish_labels_traces_title")}</SectionTitle>
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("dish_labels_traces")}>
-                {ALLERGENS.filter((k) => !labels.allergens.includes(k) && (pickingTraces || traces.includes(k))).map((key) => {
-                  const on = traces.includes(key)
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => toggleTrace(key)}
-                      className={cn(
-                        "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                        on ? "border-warning bg-warning-soft text-warning" : "border-border hover:bg-muted",
-                      )}
-                    >
-                      <DietIcon k={key} className="h-4 w-4" />
-                      {t(allergenLabelKey(key))}
-                      {on && <Check className="h-3.5 w-3.5" aria-hidden />}
-                    </button>
-                  )
-                })}
-                <Button type="button" size="sm" variant={pickingTraces ? "default" : "outline"} className="h-9 gap-1.5" aria-expanded={pickingTraces} onClick={() => setPickingTraces((v) => !v)}>
-                  {pickingTraces ? <Check className="h-4 w-4" aria-hidden /> : traces.length === 0 ? <Plus className="h-4 w-4" aria-hidden /> : null}
-                  {pickingTraces ? t("dish_labels_traces_done") : traces.length > 0 ? t("dish_labels_traces_change") : t("dish_labels_traces_add")}
+              <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <SectionTitle help={[t("dish_labels_help_traces")]}>{t("dish_labels_traces_title")}</SectionTitle>
+                <Button type="button" size="sm" variant="outline" className="min-h-11 h-auto gap-2 whitespace-normal" aria-expanded={pickingTraces} aria-controls={tracePickerId} onClick={() => setPickingTraces((v) => !v)}>
+                  {pickingTraces ? <Check className="h-4 w-4" aria-hidden /> : selectedTraces.length === 0 ? <Plus className="h-4 w-4" aria-hidden /> : <ChevronDown className="h-4 w-4" aria-hidden />}
+                  {pickingTraces ? t("dish_labels_traces_done") : selectedTraces.length > 0 ? t("dish_labels_traces_change") : t("dish_labels_traces_add")}
                 </Button>
               </div>
+              <div id={tracePickerId} hidden={!pickingTraces}>
+                {pickingTraces && <div className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-muted/20 p-2 sm:grid-cols-3 lg:grid-cols-4" role="group" aria-label={t("dish_labels_traces")}>
+                  {traceOptions.map((key) => {
+                    const on = traces.includes(key)
+                    return (
+                      <button key={key} type="button" aria-pressed={on} onClick={() => toggleTrace(key)}
+                        className={cn("flex min-h-11 min-w-0 items-center gap-2 rounded-md border px-2 py-2 text-left text-xs font-medium sm:text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          on ? "border-warning bg-warning-soft text-warning" : "border-border bg-background hover:bg-accent")}
+                      >
+                        <DietIcon k={key} className="h-5 w-5 shrink-0" />
+                        <span className="min-w-0 flex-1 break-words">{t(allergenLabelKey(key))}</span>
+                        {on && <Check className="h-4 w-4 shrink-0" aria-hidden />}
+                      </button>
+                    )
+                  })}
+                </div>}
+              </div>
+              {!pickingTraces && selectedTraces.length > 0 && <div className="flex flex-wrap gap-2" role="group" aria-label={t("dish_labels_traces")}>
+                {selectedTraces.map((key) => <button key={key} type="button" aria-pressed onClick={() => toggleTrace(key)}
+                    className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-warning bg-warning-soft px-3 py-1 text-left text-xs font-medium text-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <DietIcon k={key} className="h-4 w-4 shrink-0" />
+                  <span className="min-w-0 break-words">{t(allergenLabelKey(key))}</span>
+                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                </button>)}
+              </div>}
             </section>
           </div>
         )}

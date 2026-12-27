@@ -1,5 +1,7 @@
 import { jsPDF } from "jspdf"
 import { isWhiteLabelPdf, pdfFooterPrefix, pdfHeaderName } from "./pdf-branding"
+import { compactRecipeQuantity } from "@/lib/recipe-quantity"
+import { isDiscreteYield, recipeMeasuredYield, scaleBaseYield } from "@/lib/yield-units"
 import { estimateYieldWeightGrams, formatYieldWeight } from "@/lib/yield-weight"
 import { safeFilePart } from "@/lib/pdf/pdf-filename"
 import autoTable from "jspdf-autotable"
@@ -424,7 +426,7 @@ function drawBeverageServiceLine(
  * (lib/recipe-pricing.ts): así el PDF y la pantalla dicen lo mismo. Pura, cubierta por pruebas.
  */
 export function recipePdfFigures(recipe: Recipe): { totalCost: number; costPerUnit: number; unitPrice: number; foodCostPct: number; marginPct: number } {
-  const yieldAmount = recipe.yieldAmount || 1
+  const yieldAmount = scaleBaseYield(recipe)
   const totalCost = recipe.totalCost || 0
   const costPerUnit = totalCost / yieldAmount
   const unitPrice = recipe.unitPrice || 0
@@ -557,8 +559,8 @@ function generateAdministrativePDF(
   const yieldByWeight = estimateYieldWeightGrams(recipe.ingredients)
   const meta: [string, string][] = [
     [labels.clasificacion, classificationLabel(recipe)],
-    [labels.rendimiento, `${recipe.yieldAmount} ${yieldUnitLabel(recipe)}`],
-    [labels.porciones, String(recipe.servings || 1)],
+    [labels.rendimiento, recipeMeasuredYield(recipe) > 0 ? `${compactRecipeQuantity(recipeMeasuredYield(recipe))} ${yieldUnitLabel(recipe, recipeMeasuredYield(recipe))}` : ""],
+    [labels.porciones, isDiscreteYield(recipe.yieldUnit) && recipe.servings > 0 && recipe.servings !== recipe.yieldAmount ? compactRecipeQuantity(recipe.servings) : ""],
     [labels.plato, platoText],
     [labels.etapaEstacion, stepText],
     [labels.rendPesoEstimado, yieldByWeight && yieldByWeight > 0 ? formatYieldWeight(yieldByWeight) : ""],
@@ -572,7 +574,7 @@ function generateAdministrativePDF(
   yPosition += Math.ceil(shownMeta.length / 3) * 5.5 + 2
 
   // ===== CIFRAS =====
-  const yieldAmount = recipe.yieldAmount || 1
+  const yieldAmount = scaleBaseYield(recipe)
   const totalCost = recipe.totalCost || 0
   const costPerUnit = totalCost / yieldAmount
   const unitPrice = recipe.unitPrice || 0
@@ -645,7 +647,7 @@ function generateAdministrativePDF(
   const warnings: string[] = []
   if (!isSubRecipe && totalSales > 0 && totalCost > totalSales) warnings.push(labels.advertenciaCostoSuperaVenta)
   // Misma regla que la Ficha (calculations.yieldSanityWarning, docs/98): solo piezas contables.
-  if (recipe.yieldAmount > 0) {
+  if (isDiscreteYield(recipe.yieldUnit) && recipe.yieldAmount > 0) {
     const maxUnitIngredient = recipe.ingredients.reduce(
       (max, ing) => (ing.unit === "unidad" && ing.quantity > max.quantity ? { name: ing.name, quantity: ing.quantity } : max),
       { name: "", quantity: 0 },
@@ -653,7 +655,7 @@ function generateAdministrativePDF(
     if (maxUnitIngredient.quantity >= recipe.yieldAmount * 20) {
       warnings.push(
         labels.advertenciaRendimientoBajo
-          .replace("{rendimiento}", `${recipe.yieldAmount} ${yieldUnitLabel(recipe)}`)
+          .replace("{rendimiento}", `${compactRecipeQuantity(recipe.yieldAmount)} ${yieldUnitLabel(recipe)}`)
           .replace("{ingrediente}", sanitizeText(maxUnitIngredient.name))
           .replace("{cantidad}", `${maxUnitIngredient.quantity} ${unitLabel("unidad", maxUnitIngredient.quantity)}`),
       )
@@ -780,7 +782,7 @@ function generateAdministrativePDF(
     doc.text(
       labels.usaDe
         .replace("{used}", quantityText(section.used, section.unit))
-        .replace("{yield}", `${formatMepAmount(section.recipe.yieldAmount)} ${yieldUnitLabel(section.recipe)}`),
+        .replace("{yield}", `${compactRecipeQuantity(recipeMeasuredYield(section.recipe))} ${yieldUnitLabel(section.recipe)}`),
       margin + nameWidth + 4,
       yPosition,
     )
@@ -821,7 +823,7 @@ function generateAdministrativePDF(
       labels.explicaPrecio[line.key === "isv" && (isFoodCostRecipe || recipe.taxMode) && unitPrice > 0 ? "isvPrice" : line.key]
         .replace("{p}", String(Number((line.percent ?? 0).toFixed(2))))
         .replace("{total}", formatCurrency2(totalCost))
-        .replace("{yield}", `${formatMepAmount(yieldAmount)} ${yieldUnitLabel(recipe, yieldAmount)}`)
+        .replace("{yield}", `${compactRecipeQuantity(yieldAmount)} ${yieldUnitLabel(recipe, yieldAmount)}`)
     ensureSpace(Math.min(14 + (breakdown.length + 1) * 6.5, 110))
     drawSectionTitle(doc, breakdownTitle, margin, yPosition)
     yPosition = drawTable(
@@ -932,8 +934,8 @@ function generateEmployeePDF(
   const metaText = [
     classificationLabel(recipe),
     sanitizeText(recipe.step ? getRecipeStepLabel(recipe.step, getCurrentPdfLanguage()) : ""),
-    `${labels.rendimiento} ${recipe.yieldAmount} ${yieldUnitLabel(recipe)}`,
-    recipe.servings ? `${labels.porciones} ${recipe.servings}` : "",
+    recipeMeasuredYield(recipe) > 0 ? `${labels.rendimiento} ${compactRecipeQuantity(recipeMeasuredYield(recipe))} ${yieldUnitLabel(recipe, recipeMeasuredYield(recipe))}` : "",
+    isDiscreteYield(recipe.yieldUnit) && recipe.servings > 0 && recipe.servings !== recipe.yieldAmount ? `${labels.porciones} ${compactRecipeQuantity(recipe.servings)}` : "",
   ]
     .filter(Boolean)
     .join("   ·   ")

@@ -150,26 +150,26 @@ describe("B. Ficha Técnica y precio", () => {
       expect(down.newMargin).toBeGreaterThan(down.oldMargin)
     }
   })
-  it("B-12 · Rendimiento vacío: 500 g + 1 kg = 1 500 g (no 501); en kg = 1.5; solo piezas: se suman (6 huevos = 6)", () => {
+  it("B-12 · Rendimiento vacío: 500 g + 1 kg = 1 500 g (no 501); en kg = 1.5; piezas no equivalen a rendimiento", () => {
     const lines = [
       { ingredientId: "a", quantity: 500, unit: "gramos" },
       { ingredientId: "b", quantity: 1, unit: "kilogramos" },
     ]
     expect(fallbackYield(lines, "g")).toBe(1500)
     expect(fallbackYield(lines, "kg")).toBe(1.5)
-    expect(fallbackYield([{ ingredientId: "h", quantity: 6, unit: "unidad" }], "un")).toBe(6)
+    expect(fallbackYield([{ ingredientId: "h", quantity: 6, unit: "unidad" }], "un")).toBe(0)
     expect(fallbackYield(lines, "g", 2)).toBe(3000) // con PAX × 2
   })
   // Regla cambiada por el dueño (docs/326): antes, docs/320, la receta completa era 1.
-  it("B-17 · Rendimiento vacío en unidades o porciones: el peso de los ingredientes (500 g + 1 kg = 1 500); con PAX × 2 = 3 000", () => {
+  it("B-17 · Rendimiento vacío en unidades o porciones: no inferir platos de su peso", () => {
     const lines = [
       { ingredientId: "a", quantity: 500, unit: "gramos" },
       { ingredientId: "b", quantity: 1, unit: "kilogramos" },
     ]
-    expect(fallbackYield(lines, "un")).toBe(1500)
-    expect(fallbackYield(lines, "porciones")).toBe(1500)
-    expect(fallbackYield(lines, "un", 2)).toBe(3000)
-    expect(scaleBaseYield({ yieldAmount: 0, yieldUnit: "un", ingredients: lines })).toBe(1500)
+    expect(fallbackYield(lines, "un")).toBe(0)
+    expect(fallbackYield(lines, "porciones")).toBe(0)
+    expect(fallbackYield(lines, "un", 2)).toBe(0)
+    expect(scaleBaseYield({ yieldAmount: 0, yieldUnit: "un", ingredients: lines })).toBe(1)
   })
   // ── docs/341: gastos reales del negocio y precio de lo migrado (decisión del dueño) ──
   it("B-18 · Negocio con gastos L 20 000 ÷ 1000 platos = L 20 por plato: rubros de gasto en 0; costo 50 → 50 + 30 % + 20 = 85 (en el Dashboard, 105)", () => {

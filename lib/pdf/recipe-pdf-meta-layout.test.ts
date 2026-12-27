@@ -83,7 +83,7 @@ describe("bloque de datos de la Ficha administrativa: etiqueta y valor sin monta
       const doc = generateRecipePDF(recipe, { type: "administrative" } as never)
       const columns = columnsFor(doc.internal.pageSize.getWidth())
       const labels = getPdfLabels()
-      const metaLabels = [labels.clasificacion, labels.plato, labels.etapaEstacion, labels.porciones, labels.rendimiento, labels.rendPesoEstimado]
+      const metaLabels = [labels.clasificacion, labels.plato, labels.etapaEstacion, labels.rendimiento, labels.rendPesoEstimado]
       for (const label of metaLabels) {
         const i = calls.findIndex((c) => c.text === label)
         expect(i, `${lang}: falta la etiqueta «${label}»`).toBeGreaterThanOrEqual(0)
@@ -98,9 +98,22 @@ describe("bloque de datos de la Ficha administrativa: etiqueta y valor sin monta
         // …y el valor no invade la columna de al lado.
         expect(value.x + value.width, `${lang}: «${value.text}» se sale de su celda`).toBeLessThanOrEqual(column!.right + 0.01)
       }
+      expect(calls.some(c => c.text === labels.porciones)).toBe(false) // same yield is not repeated as portions
       // El caso del hallazgo: el rendimiento en peso sale completo.
       const weight = calls[calls.findIndex((c) => c.text === labels.rendPesoEstimado) + 1]
       expect(weight.text).toBe("450 g")
     })
   }
 })
+
+  it("uses compact physical yield, with no misleading servings or cross-dimension warning", () => {
+    localStorage.setItem("app_language", "es")
+    calls = []
+    const physical = {...recipe, yieldAmount: .875, yieldUnit: "kg", servings: 1, ingredients: [{...recipe.ingredients[0], unit: "unidad", quantity: 50}]}
+    generateRecipePDF(physical, {type:"administrative"} as never)
+    const labels = getPdfLabels()
+    const value = calls[calls.findIndex(c => c.text === labels.rendimiento) + 1]
+    expect(value.text).toContain("0.88")
+    expect(calls.some(c => c.text === labels.porciones)).toBe(false)
+    expect(calls.some(c => c.text === labels.rendPesoEstimado)).toBe(false)
+  })

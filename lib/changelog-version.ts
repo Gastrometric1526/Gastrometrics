@@ -7,4 +7,5 @@
  * lib/changelog.test.ts falla si no coinciden.
  */
 export const GUIDANCE_RELEASE_VERSION="2026-12-31f"
-export const LATEST_CHANGELOG_VERSION=GUIDANCE_RELEASE_VERSION
+export const KITCHEN_RELEASE_VERSION="2026-12-31g"
+export const LATEST_CHANGELOG_VERSION=KITCHEN_RELEASE_VERSION

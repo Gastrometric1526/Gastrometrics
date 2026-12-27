@@ -5,6 +5,7 @@
  * subrecetas, agrupadas por clasificación. Reemplaza el interruptor «Platos en la carta».
  */
 
+import { scaleBaseYield } from "@/lib/yield-units"
 import type { Menu } from "@/lib/types/menus"
 import type { Recipe } from "@/types/recipe"
 import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
@@ -41,7 +42,7 @@ export const PRODUCTS_CARTA = "products"
 type CartaRecipe = Recipe
 
 function recipeCost(r: CartaRecipe): number {
-  return r.costPerServing ?? (r.totalCost || 0) / (r.yieldAmount > 0 ? r.yieldAmount : 1)
+  return r.costPerServing ?? (r.totalCost || 0) / scaleBaseYield(r)
 }
 
 function fromRecipe(r: CartaRecipe, key: string, category: string, price: number): PosSellable {

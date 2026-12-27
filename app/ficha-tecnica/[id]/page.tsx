@@ -1,5 +1,6 @@
 "use client"
 
+import { compactRecipeQuantity } from "@/lib/recipe-quantity"
 import { use, useState, useEffect, useRef } from "react"
 import { AuthGuard } from "@/components/auth-guard"
 import { useRouter } from "next/navigation"
@@ -208,7 +209,7 @@ export default function FichaTecnicaEditPage({
                 {t("ficha_tecnica_export_pdf")}
                 {previewRecipe && (
                   <span className="ml-1 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-deep">
-                    {t("ficha_tecnica_export_pax_badge").replace("{yield}", previewRecipe.yieldAmount.toFixed(0))}
+                    {t("ficha_tecnica_export_pax_badge").replace("{yield}", compactRecipeQuantity(previewRecipe.yieldAmount))}
                   </span>
                 )}
               </Button>
@@ -226,7 +227,7 @@ export default function FichaTecnicaEditPage({
                 {t("ficha_tecnica_generate_purchase_order")}
                 {previewRecipe && (
                   <span className="ml-1 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-deep">
-                    {t("ficha_tecnica_export_pax_badge").replace("{yield}", previewRecipe.yieldAmount.toFixed(0))}
+                    {t("ficha_tecnica_export_pax_badge").replace("{yield}", compactRecipeQuantity(previewRecipe.yieldAmount))}
                   </span>
                 )}
               </Button>

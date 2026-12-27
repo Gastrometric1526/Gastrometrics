@@ -1184,7 +1184,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
                 </div>
               </div>
             )}
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="flex flex-col items-start gap-4 2xl:flex-row 2xl:items-center 2xl:justify-between">
               <div className="flex flex-col items-start sm:flex-row sm:items-center gap-2 md:gap-4">
                 <Link href={businessId ? `/business/${businessId}` : "/dashboard"}>
                   <Button
@@ -1206,9 +1206,9 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
                 </div>
               </div>
 
-              <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center md:gap-3 max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:whitespace-normal max-sm:[&>button]:py-2">
+              <div data-testid="ingredients-primary-actions" className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-start md:gap-3 2xl:justify-end max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:whitespace-normal max-sm:[&>button]:py-2">
                 {ingredients.some((ing) => ing.merma?.enabled) && (
-                  <div className="col-span-2 flex items-center gap-2 py-2 sm:col-span-1">
+                  <div className="col-span-2 flex min-h-11 items-center gap-2 py-2 sm:col-span-1">
                     <div className="w-2 h-2 shrink-0 bg-success rounded-full"></div>
                     <span className="text-sm font-semibold text-success">
                       {t("ingredientes_merma_system_active_badge")}
@@ -1225,7 +1225,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
                   <Plus className="h-4 w-4" />
                   {t("ingredientes_new_ingredient_button")}
                 </Button>
-                {user && !bulkTeamPreview && <IngredientBarcodeScanner key={JSON.stringify([user.id,businessId])} userId={user.id} businessId={businessId} ingredients={ingredients} disabled={isLoading||!!pendingCode} openRequest={scanRequest} onCreate={(identity,provider)=>{if(showAddDialog||showEditDialog||pendingCodeRef.current||!mounted.current||pendingSaveRunning.current)return false;const parked={identity,provider};pendingCodeRef.current=parked;setPendingCode(parked);setNewCodeIngredient(null);return true}}/>}
+                {user && !bulkTeamPreview && <div className="col-span-2 min-w-0 sm:col-span-1"><IngredientBarcodeScanner key={JSON.stringify([user.id,businessId])} userId={user.id} businessId={businessId} ingredients={ingredients} disabled={isLoading||!!pendingCode} openRequest={scanRequest} onCreate={(identity,provider)=>{if(showAddDialog||showEditDialog||pendingCodeRef.current||!mounted.current||pendingSaveRunning.current)return false;const parked={identity,provider};pendingCodeRef.current=parked;setPendingCode(parked);setNewCodeIngredient(null);return true}}/></div>}
                 <Button
                   data-tour="ing-import"
                   variant="outline"
@@ -1252,7 +1252,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
                   {canAccessMerma === false && <Lock className="h-3.5 w-3.5 opacity-60" />}
                 </Button>
                 <details className="relative min-w-0 col-span-2 sm:col-span-1" data-tour="ing-more-actions">
-                  <summary className="flex cursor-pointer list-none items-center justify-center gap-2 min-h-11 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden" role="button" data-testid="ingredients-more-actions">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 rounded-lg border-[1.5px] border-foreground/75 bg-transparent px-3 py-2 text-sm font-semibold text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden" role="button" data-testid="ingredients-more-actions">
                     {t("scanner_more_actions")}<ChevronDown className="h-4 w-4 shrink-0" aria-hidden/>
                   </summary>
                   <div className="mt-2 grid min-w-0 gap-2 rounded-lg border bg-card p-2 shadow-sm sm:absolute sm:right-0 sm:z-20 sm:w-64" onClick={e=>{if((e.target as HTMLElement).closest("button:not(:disabled)"))e.currentTarget.closest("details")?.removeAttribute("open")}}>
@@ -2200,7 +2200,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
         {detailIngredient && (
           <>
           <IngredientUsageList businessId={businessId} status={usageStatus} usages={ingredientUsages} />
-          {user && !bulkTeamPreview && <IngredientBarcodePanel key={JSON.stringify([user.id,businessId,detailIngredient.id])} userId={user.id} businessId={businessId} ingredient={detailIngredient}/>}
+          {user && !bulkTeamPreview && <IngredientBarcodePanel key={JSON.stringify([user.id,businessId,detailIngredient.id])} userId={user.id} businessId={businessId} ingredient={detailIngredient} supplierIngredients={ingredients}/>}
           </>
         )}
       </DetailPanel>

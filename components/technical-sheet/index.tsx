@@ -2,7 +2,7 @@
 import {markGuidanceFact} from "@/lib/contextual-guidance/client"
 
 import type React from "react"
-import { estimateYieldWeightGrams, fallbackYield, formatYieldWeight } from "@/lib/yield-weight"
+import { fallbackYield } from "@/lib/yield-weight"
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import { useRouter } from "next/navigation"
@@ -57,7 +57,7 @@ import { recalculateDependentsOfSubRecipe, requestSubRecipePricePrompt, subRecip
 import { linesToShow } from "@/lib/recipe-lines"
 import { logPriceRuleChanges } from "@/lib/services/activity-log"
 import type { BeverageMode, Recipe, RecipeBeverage, RecipeIngredient } from "@/types/recipe"
-import { classifications, recipeSteps, yieldUnits, SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
+import { classifications, recipeSteps, SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
 import { SubrecipeTip } from "@/components/subrecipe-tip"
 import type { Ingredient } from "@/types/ingredient"
 import { unitAbbreviations } from "@/types/ingredient"
@@ -112,7 +112,9 @@ import { ActionHint } from "@/components/action-hint"
 import { journeyControlsTours, readJourney, signalJourney } from "@/lib/journey"
 import { formatDateTime } from "@/lib/date-format"
 import { refreshSnapshotLines, scaleLineQuantity, scaleRecipeLine } from "@/lib/pax-scaling"
-import { safeScaleMultiplier, scaleBaseYield, scaleTargetDecimals, scaleTargetError } from "@/lib/yield-units"
+import { safeScaleMultiplier, recipeMeasuredYield, isDiscreteYield, scaleTargetDecimals, scaleTargetError } from "@/lib/yield-units"
+import { compactRecipeQuantity } from "@/lib/recipe-quantity"
+import { independentScaledRecipe, scaledRecipeCopyName } from "@/lib/recipe-scale-copy"
 import { distinguishLabel, repeatedNames } from "@/lib/ingredient-match"
 
 interface TechnicalSheetProps {
@@ -250,6 +252,10 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   // plato hasta que notara el botón "Restaurar receta original". Ahora el guardado
   // solo procede tras confirmar este diálogo; cancelar no guarda nada.
   const [showPaxSaveConfirm, setShowPaxSaveConfirm] = useState(false)
+  const [scaledCopyName, setScaledCopyName] = useState("")
+  const copyIdRef = useRef<string | null>(null)
+  const savingRef = useRef(false)
+  const [saving, setSaving] = useState(false)
   const [contributionMargin, setContributionMargin] = useState<number>(DEFAULT_PRICING_PERCENTAGES.contributionMargin)
   const [publicServices, setPublicServices] = useState<number>(DEFAULT_PRICING_PERCENTAGES.publicServices)
   const [marketing, setMarketing] = useState<number>(DEFAULT_PRICING_PERCENTAGES.marketing)
@@ -364,6 +370,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   useEffect(() => {
     let cancelled = false
     draftReadyRef.current = false
+    setPaxModifier(0)
     ;(async () => {
       await Promise.all([ensureIngredientsLoaded(businessId), ensureRecipesLoaded(businessId)])
       if (cancelled) return
@@ -598,6 +605,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   const isServedDrink = bevMode === "measure" || bevMode === "package"
   // Líneas de la bebida preparada, guardadas al pasar a «por medida/envase» y devueltas al volver.
   const preparedLinesRef = useRef<RecipeIngredient[] | null>(null)
+  const preparedYieldRef = useRef<Pick<Recipe, "yieldAmount" | "yieldUnit" | "servings"> | null>(null)
 
   const handlePricingMethodChange = useCallback(
     (value: PricingMethod) => {
@@ -630,11 +638,18 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
     (value: string) => {
       const previousKind = getBarKind(recipe.classification)
       const nextKind = getBarKind(value)
-      setRecipe((prev) => ({ ...prev, classification: value }))
+      setPaxModifier(0)
+      setRecipe((prev) => {
+        if (value === SUBRECIPE_CLASSIFICATION && prev.classification !== value && isDiscreteYield(prev.yieldUnit))
+          return { ...prev, classification: value, yieldUnit: "g", yieldAmount: 0 }
+        if (prev.classification === SUBRECIPE_CLASSIFICATION && value !== prev.classification && !isDiscreteYield(prev.yieldUnit))
+          return { ...prev, classification: value, yieldUnit: "un", yieldAmount: 0 }
+        return { ...prev, classification: value }
+      })
       if (nextKind && nextKind !== previousKind) {
         // Un trago se rinde en porciones: si la ficha sigue con la unidad por defecto («un», docs/320)
         // o con «g» (fichas de antes), pasa a porciones.
-        setRecipe((prev) => (prev.yieldUnit === "un" || prev.yieldUnit === "g" ? { ...prev, yieldUnit: "porciones" } : prev))
+        setRecipe((prev) => isDiscreteYield(prev.yieldUnit) ? { ...prev, yieldUnit: "un" } : prev)
         const target = DEFAULT_BEVERAGE_COST_TARGET[nextKind]
         setPricingMethod("food_cost")
         setTargetFoodCostPercent(target)
@@ -668,6 +683,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   const handleKindChange = useCallback(
     (next: RecipeKind) => {
       if (next === recipeKind) return
+      setPaxModifier(0)
       if (next === "drink") {
         setRecipe((prev) => ({ ...prev, beverage: { ...(prev.beverage ?? {}), mode: prev.beverage?.mode ?? "prepared" } }))
         if (!isBarClassification(recipe.classification) && recipe.classification !== SUBRECIPE_CLASSIFICATION) {
@@ -678,7 +694,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
       setRecipe((prev) => {
         const { beverage: _drop, ...rest } = prev
         const restoreLines = prev.beverage && prev.beverage.mode !== "prepared" ? preparedLinesRef.current ?? [emptyLine()] : prev.ingredients
-        return { ...(rest as Recipe), ingredients: restoreLines }
+        return { ...(rest as Recipe), ingredients: restoreLines, ...(prev.beverage && prev.beverage.mode !== "prepared" ? preparedYieldRef.current ?? { yieldAmount: 0, yieldUnit: "un", servings: 1 } : {}) }
       })
       if (isBarClassification(recipe.classification)) handleClassificationChange("")
     },
@@ -688,12 +704,14 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
 
   const handleBeverageModeChange = useCallback(
     (next: BeverageMode) => {
+      setPaxModifier(0)
       setRecipe((prev) => {
         const wasServed = prev.beverage?.mode === "measure" || prev.beverage?.mode === "package"
         const served = next !== "prepared"
         let ingredients = prev.ingredients
         if (served && !wasServed) {
           preparedLinesRef.current = prev.ingredients
+          preparedYieldRef.current = { yieldAmount: prev.yieldAmount, yieldUnit: prev.yieldUnit, servings: prev.servings }
           ingredients = []
         } else if (!served && wasServed) {
           ingredients = preparedLinesRef.current ?? [emptyLine()]
@@ -703,7 +721,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         const beverage: RecipeBeverage = served
           ? { ...(prev.beverage ?? {}), mode: next, sourceIngredientId: wasServed ? prev.beverage?.sourceIngredientId ?? null : null, servingMl: null }
           : { ...(prev.beverage ?? {}), mode: next, sourceIngredientId: null, servingMl: null }
-        return { ...prev, beverage, ingredients, ...(served ? { yieldAmount: 1, yieldUnit: "porciones", servings: 1 } : {}) }
+        return { ...prev, beverage, ingredients, ...(served ? { yieldAmount: 1, yieldUnit: "porciones", servings: 1 } : wasServed ? preparedYieldRef.current ?? { yieldAmount: 0, yieldUnit: "un", servings: 1 } : {}) }
       })
       if (next !== "prepared" && recipe.classification === SUBRECIPE_CLASSIFICATION) handleClassificationChange(BAR_CLASSIFICATIONS.cocktails)
     },
@@ -715,6 +733,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   const handleBeverageSource = useCallback(
     (result: { line: RecipeIngredient; beverage: RecipeBeverage; ingredient: Ingredient } | null) => {
       if (!result) return
+      setPaxModifier(0)
       const kind = getBarKindForIngredientCategory(result.ingredient.category)
       const servingLabel = result.beverage.servingMl
         ? formatServingAmount(result.beverage.servingMl, servingUnitFor(result.ingredient.unit))
@@ -744,8 +763,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
     // docs/313: con el Rendimiento vacío, la base es el rendimiento calculado de los
     // ingredientes (antes `servings`, siempre 1: pedir 10 multiplicaba todo por 10). Un
     // objetivo incoherente (7.5 porciones, 0 o negativo) no escala: se avisa debajo del campo.
-    const baseYield = scaleBaseYield(recipe)
-    const paxMultiplier = safeScaleMultiplier(paxModifier, recipe.yieldUnit, baseYield)
+    const baseYield = recipeMeasuredYield(recipe)
+    const paxMultiplier = safeScaleMultiplier(linesEditable && !isServedDrink ? paxModifier : 0, recipe.yieldUnit, baseYield)
     // Con PAX activo, el costo se calcula con las MISMAS cantidades redondeadas que se
     // guardan y salen en el PDF (lib/pax-scaling.ts, docs/189). Antes la pantalla usaba
     // costo × multiplicador sin redondear y el costo/precio cambiaba un poco al guardar.
@@ -763,12 +782,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
 
     // Rendimiento si el campo queda vacío (subrecetas): convertido a la unidad de la receta
     // (docs/307). Antes era la suma cruda: 500 g + 1 kg = 501.
-    const yieldByWeight = fallbackYield(recipe.ingredients, recipe.yieldUnit, paxMultiplier)
-
-    const effectiveYield =
-      recipe.yieldAmount && recipe.yieldAmount > 0 ? recipe.yieldAmount * paxMultiplier : yieldByWeight
-    // Rendimiento en peso para mostrar (docs/208): a gramos, sin mezclar unidades.
-    const estimatedWeightGrams = estimateYieldWeightGrams(recipe.ingredients, paxMultiplier)
+    const yieldByWeight = fallbackYield(recipe.ingredients, recipe.yieldUnit)
+    const effectiveYield = baseYield * paxMultiplier
 
     // Aviso de rendimiento absurdo (hallazgo de auditoría externa, ver docs/98, sección
     // 2.6: ej. "rendimiento 1 g con 200 huevos"). Deliberadamente NO se basa en
@@ -785,7 +800,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
       0,
     )
     const yieldSanityWarning =
-      recipe.yieldAmount > 0 && maxUnitIngredientQuantity >= recipe.yieldAmount * 20
+      isDiscreteYield(recipe.yieldUnit) && recipe.yieldAmount > 0 && maxUnitIngredientQuantity >= recipe.yieldAmount * 20
 
     const unitCost = effectiveYield > 0 ? productionCost / effectiveYield : 0
 
@@ -889,8 +904,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
 
     return {
       productionCost,
+      baseYield,
       yieldByWeight,
-      estimatedWeightGrams,
       yieldAmount: effectiveYield,
       unitCost,
       calculatedUnitProfit,
@@ -921,6 +936,9 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   }, [
     recipe.ingredients,
     recipe.yieldAmount,
+    recipe.yieldUnit,
+    linesEditable,
+    isServedDrink,
     recipe.servings,
     contributionMargin,
     customUnitProfitInput,
@@ -939,6 +957,11 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
     salesCommissionPercent,
   ])
 
+  const scaleActive = calculations.paxMultiplier !== 1
+  const baseLinesEditable = linesEditable && !scaleActive
+  const visibleYieldUnits = recipe.classification === SUBRECIPE_CLASSIFICATION
+    ? [...new Set(["g", "ml", recipe.yieldUnit || "g"])]
+    : [...new Set([recipe.yieldUnit || "un", "un"])]
   const unlinkedIngredientNames = useMemo(
     () => recipe.ingredients.filter((line) => !line.ingredientId && line.name?.trim()).map((line) => line.name.trim()),
     [recipe.ingredients],
@@ -985,22 +1008,22 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   // escalado es la misma que usa commitSaveRecipe, solo que acá nunca se persiste.
   useEffect(() => {
     if (!onScaledPreviewChange) return
-    const paxIsActive = paxModifier > 0 && calculations.paxMultiplier !== 1
+    const paxIsActive = calculations.paxMultiplier !== 1
     if (!paxIsActive) {
       onScaledPreviewChange(null)
       return
     }
     const validIngredients = recipe.ingredients.filter((ing) => ing.ingredientId && ing.quantity > 0)
-    const effectiveYield = recipe.yieldAmount > 0 ? recipe.yieldAmount : calculations.yieldByWeight
     const scaledIngredients = validIngredients.map((ing) => scaleRecipeLine(ing, calculations.paxMultiplier))
     // Costo y precio de la MISMA cuenta que muestra la pantalla (docs/237). Antes se mandaban
     // el costo total y el precio guardados sin escalar junto con el rendimiento escalado: el
     // PDF dividía el costo de 4 porciones entre 8 y el Food Cost salía a la mitad (y en 0 en
     // una receta todavía sin guardar).
-    const scaledYield = effectiveYield * calculations.paxMultiplier
+    const scaledYield = calculations.yieldAmount
     onScaledPreviewChange({
       ...recipe,
       yieldAmount: scaledYield,
+      servings: isDiscreteYield(recipe.yieldUnit) ? scaledYield : recipe.servings,
       ingredients: scaledIngredients,
       totalCost: calculations.productionCost,
       costPerServing: calculations.unitCost,
@@ -1011,7 +1034,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
     onScaledPreviewChange,
     paxModifier,
     calculations.paxMultiplier,
-    calculations.yieldByWeight,
+    calculations.yieldAmount,
     calculations.productionCost,
     calculations.unitCost,
     calculations.finalPrice,
@@ -1026,9 +1049,11 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   }, [])
 
   const handleFieldUpdate = useCallback((field: keyof Recipe, value: any) => {
+    if (field === "yieldAmount" || field === "yieldUnit") setPaxModifier(0)
     setRecipe((prev) => ({
       ...prev,
       [field]: value,
+      ...(field === "yieldUnit" && value !== prev.yieldUnit ? { yieldAmount: 0 } : {}),
     }))
   }, [])
 
@@ -1043,7 +1068,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   const yieldAmountInputRef = useRef<HTMLInputElement>(null)
   const paxModifierInputRef = useRef<HTMLInputElement>(null)
   // docs/313: objetivo de escalado incoherente (7.5 porciones, negativo, receta sin rendimiento).
-  const paxTargetError = scaleTargetError(paxModifier, recipe.yieldUnit, scaleBaseYield(recipe))
+  const paxTargetError = isServedDrink ? null : scaleTargetError(paxModifier, recipe.yieldUnit, calculations.baseYield)
   const [classificationOpen, setClassificationOpen] = useState(false)
   const [plateOpen, setPlateOpen] = useState(false)
 
@@ -1251,9 +1276,11 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   // interceptar el flujo con un diálogo de confirmación (ver más abajo) antes de
   // llegar hasta aquí, sin duplicar la validación de arriba.
   const commitSaveRecipe = useCallback(async () => {
+    if (savingRef.current) return
+    savingRef.current = true
+    setSaving(true)
     try {
       const validIngredients = recipe.ingredients.filter((ing) => ing.ingredientId && ing.quantity > 0)
-      const effectiveYield = recipe.yieldAmount > 0 ? recipe.yieldAmount : calculations.yieldByWeight
       const validProcedures = recipe.procedure.filter((step) => step.trim() !== "")
 
       const pricingConfig: any = {
@@ -1266,28 +1293,25 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         isDefault: false,
       }
 
-      // Modificador de PAX: si está activo al guardar, la receta se persiste ya
-      // escalada (yieldAmount e ingredientes), y se congela un "originalSnapshot"
-      // con los valores de antes de escalar — solo la primera vez, para que el
-      // botón "Restaurar receta original" siempre pueda volver al tamaño real sin
-      // importar cuántas veces se re-escale y guarde después. Ver
-      // handleRestoreOriginalSize más abajo.
-      const paxIsActive = paxModifier > 0 && calculations.paxMultiplier !== 1
+      // Una preparación escalada se guarda con identidad nueva; la fuente queda intacta.
+      const paxIsActive = calculations.paxMultiplier !== 1
       const scaledIngredients = paxIsActive
         ? validIngredients.map((ing) => scaleRecipeLine(ing, calculations.paxMultiplier))
         : validIngredients
-      const scaledYieldAmount = paxIsActive ? effectiveYield * calculations.paxMultiplier : effectiveYield
-      const originalSnapshot = paxIsActive
-        ? recipe.originalSnapshot ?? { yieldAmount: effectiveYield, ingredients: validIngredients }
-        : recipe.originalSnapshot
+      const scaledYieldAmount = calculations.yieldAmount
 
-      const recipeToSave: Recipe = {
+      let recipeToSave: Recipe = {
         ...recipe,
         // docs/352: ser subreceta lo decide la clasificación «Subreceta» (sin casilla aparte).
         isSubRecipe: recipe.classification === SUBRECIPE_CLASSIFICATION,
         yieldAmount: scaledYieldAmount,
         ingredients: scaledIngredients,
-        originalSnapshot,
+        servings: isDiscreteYield(recipe.yieldUnit) ? scaledYieldAmount : recipe.servings,
+        totalCost: calculations.productionCost,
+        costPerServing: calculations.unitCost,
+        unitPrice: calculations.finalPrice,
+        totalPrice: calculations.totalSales,
+        netProfit: calculations.netProfit,
         procedure: validProcedures,
         observations: undefined,
         pricingConfig,
@@ -1313,24 +1337,30 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         },
       }
 
+      if (paxIsActive) {
+        const copyId = copyIdRef.current ?? crypto.randomUUID()
+        copyIdRef.current = copyId
+        recipeToSave = independentScaledRecipe(recipeToSave, recipe, calculations.baseYield, copyId, scaledCopyName.trim(), !isNewRecipe)
+      }
+      const isUpdate = mode === "edit" && !paxIsActive
       const savedRecipe = await saveRecipe(recipeToSave, businessId)
       // Copias migradas que se mantienen iguales a esta receta (docs/264): se actualizan solas.
-      if (!hasActiveMembership()) {
+      if (isUpdate && !hasActiveMembership()) {
         const synced = await syncMigratedCopies(savedRecipe, businessId)
         if (synced > 0) toast({ title: t("ficha_synced_copies_toast").replace("{count}", String(synced)) })
       }
 
       ActivityTracker.addActivity(
-        (mode === "edit" ? t("recipe_activity_updated") : t("recipe_activity_created")).replace(
+        (isUpdate ? t("recipe_activity_updated") : t("recipe_activity_created")).replace(
           "{name}",
           savedRecipe.name,
         ),
         "recipe",
         businessId,
-        { action: mode === "edit" ? "update" : "create", recipeId: savedRecipe.id },
+        { action: isUpdate ? "update" : "create", recipeId: savedRecipe.id },
       )
 
-      if (mode !== "edit") trackEvent("first_recipe_created", businessId)
+      if (!isUpdate) trackEvent("first_recipe_created", businessId)
 
       if (savedRecipe.classification === SUBRECIPE_CLASSIFICATION) {
         await syncSubRecipeToIngredient(savedRecipe, businessId)
@@ -1360,7 +1390,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
           user,
           businessId: businessId !== "main" ? businessId : null,
           module: "recetas",
-          action: mode === "edit" ? "updated" : "created",
+          action: isUpdate ? "updated" : "created",
           entityLabel: savedRecipe.name,
           // El aviso de /admin dice si es subreceta o no (docs/336).
           metadata: { kind: savedRecipe.classification === SUBRECIPE_CLASSIFICATION || savedRecipe.isSubRecipe ? "subrecipe" : "dish" },
@@ -1394,6 +1424,9 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         description: error instanceof Error ? error.message : t("ficha_tecnica_toast_save_error_desc"),
         variant: "destructive",
       })
+    } finally {
+      savingRef.current = false
+      setSaving(false)
     }
   }, [
     recipe,
@@ -1411,9 +1444,12 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
     taxCategoryId,
     customUnitProfitInput,
     customPriceInput,
-    calculations.yieldByWeight,
+    calculations,
+    scaledCopyName,
+    pricingMethod,
+    targetFoodCostPercent,
+    salesCommissionPercent,
     paxModifier,
-    calculations.paxMultiplier,
     isNewRecipe,
     userId,
     user,
@@ -1421,10 +1457,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
     subRecipePriceUpdate,
   ])
 
-  // Validaciones de siempre + el nuevo paso: si el modificador de PAX está activo,
-  // guardar sobrescribiría el rendimiento base de la receta de forma permanente
-  // (ver comentario dentro de commitSaveRecipe) — en vez de hacerlo en silencio,
-  // pide confirmación explícita primero. Cancelar no guarda absolutamente nada.
+  // Validar antes de proponer una copia escalada; cancelar nunca guarda.
   const handleSaveRecipe = useCallback(async () => {
     if (!recipe.name || recipe.name.trim() === "") {
       toast({
@@ -1459,10 +1492,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
       return
     }
 
-    const isSubRecipe = recipe.classification === SUBRECIPE_CLASSIFICATION
-    const effectiveYield = recipe.yieldAmount > 0 ? recipe.yieldAmount : calculations.yieldByWeight
-
-    if (!isSubRecipe && effectiveYield <= 0) {
+    if (!(calculations.baseYield > 0)) {
       toast({
         title: t("ficha_tecnica_toast_missing_yield_title"),
         description: t("ficha_tecnica_toast_missing_yield_desc"),
@@ -1472,31 +1502,33 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
       return
     }
 
-    const paxIsActive = paxModifier > 0 && calculations.paxMultiplier !== 1
+    if (paxTargetError) {
+      highlightMissingField("#paxModifier")
+      return
+    }
+    const paxIsActive = calculations.paxMultiplier !== 1
     if (paxIsActive) {
+      setScaledCopyName(scaledRecipeCopyName(recipe, calculations.baseYield, calculations.yieldAmount))
       setShowPaxSaveConfirm(true)
       return
     }
 
     await commitSaveRecipe()
   }, [
-    recipe.name,
-    recipe.classification,
-    recipe.ingredients,
+    recipe,
     isServedDrink,
-    recipe.yieldAmount,
-    calculations.yieldByWeight,
-    calculations.paxMultiplier,
-    paxModifier,
+    calculations,
+    paxTargetError,
     toast,
     t,
     commitSaveRecipe,
   ])
 
   const handleConfirmPaxSave = useCallback(async () => {
+    if (!scaledCopyName.trim()) return
     setShowPaxSaveConfirm(false)
     await commitSaveRecipe()
-  }, [commitSaveRecipe])
+  }, [commitSaveRecipe, scaledCopyName])
 
   // Restaura el rendimiento e ingredientes al tamaño original guardado en
   // originalSnapshot (ver handleSave) y limpia el modificador — el usuario debe
@@ -1504,10 +1536,12 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   // otra edición de este formulario, nada se guarda solo.
   const handleRestoreOriginalSize = useCallback(() => {
     if (!recipe.originalSnapshot) return
-    const { yieldAmount, ingredients } = recipe.originalSnapshot
+    const { yieldAmount, ingredients, yieldUnit } = recipe.originalSnapshot
     setRecipe((prev) => ({
       ...prev,
       yieldAmount,
+      yieldUnit: yieldUnit ?? prev.yieldUnit,
+      ...(recipe.originalSnapshot?.sourceName && yieldAmount > 0 && yieldUnit === prev.yieldUnit && prev.name === scaledRecipeCopyName({...prev, name: recipe.originalSnapshot.sourceName, originalSnapshot: undefined}, yieldAmount, prev.yieldAmount) ? {name: recipe.originalSnapshot.sourceName} : {}),
       // Precios de hoy y unidad actual de cada ingrediente (docs/189): la copia original
       // se congeló al escalar y no la toca la cascada de precios.
       ingredients: refreshSnapshotLines(ingredients, availableIngredients),
@@ -1550,13 +1584,13 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   const costedLines = recipe.ingredients.filter((ing) => ing.ingredientId && (ing.extension || 0) > 0).length
   // Las pistas acompañan a quien está armando una receta NUEVA, a medida que avanza: al
   // abrir una ya hecha todas las condiciones se cumplen de golpe y saldrían tres seguidas.
-  const hintPriceReady = mode === "new" && costedLines > 0 && recipe.yieldAmount > 0
+  const hintPriceReady = mode === "new" && costedLines > 0 && calculations.baseYield > 0
 
   // Tutorial guiado (docs/221): avanza cuando la primera línea tiene ingrediente y costo.
   const linesWithIngredient = recipe.ingredients.filter((ing) => ing.ingredientId).length
   useEffect(() => {
-    signalJourney("ficha", { linesWithIngredient, costedLines, yieldAmount: recipe.yieldAmount || 0, hasName: !!recipe.name?.trim() })
-  }, [linesWithIngredient, costedLines, recipe.yieldAmount, recipe.name])
+    signalJourney("ficha", { linesWithIngredient, costedLines, yieldAmount: calculations.baseYield, hasName: !!recipe.name?.trim() })
+  }, [linesWithIngredient, costedLines, calculations.baseYield, recipe.name])
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 py-2 sm:space-y-6 sm:py-6">
@@ -1740,7 +1774,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                 </div>
                 <div>
                   <Label htmlFor="yieldAmount">{t("ficha_tecnica_field_yield")}</Label>
-                  {linesEditable ? (
+                  {linesEditable && !isServedDrink ? (
                     <div className="flex gap-2">
                       <NumericInput
                         id="yieldAmount"
@@ -1748,43 +1782,47 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                         value={recipe.yieldAmount || ""}
                         onChange={(value) => handleFieldUpdate("yieldAmount", value)}
                         onKeyDown={handleEnterAdvance(focusAndSelectPaxModifier)}
-                        placeholder=""
-                        decimalPlaces={2}
+                        placeholder={calculations.yieldByWeight > 0 ? compactRecipeQuantity(calculations.yieldByWeight) : ""}
+                        decimalPlaces={3}
+                        displayDecimalPlaces={2}
                         min={0}
                         className="flex-1 min-w-[4.5rem]"
                       />
-                      <Select
-                        value={recipe.yieldUnit || "g"}
+                      {visibleYieldUnits.length > 1 ? <Select
+                        value={recipe.yieldUnit || "un"}
                         onValueChange={(value) => handleFieldUpdate("yieldUnit", value)}
                       >
                         <SelectTrigger className="w-[7.5rem] xl:w-[8.5rem] shrink-0">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {yieldUnits.map((unit) => (
+                          {visibleYieldUnits.map((unit) => (
                             <SelectItem key={unit} value={unit}>
                               {getYieldUnitLabel(unit, language)}
                             </SelectItem>
                           ))}
                         </SelectContent>
-                      </Select>
+                      </Select> : <span className="self-center text-sm text-muted-foreground">{getYieldUnitLabel(recipe.yieldUnit || "un", language)}</span>}
                     </div>
                   ) : (
                     <div className="flex items-center gap-2">
                       <Input
                         id="yieldAmount"
                         type="text"
-                        value={recipe.yieldAmount > 0 ? recipe.yieldAmount : ""}
+                        value={calculations.baseYield > 0 ? compactRecipeQuantity(calculations.baseYield) : ""}
                         disabled
                         placeholder=""
                         className="flex-1 min-w-0"
                       />
-                      {recipe.yieldAmount > 0 && (
+                      {calculations.baseYield > 0 && (
                         <span className="text-sm text-muted-foreground whitespace-nowrap">
                           {getYieldUnitLabel(recipe.yieldUnit || "g", language)}
                         </span>
                       )}
                     </div>
+                  )}
+                  {!recipe.yieldAmount && calculations.yieldByWeight > 0 && (
+                    <p className="mt-1 text-xs text-muted-foreground">{t("ficha_tecnica_yield_estimate")}</p>
                   )}
                 </div>
               </div>
@@ -1811,17 +1849,6 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                   </div>
                 </div>
                 )}
-                <div>
-                  <Label htmlFor="yieldByWeight">{t("ficha_tecnica_field_yield_by_weight")}</Label>
-                  <Input
-                    id="yieldByWeight"
-                    type="text"
-                    // Estimado en gramos/kg sin mezclar unidades (docs/208).
-                    value={formatYieldWeight(calculations.estimatedWeightGrams)}
-                    disabled
-                    placeholder=""
-                  />
-                </div>
               </div>
 
               {calculations.yieldSanityWarning && (
@@ -1834,7 +1861,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
               <div className={cn("bg-muted p-4 rounded-lg", isServedDrink && "hidden")} data-tour="ficha-pax">
                 <Label htmlFor="paxModifier" className="font-semibold">
                   {/* Rendimiento en peso o volumen (docs/307): no son personas, es el nuevo rendimiento. */}
-                  {!recipe.yieldUnit || recipe.yieldUnit === "porciones" ? t("tour_ficha_pax_title") : t("ficha_tecnica_pax_label_unit")}
+                  {t("tour_ficha_pax_title")}
                 </Label>
                 <div className="flex flex-wrap items-center gap-2 mt-2">
                   {linesEditable ? (
@@ -1852,6 +1879,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                       className="w-24"
                       placeholder="0"
                       decimalPlaces={scaleTargetDecimals(recipe.yieldUnit)}
+                      displayDecimalPlaces={2}
                       min={0}
                     />
                   ) : (
@@ -1864,19 +1892,18 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                       placeholder=""
                     />
                   )}
-                  <span className="text-sm text-muted-foreground">
-                    {/* Con rendimiento en peso o volumen, el número es el nuevo rendimiento en esa
-                        unidad, no personas (docs/305): 2 kg → 10 kg multiplica por 5. */}
-                    {!recipe.yieldUnit || recipe.yieldUnit === "porciones"
-                      ? t("ficha_tecnica_pax_hint")
-                      : t("ficha_tecnica_pax_hint_unit").replace("{unit}", recipe.yieldUnit)}
-                  </span>
+                  <span className="text-sm text-muted-foreground">{getYieldUnitLabel(recipe.yieldUnit, language)}</span>
+                  {scaleActive && <span className="text-sm font-medium">×{compactRecipeQuantity(calculations.paxMultiplier)}</span>}
+                  {linesEditable && paxModifier !== 0 && <Button type="button" size="sm" variant="outline" onClick={() => setPaxModifier(0)}>
+                    <RotateCcw className="h-4 w-4 mr-1" />{t("ficha_tecnica_scale_reset")}
+                  </Button>}
                 </div>
                 {paxTargetError && (
                   <p className="mt-2 text-sm text-destructive" data-testid="pax-target-error">
                     {t(`ficha_tecnica_pax_error_${paxTargetError}`)}
                   </p>
                 )}
+                {scaleActive && <p className="mt-2 text-sm text-muted-foreground">{t("ficha_tecnica_scale_preview_edit")}</p>}
                 {recipe.originalSnapshot && (
                   <Button
                     type="button"
@@ -1936,7 +1963,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
               </div>
             </div>
           )}
-          {linesEditable && (
+          {baseLinesEditable && (
             <Button variant="outline" onClick={addNewIngredient} className="mb-4" data-journey="ficha-add-line">
               {t("ficha_tecnica_add_ingredient_button")}
             </Button>
@@ -1978,7 +2005,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                       {ingredient.category ? getCategoryLabel(ingredient.category, language) : ""}
                     </TableCell>
                     <TableCell>
-                      {linesEditable ? (
+                      {baseLinesEditable ? (
                         <Popover
                           open={openPopovers[index]}
                           onOpenChange={(open) => handlePopoverOpenChange(index, open)}
@@ -2035,48 +2062,22 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                       )}
                     </TableCell>
                     <TableCell className="text-center">
-                      {linesEditable ? (
-                        <span className="flex flex-col items-center gap-0.5" data-journey={index === 0 ? "ficha-line-qty" : undefined}>
-                          <NumericInput
-                            ref={(el) => {
-                              if (el) {
-                                const input = el.querySelector ? el.querySelector("input") : el
-                                quantityInputRefs.current[index] = input as HTMLInputElement
-                              }
-                            }}
-                            value={ingredient.quantity}
-                            onChange={(value) => updateIngredient(index, "quantity", value)}
-                            onKeyDown={(e) => handleQuantityKeyDown(e, index)}
-                            className="w-20 mx-auto"
-                            min={0}
-                            allowDecimals
-                            decimalPlaces={3}
-                          />
-                          {calculations.paxMultiplier !== 1 && ingredient.quantity > 0 && (
-                            <span className="text-xs text-muted-foreground whitespace-nowrap">
-                              → {calculations.scaledIngredientQuantities[index]?.toFixed(1)} {t("ficha_tecnica_scaled_label")}
-                            </span>
-                          )}
+                      {scaleActive ? (
+                        <div className="relative w-24 mx-auto">
+                          <Input readOnly value={compactRecipeQuantity(calculations.scaledIngredientQuantities[index])}
+                            aria-label={`${ingredient.name}${calculations.scaledIngredientQuantities[index] === ingredient.quantity ? "" : ": " + t(calculations.scaledIngredientQuantities[index] > ingredient.quantity ? "ficha_tecnica_scale_up" : "ficha_tecnica_scale_down")}`}
+                            className={cn("font-semibold pr-7", calculations.scaledIngredientQuantities[index] > ingredient.quantity ? "text-green-700 dark:text-green-400" : calculations.scaledIngredientQuantities[index] < ingredient.quantity ? "text-red-700 dark:text-red-400" : "")} />
+                          {calculations.scaledIngredientQuantities[index] !== ingredient.quantity && <span aria-hidden="true" className={cn("absolute right-2 top-1/2 -translate-y-1/2", calculations.scaledIngredientQuantities[index] > ingredient.quantity ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400")}>{calculations.scaledIngredientQuantities[index] > ingredient.quantity ? "↑" : "↓"}</span>}
+                        </div>
+                      ) : baseLinesEditable ? (
+                        <span data-journey={index === 0 ? "ficha-line-qty" : undefined}>
+                          <NumericInput ref={(el) => { if (el) quantityInputRefs.current[index] = el as HTMLInputElement }}
+                            value={ingredient.quantity} onChange={(value) => updateIngredient(index, "quantity", value)}
+                            onKeyDown={(e) => handleQuantityKeyDown(e, index)} className="w-20 mx-auto"
+                            min={0} allowDecimals decimalPlaces={3} displayDecimalPlaces={2} />
                         </span>
                       ) : (
-                        <span>
-                          {ingredient.quantity > 0 ? (
-                            calculations.paxMultiplier !== 1 ? (
-                              <span className="flex flex-col items-center">
-                                <span className="font-semibold">
-                                  {calculations.scaledIngredientQuantities[index]?.toFixed(1)}
-                                </span>
-                                <span className="text-xs text-muted-foreground">
-                                  ({t("ficha_tecnica_base_label")}: {ingredient.quantity.toFixed(3)})
-                                </span>
-                              </span>
-                            ) : (
-                              ingredient.quantity.toFixed(3)
-                            )
-                          ) : (
-                            ""
-                          )}
-                        </span>
+                        <span>{ingredient.quantity > 0 ? compactRecipeQuantity(ingredient.quantity) : ""}</span>
                       )}
                     </TableCell>
                     <TableCell className="text-center">{ingredient.measure || ""}</TableCell>
@@ -2087,7 +2088,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                     )}
                     {seeCosts && (
                       <TableCell className="text-center font-mono">
-                        {(ingredient.extension ?? 0) > 0 ? formatCurrency(ingredient.extension ?? 0) : ""}
+                        {(ingredient.extension ?? 0) > 0 ? formatCurrency(scaleActive ? scaleRecipeLine(ingredient, calculations.paxMultiplier).extension ?? 0 : ingredient.extension ?? 0) : ""}
                       </TableCell>
                     )}
                   </TableRow>
@@ -2104,8 +2105,8 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
           beverage={recipe.beverage ?? { mode: "prepared" }}
           // Volumen por servicio de una bebida preparada (docs/286).
           volume={
-            (recipe.beverage?.mode ?? "prepared") === "prepared"
-              ? preparedVolume(recipe.ingredients, new Map(availableIngredients.map((i) => [i.id, i])), recipe.yieldAmount || recipe.servings || 1, recipe.beverage?.method)
+            (recipe.beverage?.mode ?? "prepared") === "prepared" && isDiscreteYield(recipe.yieldUnit) && calculations.yieldAmount > 0
+              ? preparedVolume(recipe.ingredients.map(line => scaleActive ? scaleRecipeLine(line, calculations.paxMultiplier) : line), new Map(availableIngredients.map((i) => [i.id, i])), calculations.yieldAmount, recipe.beverage?.method)
               : null
           }
           disabled={!isEditMode}
@@ -2613,7 +2614,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
                   {calculations.productionCost > 0 ? formatCurrency(calculations.productionCost) : ""}
                 </TableCell>
                 <TableCell className="font-mono">
-                  {calculations.yieldAmount > 0 ? Math.floor(calculations.yieldAmount) : ""}
+                  {calculations.yieldAmount > 0 ? compactRecipeQuantity(calculations.yieldAmount) : ""}
                 </TableCell>
                 <TableCell className="font-mono">
                   {calculations.unitCost > 0 ? formatCurrency(calculations.unitCost) : ""}
@@ -2748,7 +2749,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
               </Button>
             </>
           )}
-          <Button onClick={handleSaveRecipe} className="px-8" data-journey="ficha-save-btn">
+          <Button disabled={saving} onClick={handleSaveRecipe} className="px-8" data-journey="ficha-save-btn">
             {t("ficha_tecnica_save_recipe_button")}
           </Button>
         </div>
@@ -2773,13 +2774,17 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
             <AlertDialogTitle>{t("ficha_tecnica_pax_save_confirm_title")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("ficha_tecnica_pax_save_confirm_desc")
-                .replace("{oldYield}", (calculations.yieldAmount / calculations.paxMultiplier).toFixed(1))
-                .replace("{newYield}", calculations.yieldAmount.toFixed(1))}
+                .replace("{oldYield}", compactRecipeQuantity(calculations.baseYield))
+                .replace("{newYield}", compactRecipeQuantity(calculations.yieldAmount))}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <div className="space-y-1">
+            <Label htmlFor="scaledCopyName">{t("ficha_tecnica_scale_copy_name")}</Label>
+            <Input id="scaledCopyName" value={scaledCopyName} onChange={event => setScaledCopyName(event.target.value)} />
+          </div>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("common_cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmPaxSave}>
+            <AlertDialogAction disabled={!scaledCopyName.trim() || saving} onClick={handleConfirmPaxSave}>
               {t("ficha_tecnica_pax_save_confirm_button")}
             </AlertDialogAction>
           </AlertDialogFooter>

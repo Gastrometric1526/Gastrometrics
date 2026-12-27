@@ -1,5 +1,7 @@
 "use client"
 
+import { getYieldUnitLabelFor } from "@/lib/ingredient-labels"
+import { compactRecipeQuantity } from "@/lib/recipe-quantity"
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import {
@@ -48,7 +50,7 @@ export function RecipePDFExportDialog({
   const canExportAdministrative = usePdfAccess("recipe", "admin")
   const canExportAtAll = usePdfAccess("recipe", "export")
   const { member: previewMember } = useActiveMembership()
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { toast } = useToast()
   const [selectedType, setSelectedType] = useState<PDFExportType>(canExportAdministrative ? "administrative" : "employee")
 
@@ -154,7 +156,7 @@ export function RecipePDFExportDialog({
             <Alert>
               <Users className="h-4 w-4" />
               <AlertDescription>
-                {t("pdfexport_scaled_preview_notice").replace("{yield}", recipe.yieldAmount.toFixed(0))}
+                {t("pdfexport_scaled_preview_notice").replace("{yield}", `${compactRecipeQuantity(recipe.yieldAmount)} ${getYieldUnitLabelFor(recipe.yieldUnit, language, recipe.yieldAmount)}`)}
               </AlertDescription>
             </Alert>
           )}

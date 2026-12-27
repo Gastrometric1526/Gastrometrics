@@ -6,7 +6,7 @@ type Copy={title:string;body:string}
 // section is the authority for deeper explanations. No runtime translation or AI.
 const localized:Record<string,Record<Exclude<LanguageCode,"es">,readonly [string,string]>>={
  "ficha-10":{
- en:["Cooking for more people?","Change PAX to calculate quantities without rewriting the recipe."],da:["Laver du mad til flere?","Skift PAX for at beregne mængder uden at skrive opskriften om."],fr:["Cuisinez-vous pour plus de personnes ?","Modifiez le PAX pour calculer les quantités sans refaire la recette."],pt:["Cozinha para mais pessoas?","Mude o PAX para calcular quantidades sem refazer a receita."],zh:["需要为更多人烹饪吗？","调整 PAX 计算用量，无需重写配方。"]},
+ en:["How much do you need to prepare?","Enter the amount to prepare without changing your original recipe."],da:["Hvor meget skal du tilberede?","Angiv mængden, uden at ændre din oprindelige opskrift."],fr:["Quelle quantité faut-il préparer ?","Indiquez la quantité à préparer sans modifier votre recette originale."],pt:["Quanto precisa preparar?","Informe a quantidade a preparar sem alterar a receita original."],zh:["需要制作多少？","输入准备数量，不更改原配方。"]},
  "reportes-04":{
  en:["Which dishes sell best?","Compare performance from your actual recorded dish sales."],da:["Hvilke retter sælger bedst?","Sammenlign resultaterne fra de registrerede retters salg."],fr:["Quels plats se vendent le mieux ?","Comparez la performance des ventes réellement enregistrées."],pt:["Quais pratos mais vendem?","Compare o desempenho das vendas de pratos registradas."],zh:["哪些菜品卖得最好？","比较实际记录的菜品销售表现。"]},
  "barra-07":{

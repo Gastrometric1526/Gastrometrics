@@ -725,19 +725,19 @@
     "id": "ficha-10",
     "mode": "context",
     "event": "recipe.portion_scale_unused",
-    "condition": "Primera receta con rendimiento válido; nunca usó PAX o escalado.",
-    "title": "¿Cocinas para más personas?",
-    "body": "Cambia el PAX para calcular cantidades sin rehacer la receta.",
+    "condition": "Primera receta con rendimiento válido; nunca usó escalado.",
+    "title": "¿Cuánto necesitas preparar?",
+    "body": "Indica la cantidad a preparar, sin cambiar tu receta original.",
     "accessLabel": "recipes",
     "area": "Recetas y Ficha Técnica",
     "chapter": "ficha",
     "sections": {
-      "es": "Escalar con el modificador de PAX",
-      "en": "Scaling with the PAX modifier",
-      "da": "Skalér med PAX-modifikatoren",
-      "fr": "Adapter avec le modificateur de PAX",
-      "pt": "Escalar com o modificador de PAX",
-      "zh": "用人数调整器缩放"
+      "es": "Escalar: cantidad a preparar",
+      "en": "Scaling: amount to prepare",
+      "da": "Skalér: mængde at tilberede",
+      "fr": "Adapter : quantité à préparer",
+      "pt": "Escalar: quantidade a preparar",
+      "zh": "缩放：准备数量"
     }
   },
   {

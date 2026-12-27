@@ -8,6 +8,7 @@
  * El reparto vive en lib/mep-plan.ts.
  */
 
+import { scaleBaseYield } from "@/lib/yield-units"
 import { useEffect, useMemo, useState } from "react"
 import { ArrowLeft, Check, ChevronRight, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -250,7 +251,7 @@ export function MepAddDialog({
   const already = recipe ? inMep.get(recipe.id) : undefined
   const pick = (r: Recipe) => {
     setRecipe(r)
-    setAmount(r.yieldAmount > 0 ? r.yieldAmount : 1)
+    setAmount(scaleBaseYield(r))
     const first = [defaultArea, inMep.get(r.id)?.classification, r.classification].find((v) => v && areas.some((a) => a.value === v))
     setArea(first ?? "")
   }

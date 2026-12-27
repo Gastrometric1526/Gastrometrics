@@ -67,7 +67,7 @@ export function linkedIngredientFromRecipe(recipe: Recipe, existingIngredient?: 
       recipeName: recipe.name,
       recipeClassification: recipe.classification,
       recipePlate: recipe.plate,
-      recipeYield: recipe.yieldAmount,
+      recipeYield: baseYield,
       recipeTotalCost: recipe.totalCost,
       recipeUnitCost: unitCost,
       recipeUnitProfit: recipe.customUnitProfit || 0,

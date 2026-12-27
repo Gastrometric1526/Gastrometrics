@@ -17,6 +17,7 @@
  *   usar la MEP como checklist plato por plato. `preps` sigue siendo el total por subreceta.
  */
 
+import { scaleBaseYield } from "@/lib/yield-units"
 import type { Recipe, RecipeIngredient } from "@/types/recipe"
 import { classifications, SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
 import type { Ingredient } from "@/types/ingredient"
@@ -62,7 +63,7 @@ export interface MepResult {
 
 const MAX_DEPTH = 10
 
-const baseYieldOf = (r: Pick<Recipe, "yieldAmount">) => (r.yieldAmount && r.yieldAmount > 0 ? r.yieldAmount : 1)
+const baseYieldOf = scaleBaseYield
 
 function subRecipeIdOf(ingredient: Ingredient | undefined): string | null {
   if (!ingredient) return null

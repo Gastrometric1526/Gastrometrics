@@ -1,5 +1,7 @@
 "use client"
 
+import { compactRecipeQuantity } from "@/lib/recipe-quantity"
+import { recipeMeasuredYield } from "@/lib/yield-units"
 import { DishTagIcons } from "@/components/dish-tag-icons"
 import type { DishTag } from "@/lib/dish-tags"
 import { useCanSeeCosts } from "@/components/cost-gate"
@@ -61,7 +63,7 @@ export function RecipeCard({
   const stats = {
     totalCost: recipe.totalCost || 0,
     costPerServing: recipe.costPerServing || 0,
-    yield: recipe.yieldAmount || 1,
+    yield: recipeMeasuredYield(recipe),
     ingredientsCount: recipe.ingredients?.length || 0,
     proceduresCount: recipe.procedure?.length || 0,
   }
@@ -134,8 +136,8 @@ export function RecipeCard({
                 </div>
 )}
                 <div>
-                  <dt className="text-xs text-muted-foreground">{t("recipecard_servings")}</dt>
-                  <dd className="font-semibold tabular-nums text-foreground">{stats.yield}</dd>
+                  <dt className="text-xs text-muted-foreground">{t("recipecard_yield_label")}</dt>
+                  <dd className="font-semibold tabular-nums text-foreground">{stats.yield > 0 ? `${compactRecipeQuantity(stats.yield)} ${getYieldUnitLabelFor(recipe.yieldUnit || "porciones", language, stats.yield)}` : ""}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">{t("recipecard_ingredients")}</dt>
@@ -221,7 +223,7 @@ export function RecipeCard({
 )}
             <div className="flex items-baseline justify-between gap-3 py-1.5">
               <dt className="text-muted-foreground">{t("recipecard_yield_label")}</dt>
-              <dd className="font-semibold tabular-nums text-foreground">{stats.yield} {recipe.yieldUnit && recipe.yieldUnit !== "porciones" ? getYieldUnitLabelFor(recipe.yieldUnit, language, stats.yield) : getYieldUnitLabelFor("porciones", language, stats.yield)}</dd>
+              <dd className="font-semibold tabular-nums text-foreground">{stats.yield > 0 ? `${compactRecipeQuantity(stats.yield)} ${getYieldUnitLabelFor(recipe.yieldUnit || "porciones", language, stats.yield)}` : ""}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3 py-1.5">
               <dt className="text-muted-foreground">{t("recipecard_ingredients")}</dt>

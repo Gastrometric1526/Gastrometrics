@@ -25,6 +25,7 @@ import { isBeverageCategory } from "@/lib/beverage"
 import { SellByServingDialog } from "@/components/beverage/sell-by-serving-dialog"
 import { formatUnitPrice } from "@/lib/currency"
 import { formatDate } from "@/lib/date-format"
+import { formatQuantity } from "@/lib/stock-amount"
 import { DietIcon } from "@/components/icons/diet-icon"
 import { allergenLabelKey, type AllergenKey } from "@/lib/allergens"
 
@@ -449,16 +450,7 @@ export function IngredientsTable({
                       <span className="font-medium text-sm text-foreground">
                         {ingredient.unit === "unidad"
                           ? Math.round(netContent)
-                          : // BUG REAL encontrado en vivo (ver docs de sesión): Number(netContent.toFixed(2))
-                            // convierte "0.00" de vuelta a texto vía el renderizado de React — un
-                            // ingrediente con contenido neto real pero menor a 0,005 (ej. una especia
-                            // premium vendida en paquetes de gramos, con el contenido convertido a la
-                            // unidad base) se mostraba literalmente como "0", indistinguible de un
-                            // ingrediente sin contenido neto configurado. El caso común (valores que sí
-                            // redondean a algo distinto de cero) se muestra igual que antes.
-                            netContent > 0 && Number(netContent.toFixed(2)) === 0
-                            ? netContent.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")
-                            : Number(netContent.toFixed(2))}
+                          : formatQuantity(netContent)}
                       </span>
                       <span className="text-xs text-muted-foreground break-words">{getUnitLabelFor(ingredient.unit, language, netContent)}</span>
                     </div>

@@ -49,6 +49,7 @@ describe("complete report, real data and permitted scope",()=>{
     expect(full.filter((x)=>!x.summaryOnly).map((x)=>x.title).sort()).toEqual(plain.map((x)=>x.title).sort())
     for(const table of plain) expect(full.find((x)=>x.title===table.title&&!x.summaryOnly)?.rows).toEqual(table.rows)
     expect(new Set(allowedReportOptions({finance:true,staff:true,cash:true}).map(o=>o.id)).size).toBe(15)
+    expect(allowedReportOptions({finance:true,staff:true,cash:true,serviceTiming:true})).toHaveLength(16)
     const limited=allowedReportOptions({finance:false,staff:false,cash:false}).map(o=>o.id)
     expect(report(data,limited).some((x)=>x.group===1||x.group===5)).toBe(false)
     expect(report(data,limited).some((x)=>x.summaryOnly)).toBe(false)
