@@ -9,7 +9,8 @@
  * - Harina sube a 200: costo 20 × 2 + 5 = 45 → 45 ÷ 0.30 = 150 → el precio sube a 150 (docs/162).
  */
 
-import { test, expect, chooseOption, closeOpenSelects } from "./fixtures"
+import { test, expect, chooseOption, closeOpenSelects, isLocal, localEnv } from "./fixtures"
+import { createClient } from "@supabase/supabase-js"
 import type { Page } from "@playwright/test"
 
 test.describe.configure({ mode: "serial" })
@@ -200,29 +201,54 @@ test("Importar receta desde un enlace: la ventana pide el enlace y nunca abre la
 })
 
 test("Ficha: cantidad objetivo, vista previa en el campo, restablecer y guardar copia independiente", async ({ page, errors }) => {
+  // El escenario crea y elimina exclusivamente su propia copia en el backend descartable.
+  test.skip(!isLocal(), "Solo contra el Supabase local de Docker.")
+  const env = localEnv()
+  const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+  const owner = env.E2E_OWNER_ID
+  if (!owner || !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(env.NEXT_PUBLIC_SUPABASE_URL)) throw new Error("Entorno E2E no local")
+  const copyName = "Pizza de prueba ×3"
   await page.goto("/mis-recetas")
   await page.locator("main").getByRole("button", { name: "Ver", exact: true }).first().click()
+  await expect(page).toHaveURL(/\/ficha-tecnica\/[^/?]+/)
+  const originalId = new URL(page.url()).pathname.split("/").at(-1)!
   await page.getByRole("button", { name: "Editar", exact: true }).click()
+  // La navegación de Next es asíncrona: esperar modo edición antes de capturar su URL.
+  await expect(page).toHaveURL(/mode=edit$/)
   const originalURL = page.url()
   const target = page.locator("#paxModifier")
   const qty = () => lineRows(page).nth(0).locator("td").nth(3).locator("input").first()
-  await target.fill("2")
-  await expect(qty()).toHaveValue("400")
-  await expect(qty()).toHaveAttribute("readonly", "")
-  await expect(lineRows(page).nth(0).locator("td").nth(3)).toContainText("↑")
-  await page.getByRole("button", { name: "Restablecer cantidades" }).click()
-  await expect(qty()).toHaveValue("200")
-  // Mobile layout: original is still editable; scaled quantity remains accessible.
-  await page.setViewportSize({ width: 360, height: 780 })
-  await target.fill("3")
-  await expect(qty()).toHaveValue("600")
-  await page.locator('[data-journey="ficha-save-btn"]').click()
-  const confirm = page.getByRole("alertdialog", { name: "¿Guardar una copia escalada?" })
-  await expect(confirm.locator("#scaledCopyName")).toHaveValue("Pizza de prueba ×3")
-  await confirm.getByRole("button", { name: "Guardar copia", exact: true }).click()
-  await expect(page.getByText("«Pizza de prueba ×3» se guardó en Mis Recetas").first()).toBeVisible({ timeout: 20_000 })
-  await page.goto(originalURL)
-  await expect(page.locator("#yieldAmount")).toHaveValue("1")
-  await expect(qty()).toHaveValue("200")
-  expect(errors).toEqual([])
+  try {
+    await target.fill("2")
+    await expect(qty()).toHaveValue("400")
+    await expect(qty()).toHaveAttribute("readonly", "")
+    await expect(lineRows(page).nth(0).locator("td").nth(3)).toContainText("↑")
+    await page.getByRole("button", { name: "Restablecer cantidades" }).click()
+    await expect(qty()).toHaveValue("200")
+    await page.setViewportSize({ width: 360, height: 780 })
+    await target.fill("3")
+    await expect(qty()).toHaveValue("600")
+    await page.locator('[data-journey="ficha-save-btn"]').click()
+    const confirm = page.getByRole("alertdialog", { name: "¿Guardar una copia escalada?" })
+    await expect(confirm.locator("#scaledCopyName")).toHaveValue(copyName)
+    await confirm.getByRole("button", { name: "Guardar copia", exact: true }).click()
+    await expect(page.getByText(`«${copyName}» se guardó en Mis Recetas`).first()).toBeVisible({ timeout: 20_000 })
+    await expect(page).toHaveURL(/\/mis-recetas\?saved=[^&]+/)
+    const copyId = new URL(page.url()).searchParams.get("saved")!
+    expect(copyId).toBeTruthy()
+    expect(copyId).not.toBe(originalId)
+    const { data: copy, error } = await db.from("recipes").select("id,name,data").eq("owner_id", owner).is("business_id", null).eq("id", copyId).single()
+    expect(error).toBeNull()
+    expect(copy?.name).toBe(copyName)
+    expect(copy?.data.yieldAmount).toBe(3)
+    expect(copy?.data.ingredients[0].quantity).toBe(600)
+    await page.goto(originalURL)
+    await expect(page.locator("#yieldAmount")).toHaveValue("1")
+    await expect(qty()).toHaveValue("200")
+    expect(errors).toEqual([])
+  } finally {
+    // 03–06 usan exactamente una receta; no contaminar los recorridos siguientes.
+    const { error } = await db.from("recipes").delete().eq("owner_id", owner).is("business_id", null).eq("name", copyName).neq("id", originalId)
+    if (error) throw error
+  }
 })
