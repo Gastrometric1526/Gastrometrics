@@ -14,6 +14,7 @@
  *    la cantidad BRUTA: aprovechable × (contenido original ÷ contenido aprovechable).
  */
 
+import { scaleBaseYield } from "@/lib/yield-units"
 import type { Recipe } from "@/types/recipe"
 import type { Ingredient } from "@/types/ingredient"
 
@@ -28,8 +29,8 @@ export type ConsumptionMap = Map<string, ConsumptionEntry>
 const MAX_DEPTH = 10
 
 /** Rendimiento contra el que se escala una receta (mismo criterio que lib/menus.ts). */
-export function recipeBaseYield(recipe: Pick<Recipe, "yieldAmount">): number {
-  return recipe.yieldAmount && recipe.yieldAmount > 0 ? recipe.yieldAmount : 1
+export function recipeBaseYield(recipe: Parameters<typeof scaleBaseYield>[0]): number {
+  return scaleBaseYield(recipe)
 }
 
 /** Factor aprovechable → bruto de un ingrediente con merma activa (1 si no tiene). */

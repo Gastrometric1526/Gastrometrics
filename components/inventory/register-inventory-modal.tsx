@@ -65,6 +65,7 @@ import { useLanguage } from "@/contexts/language-context"
 import { getPackageContent, isBeverageCategory, type BottleWeights } from "@/lib/beverage"
 import { lossesByReason } from "@/lib/stock-losses"
 import { stockValue } from "@/lib/inventory-value"
+import { formatQuantity } from "@/lib/stock-amount"
 import { formatDate, toDate } from "@/lib/date-format"
 import { useInventoryCountDraft } from "@/hooks/use-inventory-count-draft"
 import { sparseCountEntries, editedLegacyEntries, inventoryDraftScope, countPage, type InventoryDraftEntry } from "@/lib/inventory-count-view"
@@ -1728,7 +1729,7 @@ export function RegisterInventoryModal({ open, onOpenChange, ingredients, busine
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-xs text-muted-foreground tabular-nums break-words">
                               {!ingredient.counted ? t("inventario_count_not_counted") : byPackage
-                                ? `= ${Number(ingredient.quantity.toFixed(4))} ${getUnitLabelFor(ingredient.unit, language, ingredient.quantity)}`
+                                ? `= ${formatQuantity(ingredient.quantity)} ${getUnitLabelFor(ingredient.unit, language, ingredient.quantity)}`
                                 : t("inventario_count_recorded")}
                             </span>
                             {isBeverageCategory(ingredient.category) && content > 0 && (

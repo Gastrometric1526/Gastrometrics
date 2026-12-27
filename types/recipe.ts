@@ -290,6 +290,9 @@ export interface Recipe {
   // para que siempre apunte al original real, no a un estado intermedio ya escalado.
   originalSnapshot?: {
     yieldAmount: number
+    /** Optional provenance of new copies; older snapshots remain readable. */
+    yieldUnit?: string
+    sourceName?: string
     ingredients: RecipeIngredient[]
   }
 }

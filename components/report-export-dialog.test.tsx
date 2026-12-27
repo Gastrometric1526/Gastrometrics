@@ -4,14 +4,16 @@ import { createRoot, type Root } from "react-dom/client"
 import translations from "@/lib/i18n/all-translations"
 
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-const permissions = vi.hoisted(() => ({ pdf: true, costs: true, finance: false }))
+const permissions = vi.hoisted(() => ({ pdf: true, costs: true, finance: false, timing:false }))
 vi.mock("@/lib/plan-access", () => ({
-  hasFeatureAccess: () => true,
+  hasFeatureAccess: (name:string) => name==="pos_pro"?permissions.timing:true,
+  hasActiveMembership:()=>false,
+  useActiveMembership:()=>({active:false,member:null}),
   hasPart: () => permissions.costs,
   hasPdfAccess: () => permissions.pdf,
   usePdfAccess: () => permissions.pdf,
   usePart: () => permissions.costs,
-  useFeatureAccess: (name: string) => name === "stats_finance" ? permissions.finance : true,
+  useFeatureAccess: (name: string) => name === "stats_finance" ? permissions.finance : name==="pos_pro"?permissions.timing:true,
 }))
 vi.mock("@/contexts/language-context", () => ({
   useLanguage: () => ({ language: "es", t: (key: string) => (translations.es as Record<string, string>)[key] ?? key }),
@@ -43,7 +45,7 @@ afterEach(() => {
   if (root) act(() => root!.unmount())
   container?.remove()
   root = undefined
-  permissions.pdf = true; permissions.costs = true; permissions.finance = false
+  permissions.pdf = true; permissions.costs = true; permissions.finance = false; permissions.timing=false
   io.account = "test-owner"; io.fetch.mockReset().mockRejectedValue(new Error("network error")); io.download.mockClear(); io.showError.mockClear()
 })
 
@@ -75,6 +77,15 @@ describe("report export UI selection and error handling", () => {
     expect(dialog.querySelectorAll('[role="checkbox"][aria-checked="true"]')).toHaveLength(14)
     act(() => button("Limpiar selección",dialog).click())
     expect(button("Exportar PDF",dialog).disabled).toBe(true)
+  })
+  it("offers the service timing section only to the eligible owner",()=>{
+    permissions.finance=true;permissions.timing=true
+    mount("biz-test")
+    act(()=>document.querySelector<HTMLElement>('[data-testid="report-export-button"]')!.click())
+    const dialog=document.querySelector<HTMLElement>('[data-testid="report-export-dialog"]')!
+    act(()=>button("Reporte completo",dialog).click())
+    expect(dialog.textContent).toContain("Tiempos de servicio")
+    expect(dialog.querySelectorAll('[role="checkbox"][aria-checked="true"]')).toHaveLength(16)
   })
   it("complete report never selects hidden finance/staff sections", () => {
     mount()

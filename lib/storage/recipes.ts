@@ -149,7 +149,7 @@ export function validateRecipeData(recipe: Recipe): { valid: boolean; errors: st
     errors.push("Las porciones deben ser mayor a 0")
   }
 
-  if (recipe.yieldAmount <= 0) {
+  if (!Number.isFinite(recipe.yieldAmount) || recipe.yieldAmount <= 0) {
     errors.push("El rendimiento debe ser mayor a 0")
   }
 
@@ -195,7 +195,7 @@ export function sanitizeRecipeData(recipe: Recipe): Recipe {
     plate: recipe.plate.trim(),
     businessId: recipe.businessId.trim(),
     servings: Math.max(1, Math.round(recipe.servings)),
-    yieldAmount: Math.max(1, recipe.yieldAmount),
+    yieldAmount: recipe.yieldAmount, // valid physical yields can be below one kg/L; validation requires > 0
     yieldUnit: recipe.yieldUnit.trim(),
     totalCost: Math.max(0, recipe.totalCost || 0),
     costPerServing: Math.max(0, recipe.costPerServing || 0),

@@ -24,14 +24,14 @@ import { fallbackYield } from "@/lib/yield-weight"
 
 export type YieldKind = "portions" | "pieces" | "mass" | "volume"
 
-const MASS = new Set(["g", "kg", "oz", "lb"])
-const VOLUME = new Set(["ml", "L", "l"])
+const MASS = new Set(["g", "kg", "oz", "lb", "gramos", "kilogramos", "onzas", "libras"])
+const VOLUME = new Set(["ml", "l", "mililitros", "litros", "onzas líquidas", "onzas fluidas", "galones"])
 
 export function yieldUnitKind(unit: string | undefined | null): YieldKind {
   if (!unit || unit === "porciones") return "portions"
   if (unit === "un") return "pieces"
-  if (MASS.has(unit)) return "mass"
-  if (VOLUME.has(unit)) return "volume"
+  if (MASS.has(unit.toLowerCase())) return "mass"
+  if (VOLUME.has(unit.toLowerCase())) return "volume"
   return "portions"
 }
 
@@ -55,30 +55,42 @@ export function scaleTargetError(target: number, unit: string | undefined | null
   if (!target) return null
   if (!(target > 0) || !Number.isFinite(target)) return "not_positive"
   if (isDiscreteYield(unit) && Math.abs(target - Math.round(target)) > 1e-9) return "not_whole"
-  if (!(baseYield > 0)) return "no_base"
+  if (!(baseYield > 0) || !Number.isFinite(baseYield)) return "no_base"
+  if (!Number.isFinite(target / baseYield) || !(target / baseYield > 0)) return "not_positive"
   return null
 }
 
 /**
- * Rendimiento base para escalar: el declarado; si está vacío, el calculado de los
- * ingredientes en la unidad de la receta (regla 3). Antes caía en `servings` (siempre 1).
+ * Base medible de una ficha: rendimiento final declarado o estimado físico completo.
+ * La ficha no debe heredar servings=1 del borrador ni tratar masa como cantidad de platos.
  */
-export function scaleBaseYield(recipe: {
+export function recipeMeasuredYield(recipe: {
   yieldAmount?: number
   yieldUnit?: string
-  servings?: number
-  ingredients?: { quantity?: number; unit?: string; ingredientId?: string | null }[]
+  ingredients?: { quantity?: number; unit?: string; ingredientId?: string | null; name?: string }[]
 }): number {
-  if (recipe.yieldAmount && recipe.yieldAmount > 0) return recipe.yieldAmount
-  const computed = fallbackYield(recipe.ingredients, recipe.yieldUnit, 1)
-  if (computed > 0) return computed
-  return recipe.servings && recipe.servings > 0 ? recipe.servings : 1
+  const declared = recipe.yieldAmount ?? 0
+  if (Number.isFinite(declared) && declared > 0) return declared
+  return fallbackYield(recipe.ingredients, recipe.yieldUnit)
+}
+
+/**
+ * Los consumidores históricos de recetas persistidas necesitan un denominador positivo.
+ * Conservar el conteo legado explícito o una preparación completa ante registros antiguos
+ * incompletos; la Ficha usa recipeMeasuredYield (sin este valor de emergencia).
+ */
+export function scaleBaseYield(recipe: Parameters<typeof recipeMeasuredYield>[0] & { servings?: number }): number {
+  const measured = recipeMeasuredYield(recipe)
+  if (measured > 0) return measured
+  if (isDiscreteYield(recipe.yieldUnit) && Number.isFinite(recipe.servings) && (recipe.servings ?? 0) > 0) return recipe.servings!
+  return 1
 }
 
 /** Multiplicador ya validado: 1 (sin escalar) si el objetivo no es coherente. */
 export function safeScaleMultiplier(target: number, unit: string | undefined | null, baseYield: number): number {
   if (!target || scaleTargetError(target, unit, baseYield)) return 1
-  return target / baseYield
+  const multiplier = target / baseYield
+  return Number.isFinite(multiplier) ? multiplier : 1
 }
 
 const COUNTABLE_UNITS = new Set(["unidad", "unidades", "un", "pieza", "piezas"])

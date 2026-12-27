@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
+import { compactRecipeQuantity } from "@/lib/recipe-quantity"
 import { validatePositiveNumber, sanitizeNumericInput, parseNumericInput } from "@/lib/utils/numeric-validation"
 
 export interface NumericInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "onChange"> {
@@ -14,6 +15,8 @@ export interface NumericInputProps extends Omit<React.InputHTMLAttributes<HTMLIn
   min?: number
   max?: number
   decimalPlaces?: number
+  /** Optional compact formatting when not editing, without rounding the stored value. */
+  displayDecimalPlaces?: number
 }
 
 /**
@@ -35,6 +38,7 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
       min = 0,
       max,
       decimalPlaces = 2,
+      displayDecimalPlaces,
       className,
       placeholder = "",
       disabled,
@@ -44,7 +48,7 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
   ) => {
     const [internalValue, setInternalValue] = React.useState<string>(() => {
       if (value === undefined || value === null || value === "" || value === 0) return ""
-      return String(value)
+      return typeof value === "number" && displayDecimalPlaces !== undefined ? compactRecipeQuantity(value, displayDecimalPlaces) : String(value)
     })
 
     const [isFocused, setIsFocused] = React.useState(false)
@@ -56,10 +60,10 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
         if (value === undefined || value === null || value === "" || value === 0) {
           setInternalValue("")
         } else {
-          setInternalValue(String(value))
+          setInternalValue(typeof value === "number" && displayDecimalPlaces !== undefined ? compactRecipeQuantity(value, displayDecimalPlaces) : String(value))
         }
       }
-    }, [value, isFocused])
+    }, [value, isFocused, displayDecimalPlaces])
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       let newValue = e.target.value
@@ -128,7 +132,9 @@ const NumericInput = React.forwardRef<HTMLInputElement, NumericInputProps>(
     const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
       setIsFocused(true)
 
-      if (internalValue === "" && value === 0) {
+      if (displayDecimalPlaces !== undefined && typeof value === "number" && value !== 0) {
+        setInternalValue(String(value))
+      } else if (internalValue === "" && value === 0) {
         setInternalValue("")
       }
 

@@ -27,6 +27,8 @@ import { formatCurrency, formatUnitPrice } from "@/lib/currency"
 import { channelLabel } from "@/lib/sales-channels"
 import type { SalesChannel } from "@/types/sales-import"
 
+import {TIMING_METRICS, buildServiceTimingReport, timingModeLabel, timingContextLabel, timingMetricLabel, timingMinutes, timingWeekLabel, type TimingCard} from "@/lib/service-timing-report"
+
 export type ReportRange = { from: string; to: string }
 export type ReportPreset = "week" | "month" | "year" | "custom"
 export function presetReportRange(preset: Exclude<ReportPreset, "custom">, today = toIsoDate(new Date())): ReportRange {
@@ -52,6 +54,7 @@ export const REPORT_OPTIONS = [
   { id: "overview", label: "estadisticas_tab_panorama", current: true },
   { id: "recipes", label: "report_export_recipe_costs", current: true },
   { id: "inventory", label: "equipo_pdf_kind_inventory", current: true },
+  { id: "serviceTiming", label: "service_timing_title", current: false },
   { id: "stations", label: "stats_stations_title", current: true },
   { id: "purchases", label: "equipo_pdf_kind_purchase_order", current: false },
   { id: "suppliers", label: "estadisticas_tab_proveedores", current: false },
@@ -66,8 +69,9 @@ export const REPORT_OPTIONS = [
   { id: "finance", label: "finanzas_pnl_title", current: false },
 ] as const satisfies readonly { id: string; label: TranslationKey; current: boolean }[]
 export type ReportSectionId = (typeof REPORT_OPTIONS)[number]["id"]
-export function allowedReportOptions(access: { finance: boolean; staff: boolean; cash: boolean }) {
+export function allowedReportOptions(access: { finance: boolean; staff: boolean; cash: boolean; serviceTiming?:boolean }) {
   return REPORT_OPTIONS.filter(({ id }) =>
+    id === "serviceTiming" ? access.serviceTiming===true :
     id === "staff" ? access.staff :
     id === "cash" ? access.finance && access.cash :
     ["sales", "dishes", "tickets", "finance"].includes(id) ? access.finance : true,
@@ -86,7 +90,7 @@ export const REPORT_GROUPS = [
   "report_group_purchases", "report_group_staff", "report_group_finance",
 ] as const satisfies readonly TranslationKey[]
 const GROUP_BY_SECTION: Record<ReportSectionId, number> = {
-  overview: 0, sales: 1, dishes: 1, tickets: 1, recipes: 2, inventory: 2, stations: 2,
+  overview: 0, sales: 1, dishes: 1, tickets: 1, recipes: 2, inventory: 2, stations: 2, serviceTiming:2,
   purchases: 3, suppliers: 3, priceHistory: 3, waste: 3, staff: 4, forecast: 4, finance: 5, cash: 5,
 }
 export interface ReportTable {
@@ -115,6 +119,7 @@ export interface ReportData {
   currency?: string
   sales: SalesImport[]
   changes: PriceChangeLike[]
+  serviceTimingCards?:readonly TimingCard[]
   stations: StationsDoc
   staff: StaffSchedule
   expenses?: BusinessExpenses
@@ -445,6 +450,31 @@ export function buildReportTables(data: ReportData, selection: readonly ReportSe
       }
     }
   }
+  if(selected.has("serviceTiming")){
+    const groups=buildServiceTimingReport(data.serviceTimingCards??[],range)
+    const note=period+" · "+t("service_timing_note")
+    const headers=[t("report_export_metric"),t("service_timing_samples"),...(["mean","median","p90"] as const).map(x=>t(`service_timing_${x}`)+" ("+t("service_timing_minutes")+")"),t("service_timing_outliers")]
+    if(!groups.length)push("serviceTiming",headers,[],period+" · "+(data.serviceTimingCards?t("service_timing_no_data"):t("service_timing_load_error")))
+    groups.forEach((g,index)=>{
+      const prefix=title("serviceTiming")+" "+(index+1)+" · "+t(timingModeLabel(g.mode))+" · "+timingContextLabel(g,t)
+      push("serviceTiming",headers,TIMING_METRICS.map(m=>{const x=g.stats[m];return [t(timingMetricLabel(m)),String(x.count),timingMinutes(x.mean),timingMinutes(x.median),timingMinutes(x.p90),timingMinutes(x.outliers)]}),note+" · "+t("service_timing_card_count")+": "+g.cardCount,prefix)
+      for(const [label,rows] of [["service_timing_dishes",g.dishes],["service_timing_stations",g.stations]] as const)if(rows.length)push("serviceTiming",[t(label),t("service_timing_prep")+" · "+t("service_timing_median"),t("service_timing_samples"),t("service_timing_pass")+" · "+t("service_timing_median"),t("service_timing_samples")],rows.map(r=>[r.label||"—",timingMinutes(r.stats.prep.median),String(r.stats.prep.count),timingMinutes(r.stats.pass.median),String(r.stats.pass.count)]),note,prefix+" · "+t(label))
+      const weeks=g.weeks.filter(w=>w.fired)
+      if(weeks.length){
+        push("serviceTiming",[t("service_timing_week_of"),t("service_timing_prep")+" · "+t("service_timing_median"),t("service_timing_samples"),t("service_timing_pass")+" · "+t("service_timing_median"),t("service_timing_samples"),t("service_timing_fired")],weeks.map(w=>[timingWeekLabel(w.date),timingMinutes(w.prep.median),String(w.prep.count),timingMinutes(w.pass.median),String(w.pass.count),String(w.fired)]),note,prefix+" · "+t("service_timing_weeks"))
+        const recent=weeks.slice(-12),chartNote=recent.length<weeks.length?limited(recent.length,weeks.length):undefined
+        for(const m of ["prep","pass"] as const)chart(t(timingMetricLabel(m))+" · "+t("service_timing_median"),recent.map(w=>point(timingWeekLabel(w.date),w[m].median,n=>timingMinutes(n)+" "+t("service_timing_minutes"))),"bar",chartNote)
+      }
+      if(g.days.length){
+        push("serviceTiming",[t("service_timing_day_load"),t("service_timing_fired")],g.days.map(d=>[timingWeekLabel(d.date),String(d.fired)]),period,prefix+" · "+t("service_timing_day_load"))
+        const recent=g.days.slice(-14);chart(t("service_timing_day_load"),recent.map(d=>point(timingWeekLabel(d.date),d.fired,String)),"bar",recent.length<g.days.length?limited(recent.length,g.days.length):undefined)
+      }
+      if(g.hours.length){
+        push("serviceTiming",[t("service_timing_hour_load"),t("service_timing_fired")],g.hours.map(h=>[String(h.hour).padStart(2,"0")+":00",String(h.fired)]),period+" · "+t("service_timing_hour_note")+": "+Intl.DateTimeFormat().resolvedOptions().timeZone,prefix+" · "+t("service_timing_hour_load"))
+        chart(t("service_timing_hour_load"),g.hours.map(h=>point(String(h.hour).padStart(2,"0")+":00",h.fired,String)))
+      }
+    })
+  }
   if (full) {
     // Six approved chapter groups; never add period sales to a scope that did not select sales.
     if (selected.has("overview") && selected.has("sales")) {
@@ -456,7 +486,7 @@ export function buildReportTables(data: ReportData, selection: readonly ReportSe
         out.splice(idx < 0 ? 0 : idx, 0, summary)
       }
     }
-    const order: ReportSectionId[] = ["overview","tickets","dishes","sales","recipes","inventory","stations","purchases","suppliers","priceHistory","waste","staff","forecast","finance","cash"]
+    const order: ReportSectionId[] = ["overview","tickets","dishes","sales","recipes","inventory","stations","serviceTiming","purchases","suppliers","priceHistory","waste","staff","forecast","finance","cash"]
     return out.sort((a,b) => (a.group ?? 0) - (b.group ?? 0) || (a.group===0 ? 0 : order.indexOf(a.section!) - order.indexOf(b.section!)))
   }
   return out

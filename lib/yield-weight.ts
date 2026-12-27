@@ -1,55 +1,56 @@
+import { compactRecipeQuantity } from "@/lib/recipe-quantity"
 /**
- * Rendimiento en peso estimado de una receta (docs/208). Antes la Ficha y el PDF sumaban las
- * cantidades crudas de todas las líneas mezclando unidades (0.16 kg + 1 pan + 1 queso = «2»),
- * y el PDF además las tomaba como gramos («0 g»). Ahora se convierte todo a gramos (1 ml ≈ 1 g,
- * como el resto de la app) y las piezas («unidad») no se suman porque no tienen peso conocido.
+ * Physical input-yield estimates. Never equate grams, ml and portions. A complete
+ * estimate needs all non-empty, positive recipe lines in the requested dimension.
+ * Cooking losses (evaporation, straining, etc.) are not known here; a measured final
+ * yield entered by the chef overrides this estimate.
  */
-const GRAMS_PER_UNIT: Record<string, number> = {
-  gramos: 1,
-  kilogramos: 1000,
-  mililitros: 1,
-  litros: 1000,
-  onzas: 28.349523125,
-  "onzas líquidas": 29.5735295625,
-  libras: 453.59237,
-  galones: 3785.411784,
+const MASS: Record<string, number> = {
+  gramos: 1, g: 1,
+  kilogramos: 1000, kg: 1000,
+  onzas: 28.349523125, oz: 28.349523125,
+  libras: 453.59237, lb: 453.59237,
 }
+const VOLUME: Record<string, number> = {
+  mililitros: 1, ml: 1,
+  litros: 1000, l: 1000,
+  "onzas líquidas": 29.5735295625, "onzas fluidas": 29.5735295625, "fl oz": 29.5735295625,
+  galones: 3785.411784, gal: 3785.411784,
+}
+type YieldLine = { quantity?: number; unit?: string; ingredientId?: string | null; name?: string }
 
-export function estimateYieldWeightGrams(lines: { quantity?: number; unit?: string }[] | undefined, multiplier = 1): number {
-  let grams = 0
-  for (const l of lines ?? []) {
-    const factor = GRAMS_PER_UNIT[(l.unit || "").toLowerCase()]
-    if (factor && (l.quantity ?? 0) > 0) grams += (l.quantity as number) * factor
+function completePhysicalTotal(lines: YieldLine[] | undefined, factors: Record<string, number>): number {
+  let total = 0
+  for (const line of lines ?? []) {
+    const quantity = line.quantity ?? 0
+    // Empty editor rows do not prevent an estimate. Unlinked populated rows, unknown
+    // units or incomplete selected ingredients do: a partial denominator understates yield.
+    if (!(quantity > 0)) {
+      if (line.ingredientId || line.name?.trim()) return 0
+      continue
+    }
+    if (!Number.isFinite(quantity) || line.ingredientId === null) return 0
+    const factor = factors[(line.unit || "").trim().toLowerCase()]
+    if (!factor) return 0
+    total += quantity * factor
   }
-  return grams * multiplier
+  return Number.isFinite(total) ? total : 0
 }
 
-/** «450 g» o «1.25 kg» (punto decimal siempre, docs/129). */
+export function estimateYieldWeightGrams(lines: YieldLine[] | undefined, multiplier = 1): number {
+  return completePhysicalTotal(lines, MASS) * multiplier
+}
+
 export function formatYieldWeight(grams: number): string {
-  if (!(grams > 0)) return ""
-  return grams >= 1000 ? `${(Math.round(grams / 10) / 100).toFixed(2)} kg` : `${Math.round(grams)} g`
+  if (!(grams > 0) || !Number.isFinite(grams)) return ""
+  const amount = grams >= 1000 ? grams / 1000 : grams
+  return `${compactRecipeQuantity(amount)} ${grams >= 1000 ? "kg" : "g"}`
 }
 
-/** Gramos (o ml, 1 ml ≈ 1 g) por unidad de rendimiento de la receta. */
-const GRAMS_PER_YIELD_UNIT: Record<string, number> = { g: 1, kg: 1000, ml: 1, L: 1000, oz: 28.349523125, lb: 453.59237 }
-
-/**
- * Rendimiento cuando el campo «Rendimiento» queda vacío (subrecetas), docs/307. Antes era la
- * suma cruda de las cantidades: 500 g + 1 kg = 501 y el costo unitario salía mal. Ahora se
- * convierte a gramos y se expresa en la unidad de rendimiento de la receta (kg → ÷ 1 000). Si
- * ninguna línea tiene peso conocido (solo piezas), se suman las piezas, como antes.
- *
- * En unidades o porciones también se usa el peso de los ingredientes (pedido del dueño,
- * docs/326): 1 g = 1 unidad o porción, así 1 500 g de ingredientes rinden 1 500. Revierte la
- * regla de docs/320, que tomaba la receta completa como 1.
- */
-export function fallbackYield(
-  lines: { quantity?: number; unit?: string; ingredientId?: string | null }[] | undefined,
-  yieldUnit: string | undefined,
-  multiplier = 1,
-): number {
-  const used = (lines ?? []).filter((l) => l.ingredientId && (l.quantity ?? 0) > 0)
-  const grams = estimateYieldWeightGrams(used, multiplier)
-  if (grams > 0) return grams / (GRAMS_PER_YIELD_UNIT[yieldUnit || "g"] ?? 1)
-  return used.reduce((sum, l) => sum + (l.quantity as number), 0) * multiplier
+/** Estimate only a measurable, compatible physical yield; no assumed density or count. */
+export function fallbackYield(lines: YieldLine[] | undefined, yieldUnit: string | undefined, multiplier = 1): number {
+  const unit = (yieldUnit || "").toLowerCase()
+  if (MASS[unit]) return completePhysicalTotal(lines, MASS) * multiplier / MASS[unit]
+  if (VOLUME[unit]) return completePhysicalTotal(lines, VOLUME) * multiplier / VOLUME[unit]
+  return 0
 }

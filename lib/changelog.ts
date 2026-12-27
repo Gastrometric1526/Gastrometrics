@@ -16,7 +16,7 @@
 
 import type { LanguageCode } from "@/lib/i18n/translations"
 import { tourHref } from "@/lib/tour-links"
-import { GUIDANCE_RELEASE_VERSION } from "@/lib/changelog-version"
+import { GUIDANCE_RELEASE_VERSION, KITCHEN_RELEASE_VERSION } from "@/lib/changelog-version"
 import { SCANNER_RELEASE_READY, SCANNER_RELEASE_VERSION } from "@/lib/scanner-publication"
 import { SCANNER_RELEASE_COPY } from "@/lib/i18n/scanner-release-copy"
 
@@ -40,6 +40,14 @@ export const SCANNER_CHANGELOG_ENTRY: ChangelogEntry={
   content:Object.fromEntries(Object.entries(SCANNER_RELEASE_COPY).map(([lang,c])=>[lang,{title:c.newsTitle,items:c.news}])) as ChangelogEntry["content"],
 }
 export const CHANGELOG: ChangelogEntry[] = [
+  {version:KITCHEN_RELEASE_VERSION,tutorialHref:tourHref("ficha-tecnica"),content:{
+    es:{title:"Prepara la cantidad exacta",items:["En Ficha Técnica y preparaciones de barra, escribe cuánto quieres preparar. Las cantidades cambian en su sitio, con flechas; puedes restablecerlas y guardar una copia escalada sin sobrescribir la receta original.","En Ingredientes, elige un proveedor de tu catálogo en el escáner y revisa las trazas en una selección más clara.","Desde Sous Chef, Reportes incluye tiempos del servicio digital registrados y datos válidos según los permisos del negocio."]},
+    en:{title:"Prepare the right amount",items:["In Recipe Sheet and bar preparations, enter how much you want to prepare. Quantities change in place with arrows; reset them and save a scaled copy without overwriting the original recipe.","In Ingredients, choose a supplier from your catalog in the scanner and review traces with a clearer picker.","From Sous Chef, Reports includes observed digital service times and valid data subject to business permissions."]},
+    da:{title:"Tilbered den rette mængde",items:["Angiv ønsket mængde på opskriftsarket og i barpræparationer. Mængderne ændres direkte med pile; nulstil og gem en skaleret kopi uden at overskrive originalen.","Vælg en leverandør fra dit ingredienskatalog i scanneren, og gennemgå spor med et tydeligere valg.","Fra Sous Chef indeholder Rapporter registrerede digitale serveringstider under virksomhedens tilladelser."]},
+    fr:{title:"Préparez la bonne quantité",items:["Dans la fiche technique et les préparations du bar, indiquez la quantité souhaitée. Les quantités changent en place avec des flèches ; réinitialisez-les et enregistrez une copie adaptée sans écraser l’original.","Dans Ingrédients, choisissez un fournisseur de votre catalogue via le scanner et révisez les traces avec une sélection plus claire.","Dès Sous Chef, Rapports inclut les temps relevés pendant le service numérique selon les droits de l’établissement."]},
+    pt:{title:"Prepare a quantidade certa",items:["Na Ficha Técnica e nas preparações de bar, informe quanto quer preparar. As quantidades mudam no lugar com setas; restaure e salve uma cópia escalada sem sobrescrever a original.","Em Ingredientes, escolha um fornecedor do seu catálogo no leitor e revise traços com uma seleção mais clara.","A partir de Sous Chef, Relatórios inclui tempos registrados do serviço digital de acordo com as permissões do negócio."]},
+    zh:{title:"准备所需的准确数量",items:["在技术配方表及吧台制作类配方中输入所需制作量。用量在原位置更新并显示箭头；可重置及保存缩放副本，而不覆盖原配方。","在食材扫描器中选择目录供应商，并使用更清晰的选择器复核痕量过敏原。","Sous Chef 起，报表包含已记录的数字化服务时长，遵循商家权限。"]}
+  }},
   {version:GUIDANCE_RELEASE_VERSION,tutorialHref:tourHref("ayuda"),content:{
     es:{title:"Aprende GastroMetrics a tu ritmo",items:["El chat de ayuda reúne guías por función, ordenadas por tu tipo de negocio y permisos. Los consejos contextuales aparecen de forma discreta cuando el sistema tiene evidencia suficiente; puedes desactivarlos o verlos solo dentro de Ayuda. Un tutorial corto explica su sección sin reiniciar todo el recorrido."]},
     en:{title:"Learn GastroMetrics at your own pace",items:["Help includes feature guides tailored to business type and permissions. Discreet tips appear only when relevant evidence is available; disable them or keep them inside Help. Short tutorials focus on one section without restarting the entire journey."]},

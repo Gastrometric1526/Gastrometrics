@@ -1,5 +1,6 @@
 "use client"
 
+import { compactRecipeQuantity } from "@/lib/recipe-quantity"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { coverCommission, foodCostBasePrice } from "@/lib/food-cost-pricing"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -138,8 +139,8 @@ export function CalculationInfoDialog({
                 <h4 className="font-semibold mb-1">{t("ficha_tecnica_calc_info_pax_title")}</h4>
                 <p className="text-muted-foreground mb-2">{t("ficha_tecnica_calc_info_pax_desc")}</p>
                 <div className="p-3 bg-muted/50 rounded border font-mono text-xs sm:text-sm">
-                  {paxModifier} ÷ {yieldAmount > 0 ? (yieldAmount / paxMultiplier).toFixed(0) : "0"} = ×
-                  {paxMultiplier.toFixed(2)}
+                  {paxModifier} ÷ {yieldAmount > 0 ? compactRecipeQuantity(yieldAmount / paxMultiplier) : "0"} = ×
+                  {compactRecipeQuantity(paxMultiplier)}
                 </div>
               </div>
             )}
@@ -150,7 +151,7 @@ export function CalculationInfoDialog({
               <h4 className="font-semibold mb-1">{t("ficha_tecnica_calc_info_step2_title")}</h4>
               <p className="text-muted-foreground mb-2">{t("ficha_tecnica_calc_info_step2_desc")}</p>
               <div className="p-3 bg-muted/50 rounded border font-mono text-xs sm:text-sm">
-                {formatCurrency(productionCost)} ÷ {yieldAmount.toFixed(0)} = {formatCurrency(unitCost)}
+                {formatCurrency(productionCost)} ÷ {compactRecipeQuantity(yieldAmount)} = {formatCurrency(unitCost)}
               </div>
             </div>
 
@@ -191,7 +192,7 @@ export function CalculationInfoDialog({
                 <div className="mt-2 p-3 bg-muted/50 rounded border font-mono text-xs sm:text-sm">
                   {t("ficha_tecnica_calc_info_rubros_sum_label")}: {formatCurrency(amounts.publicServicesAmount + amounts.marketingAmount + amounts.operationalCostsAmount + amounts.laborCostsAmount + amounts.isvAmount + amounts.netProfitAmount)}
                   {" ÷ "}
-                  {yieldAmount.toFixed(0)} = {formatCurrency(unitProfit)} ({t("ficha_tecnica_col_unit_profit")})
+                  {compactRecipeQuantity(yieldAmount)} = {formatCurrency(unitProfit)} ({t("ficha_tecnica_col_unit_profit")})
                 </div>
                 <div className="mt-2 p-3 bg-muted/50 rounded border font-mono text-xs sm:text-sm">
                   {formatCurrency(unitCost)} + {formatCurrency(unitProfit)} = {formatCurrency(unitCost + unitProfit)}
@@ -233,7 +234,7 @@ export function CalculationInfoDialog({
                 <div className="flex justify-between p-2 bg-muted/50 rounded border text-xs sm:text-sm">
                   <span>{t("ficha_tecnica_col_total_sale_price")}</span>
                   <span className="font-mono">
-                    {formatCurrency(finalPrice)} × {yieldAmount.toFixed(0)} = {formatCurrency(totalSales)}
+                    {formatCurrency(finalPrice)} × {compactRecipeQuantity(yieldAmount)} = {formatCurrency(totalSales)}
                   </span>
                 </div>
                 <div className="flex justify-between p-2 bg-muted/50 rounded border text-xs sm:text-sm">

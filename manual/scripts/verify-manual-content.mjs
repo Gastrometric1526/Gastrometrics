@@ -95,7 +95,16 @@ const nextReleaseQueries={
   ]
 }
 for(const lang of languages) queries[lang].push(...nextReleaseQueries[lang])
-const expectedChapters=["inventario","menus","reportes","equipo","ingredientes","inventario","salon","ventas","cuenta"]
+const kitchenQueries={
+ es:["Escalar: cantidad a preparar","Proveedor del escáner","Tiempos de servicio"],
+ en:["Scaling: amount to prepare","Scanner supplier","Service times"],
+ da:["Skalér: mængde at tilberede","Leverandør i scanneren","Serveringstider"],
+ fr:["Adapter : quantité à préparer","Fournisseur du scanner","Temps de service"],
+ pt:["Escalar: quantidade a preparar","Fornecedor do leitor","Tempos de serviço"],
+ zh:["缩放：准备数量","扫描器供应商","服务时长"]
+}
+for(const lang of languages) queries[lang].push(...kitchenQueries[lang])
+const expectedChapters=["inventario","menus","reportes","equipo","ingredientes","inventario","salon","ventas","cuenta","ficha","ingredientes","reportes"]
 const scannerReady=process.env.NEXT_PUBLIC_SCANNER_RELEASE_READY==="true"
 const scannerCopies=JSON.parse(fs.readFileSync(path.join(root,"lib/i18n/scanner-release-copy.json"),"utf8"))
 const scannerChapters=["ingredientes","inventario","compras","ventas","salon","ocr"]

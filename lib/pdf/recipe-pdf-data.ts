@@ -37,7 +37,7 @@ export interface PriceLine {
 
 /** Del costo al precio de venta, por unidad: las líneas siempre suman el precio. */
 export function priceLines(recipe: Recipe, fixedCostPerPlate = 0): PriceLine[] {
-  const cost = (recipe.totalCost || 0) / (recipe.yieldAmount || 1)
+  const cost = (recipe.totalCost || 0) / recipeBaseYield(recipe)
   const price = recipe.unitPrice || 0
   const commissionPercent = recipe.salesCommissionPercent || 0
 

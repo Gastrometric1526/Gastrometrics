@@ -14,6 +14,7 @@
  * redondeo hacia arriba al escalón de la moneda (lib/price-rounding.ts).
  */
 
+import { scaleBaseYield } from "@/lib/yield-units"
 import type { Recipe } from "@/types/recipe"
 import { DEFAULT_TARGET_FOOD_COST_PERCENT, LEGACY_PRICING_METHOD, type PricingMethod } from "@/types/business"
 import { coverCommission, foodCostBasePrice, taxIncludedIn } from "@/lib/food-cost-pricing"
@@ -124,7 +125,7 @@ export function unitCostPercent(recipe: Recipe, price: number, unitCost: number)
  */
 export function withMissingPrice(recipe: Recipe, currencyCode: string): Recipe {
   if (recipe.isSubRecipe || currentUnitPrice(recipe) > 0) return recipe
-  const yieldAmount = positive(recipe.yieldAmount) ?? 1
+  const yieldAmount = scaleBaseYield(recipe)
   const unitCost = positive(recipe.costPerServing) ?? (positive(recipe.totalCost) ?? 0) / yieldAmount
   const price = suggestedUnitPrice(recipe, unitCost, { currencyCode })
   return price > 0 ? { ...recipe, unitPrice: price, totalPrice: price * yieldAmount } : recipe
@@ -148,7 +149,7 @@ export type PriceRuleOutcome =
 export function applyPriceRule(recipe: Recipe, oldUnitCost: number, newUnitCost: number, ctx: PricingContext): PriceRuleOutcome {
   const price = currentUnitPrice(recipe)
   if (!(price > 0) || !(newUnitCost > 0)) return { kind: "none" }
-  const yieldAmount = recipe.yieldAmount > 0 ? recipe.yieldAmount : 1
+  const yieldAmount = scaleBaseYield(recipe)
 
   const suggested = suggestedUnitPrice(recipe, newUnitCost, ctx)
   if (suggested > price + 0.004) {

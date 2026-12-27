@@ -236,7 +236,7 @@ function runCostCascade(
  * siga contando como «subreceta con precio de venta» la próxima vez.
  */
 function subRecipePricePatch(recipe: Recipe, price: number): Partial<Recipe> {
-  const yieldAmount = recipe.yieldAmount > 0 ? recipe.yieldAmount : 1
+  const yieldAmount = scaleBaseYield(recipe)
   return { unitPrice: price, customUnitPrice: price, totalPrice: price * yieldAmount }
 }
 

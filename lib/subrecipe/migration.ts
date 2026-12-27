@@ -3,6 +3,7 @@
  * Handles complete migration of recipes and their dependencies between businesses
  */
 
+import { scaleBaseYield } from "@/lib/yield-units"
 import { withBeverageSourceFromLine } from "@/lib/beverage"
 import type { Recipe } from "@/types/recipe"
 import type { Ingredient } from "@/types/ingredient"
@@ -49,7 +50,7 @@ export function recostWithTarget(recipe: Recipe, targetIngredients: Ingredient[]
     return { ...line, category: ing.category, unit: ing.unit, unitCost, costPerMeasure: unitCost, extension: (line.quantity || 0) * unitCost }
   })
   const totalCost = ingredients.reduce((sum, line) => sum + (line.extension || 0), 0)
-  const yieldAmount = recipe.yieldAmount > 0 ? recipe.yieldAmount : 1
+  const yieldAmount = scaleBaseYield({...recipe, ingredients})
   return { ...recipe, ingredients, totalCost, costPerServing: totalCost / yieldAmount }
 }
 
@@ -161,7 +162,7 @@ function migrateRecipeOnly(recipe: Recipe, sourceBusinessId: string, targetBusin
     return { ...line, ingredientId: null, unitCost: 0, costPerMeasure: 0, extension: 0 }
   })
   const totalCost = ingredients.reduce((sum, line) => sum + (line.extension || 0), 0)
-  const yieldAmount = recipe.yieldAmount > 0 ? recipe.yieldAmount : 1
+  const yieldAmount = scaleBaseYield({...recipe, ingredients})
   const now = new Date().toISOString()
   const migratedRecipe: Recipe = withBeverageSourceFromLine({
     ...recipe,

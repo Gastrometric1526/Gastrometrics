@@ -1,5 +1,8 @@
 "use client"
 
+import { compactRecipeQuantity } from "@/lib/recipe-quantity"
+import { recipeMeasuredYield, scaleBaseYield } from "@/lib/yield-units"
+import { getYieldUnitLabelFor } from "@/lib/ingredient-labels"
 import { NextStepCard } from "@/components/next-step-card"
 import { MIGRATION_PRICE_EVENT } from "@/lib/migration-price"
 import { AuthGuard } from "@/components/auth-guard"
@@ -138,7 +141,7 @@ const sortOptions = [
 ] as const
 
 const marginOf = (r: Recipe) => {
-  const unitCost = r.costPerServing || (r.totalCost || 0) / (r.yieldAmount > 0 ? r.yieldAmount : 1)
+  const unitCost = r.costPerServing || (r.totalCost || 0) / scaleBaseYield(r)
   return (r.unitPrice || 0) > 0 ? unitMarginPercent(r, r.unitPrice || 0, unitCost) : -Infinity
 }
 
@@ -1492,7 +1495,7 @@ export default function MisRecetasPage() {
             ? [
                 ...(seeCosts ? [{ label: t("misrecetas_detail_total_cost"), value: formatCurrency(detailsRecipe.totalCost || 0) }] : []),
                 { label: t("misrecetas_detail_sale_price"), value: formatCurrency(detailsRecipe.unitPrice || 0) },
-                { label: t("ficha_tecnica_field_yield"), value: detailsRecipe.yieldAmount || detailsRecipe.servings || "" },
+                { label: t("ficha_tecnica_field_yield"), value: recipeMeasuredYield(detailsRecipe) > 0 ? `${compactRecipeQuantity(recipeMeasuredYield(detailsRecipe))} ${getYieldUnitLabelFor(detailsRecipe.yieldUnit || "porciones", language, recipeMeasuredYield(detailsRecipe))}` : "" },
                 { label: t("stat_ingredients"), value: detailsRecipe.ingredients?.length || 0 },
               ]
             : []

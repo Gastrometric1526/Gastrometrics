@@ -1,6 +1,7 @@
 "use client"
 import {markGuidanceFact} from "@/lib/contextual-guidance/client"
 
+import { fetchServiceTimingCards } from "@/lib/storage/live-service"
 import { fetchConfirmedReceiptsForReport } from "@/lib/storage/confirmed-receipts"
 import { useEffect, useRef, useState } from "react"
 import { Download } from "lucide-react"
@@ -13,7 +14,7 @@ import { DateField } from "@/components/ui/date-field"
 import { useLanguage } from "@/contexts/language-context"
 import { useAuth } from "@/contexts/auth-context"
 import { useNotification } from "@/hooks/use-notification"
-import { hasFeatureAccess, hasPart, hasPdfAccess, useFeatureAccess, usePart, usePdfAccess } from "@/lib/plan-access"
+import { hasFeatureAccess, hasPart, hasPdfAccess, useFeatureAccess, usePart, usePdfAccess, useActiveMembership, hasActiveMembership } from "@/lib/plan-access"
 import { allowedReportOptions, buildReportTables, presetReportRange, validReportRange, type ReportPreset, type ReportRange, type ReportSectionId } from "@/lib/report-export"
 import type { SalesGranularity } from "@/lib/sales-analytics"
 import { fetchRecipesForReport } from "@/lib/storage/recipes"
@@ -48,7 +49,10 @@ export function ReportExportDialog({ businessId }: { businessId: string }) {
   const finance = useFeatureAccess("stats_finance") === true
   const cash = useFeatureAccess("cash_up") === true
   const staff = usePdfAccess("schedule", "export") === true && businessId !== "main"
-  const options = allowedReportOptions({ finance, cash, staff })
+  const serviceAccess=useFeatureAccess("pos_pro")
+  const membership=useActiveMembership()
+  const serviceTiming=serviceAccess===true&&!membership.active
+  const options = allowedReportOptions({ finance, cash, staff, serviceTiming })
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [preset, setPreset] = useState<ReportPreset>("month")
@@ -80,7 +84,7 @@ export function ReportExportDialog({ businessId }: { businessId: string }) {
       const wants = (...ids: ReportSectionId[]) => chosen.some((id) => ids.includes(id))
       // Fresh reads, scoped to only the dependencies of the selected sections.
       // Avoid optimistic caches and the interactive view's retry/empty fallback.
-      const [recipes, ingredients, menus, inventory, orders, products, inventoryHistory, sales, staffSchedule, stations, confirmedReceiptLedger] = await Promise.all([
+      const [recipes, ingredients, menus, inventory, orders, products, inventoryHistory, sales, staffSchedule, stations, confirmedReceiptLedger, serviceTimingCards] = await Promise.all([
         wants("overview", "recipes", "sales", "dishes", "finance") ? fetchRecipesForReport(businessId) : [],
         wants("overview", "inventory", "stations", "suppliers", "priceHistory", "waste", "sales", "dishes", "finance") ? fetchIngredientsForReport(businessId) : [],
         wants("overview", "sales", "dishes", "finance") ? fetchMenusForReport(businessId) : [],
@@ -92,12 +96,14 @@ export function ReportExportDialog({ businessId }: { businessId: string }) {
         wants("staff", "finance") ? fetchStaffScheduleForReport(businessId) : EMPTY_SCHEDULE,
         wants("stations") ? fetchStationsForReport(businessId) : EMPTY_STATIONS,
         wants("finance","purchases") ? fetchConfirmedReceiptsForReport(businessId,ownerId,dateRange.from,dateRange.to).catch(()=>null) : undefined,
+        wants("serviceTiming") ? fetchServiceTimingCards({userId:ownerId,businessId,active:()=>alive.current&&identity.current===ownerId&&authorized()&&hasFeatureAccess("pos_pro")&&!hasActiveMembership()},dateRange) : undefined,
       ])
       // All scoped table readers now paginate to exhaustion and reject failed pages.
       // A completed collection of 1000+ rows is valid; errors still abort Promise.all.
       const { data: sessionData, error: sessionError } = await getSupabaseBrowserClient().auth.getUser()
       if (sessionError || sessionData.user?.id !== ownerId || identity.current !== ownerId || activeLocale.current !== language || getCurrentCurrencyCode() !== cur) throw new Error("report-context-changed")
       const currentOptions = allowedReportOptions({
+        serviceTiming:hasFeatureAccess("pos_pro")&&!hasActiveMembership(),
         finance: hasFeatureAccess("stats_finance"),
         cash: hasFeatureAccess("cash_up"),
         staff: businessId !== "main" && hasPdfAccess("schedule", "export"),
@@ -120,6 +126,7 @@ export function ReportExportDialog({ businessId }: { businessId: string }) {
         sales,
         changes: [], // Device-local legacy notifications are not account-scoped.
         stations,
+        serviceTimingCards,
         staff: staffSchedule,
         expenses: business?.expenses,
         valuationMethod: valuationMethodFor(businessId, user?.user_metadata as Record<string, unknown> | undefined),
@@ -131,6 +138,7 @@ export function ReportExportDialog({ businessId }: { businessId: string }) {
       }
       const { downloadReportPDF } = await import("@/lib/pdf/report-pdf-generator")
       if (!alive.current || identity.current !== ownerId || activeLocale.current !== language || getCurrentCurrencyCode() !== cur || !authorized() || chosen.some((id) => !allowedReportOptions({
+        serviceTiming:hasFeatureAccess("pos_pro")&&!hasActiveMembership(),
         finance: hasFeatureAccess("stats_finance"), cash: hasFeatureAccess("cash_up"), staff: businessId !== "main" && hasPdfAccess("schedule", "export"),
       }).some((o) => o.id === id))) return
       downloadReportPDF(tables, {
