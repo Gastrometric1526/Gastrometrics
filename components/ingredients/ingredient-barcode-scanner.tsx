@@ -22,45 +22,52 @@ export function IngredientBarcodeScanner({userId,businessId,ingredients,supplier
  const copy=SCANNER_PROVIDER_COPY[language]
  const [providers,setProviders]=useState<BarcodeProviderRow[]>([]),[providerId,setProviderId]=useState(""),[market,setMarket]=useState("")
  const [providerOpen,setProviderOpen]=useState(false),[draft,setDraft]=useState(""),[draftMarket,setDraftMarket]=useState("")
- const [loading,setLoading]=useState(false),[providerError,setProviderError]=useState<"load"|"selection"|"save"|null>(null)
+ const [loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[providerError,setProviderError]=useState<"load"|"selection"|"save"|null>(null)
  const current=useRef(ingredients);current.current=ingredients
  const suppliers=useRef(supplierIngredients);suppliers.current=supplierIngredients
- const live=useRef(true),working=useRef(false),disabledRef=useRef(disabled);disabledRef.current=disabled
+ const live=useRef(true),working=useRef(false),reading=useRef<AbortController|null>(null),disabledRef=useRef(disabled);disabledRef.current=disabled
+ const cancelRead=()=>{const request=reading.current;reading.current=null;request?.abort()}
  const scope={businessId,context:"ingredients" as const,expectedUserId:userId}
  const active=()=>live.current&&!disabledRef.current&&hasFeatureAccess("ingredients")
  useEffect(()=>{
    live.current=true
    const {data:{subscription}}=getSupabaseBrowserClient().auth.onAuthStateChange((_event,session)=>{
-     if(session?.user.id!==userId){live.current=false;setProviders([]);setProviderId("");setMarket("");setProviderOpen(false)}
+     if(session?.user.id!==userId){live.current=false;cancelRead();setLoading(false);setProviders([]);setProviderId("");setMarket("");setProviderOpen(false)}
    })
-   return()=>{live.current=false;subscription.unsubscribe()}
+   return()=>{live.current=false;cancelRead();subscription.unsubscribe()}
  },[userId,businessId])
- useEffect(()=>{if(disabled)setProviderOpen(false)},[disabled])
- const readProviders=async()=>{
-  const response=await barcodeCatalog({...scope,op:"list",providersOnly:true}) as BarcodeCatalogSnapshot
+ useEffect(()=>{if(disabled){cancelRead();setProviderOpen(false);if(!working.current)setLoading(false)}},[disabled])
+ const readProviders=async(signal?:AbortSignal)=>{
+  const response=await barcodeCatalog({...scope,op:"list",providersOnly:true},signal) as BarcodeCatalogSnapshot
   if(!Array.isArray(response.providers)||response.businessId!==(businessId==="main"?null:businessId))throw Error("unavailable")
   if(response.providers.some(p=>typeof p?.id!=="string"||typeof p.name!=="string"))throw Error("unavailable")
   return response.providers.filter(p=>!p.archived_at)
  }
  const loadProviders=async()=>{
-  if(working.current||!active())return
-  working.current=true;setLoading(true);setProviderError(null)
+  if(working.current||reading.current||!active())return
+  const request=new AbortController();reading.current=request
+  setLoading(true);setProviderError(null)
+  // Read-only loading can be canceled. Ignore stale replies even if the network
+  // already delivered one while a new disclosure is opening.
+  const currentRead=()=>reading.current===request&&!request.signal.aborted&&active()
   try{
-   const rows=await readProviders();if(!active())return
+   const rows=await readProviders(request.signal);if(!currentRead())return
    setProviders(rows)
    if(providerId&&!rows.some(p=>p.id===providerId)){setProviderId("");setMarket("");setDraft("");setDraftMarket("")}
-  }catch{if(active())setProviderError("load")}
-  finally{working.current=false;if(live.current)setLoading(false)}
+  }catch{if(currentRead())setProviderError("load")}
+  finally{if(reading.current===request){reading.current=null;if(live.current)setLoading(false)}}
  }
  const toggleProvider=(open:boolean)=>{
-  if(working.current||!active())return
-  setProviderOpen(open)
-  if(open){setDraft(providerId?`id:${providerId}`:"");setDraftMarket(market);void loadProviders()}
+  // Only an explicit save can be in flight when closure must be blocked.
+  if(working.current)return
+  if(!open){cancelRead();setLoading(false);setProviderOpen(false);return}
+  if(!active())return
+  setProviderOpen(true);setDraft(providerId?`id:${providerId}`:"");setDraftMarket(market);void loadProviders()
  }
  const applyProvider=async()=>{
-  if(working.current||!active()||providerError==="load"||draftMarket!==""&&!/^[A-Z]{2}$/.test(draftMarket))return
+  if(working.current||reading.current||!active()||providerError==="load"||draftMarket!==""&&!/^[A-Z]{2}$/.test(draftMarket))return
   if(!draft){setProviderId("");setMarket("");setProviderOpen(false);return}
-  working.current=true;setLoading(true);setProviderError(null)
+  working.current=true;setSaving(true);setLoading(true);setProviderError(null)
   try{
    // Recheck the latest authorized catalog before making any change. An option
    // removed from the ingredient table meanwhile cannot create a provider.
@@ -94,7 +101,7 @@ export function IngredientBarcodeScanner({userId,businessId,ingredients,supplier
    if(!active())return
    setProviderId(selected.id);setMarket(draftMarket);setProviderOpen(false)
   }catch{if(active())setProviderError("save")}
-  finally{working.current=false;if(live.current)setLoading(false)}
+  finally{working.current=false;if(live.current){setSaving(false);setLoading(false)}}
  }
  const provider=providers.find(p=>p.id===providerId)
  const options=useMemo(()=>ingredientProviderOptions(supplierIngredients,providers),[supplierIngredients,providers])
@@ -120,7 +127,7 @@ export function IngredientBarcodeScanner({userId,businessId,ingredients,supplier
      <ChevronDown className="h-3.5 w-3.5" aria-hidden/>
     </Button>
    </DialogTrigger>
-   <DialogContent className="max-w-md" data-testid="ingredient-scanner-provider-dialog" onInteractOutside={e=>{if(loading)e.preventDefault()}} onEscapeKeyDown={e=>{if(loading)e.preventDefault()}}>
+   <DialogContent className="max-w-md" data-testid="ingredient-scanner-provider-dialog" onInteractOutside={e=>{if(working.current)e.preventDefault()}} onEscapeKeyDown={e=>{if(working.current)e.preventDefault()}}>
     <DialogHeader>
      <DialogTitle>{t("barcode_catalog_provider_optional")}</DialogTitle>
      <DialogDescription>{copy.help}</DialogDescription>
@@ -140,7 +147,7 @@ export function IngredientBarcodeScanner({userId,businessId,ingredients,supplier
      {providerError&&<p role="alert" className="text-sm text-destructive">{providerError==="selection"?copy.unavailable:t("barcode_catalog_error")}</p>}
      {loading&&<p role="status" className="text-sm text-muted-foreground">{t("common_loading")}</p>}
      <DialogFooter>
-      <Button type="button" variant="outline" disabled={loading} onClick={()=>toggleProvider(false)}>{t("common_cancel")}</Button>
+      <Button type="button" variant="outline" disabled={saving} onClick={()=>toggleProvider(false)}>{t("common_cancel")}</Button>
       <Button type="button" className="whitespace-normal" disabled={loading||!validMarket} onClick={applyProvider}>{copy.apply}</Button>
      </DialogFooter>
     </>}
