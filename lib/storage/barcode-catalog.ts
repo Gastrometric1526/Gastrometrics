@@ -1,8 +1,8 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import type {BarcodeCatalogRequest,BarcodeCatalogResult,BarcodeCatalogSnapshot,BarcodePage,BarcodeExportTable,BarcodeResolution} from "@/lib/barcode-catalog-contract"
 
-export async function barcodeCatalog(request:BarcodeCatalogRequest):Promise<BarcodeCatalogResult> {
-  const response=await fetch("/api/barcode/catalog",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(request),cache:"no-store"})
+export async function barcodeCatalog(request:BarcodeCatalogRequest,signal?:AbortSignal):Promise<BarcodeCatalogResult> {
+  const response=await fetch("/api/barcode/catalog",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(request),cache:"no-store",signal})
   const body=await response.json().catch(()=>({}))
   if(!response.ok) throw new Error(typeof body.error==="string"?body.error:"barcode_unavailable")
   return body as BarcodeCatalogResult

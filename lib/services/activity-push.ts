@@ -117,6 +117,39 @@ export function pushLimit(module: string, action: string): { max: number; minute
   return { max: 5, minutes: 10 }
 }
 
+/** Origin of a newly confirmed ingredient, not the method used to edit or link an existing one. */
+export function ingredientCreationSource(pending?: { method?: "camera" | "photo" | "manual" } | null): "manual" | "barcode_camera" | "barcode_photo" | "barcode_manual" | "barcode" {
+  if (!pending) return "manual"
+  if (pending.method === "camera") return "barcode_camera"
+  if (pending.method === "photo") return "barcode_photo"
+  if (pending.method === "manual") return "barcode_manual"
+  return "barcode"
+}
+
+const INGREDIENT_CREATION_LABELS: Record<string, string> = {
+  manual: "manualmente",
+  barcode_camera: "por escáner (cámara)",
+  barcode_photo: "por escáner (foto)",
+  barcode_manual: "por código de barras escrito",
+  barcode: "desde el escáner",
+}
+const IMPORT_FORMAT_LABELS: Record<string, string> = {
+  excel: "Excel", csv: "CSV", pdf: "PDF", foto: "foto (OCR)", texto: "texto", enlace: "enlace web",
+}
+function knownLabel(labels: Record<string, string>, value: string | null | undefined): string | null {
+  return value && Object.hasOwn(labels, value) ? labels[value] : null
+}
+function ingredientImportOrigin(source?: string | null, format?: string | null): string | null {
+  const method = knownLabel(IMPORT_FORMAT_LABELS, format)
+  if (source === "ticket") return method ? `ticket · ${method}` : "ticket"
+  if (source === "pegado") return "texto pegado"
+  if (source === "archivo") return method ?? "archivo"
+  return method
+}
+const positiveInteger = (value: number | null | undefined): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0
+const ingredientCount = (n: number) => `${n} ingrediente${n === 1 ? " nuevo" : "s nuevos"}`
+
 export function activityPushText(input: {
   module: string
   action: string
@@ -128,6 +161,11 @@ export function activityPushText(input: {
   label?: string | null
   /** Tipo de lectura OCR o de PDF. */
   kind?: string | null
+  /** Fixed origin/format codes, not user-supplied descriptions. */
+  source?: string | null
+  format?: string | null
+  updated?: number | null
+  newIngredients?: number | null
 }): { title: string; body: string } {
   let title = titleOf(input.module, input.action) ?? "Actividad"
   if (input.module === "ocr" && input.kind && OCR_KINDS[input.kind]) title = `Leyó una ${OCR_KINDS[input.kind]} con OCR`
@@ -137,14 +175,30 @@ export function activityPushText(input: {
   if (input.module === "recetas" && input.kind === "subrecipe") title = title.replace(/^Recetas?/, (m) => (m === "Recetas" ? "Subrecetas" : "Subreceta"))
   // El cuadre de caja se guarda como una edición de las ventas del día (docs/319).
   if (input.module === "estadisticas" && input.kind === "cash_up") title = input.action === "deleted" ? "Quitó un cuadre de caja" : "Hizo el cuadre de caja"
+  if (input.module === "ingredientes" && input.action === "created") {
+    const origin = knownLabel(INGREDIENT_CREATION_LABELS, input.source)
+    if (input.kind === "subrecipe") title = "Ingrediente de subreceta creado"
+    if (origin) title += ` ${origin}`
+  }
+  const importOrigin = input.module === "ingredientes" && input.action === "imported"
+    ? ingredientImportOrigin(input.source, input.format) : null
+  if (importOrigin) {
+    if (input.count === 0 && positiveInteger(input.updated)) title = "Precios de ingredientes actualizados"
+    title += `: ${importOrigin}`
+  }
   // Sin negocio: la app, la cuenta, el OCR y las descargas no son de un negocio.
   const accountWide = ["cuenta", "respaldo", "manual", "ocr"].includes(input.module)
   const place = accountWide ? null : input.businessName || "Dashboard personal"
-  const amount = input.count && input.count > 1 ? `${input.count} elementos` : null
+  const amount = importOrigin && positiveInteger(input.count) ? ingredientCount(input.count)
+    : input.count && input.count > 1 ? `${input.count} elementos` : null
+  const prices = input.module === "ingredientes" && input.action === "imported" && positiveInteger(input.updated)
+    ? `${input.updated} precio${input.updated === 1 ? " actualizado" : "s actualizados"}` : null
+  const recipeIngredients = input.module === "recetas" && input.action === "imported" && positiveInteger(input.newIngredients)
+    ? `${ingredientCount(input.newIngredients)}${knownLabel(IMPORT_FORMAT_LABELS, input.format) ? ` desde ${knownLabel(IMPORT_FORMAT_LABELS, input.format)}` : " al importar"}` : null
   const label = input.label?.trim() ? input.label.trim().slice(0, 80) : null
   // Una subreceta nueva queda también como ingrediente: se dice dónde aparece.
   const where = input.module === "recetas" && input.kind === "subrecipe" && input.action === "created" ? "aparece en Ingredientes" : null
-  return { title, body: [input.who, label, place, amount, where].filter(Boolean).join(" · ") }
+  return { title, body: [input.who, label, place, amount, prices, recipeIngredients, where].filter(Boolean).join(" · ") }
 }
 
 /** Las cuentas del dueño del proyecto no avisan: serían sus propias pruebas. */

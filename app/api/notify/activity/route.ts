@@ -10,6 +10,7 @@ import { NextResponse } from "next/server"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { sendActivityPush } from "@/lib/services/activity-push-server"
 
+const nonnegativeCount = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null
 const text = (value: unknown, max: number) => (typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null)
 
 export async function POST(request: Request) {
@@ -30,6 +31,10 @@ export async function POST(request: Request) {
     count: typeof body?.count === "number" && Number.isFinite(body.count) ? Math.round(body.count) : null,
     label: text(body?.label, 80),
     kind: text(body?.kind, 30),
+    source: text(body?.source, 30),
+    format: text(body?.format, 20),
+    updated: nonnegativeCount(body?.updated),
+    newIngredients: nonnegativeCount(body?.newIngredients),
   })
   if (!result.ok) return NextResponse.json({ ok: false }, { status: result.status })
   return NextResponse.json(result)

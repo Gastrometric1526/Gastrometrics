@@ -26,6 +26,10 @@ export async function sendActivityPush(input: {
   count?: number | null
   label?: string | null
   kind?: string | null
+  source?: string | null
+  format?: string | null
+  updated?: number | null
+  newIngredients?: number | null
 }): Promise<ActivityPushResult> {
   const { user, module: area, action } = input
   if (!isPushActivity(area, action)) return { ok: false, status: 400 }
@@ -55,7 +59,7 @@ export async function sendActivityPush(input: {
     const { data: profile } = await admin.from("profiles").select("full_name").eq("id", user.id).maybeSingle()
     const who = [profile?.full_name, user.email].filter(Boolean).join(" · ")
     const sent = await sendAdminPush({
-      ...activityPushText({ module: area, action, who, businessName, count: input.count, label: input.label, kind: input.kind }),
+      ...activityPushText({ module: area, action, who, businessName, count: input.count, label: input.label, kind: input.kind, source: input.source, format: input.format, updated: input.updated, newIngredients: input.newIngredients }),
       url: adminAccountUrl({ userId: user.id }),
       topic: "activity",
     })

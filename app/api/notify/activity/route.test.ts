@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const push = vi.fn(async (_message: unknown) => 1)
 let user: { id: string; email: string } | null = null
@@ -25,6 +25,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 }))
 
 import { POST } from "./route"
+import { logActivity } from "@/lib/services/activity-log"
 
 const call = (body: unknown) =>
   POST(new Request("http://localhost/api/notify/activity", { method: "POST", body: JSON.stringify(body) }))
@@ -38,6 +39,8 @@ describe("/api/notify/activity", () => {
     member = null
     delete process.env.FEEDBACK_NOTIFY_TO
   })
+
+  afterEach(() => vi.unstubAllGlobals())
 
   it("rechaza acciones fuera de la lista y a quien no tiene sesión", async () => {
     expect((await call({ module: "recetas", action: "nudge_shown" })).status).toBe(400)
@@ -59,6 +62,41 @@ describe("/api/notify/activity", () => {
       url: `/admin?tab=cuentas&sub=lista&account=${user!.id}`,
       topic: "activity",
     })
+  })
+
+  it("forwards whitelisted origin codes to the real admin notification without changing authorization", async () => {
+    expect((await call({ module: "ingredientes", action: "created", label: "Harina", source: "barcode_camera", businessId: "b1" })).status).toBe(200)
+    expect(push).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Ingrediente creado por escáner (cámara)", body: "Ana · ana@correo.com · Harina · La Terraza" }))
+    expect((await call({ module: "ingredientes", action: "imported", source: "ticket", format: "foto", count: 0, updated: 2 })).status).toBe(200)
+    expect(push).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Precios de ingredientes actualizados: ticket · foto (OCR)", body: "Ana · ana@correo.com · Dashboard personal · 2 precios actualizados" }))
+    expect((await call({ module: "ingredientes", action: "created", source: "constructor" })).status).toBe(200)
+    expect(push).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Ingrediente creado" }))
+    business = { name: "Ajeno", owner_id: "otro" }
+    expect((await call({ module: "ingredientes", action: "created", source: "barcode_photo", businessId: "b2" })).status).toBe(404)
+    expect(push).toHaveBeenCalledTimes(3)
+  })
+
+  it("passes the confirmed creation and import metadata through the client log, HTTP route and push formatter", async () => {
+    const requests: Promise<Response>[] = []
+    const http = vi.fn((_url: string, init: RequestInit) => {
+      const task = POST(new Request("http://localhost/api/notify/activity", init))
+      requests.push(task)
+      return task
+    })
+    vi.stubGlobal("fetch", http)
+    logActivity({ user: user!, businessId: "b1", module: "ingredientes", action: "created", entityLabel: "Harina", metadata: { source: "barcode_photo", barcode: "PRIVATE", price: 99 } })
+    await Promise.all(requests)
+    expect(http).toHaveBeenCalledOnce()
+    const payload=JSON.parse(http.mock.calls[0][1].body as string)
+    expect(payload).toEqual({ module:"ingredientes", action:"created", businessId:"b1", label:"Harina", kind:null, source:"barcode_photo" })
+    expect(push).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Ingrediente creado por escáner (foto)" }))
+    logActivity({ user: user!, businessId: null, module: "ingredientes", action: "imported", metadata: { source: "archivo", format: "csv", count: 4, updated: 1 } })
+    await Promise.all(requests)
+    expect(push).toHaveBeenLastCalledWith(expect.objectContaining({ title:"Ingredientes importados: CSV", body:"Ana · ana@correo.com · Dashboard personal · 4 ingredientes nuevos · 1 precio actualizado" }))
+    logActivity({ user: user!, businessId: null, module: "recetas", action: "imported", metadata: { count: 1, newIngredients: 3, format: "pdf" } })
+    await Promise.all(requests)
+    expect(push).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Recetas importadas", body: "Ana · ana@correo.com · Dashboard personal · 3 ingredientes nuevos desde PDF" }))
+    expect(push).toHaveBeenCalledTimes(3)
   })
 
   it("no acepta un negocio ajeno, pero sí a quien es del equipo", async () => {

@@ -54,6 +54,61 @@ describe("optional supplier modal in the ingredient scanner",()=>{
   expect(state.providers[0].name).toBe("Local");expect(host.querySelector('[data-testid="ingredient-scanner-provider-name"]')?.textContent).toBe("Local")
   await open();expect(selector()!.value).toBe(`id:${id}`);await apply();expect(state.providers).toHaveLength(1)
  })
+ it("closes on Escape during a slow provider list, aborts it, and ignores a late reply on reopen",async()=>{
+  let firstResolve!:(value:unknown)=>void,secondResolve!:(value:unknown)=>void
+  state.call.mockImplementationOnce(()=>new Promise(resolve=>{firstResolve=resolve}))
+  state.call.mockImplementationOnce(()=>new Promise(resolve=>{secondResolve=resolve}))
+  render();await open()
+  const firstSignal=state.call.mock.calls[0][1] as AbortSignal
+  expect(selector()?.disabled).toBe(true)
+  await act(async()=>document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true})))
+  expect(dialog()).toBeNull();expect(firstSignal.aborted).toBe(true)
+  await open();const secondSignal=state.call.mock.calls[1][1] as AbortSignal
+  expect(secondSignal.aborted).toBe(false)
+  await act(async()=>firstResolve({providers:[row("stale","Old")],businessId:"business"}))
+  expect(selector()?.disabled).toBe(true);expect(Array.from(selector()!.options).map(o=>o.value)).not.toContain("id:stale")
+  await act(async()=>secondResolve({providers:[row("fresh","New")],businessId:"business"}))
+  expect(selector()?.disabled).toBe(false);expect(Array.from(selector()!.options).map(o=>o.value)).toContain("id:fresh")
+  expect(state.call.mock.calls.every(([req])=>req.op==="list")).toBe(true)
+ })
+ it("allows Cancel while loading and suppresses canceled request failures",async()=>{
+  let reject!:(reason:Error)=>void
+  state.call.mockImplementationOnce(()=>new Promise((_resolve,fail)=>{reject=fail}))
+  render();await open();const signal=state.call.mock.calls[0][1] as AbortSignal
+  expect(button(t("common_cancel"))?.disabled).toBe(false)
+  await click(button(t("common_cancel")));expect(dialog()).toBeNull();expect(signal.aborted).toBe(true)
+  await open();expect(selector()?.disabled).toBe(false)
+  await act(async()=>reject(Error("aborted")))
+  expect(dialog()?.querySelector('[role="alert"]')).toBeNull();expect(selector()?.disabled).toBe(false)
+ })
+ it("also closes with the X during read-only loading",async()=>{
+  state.call.mockImplementationOnce(()=>new Promise(()=>{}));render();await open()
+  const signal=state.call.mock.calls[0][1] as AbortSignal
+  await click(button(t("common_close")));expect(dialog()).toBeNull();expect(signal.aborted).toBe(true)
+ })
+ it("blocks dismissal and duplicate applying only during an explicitly confirmed save",async()=>{
+  state.providers=[row("canonical","Metro")];render();await open();await select("id:canonical")
+  let resolveSave!:(value:unknown)=>void
+  state.call.mockImplementationOnce(()=>new Promise(resolve=>{resolveSave=resolve}))
+  await apply();expect(button(t("common_cancel"))?.disabled).toBe(true)
+  expect(button(SCANNER_PROVIDER_COPY.es.apply)?.disabled).toBe(true)
+  await act(async()=>document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true})))
+  expect(dialog()).not.toBeNull();expect(state.call.mock.calls).toHaveLength(2)
+  await act(async()=>resolveSave({providers:state.providers,businessId:"business"}))
+  expect(dialog()).toBeNull();expect(host.querySelector('[data-testid="ingredient-scanner-provider-name"]')?.textContent).toBe("Metro")
+ })
+ it("aborts a pending list if the authorization state or availability changes",async()=>{
+  let resolve!:(value:unknown)=>void
+  state.call.mockImplementationOnce(()=>new Promise(done=>{resolve=done}))
+  render();await open();const signal=state.call.mock.calls[0][1] as AbortSignal
+  render({disabled:true});expect(dialog()).toBeNull();expect(signal.aborted).toBe(true)
+  render({disabled:false});await open();expect(selector()?.disabled).toBe(false)
+  await act(async()=>resolve({providers:[row("stale","Old")],businessId:"business"}))
+  expect(Array.from(selector()!.options).map(o=>o.value)).not.toContain("id:stale")
+  await click(button(t("common_cancel")))
+  state.call.mockImplementationOnce(()=>new Promise(()=>{}));await open();const authSignal=state.call.mock.calls.at(-1)![1] as AbortSignal
+  await act(async()=>state.authEvent?.("SIGNED_OUT",null));expect(dialog()).toBeNull();expect(authSignal.aborted).toBe(true)
+ })
  it("fails closed if the provider list belongs to another business or supplier disappears before confirmation",async()=>{
   render();state.businessId="other";await open();expect(dialog()?.querySelector('[role="alert"]')?.textContent).toBe(t("barcode_catalog_error"));expect(selector()).toBeNull()
   await act(async()=>state.authEvent?.("SIGNED_OUT",null));expect(dialog()).toBeNull();expect(state.providers).toHaveLength(0)

@@ -10,6 +10,7 @@ import {getUnitLabel,getUnitLabelFor} from "@/lib/ingredient-labels"
 import {recordScannerMetric,type ScannerMetric} from "@/lib/scanner-metrics"
 import type { BarcodeIdentity, PrivateCodeContext } from "@/lib/barcode/identity"
 
+export type ScannerReadMethod = "camera" | "photo" | "manual"
 export type ScannerKind = "catalog" | "inventory" | "receiving" | "sale" | "pos"
 export interface ScannerCandidate {
   /** Stable adapter-issued reference to an exact catalog item/presentation. */
@@ -40,7 +41,7 @@ export interface ScannerLine {
   countDisposition?: "replace" | "add"
   /** Every source identity used in an accumulated physical count. */
   sourceChecks?: readonly {identity:BarcodeIdentity;candidate:ScannerCandidate}[]
-  method?: "camera"|"photo"|"manual"
+  method?: ScannerReadMethod
 }
 export type ScannerCommitResult = { status: "confirmed" } | { status: "error" | "uncertain" }
 export interface ScannerAdapter {
@@ -57,7 +58,7 @@ export interface ScannerAdapter {
   unknownActions?: readonly ("link" | "create")[]
   resolveUnknown?: (identity: BarcodeIdentity, action: "link" | "create") => Promise<ScannerLookup>
   /** Open the real entity creation form only with an empty scan draft. */
-  parkCreate?: (identity: BarcodeIdentity) => boolean
+  parkCreate?: (identity: BarcodeIdentity, method: ScannerReadMethod) => boolean
   /** Must verify current authority, exact references and operation ID; return confirmed only with acknowledgement. */
   confirm: (lines: readonly ScannerLine[], operationId: string) => Promise<ScannerCommitResult>
   /** Optional immediate auth/role/scope fence, in addition to scopeKey's keyed remount. */
@@ -122,7 +123,7 @@ function ScannerDialog({adapter,decoder,onClose}:{adapter:ScannerAdapter;decoder
   const [lines,setLines]=useState<ScannerLine[]>([]),[summaryDraft,setSummaryDraft]=useState<Record<string,string>>({}),[busy,setBusy]=useState(false),[error,setError]=useState<"invalid"|"lookup"|"camera"|"commit"|"uncertain"|"duplicate"|null>(null)
   const [cameraOn,setCameraOn]=useState(false),[discard,setDiscard]=useState(false)
   const [operationId,setOperationId]=useState(()=>crypto.randomUUID())
-  const live=useRef(true),generation=useRef(0),working=useRef(false),writing=useRef(false),camera=useRef<CameraSession|null>(null),photoAbort=useRef<AbortController|null>(null),cameraOrigin=useRef(false),scanMethod=useRef<"camera"|"photo"|"manual">("manual")
+  const live=useRef(true),generation=useRef(0),working=useRef(false),writing=useRef(false),camera=useRef<CameraSession|null>(null),photoAbort=useRef<AbortController|null>(null),cameraOrigin=useRef(false),scanMethod=useRef<ScannerReadMethod>("manual")
   const video=useRef<HTMLVideoElement>(null),file=useRef<HTMLInputElement>(null)
   const requestAdapter=useRef(adapter);requestAdapter.current=adapter
   const active=()=>live.current&&(requestAdapter.current.active?.()??true)
@@ -185,7 +186,7 @@ function ScannerDialog({adapter,decoder,onClose}:{adapter:ScannerAdapter;decoder
     if(!identity)return
     if(action==="create" && requestAdapter.current.parkCreate){
       if(lines.length||identity.kind==="internal")return
-      if(requestAdapter.current.parkCreate(identity)){stopCamera();onClose()}
+      if(requestAdapter.current.parkCreate(identity,scanMethod.current)){stopCamera();onClose()}
       return
     }
     if(!requestAdapter.current.resolveUnknown)return
