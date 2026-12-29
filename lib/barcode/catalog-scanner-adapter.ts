@@ -5,7 +5,7 @@ import type {BarcodeIdentity,PrivateCodeContext} from "./identity"
 import {barcodeIdentityKey} from "./identity"
 import {physicalUnitFactor,suggestExistingPresentation} from "./presentation"
 import type {BarcodeCatalogRequest,BarcodeCatalogResult,BarcodeCatalogSnapshot,BarcodeLinkDraft,BarcodeMatch,BarcodeResolution,CatalogBarcodeIdentity} from "@/lib/barcode-catalog-contract"
-import type {ScannerAdapter,ScannerCandidate,ScannerLookup} from "@/components/barcode/contextual-scanner"
+import type {ScannerAdapter,ScannerCandidate,ScannerLookup,ScannerReadMethod} from "@/components/barcode/contextual-scanner"
 type CatalogCandidate=ScannerCandidate&{draft:BarcodeLinkDraft;key:string}
 type CatalogCall=(request:BarcodeCatalogRequest)=>Promise<BarcodeCatalogResult>
 export const catalogIdentity=(identity:BarcodeIdentity):CatalogBarcodeIdentity=>identity.kind==="private"
@@ -14,7 +14,7 @@ export const catalogIdentity=(identity:BarcodeIdentity):CatalogBarcodeIdentity=>
 export function createCatalogScannerAdapter(options:{
   businessId:string|null;userId:string;scopeKey:string;label:string;language:LanguageCode;
   getIngredients:()=>readonly Ingredient[];getSnapshot:()=>Promise<BarcodeCatalogSnapshot>;call:CatalogCall;active:()=>boolean;
-  noPackLabel:string;confirmedPackLabel:string;currentPackLabel:string;provider?:{id:string;name:string;market?:string};parkCreate?:(identity:BarcodeIdentity)=>boolean;onSaved:()=>void;onError:(code:string)=>void
+  noPackLabel:string;confirmedPackLabel:string;currentPackLabel:string;provider?:{id:string;name:string;market?:string};parkCreate?:(identity:BarcodeIdentity,method:ScannerReadMethod)=>boolean;onSaved:()=>void;onError:(code:string)=>void
 }):ScannerAdapter{
   const {businessId,userId,scopeKey,label,language,provider}=options
   const context:PrivateCodeContext|undefined=provider&&/^[A-Z]{2}$/.test(provider.market??"")?{providerId:provider.id,market:provider.market!}:undefined

@@ -11,10 +11,11 @@ import {catalogIdentity} from "@/lib/barcode/catalog-scanner-adapter"
 import {barcodeCatalog} from "@/lib/storage/barcode-catalog"
 import {getSupabaseBrowserClient} from "@/lib/supabase/client"
 import {hasFeatureAccess} from "@/lib/plan-access"
+import type {ScannerReadMethod} from "@/components/barcode/contextual-scanner"
 import type {BarcodeIdentity} from "@/lib/barcode/identity"
 import type {Ingredient} from "@/types/ingredient"
 
-export type PendingIngredientCode={identity:BarcodeIdentity;provider?:{id:string;name:string}}
+export type PendingIngredientCode={identity:BarcodeIdentity;provider?:{id:string;name:string};method?:ScannerReadMethod}
 export function PendingBarcodeLink({pending,ingredient,userId,businessId,onClose}:{pending:PendingIngredientCode;ingredient:Ingredient;userId:string;businessId:string|null;onClose:()=>void}){
  const {t,language}=useLanguage(),{toast}=useToast()
  const [selected,setSelected]=useState<"base"|"pack"|null>(null),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false),[error,setError]=useState(false)

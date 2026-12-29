@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { activityPushText, isOwnerEmail, isPushActivity, pushLimit } from "./activity-push"
+import { ingredientCreationSource, activityPushText, isOwnerEmail, isPushActivity, pushLimit } from "./activity-push"
 
 describe("avisos de actividad", () => {
   it("solo avisa las acciones de la lista", () => {
@@ -73,5 +73,33 @@ describe("subreceta o no en el aviso (docs/336)", () => {
     expect(activityPushText({ module: "recetas", action: "created", who: "Ana", kind: "dish" }).title).toBe("Receta creada")
     expect(activityPushText({ module: "recetas", action: "updated", who: "Ana", kind: "dish" }).title).toBe("Receta editada")
     expect(activityPushText({ module: "ingredientes", action: "created", who: "Ana" }).title).toBe("Ingrediente creado")
+  })
+})
+
+
+describe("origen de ingredientes en avisos de administración", () => {
+  const base = { module: "ingredientes", action: "created", who: "Ana", label: "Harina" }
+  it.each([
+    [null, "Ingrediente creado manualmente"],
+    [{ method: "camera" } as const, "Ingrediente creado por escáner (cámara)"],
+    [{ method: "photo" } as const, "Ingrediente creado por escáner (foto)"],
+    [{ method: "manual" } as const, "Ingrediente creado por código de barras escrito"],
+    [{}, "Ingrediente creado desde el escáner"],
+  ])("describes only the actual creation method", (pending, title) => {
+    expect(activityPushText({ ...base, source: ingredientCreationSource(pending) }).title).toBe(title)
+  })
+  it("does not assert an origin for old clients or unexpected client strings", () => {
+    for (const source of [undefined, "constructor", "price:1234", "unknown"]) {
+      expect(activityPushText({ ...base, source }).title).toBe("Ingrediente creado")
+    }
+    expect(activityPushText({ ...base, source: "barcode_camera", action: "updated" }).title).toBe("Ingrediente editado")
+  })
+  it("distinguishes an actual batch of new ingredients from a ticket that only changes prices", () => {
+    expect(activityPushText({ ...base, action: "imported", label: null, source: "archivo", format: "excel", count: 2 })).toEqual({ title: "Ingredientes importados: Excel", body: "Ana · Dashboard personal · 2 ingredientes nuevos" })
+    expect(activityPushText({ ...base, action: "imported", label: null, source: "ticket", format: "foto", count: 0, updated: 3 })).toEqual({ title: "Precios de ingredientes actualizados: ticket · foto (OCR)", body: "Ana · Dashboard personal · 3 precios actualizados" })
+    expect(activityPushText({ ...base, action: "imported", label: null, source: "pegado", format: "texto", count: 1, updated: 1 })).toEqual({ title: "Ingredientes importados: texto pegado", body: "Ana · Dashboard personal · 1 ingrediente nuevo · 1 precio actualizado" })
+  })
+  it("shows new ingredients resulting from a recipe import without a second event", () => {
+    expect(activityPushText({ ...base, module: "recetas", action: "imported", label: "Pan", count: 1, newIngredients: 2, format: "pdf" })).toEqual({ title: "Recetas importadas", body: "Ana · Pan · Dashboard personal · 2 ingredientes nuevos desde PDF" })
   })
 })

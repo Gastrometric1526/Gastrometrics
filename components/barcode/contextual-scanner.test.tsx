@@ -107,11 +107,30 @@ describe("contextual barcode dialog",()=>{
     adapter={...adapter,kind:"catalog",unknownActions:["link","create"],parkCreate:vi.fn(()=>true),resolveUnknown:vi.fn(async()=>({kind:"unknown" as const})),lookup:vi.fn<ScannerAdapter["lookup"]>(async()=>({kind:"unknown"}))}
     render();await click(es.scanner_open);await submitCode()
     await click(es.scanner_create)
-    expect(adapter.parkCreate).toHaveBeenCalledWith(id)
+    expect(adapter.parkCreate).toHaveBeenCalledWith(id,"manual")
     expect(adapter.confirm).not.toHaveBeenCalled();expect(dialog()).toBeNull()
     adapter.lookup=vi.fn<ScannerAdapter["lookup"]>().mockResolvedValueOnce({kind:"matched",candidates:[candidate]}).mockResolvedValueOnce({kind:"unknown"})
     await click(es.scanner_open);await submitCode();await click(es.scanner_next);await submitCode()
     expect(findButton(es.scanner_create)).toBeUndefined()
+    expect(adapter.confirm).not.toHaveBeenCalled()
+  })
+  it("preserves camera as the read method for an unknown barcode and does not commit it", async()=>{
+    const parkCreate=vi.fn(()=>true)
+    adapter={...adapter,kind:"catalog",unknownActions:["create"],parkCreate,lookup:vi.fn<ScannerAdapter["lookup"]>(async()=>({kind:"unknown"}))}
+    render();await click(es.scanner_open);await click(es.scanner_camera)
+    await act(async()=>cameraEmit!(id));await click(es.scanner_create)
+    expect(parkCreate).toHaveBeenCalledWith(id,"camera")
+    expect(adapter.confirm).not.toHaveBeenCalled()
+  })
+  it("preserves photo as the read method for an unknown barcode", async()=>{
+    const parkCreate=vi.fn(()=>true)
+    adapter={...adapter,kind:"catalog",unknownActions:["create"],parkCreate,lookup:vi.fn<ScannerAdapter["lookup"]>(async()=>({kind:"unknown"}))}
+    render();await click(es.scanner_open)
+    const file=dialog()!.querySelector<HTMLInputElement>('input[type="file"]')!
+    Object.defineProperty(file,"files",{value:[new File(["sample"],"scan.png",{type:"image/png"})]})
+    await act(async()=>file.dispatchEvent(new Event("change",{bubbles:true})))
+    await click(es.scanner_create)
+    expect(parkCreate).toHaveBeenCalledWith(id,"photo")
     expect(adapter.confirm).not.toHaveBeenCalled()
   })
   it("searches all 1,634 explicitly offered candidates without rendering a giant list or guessing",async()=>{

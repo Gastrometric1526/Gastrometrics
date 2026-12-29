@@ -107,6 +107,7 @@ import { updateIngredientPricesAndRecalculate, requestSubRecipePricePrompt, type
 import { ActivityTracker } from "@/lib/activity-tracker"
 import { trackEvent } from "@/lib/analytics/track-event"
 import { logActivity, logPriceRuleChanges, importFormat, notifyAdminActivity } from "@/lib/services/activity-log"
+import { ingredientCreationSource } from "@/lib/services/activity-push"
 import { IngredientAllergenFields } from "@/components/ingredient-allergen-fields"
 import { AllergenReviewBanner, AllergenReviewDialog } from "@/components/allergen-review-dialog"
 import { formatUnitPrice } from "@/lib/currency"
@@ -814,7 +815,10 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
             module: "ingredientes",
             action: "created",
             entityLabel: newIngredient.name,
-            ...(newIngredient.recipeId || newIngredient.category === "Sub Receta / produccion (Mise en place)" ? { metadata: { kind: "subrecipe" } } : {}),
+            metadata: {
+              source: ingredientCreationSource(pendingCode),
+              ...(newIngredient.recipeId || newIngredient.category === "Sub Receta / produccion (Mise en place)" ? { kind: "subrecipe" } : {}),
+            },
           })
         }
 
@@ -843,7 +847,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
     setJustCreatedIngredient(item.id)
     window.dispatchEvent(new CustomEvent("ingredientsUpdated",{detail:{businessId:businessId||"main",action:"create",ingredientId:item.id}}))
     ActivityTracker.addActivity(t("ingredientes_activity_created").replace("{name}",item.name),"ingredient",businessId||undefined,{action:"create",ingredientId:item.id})
-    logActivity({user,businessId:businessId&&businessId!=="main"?businessId:null,module:"ingredientes",action:"created",entityLabel:item.name})
+    logActivity({user,businessId:businessId&&businessId!=="main"?businessId:null,module:"ingredientes",action:"created",entityLabel:item.name,metadata:{source:ingredientCreationSource(pendingCode)}})
     trackEvent("first_ingredient_created",businessId)
   }
 
@@ -1225,7 +1229,7 @@ function IngredientesPageContent({ businessId }: { businessId: string | null }) 
                   <Plus className="h-4 w-4" />
                   {t("ingredientes_new_ingredient_button")}
                 </Button>
-                {user && !bulkTeamPreview && <div className="col-span-2 min-w-0 sm:col-span-1"><IngredientBarcodeScanner key={JSON.stringify([user.id,businessId])} userId={user.id} businessId={businessId} ingredients={ingredients} disabled={isLoading||!!pendingCode} openRequest={scanRequest} onCreate={(identity,provider)=>{if(showAddDialog||showEditDialog||pendingCodeRef.current||!mounted.current||pendingSaveRunning.current)return false;const parked={identity,provider};pendingCodeRef.current=parked;setPendingCode(parked);setNewCodeIngredient(null);return true}}/></div>}
+                {user && !bulkTeamPreview && <div className="col-span-2 min-w-0 sm:col-span-1"><IngredientBarcodeScanner key={JSON.stringify([user.id,businessId])} userId={user.id} businessId={businessId} ingredients={ingredients} disabled={isLoading||!!pendingCode} openRequest={scanRequest} onCreate={(identity,provider,method)=>{if(showAddDialog||showEditDialog||pendingCodeRef.current||!mounted.current||pendingSaveRunning.current)return false;const parked={identity,provider,method};pendingCodeRef.current=parked;setPendingCode(parked);setNewCodeIngredient(null);return true}}/></div>}
                 <Button
                   data-tour="ing-import"
                   variant="outline"

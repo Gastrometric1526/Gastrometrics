@@ -4,7 +4,7 @@ import {ChevronDown,Truck} from "lucide-react"
 import {Button} from "@/components/ui/button"
 import {Input} from "@/components/ui/input"
 import {Dialog,DialogContent,DialogDescription,DialogFooter,DialogHeader,DialogTitle,DialogTrigger} from "@/components/ui/dialog"
-import {ContextualScannerButton} from "@/components/barcode/contextual-scanner"
+import {ContextualScannerButton,type ScannerReadMethod} from "@/components/barcode/contextual-scanner"
 import {createCatalogScannerAdapter} from "@/lib/barcode/catalog-scanner-adapter"
 import {ingredientProviderOperationId,ingredientProviderOptions,supplierIdentityKey} from "@/lib/barcode/provider-options"
 import {SCANNER_PROVIDER_COPY} from "@/lib/i18n/scanner-provider-copy"
@@ -17,7 +17,7 @@ import {useToast} from "@/hooks/use-toast"
 import {getSupabaseBrowserClient} from "@/lib/supabase/client"
 import {hasFeatureAccess} from "@/lib/plan-access"
 
-export function IngredientBarcodeScanner({userId,businessId,ingredients,supplierIngredients=ingredients,disabled,ingredientId,onSaved,onCreate,openRequest}:{userId:string;businessId:string|null;ingredients:readonly Ingredient[];supplierIngredients?:readonly Ingredient[];disabled?:boolean;openRequest?:number;ingredientId?:string;onSaved?:()=>void;onCreate?:(code:BarcodeIdentity,provider?:{id:string;name:string})=>boolean}){
+export function IngredientBarcodeScanner({userId,businessId,ingredients,supplierIngredients=ingredients,disabled,ingredientId,onSaved,onCreate,openRequest}:{userId:string;businessId:string|null;ingredients:readonly Ingredient[];supplierIngredients?:readonly Ingredient[];disabled?:boolean;openRequest?:number;ingredientId?:string;onSaved?:()=>void;onCreate?:(code:BarcodeIdentity,provider:{id:string;name:string}|undefined,method:ScannerReadMethod)=>boolean}){
  const {t,language}=useLanguage(),{toast}=useToast()
  const copy=SCANNER_PROVIDER_COPY[language]
  const [providers,setProviders]=useState<BarcodeProviderRow[]>([]),[providerId,setProviderId]=useState(""),[market,setMarket]=useState("")
@@ -106,7 +106,7 @@ export function IngredientBarcodeScanner({userId,businessId,ingredients,supplier
   call:barcodeCatalog,
   noPackLabel:t("scanner_no_presentation"),confirmedPackLabel:t("barcode_catalog_saved_pack"),currentPackLabel:t("barcode_catalog_current_pack"),
   provider:provider?{id:provider.id,name:provider.name,market}:undefined,
-  parkCreate:onCreate?identity=>active()&&identity.kind!=="internal"&&onCreate(identity,provider):undefined,
+  parkCreate:onCreate?(identity,method)=>active()&&identity.kind!=="internal"&&onCreate(identity,provider,method):undefined,
   onSaved:()=>{toast({title:t("barcode_catalog_saved")});onSaved?.()},
   onError:code=>toast({title:t(code==="barcode_trial_limit"?"scanner_unavailable_limit":code==="barcode_conflict"?"barcode_catalog_conflict":"barcode_catalog_error"),variant:"destructive"})
  })

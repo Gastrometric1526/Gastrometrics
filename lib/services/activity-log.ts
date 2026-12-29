@@ -168,7 +168,16 @@ export function logActivity(params: {
     // Qué fue (nombre de la receta, del ingrediente…) y, en el OCR, qué se leyó (docs/295).
     const label = params.entityLabel?.replace(/"/g, "") || null
     const kind = typeof params.metadata?.kind === "string" ? params.metadata.kind : null
-    notifyAdminActivity({ module: params.module, action: params.action, businessId: params.businessId, count, label, kind })
+    const ingredientEvent = params.module === "ingredientes" && (params.action === "created" || params.action === "imported")
+    const recipeImport = params.module === "recetas" && params.action === "imported"
+    // Forward only the origin/count fields, not file contents, codes, photos or prices.
+    const provenance = ingredientEvent || recipeImport ? {
+      source: params.metadata?.source,
+      format: params.metadata?.format,
+      updated: params.metadata?.updated,
+      newIngredients: params.metadata?.newIngredients,
+    } : {}
+    notifyAdminActivity({ module: params.module, action: params.action, businessId: params.businessId, count, label, kind, ...provenance })
   }
 }
 
