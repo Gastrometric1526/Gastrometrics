@@ -26,6 +26,7 @@ import { recordReferralAtSignup } from "@/lib/services/referrals"
 import { REFERRAL } from "@/lib/referrals"
 import { sendConfirmationEmail } from "@/lib/services/confirmation-email"
 import { freshAcquisition, sanitizeAcquisition } from "@/lib/acquisition"
+import { currentChangelogBaseline } from "@/lib/changelog-visibility"
 
 export async function POST(request: Request) {
   // Límite por IP contra registro masivo (cuentas de spam, o correr Resend a cero
@@ -107,6 +108,8 @@ export async function POST(request: Request) {
         industry_experience: profile.industryExperience || "",
         preferred_language: preferredLanguage,
         product_updates_opt_in: profile.productUpdatesOptIn === true,
+        // La cuenta acaba de crearse: lo ya publicado no es una actualización para ella.
+        ...currentChangelogBaseline(),
         terms_accepted_at: new Date().toISOString(),
         terms_version: CURRENT_LEGAL_VERSION,
         // Registro corto (docs/452): lo que falta se pregunta dentro, en /completar-perfil.

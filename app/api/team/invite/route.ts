@@ -35,6 +35,7 @@ import { getPlanBySlug, getTeamInviteLimit } from "@/lib/plans"
 import { resolveTeamOwnerId } from "@/lib/team/resolve-owner"
 import { adminAccountUrl } from "@/lib/admin/open-account"
 import { emailFrom } from "@/lib/services/email-from"
+import { currentChangelogBaseline } from "@/lib/changelog-visibility"
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null)
@@ -165,7 +166,7 @@ export async function POST(request: Request) {
     email,
     options: {
       redirectTo: `${siteUrl}/reset-password`,
-      data: { invited_by: user.id, invited_by_name: ownerName, full_name: invitedName },
+      data: { invited_by: user.id, invited_by_name: ownerName, full_name: invitedName, ...currentChangelogBaseline() },
     },
   })
 

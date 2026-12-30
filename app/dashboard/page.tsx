@@ -56,7 +56,7 @@ import { OnboardingTour } from "@/components/onboarding-tour"
 import { WhatsNewDialog, WHATS_NEW_OPEN_EVENT } from "@/components/whats-new-dialog"
 import { useModuleReveal } from "@/lib/module-reveal"
 import { NotificationDetailDialog } from "@/components/notification-detail-dialog"
-import { getRecentChangelog, changelogDate } from "@/lib/changelog"
+import { getAccountRecentChangelog, changelogDate } from "@/lib/changelog"
 import { PlanChangeNoticeDialog } from "@/components/plan-change-notice-dialog"
 import { FirstResultTrialDialog } from "@/components/first-result-trial-dialog"
 import { PlanTour } from "@/components/plan-tour"
@@ -427,7 +427,7 @@ function DashboardContent() {
       : []),
   ]
   // Novedades de los últimos 30 días (docs/208): al tocarlas se reabre su ventana con «Ver el tutorial».
-  const newsAlerts = getRecentChangelog().map((entry) => ({
+  const newsAlerts = getAccountRecentChangelog(user?.user_metadata).map((entry) => ({
     key: `news-${entry.version}`,
     text: t("notif_news").replace("{title}", (entry.content[language] || entry.content.es).title),
     date: changelogDate(entry.version),

@@ -18,6 +18,7 @@ import { renderEmailTemplate, escapeHtml } from "@/lib/services/email-templates"
 import { getEmailLabels } from "@/lib/i18n/email-labels"
 import { canonicalSiteUrl } from "@/lib/site-url"
 import { emailFrom } from "@/lib/services/email-from"
+import { currentChangelogBaseline } from "@/lib/changelog-visibility"
 
 export type AdminInviteResult = { ok: true; newAccount: boolean } | { ok: false; error: "email_not_configured" | "link_failed" | "send_failed" }
 
@@ -31,7 +32,7 @@ export async function sendAdminInvite(input: { email: string; invitedBy: string 
   const invite = await admin.auth.admin.generateLink({
     type: "invite",
     email: input.email,
-    options: { redirectTo: `${siteUrl}/reset-password`, data: { admin_invite: true } },
+    options: { redirectTo: `${siteUrl}/reset-password`, data: { admin_invite: true, ...currentChangelogBaseline() } },
   })
   if (invite.data?.properties?.action_link) {
     actionUrl = invite.data.properties.action_link
