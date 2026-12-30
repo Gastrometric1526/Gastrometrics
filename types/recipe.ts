@@ -129,6 +129,8 @@ export interface RecipeIngredient {
 export interface RecipeImportOrigin {
   method: string
   importedAt: string
+  source?: "archivo" | "pegado" | "foto" | "enlace"
+  newIngredients?: number
   url?: string
   author?: string
   file?: string

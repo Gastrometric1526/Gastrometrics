@@ -277,10 +277,11 @@ async function runAllSteps(run: RunState, want: (key: StepKey) => boolean, retry
 
     // Paginado (docs/386): PostgREST corta en 1000 filas sin avisar; con más, faltaban
     // cuentas con receta (recibían el recordatorio de la primera) y las primeras ventas recientes.
-    const recipeCreatedRows = await fetchAllPages<{ user_id: string }>((from, to) =>
-      admin.from("activity_log").select("user_id").eq("module", "recetas").eq("action", "created").order("id").range(from, to),
-    )
-    const accountsWithRecipe = new Set(recipeCreatedRows.map((r) => r.user_id))
+    const [recipeCreatedRows, importedRecipeRows] = await Promise.all([
+      fetchAllPages<{ user_id: string }>((from, to) => admin.from("activity_log").select("user_id").eq("module", "recetas").eq("action", "created").order("id").range(from, to)),
+      fetchAllPages<{ user_id: string }>((from, to) => admin.from("activity_log").select("user_id").eq("module", "recetas").eq("action", "imported").eq("metadata->>recipeSaved", "true").order("id").range(from, to)),
+    ])
+    const accountsWithRecipe = new Set([...recipeCreatedRows, ...importedRecipeRows].map((r) => r.user_id))
 
     const saleRows = await fetchAllPages<{ user_id: string; created_at: string }>((from, to) =>
       admin

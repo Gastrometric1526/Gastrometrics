@@ -17,8 +17,16 @@ import { cn } from "@/lib/utils"
 import type { TranslationKey } from "@/lib/i18n/translations"
 import type { KindSummary } from "@/lib/admin/import-summary"
 import { AccountLink } from "@/components/admin/account-link"
+import type { recipeEventOrigin } from "@/lib/recipe-import/provenance"
+
+export type RecipeEventOrigin = NonNullable<ReturnType<typeof recipeEventOrigin>>
+export function RecipeOriginLabel({ origin }: { origin: RecipeEventOrigin }) {
+  const { t } = useLanguage()
+  return <span className="block text-xs text-muted-foreground">{t(origin.confirmed ? "admin_recipe_origin_saved" : origin.action === "created" ? "admin_recipe_origin_legacy_created" : "admin_recipe_origin_legacy")} · {t(`admin_recipe_origin_${origin.source ?? "unknown"}` as TranslationKey)}</span>
+}
 
 interface UsageEvent {
+  recipeOrigin?: RecipeEventOrigin | null
   createdAt: string
   email: string
   kind: string
@@ -99,6 +107,7 @@ export function UsageEventsPanel() {
           {t("admin_usage_title")}
         </CardTitle>
         <p className="text-sm text-muted-foreground">{t("admin_usage_desc")}</p>
+        <p className="text-xs text-muted-foreground">{t("admin_recipe_origin_note")}</p>
       </CardHeader>
       <CardContent className="space-y-5">
         {/* Ingredientes y recetas por separado (docs/211); 30 días. */}
@@ -178,9 +187,10 @@ export function UsageEventsPanel() {
                       </span>
                       {(e.file || e.source === "pegado" || e.source === "ticket") && (
                         <span className="block max-w-[240px] truncate text-xs text-muted-foreground">
-                          {e.source === "pegado" ? t("admin_usage_source_pegado") : e.source === "ticket" ? t("admin_usage_source_ticket") : e.file}
+                          {e.recipeOrigin ? e.file : e.source === "pegado" ? t("admin_usage_source_pegado") : e.source === "ticket" ? t("admin_usage_source_ticket") : e.file}
                         </span>
                       )}
+                      {e.recipeOrigin && <RecipeOriginLabel origin={e.recipeOrigin} />}
                     </td>
                     <td className="px-3 py-2">{e.kind === "manual" ? (e.language || "—").toUpperCase() : formatLabel(e.format)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">

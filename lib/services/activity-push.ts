@@ -133,6 +133,8 @@ const INGREDIENT_CREATION_LABELS: Record<string, string> = {
   barcode_manual: "por código de barras escrito",
   barcode: "desde el escáner",
 }
+const RECIPE_CREATION_LABELS: Record<string, string> = { manual: "manualmente", copia: "por copia", escalada: "por escalado" }
+const RECIPE_EXTRA_FORMATS: Record<string, string> = { tsv: "TSV", ods: "OpenDocument", numbers: "Numbers", word: "Word", odt: "OpenDocument", rtf: "RTF", html: "HTML", txt: "TXT", json: "JSON", xml: "XML", markdown: "Markdown", archivo: "archivo" }
 const IMPORT_FORMAT_LABELS: Record<string, string> = {
   excel: "Excel", csv: "CSV", pdf: "PDF", foto: "foto (OCR)", texto: "texto", enlace: "enlace web",
 }
@@ -186,6 +188,15 @@ export function activityPushText(input: {
     if (input.count === 0 && positiveInteger(input.updated)) title = "Precios de ingredientes actualizados"
     title += `: ${importOrigin}`
   }
+  if (input.module === "recetas" && input.action === "created") {
+    const method = knownLabel(RECIPE_CREATION_LABELS, input.source)
+    if (method) title += ` ${method}`
+  }
+  if (input.module === "recetas" && input.action === "imported") {
+    if (input.count === 1) title = title.replace("Recetas importadas", "Receta importada").replace("Subrecetas importadas", "Subreceta importada")
+    const method = input.source === "pegado" ? "texto pegado" : knownLabel(IMPORT_FORMAT_LABELS, input.format) ?? knownLabel(RECIPE_EXTRA_FORMATS, input.format) ?? (input.source === "archivo" ? "archivo" : null)
+    if (method) title += `: ${method}`
+  }
   // Sin negocio: la app, la cuenta, el OCR y las descargas no son de un negocio.
   const accountWide = ["cuenta", "respaldo", "manual", "ocr"].includes(input.module)
   const place = accountWide ? null : input.businessName || "Dashboard personal"
@@ -194,7 +205,7 @@ export function activityPushText(input: {
   const prices = input.module === "ingredientes" && input.action === "imported" && positiveInteger(input.updated)
     ? `${input.updated} precio${input.updated === 1 ? " actualizado" : "s actualizados"}` : null
   const recipeIngredients = input.module === "recetas" && input.action === "imported" && positiveInteger(input.newIngredients)
-    ? `${ingredientCount(input.newIngredients)}${knownLabel(IMPORT_FORMAT_LABELS, input.format) ? ` desde ${knownLabel(IMPORT_FORMAT_LABELS, input.format)}` : " al importar"}` : null
+    ? `${ingredientCount(input.newIngredients)} al importar` : null
   const label = input.label?.trim() ? input.label.trim().slice(0, 80) : null
   // Una subreceta nueva queda también como ingrediente: se dice dónde aparece.
   const where = input.module === "recetas" && input.kind === "subrecipe" && input.action === "created" ? "aparece en Ingredientes" : null

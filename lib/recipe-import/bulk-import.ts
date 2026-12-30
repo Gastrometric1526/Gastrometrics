@@ -173,7 +173,7 @@ export function buildImportedRecipe(
       createdAt: now,
       updatedAt: now,
       version: 1,
-      ...(pending.origin ? { importedFrom: pending.origin } : {}),
+      ...(pending.origin ? { importedFrom: { ...pending.origin, importedAt: now } } : {}),
     },
   }
   const unitPrice = suggestedUnitPrice(recipe, costPerServing, pricing.ctx)

@@ -73,15 +73,15 @@ import { DietIcon } from "@/components/icons/diet-icon"
 import { useAuth } from "@/contexts/auth-context"
 import { useFeatureAccess, useActiveMembership } from "@/lib/plan-access"
 import { logActivity } from "@/lib/services/activity-log"
+import { savedRecipeCreation, recipeFormat } from "@/lib/recipe-import/provenance"
 import { BulkDeleteDialog, BulkMigrateDialog, BulkSelectBar, useBulkSelection } from "@/components/bulk-actions"
 import { runBulkMigration } from "@/lib/subrecipe/bulk-migration"
 import { AdminRestrictedPage } from "@/components/admin-restricted"
 import { useNotification } from "@/hooks/use-notification"
 import { formatCurrency } from "@/lib/currency"
 import {
-  getRecipes,
   updateRecipe,
-  saveRecipes,
+  saveRecipeRows,
   deleteRecipe as deleteRecipeFromStorage,
   getTrashedRecipes,
   restoreRecipeFromTrash,
@@ -116,9 +116,6 @@ import type { TranslationKey } from "@/lib/i18n/translations"
 const RecipePDFExportDialog = dynamic(() => import("@/components/recipe-pdf-export-dialog").then((m) => m.RecipePDFExportDialog), { ssr: false })
 const RecipeImportDialog = dynamic(() => import("@/components/recipe-import-dialog").then((m) => m.RecipeImportDialog), { ssr: false })
 const RECIPE_PAGE_SIZE = 80
-
-/** Formas de importar con nombre traducido (docs/398). */
-const IMPORT_METHODS = new Set(["enlace", "excel", "csv", "pdf", "foto", "texto"])
 
 // Clasificaciones disponibles
 // BUG CORREGIDO: esta lista era una copia local con valores que no coinciden con ninguna
@@ -638,7 +635,7 @@ export default function MisRecetasPage() {
   }
 
   // Manejar duplicación
-  const handleDuplicate = (recipe: Recipe) => {
+  const handleDuplicate = async (recipe: Recipe) => {
     try {
       const duplicatedRecipe: Recipe = {
         ...recipe,
@@ -653,9 +650,8 @@ export default function MisRecetasPage() {
         },
       }
 
-      const currentRecipes = getRecipes(businessId)
-      const updatedRecipes = [...currentRecipes, duplicatedRecipe]
-      saveRecipes(updatedRecipes, businessId)
+      await saveRecipeRows([duplicatedRecipe], businessId, user?.id)
+      if (user) logActivity({ user, businessId: businessId !== "main" ? businessId : null, module: "recetas", entityLabel: duplicatedRecipe.name, ...savedRecipeCreation(duplicatedRecipe, false, "copia") })
 
       window.dispatchEvent(
         new CustomEvent("recipesUpdated", {
@@ -1523,7 +1519,7 @@ export default function MisRecetasPage() {
           <div className="rounded-md border border-border p-3 text-xs text-muted-foreground" data-testid="recipe-import-origin">
             <p className="text-foreground">
               {t("misrecetas_detail_imported")
-                .replace("{method}", IMPORT_METHODS.has(detailsRecipe.metadata.importedFrom.method) ? t(`import_method_${detailsRecipe.metadata.importedFrom.method}` as TranslationKey) : detailsRecipe.metadata.importedFrom.method)
+                .replace("{method}", recipeFormat(detailsRecipe.metadata.importedFrom.method) ? t(`import_method_${detailsRecipe.metadata.importedFrom.method}` as TranslationKey) : detailsRecipe.metadata.importedFrom.method)
                 .replace("{date}", formatDate(detailsRecipe.metadata.importedFrom.importedAt))}
             </p>
             {detailsRecipe.metadata.importedFrom.author && (

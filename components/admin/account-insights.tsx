@@ -47,7 +47,7 @@ import type { AccountInsights } from "@/lib/admin/account-insights-server";
 import { formatDate, formatDateTime, formatDayMonth } from "@/lib/date-format"
 import { useAdminTick } from "@/components/admin/live"
 import { AccountLink } from "@/components/admin/account-link"
-import { KIND_KEY } from "@/components/admin/usage-events-panel"
+import { KIND_KEY, RecipeOriginLabel } from "@/components/admin/usage-events-panel"
 import { AccountMessageHistory } from "@/components/admin/account-message-history"
 
 const DAY_MS = 86_400_000
@@ -958,7 +958,7 @@ export function AccountInsightsPanel({ userId, businesses }: { userId: string; b
         )}
       </Section>
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-        <Section icon={Upload} title={`${t("admin_insights_section_imports")} (${imports.length})`}>
+        <Section icon={Upload} title={`${t("admin_recipe_origin_section")} (${imports.length})`}>
           {imports.length ? (
             <ul className="max-h-60 space-y-1.5 overflow-y-auto text-sm">
               {imports.map((im, i) => (
@@ -971,6 +971,7 @@ export function AccountInsightsPanel({ userId, businesses }: { userId: string; b
                     {im.count !== null ? ` · ${t("admin_insights_import_rows").replace("{n}", String(im.count))}` : ""}
                     {im.updated ? ` · ${t("admin_usage_updated_prices").replace("{n}", String(im.updated))}` : ""}
                     {im.newIngredients ? ` · ${t("admin_usage_new_ingredients").replace("{n}", String(im.newIngredients))}` : ""}
+                    {im.recipeOrigin && <RecipeOriginLabel origin={im.recipeOrigin} />}
                   </span>
                   <span className="text-xs text-muted-foreground">{dateTime(im.at)}</span>
                 </li>

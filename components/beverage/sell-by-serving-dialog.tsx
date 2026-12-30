@@ -18,6 +18,7 @@ import { ToastAction } from "@/components/ui/toast"
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/contexts/auth-context"
 import { logActivity } from "@/lib/services/activity-log"
+import { savedRecipeCreation } from "@/lib/recipe-import/provenance"
 import { useLanguage } from "@/contexts/language-context"
 import { formatCurrency, getCurrentCurrencyCode } from "@/lib/currency"
 import { roundSalePrice } from "@/lib/price-rounding"
@@ -185,7 +186,7 @@ export function SellByServingDialog({ ingredient: openIngredient, businessId, on
           user,
           businessId: businessId && businessId !== "main" ? businessId : null,
           module: "recetas",
-          action: "created",
+          ...savedRecipeCreation(saved, false),
           entityLabel: saved.name,
         })
       }

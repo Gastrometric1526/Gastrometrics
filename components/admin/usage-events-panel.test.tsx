@@ -40,7 +40,9 @@ describe("/admin → Importaciones (docs/211)", () => {
       events: [
         { createdAt: at, email: "a@x.test", kind: "ingredientes", format: "excel", count: 120, file: "proveedores.xlsx", language: null, source: "archivo", updated: 0 },
         { createdAt: at, email: "a@x.test", kind: "ingredientes", format: "foto", count: 0, file: null, language: null, source: "ticket", updated: 8 },
-        { createdAt: at, email: "b@x.test", kind: "recetas", format: "excel", count: 1, file: "Pollo.xlsm", language: null, newIngredients: 4 },
+        { createdAt: at, email: "b@x.test", kind: "recetas", format: "excel", count: 1, file: "Pollo", language: null, newIngredients: 4, recipeOrigin:{confirmed:true,source:"archivo",format:"excel",action:"imported"} },
+        { createdAt: at, email: "a@x.test", kind: "recetas", format: null, count: 1, file: "Copia de Pan", language: null, recipeOrigin:{confirmed:true,source:"copia",format:null,action:"created"} },
+        { createdAt: at, email: "a@x.test", kind: "recetas", format: "pdf", count: 1, file: "Intento anterior", language: null, recipeOrigin:{confirmed:false,source:null,format:"pdf",action:"imported"} },
         { createdAt: at, email: "c@x.test", kind: "manual", format: null, count: null, file: null, language: "es" },
       ],
     }
@@ -61,7 +63,11 @@ describe("/admin → Importaciones (docs/211)", () => {
       recetas.click()
     })
     const body = container.querySelector("tbody")!.textContent ?? ""
-    expect(body).toContain("Pollo.xlsm")
+    expect(body).toContain("Pollo")
+    expect(body).toContain("Guardado confirmado")
+    expect(body).toContain("Copia de Pan")
+    expect(body).toContain("Registro anterior: guardado no verificado")
+    expect(body).toContain("Origen desconocido")
     expect(body).not.toContain("proveedores.xlsx")
   })
 })
