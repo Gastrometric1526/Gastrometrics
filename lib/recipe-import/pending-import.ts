@@ -24,6 +24,7 @@ export interface PendingRecipeImport {
   ingredients: PendingImportIngredient[]
   /** De dónde vino (docs/398): queda en `metadata.importedFrom` de la receta. */
   origin?: RecipeImportOrigin
+  accountId?: string
 }
 
 const keyFor = (businessId?: string | null) => `gm_recipe_import:${businessId || "main"}`
@@ -36,12 +37,15 @@ export function setPendingImport(businessId: string | null | undefined, payload:
   }
 }
 
-export function takePendingImport(businessId: string | null | undefined): PendingRecipeImport | null {
+export function takePendingImport(businessId: string | null | undefined, userId?: string): PendingRecipeImport | null {
+  // Wait for authenticated identity before consuming personal or shared pending data.
+  if (!userId) return null
   try {
     const raw = sessionStorage.getItem(keyFor(businessId))
     if (!raw) return null
     sessionStorage.removeItem(keyFor(businessId))
-    return JSON.parse(raw) as PendingRecipeImport
+    const pending = JSON.parse(raw) as PendingRecipeImport
+    return pending.accountId === userId ? pending : null
   } catch {
     return null
   }

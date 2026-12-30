@@ -100,6 +100,16 @@ describe("origen de ingredientes en avisos de administración", () => {
     expect(activityPushText({ ...base, action: "imported", label: null, source: "pegado", format: "texto", count: 1, updated: 1 })).toEqual({ title: "Ingredientes importados: texto pegado", body: "Ana · Dashboard personal · 1 ingrediente nuevo · 1 precio actualizado" })
   })
   it("shows new ingredients resulting from a recipe import without a second event", () => {
-    expect(activityPushText({ ...base, module: "recetas", action: "imported", label: "Pan", count: 1, newIngredients: 2, format: "pdf" })).toEqual({ title: "Recetas importadas", body: "Ana · Pan · Dashboard personal · 2 ingredientes nuevos desde PDF" })
+    expect(activityPushText({ ...base, module: "recetas", action: "imported", label: "Pan", count: 1, newIngredients: 2, format: "pdf" })).toEqual({ title: "Receta importada: PDF", body: "Ana · Pan · Dashboard personal · 2 ingredientes nuevos al importar" })
   })
+})
+
+it("recipe origin is visible even with no new ingredients and never applies to edits",()=>{
+  const base={module:"recetas",action:"imported",who:"Ana",count:1}
+  expect(activityPushText({...base,source:"foto",format:"foto"}).title).toBe("Receta importada: foto (OCR)")
+  expect(activityPushText({...base,source:"archivo",format:"word"}).title).toBe("Receta importada: Word")
+  expect(activityPushText({...base,source:"pegado",format:"texto"}).title).toBe("Receta importada: texto pegado")
+  expect(activityPushText({...base,source:"enlace",format:"enlace"}).title).toBe("Receta importada: enlace web")
+  expect(activityPushText({...base,action:"created",source:"copia"}).title).toBe("Receta creada por copia")
+  expect(activityPushText({...base,action:"updated",source:"foto",format:"foto"}).title).toBe("Receta editada")
 })

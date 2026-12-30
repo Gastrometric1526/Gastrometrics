@@ -8,21 +8,24 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
-import { onboardingBarStep, readOnboardingActive, type OnboardingStep } from "@/lib/onboarding"
+import { onboardingBarStep, readOnboardingActive, matchesWelcomeScope, withWelcomeBusiness, type OnboardingStep } from "@/lib/onboarding"
 
 
 export function OnboardingBar() {
   const { t } = useLanguage()
+  const { user } = useAuth()
   const pathname = usePathname() ?? ""
+  const businessId = useSearchParams().get("business")
   const [step, setStep] = useState<OnboardingStep | null>(null)
 
   useEffect(() => {
-    setStep(onboardingBarStep(readOnboardingActive(), pathname))
-  }, [pathname])
+    setStep(matchesWelcomeScope(businessId) ? onboardingBarStep(readOnboardingActive(user?.id), pathname) : null)
+  }, [pathname, businessId, user?.id])
 
   if (!step) return null
   return (
@@ -34,10 +37,10 @@ export function OnboardingBar() {
         </div>
         <div className="flex shrink-0 gap-2">
           <Button asChild variant="ghost" size="sm" className="flex-1 sm:flex-none">
-            <Link href={`/bienvenida?paso=${step}`}>{t("welcome_back")}</Link>
+            <Link href={withWelcomeBusiness(`/bienvenida?paso=${step}`, businessId)}>{t("welcome_back")}</Link>
           </Button>
           <Button asChild size="sm" className="flex-1 sm:flex-none">
-            <Link href={step === 1 ? "/bienvenida?paso=2" : "/bienvenida?paso=listo"}>
+            <Link href={withWelcomeBusiness(step === 1 ? "/bienvenida?paso=2" : "/bienvenida?paso=listo", businessId)}>
               {t("welcome_next")}
               <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" />
             </Link>

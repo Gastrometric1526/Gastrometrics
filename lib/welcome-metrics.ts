@@ -15,6 +15,12 @@ export const WELCOME_EVENTS = [
   "skipped:1",
   "skipped:2",
   "done",
+  "v2:shown",
+  "v2:done",
+  "v2:skipped",
+  "v2:skipped:hello",
+  "v2:skipped:1",
+  "v2:skipped:2",
 ] as const
 
 export type WelcomeEvent = (typeof WELCOME_EVENTS)[number]
@@ -65,15 +71,19 @@ export function summarizeWelcome(rows: { event_name: string; business_id: string
     withData: 0, donePercent: 0, skippedPercent: 0, withDataPercent: 0,
   }
   for (const [account, kinds] of byAccount) {
-    if (!kinds.has("shown")) continue
+    if (!kinds.has("shown") && !kinds.has("v2:shown")) continue
     s.shown++
-    if (kinds.has("done")) s.done++
+    if (kinds.has("done") || kinds.has("v2:done")) s.done++
     else {
-      const at = (["hello", "1", "2"] as const).filter((step) => kinds.has(`skipped:${step}`)).pop()
+      const steps = ["hello", "1", "2"] as const
+      const currentSkipAt = steps.filter(step => kinds.has(`v2:skipped:${step}`)).pop()
+      const currentSkip = !!currentSkipAt || kinds.has("v2:skipped")
+      const at = currentSkip ? currentSkipAt : kinds.has("v2:shown") ? undefined : steps.filter(step => kinds.has(`skipped:${step}`)).pop()
       if (at) {
         s.skipped++
         s.skippedAt[at]++
-      } else s.pending++
+      } else if (currentSkip) s.skipped++
+      else s.pending++
     }
     if (kinds.has("import:1")) s.import1++
     if (kinds.has("manual:1")) s.manual1++
@@ -98,23 +108,32 @@ export interface WelcomeAccountRow {
 }
 
 export function welcomeAccounts(
-  users: { id: string; email?: string; confirmed: boolean; state?: "done" | "skipped" }[],
+  users: { id: string; email?: string; confirmed: boolean; state?: "done" | "skipped"; stateVersion?: string }[],
   rows: { event_name: string; business_id: string | null; created_at: string }[],
 ): WelcomeAccountRow[] {
   const latestTerminal = new Map<string, { status: "done" | "skipped"; at: string }>()
   const seen = new Set<string>()
+  const completed = new Set<string>()
+  const shownV2 = new Set<string>()
+  const terminalV2 = new Map<string, { status: "done" | "skipped"; at: string }>()
   for (const row of rows) {
     if (!row.business_id || !row.event_name.startsWith(WELCOME_EVENT_PREFIX)) continue
     const event = row.event_name.slice(WELCOME_EVENT_PREFIX.length)
     if (!isWelcomeEvent(event)) continue
     seen.add(row.business_id)
-    const status = event === "done" ? "done" : event.startsWith("skipped:") ? "skipped" : null
+    if (event === "v2:shown") shownV2.add(row.business_id)
+    const status = event === "done" || event === "v2:done" ? "done" : event.startsWith("skipped:") || event === "v2:skipped" || event.startsWith("v2:skipped:") ? "skipped" : null
     if (!status) continue
+    if (status === "done") completed.add(row.business_id)
+    if (event.startsWith("v2:")) {
+      const previous = terminalV2.get(row.business_id)
+      if (!previous || row.created_at > previous.at) terminalV2.set(row.business_id, { status, at: row.created_at })
+    }
     const prior = latestTerminal.get(row.business_id)
     if (!prior || row.created_at > prior.at) latestTerminal.set(row.business_id, { status, at: row.created_at })
   }
   return users.map((u) => ({
     userId: u.id, email: u.email || "", confirmed: u.confirmed,
-    status: u.state ?? latestTerminal.get(u.id)?.status ?? (seen.has(u.id) ? "pending" : "unrecorded"),
+    status: u.state === "done" || completed.has(u.id) ? "done" : u.stateVersion ? (u.state ?? terminalV2.get(u.id)?.status ?? "unrecorded") : terminalV2.get(u.id)?.status ?? (shownV2.has(u.id) && latestTerminal.get(u.id)?.status !== "done" ? "pending" : u.state ?? latestTerminal.get(u.id)?.status ?? (seen.has(u.id) ? "pending" : "unrecorded")),
   }))
 }

@@ -20,6 +20,7 @@ import type { FeatureKey } from "@/lib/plans";
 import { adminReferralSummary } from "@/lib/services/referrals";
 import type { PaymentRecord } from "@/lib/payment-notice";
 import { exampleNamesFor } from "@/lib/example-seed";
+import { recipeEventOrigin } from "@/lib/recipe-import/provenance";
 
 async function allRows<T>(
   build: (
@@ -409,16 +410,18 @@ export async function getAccountInsights(userId: string) {
     paymentConfirmations: ((appMeta.payment_history as PaymentRecord[] | undefined) || []).slice(0, 12),
     // Importaciones y descargas del manual de esta cuenta, y su chat de soporte (docs/214).
     imports: activity
-      .filter((a) => a.action === "imported")
+      .filter((a) => a.action === "imported" || (a.module === "recetas" && a.action === "created"))
       .map((a) => {
         const m = (a.metadata || {}) as Record<string, unknown>
         const num = (v: unknown) => (typeof v === "number" ? v : null)
+        const recipeOrigin = recipeEventOrigin(a.module, a.action, m)
         return {
+          recipeOrigin,
           at: a.created_at,
           kind: a.module,
-          file: a.entity_label || (typeof m.file === "string" ? m.file : null),
-          format: typeof m.format === "string" ? m.format : null,
-          source: typeof m.source === "string" ? m.source : null,
+          file: a.entity_label || (!recipeOrigin && typeof m.file === "string" ? m.file : null),
+          format: recipeOrigin ? recipeOrigin.format : typeof m.format === "string" ? m.format : null,
+          source: recipeOrigin ? recipeOrigin.source : typeof m.source === "string" ? m.source : null,
           count: num(m.count),
           updated: num(m.updated),
           newIngredients: num(m.newIngredients),

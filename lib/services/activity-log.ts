@@ -169,7 +169,7 @@ export function logActivity(params: {
     const label = params.entityLabel?.replace(/"/g, "") || null
     const kind = typeof params.metadata?.kind === "string" ? params.metadata.kind : null
     const ingredientEvent = params.module === "ingredientes" && (params.action === "created" || params.action === "imported")
-    const recipeImport = params.module === "recetas" && params.action === "imported"
+    const recipeImport = params.module === "recetas" && (params.action === "imported" || params.action === "created")
     // Forward only the origin/count fields, not file contents, codes, photos or prices.
     const provenance = ingredientEvent || recipeImport ? {
       source: params.metadata?.source,

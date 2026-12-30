@@ -2,7 +2,8 @@
 
 import { ImportIngredientPicker } from "@/components/import-ingredient-picker"
 import { documentKind, documentText } from "@/lib/file-text"
-import { logActivity, importFormat } from "@/lib/services/activity-log"
+import { recordSavedRecipeBatch } from "@/lib/recipe-import/saved-activity"
+import { recipeFileOrigin, isFullTextReplacement, type RecipeImportFormat } from "@/lib/recipe-import/provenance"
 import { useAuth } from "@/contexts/auth-context"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
@@ -136,7 +137,9 @@ export function RecipeImportDialog({
   initialFile?: File | null
 }) {
   const { user } = useAuth()
-  const lastImport = useRef<{ format: string; name: string }>({ format: "texto", name: "" })
+  const confirmingImport = useRef(false)
+  const loggedBulk = useRef(new Set<string>())
+  const lastImport = useRef<{ format: RecipeImportFormat; source: "archivo" | "pegado" | "foto" | "enlace"; name: string }>({ format: "texto", source: "pegado", name: "" })
   const { t, language } = useLanguage()
   // Solo se registra el uso del OCR para medirlo (docs/153); no hay límite.
   const logOcrRead = useOcrUsage()
@@ -200,6 +203,7 @@ export function RecipeImportDialog({
   )
 
   const reset = () => {
+    lastImport.current = { format: "texto", source: "pegado", name: "" }
     setText("")
     setParsed(null)
     setRows([])
@@ -446,7 +450,7 @@ export function RecipeImportDialog({
     ) : null
 
   const onFile = async (file: File) => {
-    lastImport.current = { format: importFormat(file), name: file.name }
+    lastImport.current = { ...recipeFileOrigin(file), name: file.name }
     const kind = documentKind(file)
     if (kind === "image") {
       if (!OCR_AVAILABLE) {
@@ -559,7 +563,7 @@ export function RecipeImportDialog({
       } catch {
         /* se guarda tal cual */
       }
-      lastImport.current = { format: "enlace", name: host }
+      lastImport.current = { format: "enlace", source: "enlace", name: host }
       urlOrigin.current = { url: data.url || link, author: "" }
       setOcr(null)
       if (data.recipes.length > 1) {
@@ -675,7 +679,10 @@ export function RecipeImportDialog({
   }
 
   const confirm = async () => {
-    if (!parsed) return
+    if (!parsed || !user || confirmingImport.current) return
+    const source = { ...lastImport.current }
+    const webOrigin = urlOrigin.current
+    confirmingImport.current = true
     setBusy("save")
     try {
       const now = new Date().toISOString()
@@ -709,6 +716,7 @@ export function RecipeImportDialog({
       }
       const portions = Math.max(1, Number(servings) || 1)
       setPendingImport(businessId, {
+        accountId: user.id,
         name: name.trim(),
         servings: portions,
         yieldAmount: parsed.yieldAmount ?? portions,
@@ -717,27 +725,18 @@ export function RecipeImportDialog({
         observations: parsed.notes,
         ingredients: items,
         origin: {
-          method: lastImport.current.format,
+          method: source.format,
+          source: source.source,
+          newIngredients: createdByName.size,
           importedAt: new Date().toISOString(),
-          ...(lastImport.current.format === "enlace" && urlOrigin.current
-            ? { url: urlOrigin.current.url, ...(urlOrigin.current.author ? { author: urlOrigin.current.author } : {}) }
-            : lastImport.current.name
-              ? { file: lastImport.current.name }
+          ...(source.format === "enlace" && webOrigin
+            ? { url: webOrigin.url, ...(webOrigin.author ? { author: webOrigin.author } : {}) }
+            : source.name
+              ? { file: source.name }
               : {}),
         },
       })
-      // Receta importada en el registro real (docs/208): la ve /admin con su formato.
-      if (user) {
-        logActivity({
-          user,
-          businessId: businessId && businessId !== "main" ? businessId : null,
-          module: "recetas",
-          action: "imported",
-          entityLabel: name.trim(),
-          metadata: { count: 1, newIngredients: createdByName.size, format: lastImport.current.format, file: lastImport.current.name },
-        })
-      }
-      lastImport.current = { format: "texto", name: "" }
+      // Only a successful save of the technical sheet confirms an imported recipe.
       onOpenChange(false)
       reset()
       router.push(businessId && businessId !== "main" ? `/ficha-tecnica?business=${encodeURIComponent(businessId)}` : "/ficha-tecnica")
@@ -745,6 +744,8 @@ export function RecipeImportDialog({
       console.error("[recipe-import] Error creando ingredientes:", error)
       toast({ title: t("recipe_import_save_error"), variant: "destructive" })
       setBusy(null)
+    } finally {
+      confirmingImport.current = false
     }
   }
 
@@ -769,10 +770,11 @@ export function RecipeImportDialog({
    * elegida, sigue el camino de siempre (revisar y abrir en la Ficha).
    */
   const confirmMulti = async () => {
-    if (!multi || busy) return
+    if (!multi || !user || busy || confirmingImport.current) return
     const chosen = multi.map((m, i) => ({ ...m, name: multiName(m, i) })).filter((m) => m.selected)
     if (!chosen.length) return
     if (chosen.length === 1) return analyze(chosen[0].text, true)
+    confirmingImport.current = true
     setBusy("bulk")
     setBulkProgress({ done: 0, total: chosen.length })
     try {
@@ -781,6 +783,7 @@ export function RecipeImportDialog({
       const lang = (detected && SUPPORTED_LANGUAGES.find((l) => OCR_LANG[l.code] === detected)?.code) || language
       const origin = {
         method: lastImport.current.format,
+        source: lastImport.current.source,
         importedAt: new Date().toISOString(),
         ...(lastImport.current.name ? { file: lastImport.current.name } : {}),
       }
@@ -810,16 +813,7 @@ export function RecipeImportDialog({
       })
       if (result.saved.length) {
         trackEvent("first_recipe_created", business)
-        if (user) {
-          logActivity({
-            user,
-            businessId: businessId && businessId !== "main" ? businessId : null,
-            module: "recetas",
-            action: "imported",
-            entityLabel: result.saved.map((r) => r.name).join(", "),
-            metadata: { count: result.saved.length, newIngredients: result.newIngredients, format: lastImport.current.format, file: lastImport.current.name },
-          })
-        }
+        recordSavedRecipeBatch({ user, businessId: business, saved: result.saved, origin, newIngredients: result.newIngredients, loggedCreation: loggedBulk.current })
       }
       setBulkResult(result)
       setMulti(null)
@@ -827,6 +821,7 @@ export function RecipeImportDialog({
       console.error("[recipe-import] Varias recetas:", error)
       toast({ title: t("recipe_import_save_error"), variant: "destructive" })
     } finally {
+      confirmingImport.current = false
       setBusy(null)
       setBulkProgress(null)
     }
@@ -851,6 +846,19 @@ export function RecipeImportDialog({
   const lowLines = ocr?.lines.filter((l) => l.confidence < LOW_CONFIDENCE) ?? []
   const pickFile = (input: HTMLInputElement | null) => input?.click()
   const chooseMode = (next: ImportMode) => setMode(next)
+  const startNewTextSource = () => {
+    if (lastImport.current.source === "pegado") return
+    lastImport.current = { format: "texto", source: "pegado", name: "" }
+    urlOrigin.current = null
+    photoRef.current = null
+    pdfRef.current = null
+    setOcr(null)
+    setOcrLangUsed(null)
+    setPdfInfo(null)
+    setMulti(null)
+    setWorkbookList(null)
+    setMode("text")
+  }
   const onInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     e.target.value = ""
@@ -867,6 +875,7 @@ export function RecipeImportDialog({
     <Dialog
       open={open}
       onOpenChange={(o) => {
+        if (!o && confirmingImport.current) return
         if (!o) reset()
         onOpenChange(o)
       }}
@@ -1233,7 +1242,19 @@ export function RecipeImportDialog({
               <Textarea
                 ref={textRef}
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onPaste={(e) => {
+                  const field = e.currentTarget
+                  const pasted = e.clipboardData.getData("text/plain")
+                  if (lastImport.current.source !== "pegado" && isFullTextReplacement(text,pasted,field.selectionStart,field.selectionEnd)) {
+                    e.preventDefault()
+                    startNewTextSource()
+                    setText(pasted)
+                  }
+                }}
+                onChange={(e) => {
+                  if (text.trim() && !e.target.value.trim()) startNewTextSource()
+                  setText(e.target.value)
+                }}
                 rows={ocr ? 16 : 12}
                 autoFocus={mode === "text"}
                 placeholder={t("recipe_import_placeholder")}

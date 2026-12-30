@@ -40,7 +40,7 @@ import { ActivityTracker } from "@/lib/activity-tracker"
 import { trackEvent } from "@/lib/analytics/track-event"
 import { getIngredients, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
 import { takePendingImport, buildImportedRows } from "@/lib/recipe-import/pending-import"
-import { finishOnboardingFromRecipe, readOnboardingActive } from "@/lib/onboarding"
+import { readOnboardingActive } from "@/lib/onboarding"
 import { highlightMissingField } from "@/lib/field-highlight"
 import { stopSyncingCopy, syncMigratedCopies } from "@/lib/subrecipe/migration"
 import { hasActiveMembership } from "@/lib/plan-access"
@@ -95,7 +95,7 @@ import {
 import { BeverageServiceCard, BeverageSourceCard, RecipeKindPicker, type RecipeKind } from "./beverage-sections"
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/contexts/auth-context"
-import { logActivity } from "@/lib/services/activity-log"
+import { recordSavedRecipe } from "@/lib/recipe-import/saved-activity"
 import { useLanguage } from "@/contexts/language-context"
 import { getClassificationLabel } from "@/lib/classification-labels"
 import { getRecipeStepLabel } from "@/lib/recipe-step-labels"
@@ -341,6 +341,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
   // Negocio en el que se aplicó una receta importada: si el efecto vuelve a correr
   // (p. ej. llega userId), el borrador viejo no debe pisar la importación.
   const importAppliedForRef = useRef<string | null>(null)
+  const loggedCreation = useRef(new Set<string>())
   const [restoredDraftAt, setRestoredDraftAt] = useState<string | null>(null)
   const [showClearConfirm, setShowClearConfirm] = useState(false)
 
@@ -378,7 +379,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
       // Receta importada desde texto/archivo/foto (docs/145, components/recipe-import-dialog.tsx):
       // gana sobre el borrador porque la persona acaba de pedirla.
       if (!isNewRecipe) importAppliedForRef.current = null
-      const pendingImport = isNewRecipe ? takePendingImport(businessId) : null
+      const pendingImport = isNewRecipe ? takePendingImport(businessId, userId) : null
       if (pendingImport) {
         importAppliedForRef.current = businessId
         draftBusinessRef.current = businessId
@@ -1344,7 +1345,11 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         recipeToSave = independentScaledRecipe(recipeToSave, recipe, calculations.baseYield, copyId, scaledCopyName.trim(), !isNewRecipe)
       }
       const isUpdate = mode === "edit" && !paxIsActive
+      if (!isUpdate && !recipeToSave.metadata.copiedFrom && recipeToSave.metadata.importedFrom) {
+        recipeToSave = { ...recipeToSave, metadata: { ...recipeToSave.metadata, importedFrom: { ...recipeToSave.metadata.importedFrom, importedAt: new Date().toISOString() } } }
+      }
       const savedRecipe = await saveRecipe(recipeToSave, businessId)
+      recordSavedRecipe({ recipe: savedRecipe, user, businessId, isUpdate, newRecipe: isNewRecipe, source: paxIsActive && !isNewRecipe ? "escalada" : "manual", loggedCreation: loggedCreation.current })
       // Copias migradas que se mantienen iguales a esta receta (docs/264): se actualizan solas.
       if (isUpdate && !hasActiveMembership()) {
         const synced = await syncMigratedCopies(savedRecipe, businessId)
@@ -1386,18 +1391,6 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
         }
       }
 
-      if (user) {
-        logActivity({
-          user,
-          businessId: businessId !== "main" ? businessId : null,
-          module: "recetas",
-          action: isUpdate ? "updated" : "created",
-          entityLabel: savedRecipe.name,
-          // El aviso de /admin dice si es subreceta o no (docs/336).
-          metadata: { kind: savedRecipe.classification === SUBRECIPE_CLASSIFICATION || savedRecipe.isSubRecipe ? "subrecipe" : "dish" },
-        })
-      }
-
       // La receta ya existe de verdad — el borrador sobra.
       if (isNewRecipe && userId) {
         draftDisabledRef.current = true
@@ -1408,15 +1401,12 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
       // vino de una importación, Mis Recetas ofrece importar la siguiente (docs/148).
       const params = new URLSearchParams()
       if (businessId && businessId !== "main") params.set("business", businessId)
-      if (isNewRecipe && importAppliedForRef.current === businessId) params.set("imported", "1")
+      if (isNewRecipe && savedRecipe.metadata.importedFrom) params.set("imported", "1")
       // Mis Recetas resalta la receta guardada y explica qué se puede hacer con ella (docs/219).
       params.set("saved", savedRecipe.id)
       // El tutorial guiado (docs/221) pasa a Mis Recetas solo con la receta guardada de verdad.
       signalJourney("recipe-saved", { id: savedRecipe.id })
       toast({ title: t("ficha_saved_to_recipes_title").replace("{name}", savedRecipe.name), description: t("ficha_saved_to_recipes_desc") })
-      // Guardar una receta desde la bienvenida la termina (pedido del dueño, docs/421): sin la
-      // barra «Paso … de 2» ni la vuelta a la bienvenida después de guardar.
-      if (isNewRecipe && readOnboardingActive() && userId) finishOnboardingFromRecipe(userId)
       router.push(params.size ? `/mis-recetas?${params}` : "/mis-recetas")
     } catch (error) {
       console.error("Error al guardar la receta:", error)

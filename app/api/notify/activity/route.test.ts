@@ -95,7 +95,7 @@ describe("/api/notify/activity", () => {
     expect(push).toHaveBeenLastCalledWith(expect.objectContaining({ title:"Ingredientes importados: CSV", body:"Ana · ana@correo.com · Dashboard personal · 4 ingredientes nuevos · 1 precio actualizado" }))
     logActivity({ user: user!, businessId: null, module: "recetas", action: "imported", metadata: { count: 1, newIngredients: 3, format: "pdf" } })
     await Promise.all(requests)
-    expect(push).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Recetas importadas", body: "Ana · ana@correo.com · Dashboard personal · 3 ingredientes nuevos desde PDF" }))
+    expect(push).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Receta importada: PDF", body: "Ana · ana@correo.com · Dashboard personal · 3 ingredientes nuevos al importar" }))
     expect(push).toHaveBeenCalledTimes(3)
   })
 

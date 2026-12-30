@@ -13,14 +13,18 @@ import { formatCurrency, getCurrentCurrencyCode } from "@/lib/currency"
 import { QUICK_UNITS, buildQuickRecipe, quickLineCost, quickUseUnit, type QuickBuyUnit } from "@/lib/quick-recipe"
 import { addIngredient } from "@/lib/storage/ingredients"
 import { saveRecipe } from "@/lib/storage/recipes"
+import { logActivity } from "@/lib/services/activity-log"
+import { savedRecipeCreation } from "@/lib/recipe-import/provenance"
+import { useAuth } from "@/contexts/auth-context"
 import { unitAbbreviations } from "@/types/ingredient"
 
 type Row = { id: number; name: string; bought: string; buyUnit: QuickBuyUnit; paid: string; used: string }
 const emptyRow = (id: number): Row => ({ id, name: "", bought: "1", buyUnit: "kilogramos", paid: "", used: "" })
 const MAX_ROWS = 8
 
-export function QuickFirstRecipe({ onSaved, onBack }: { onSaved: () => void; onBack: () => void }) {
+export function QuickFirstRecipe({ onSaved, onBack, businessId }: { onSaved: () => void; onBack: () => void; businessId?: string | null }) {
   const { t } = useLanguage()
+  const { user } = useAuth()
   const [name, setName] = useState("")
   const [portions, setPortions] = useState("")
   const [rows, setRows] = useState<Row[]>([emptyRow(1), emptyRow(2), emptyRow(3)])
@@ -43,12 +47,13 @@ export function QuickFirstRecipe({ onSaved, onBack }: { onSaved: () => void; onB
       for (const [i, ingredient] of built.ingredients.entries()) {
         const key = `${ingredient.name}|${ingredient.unit}|${ingredient.pricing.pricePerUnit}`
         if (!done[key]) {
-          await addIngredient(ingredient, "main")
+          await addIngredient(ingredient, businessId ?? "main")
           done[key] = ingredient.id
         }
         built.recipe.ingredients[i].ingredientId = done[key]
       }
-      await saveRecipe(built.recipe, "main")
+      const savedRecipe = await saveRecipe(built.recipe, businessId || "main")
+      if (user) logActivity({ user, businessId: businessId && businessId !== "main" ? businessId : null, module: "recetas", entityLabel: savedRecipe.name, ...savedRecipeCreation(savedRecipe, false) })
       onSaved()
     } catch {
       setSaved(done)
