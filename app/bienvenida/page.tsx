@@ -7,8 +7,8 @@
  * Ingredientes y de Mis Recetas (pedido del dueño, docs/412: antes se cambiaba de pantalla y la ventana
  * tardaba en aparecer); hacerlo a mano abre Ingredientes o la Ficha Técnica con una barra de avance
  * (`OnboardingBar`) que trae de vuelta aquí.
- * «Saltar» guarda la marca en la cuenta y no vuelve nunca; terminarla, igual. Reglas en
- * `lib/onboarding.ts`.
+ * «Saltar» o terminar guarda la decisión versionada. La elegibilidad decide si existe una
+ * segunda oportunidad histórica; nunca se reinician datos ni se mezclan espacios.
  */
 
 import { Suspense, useEffect, useMemo, useState } from "react"
@@ -25,7 +25,8 @@ import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
 import { isExampleIngredientName, isExampleRecipeName } from "@/lib/example-seed"
 import dynamic from "next/dynamic"
 import { usePageFileDrop } from "@/components/global-file-drop"
-import { onboardingCheckedKey, saveOnboardingState, setOnboardingActive, trackWelcome, type OnboardingStep } from "@/lib/onboarding"
+import { onboardingCheckedKey, saveOnboardingState, setOnboardingActive, trackWelcome, withWelcomeBusiness, type OnboardingStep } from "@/lib/onboarding"
+import type { WelcomeTarget } from "@/lib/welcome-eligibility"
 import { goalDestination } from "@/lib/first-goal"
 import { hasFeatureAccess } from "@/lib/plan-access"
 import { journeyAfterWelcome, readJourney, writeJourney } from "@/lib/journey"
@@ -56,7 +57,11 @@ function WelcomeContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const screen = screenFrom(searchParams.get("paso"))
-  const [checked, setChecked] = useState(screen !== "hello")
+  const requestedBusiness = searchParams.get("business")
+  const [checkedFor, setCheckedFor] = useState<string | null>(null)
+  const checked = !!user && checkedFor === user.id
+  const [target, setTarget] = useState<WelcomeTarget>({ businessId: null, businessName: null, hasIngredients: false })
+  const businessId = checked ? target.businessId : null
   const [leaving, setLeaving] = useState(false)
   // Importar aquí mismo (docs/412): qué ventana está abierta y, si el libro de ingredientes también
   // traía una receta, ese archivo para el paso 2.
@@ -65,24 +70,24 @@ function WelcomeContent() {
   const [ingredientFile, setIngredientFile] = useState<File | null>(null)
   // Cuántos ingredientes se acaban de importar: el paso 2 lo confirma arriba (docs/413).
   const [justImported, setJustImported] = useState(0)
-  const allIngredients = useIngredients()
-  const allRecipes = useRecipes()
+  const allIngredients = useIngredients(businessId)
+  const allRecipes = useRecipes(businessId, checked)
 
   useEffect(() => {
     if (authChecked && !user) router.replace("/login")
   }, [authChecked, user, router])
 
   useEffect(() => {
-    if (!user) return
-    void ensureIngredientsLoaded().catch(() => null)
-    void ensureRecipesLoaded().catch(() => null)
-  }, [user])
+    if (!user || !checked) return
+    void ensureIngredientsLoaded(businessId).catch(() => null)
+    void ensureRecipesLoaded(businessId).catch(() => null)
+  }, [user, checked, businessId])
 
-  // Entrar a /bienvenida sin paso: solo si de verdad le toca (si no, al Dashboard).
+  // Tanto la entrada como una reanudación con negocio deben recibir alcance autorizado del servidor.
   useEffect(() => {
-    if (!user || screen !== "hello" || checked) return
+    if (!user || checked) return
     let cancelled = false
-    const ask = (): Promise<{ due?: boolean; known?: boolean }> =>
+    const ask = (): Promise<{ due?: boolean; known?: boolean; target?: WelcomeTarget }> =>
       fetch("/api/account/onboarding", { cache: "no-store" })
         .then((res) => (res.ok ? res.json() : { due: false }))
         .catch(() => ({ due: false }))
@@ -94,15 +99,21 @@ function WelcomeContent() {
         if (!cancelled) body = await ask()
       }
       if (cancelled) return
-      if (body.due) {
-        setChecked(true)
-        trackWelcome("shown")
-      } else router.replace("/dashboard")
+      if (body.due && (!requestedBusiness || body.target?.businessId === requestedBusiness)) {
+        setTarget(body.target ?? { businessId: null, businessName: null, hasIngredients: false })
+        setCheckedFor(user.id)
+        trackWelcome("shown", user.id)
+        trackWelcome("v2:shown", user.id)
+      } else {
+        // Evita un rebote Dashboard → bienvenida → Dashboard en caso de dos lecturas discrepantes.
+        try { sessionStorage.setItem(onboardingCheckedKey(user.id), "1") } catch {}
+        router.replace("/dashboard")
+      }
     })()
     return () => {
       cancelled = true
     }
-  }, [user, screen, checked, router])
+  }, [user, screen, requestedBusiness, checked, router])
 
   const ingredients = useMemo(
     () => allIngredients.filter((i) => i.category !== SUBRECIPE_CLASSIFICATION && !isExampleIngredientName(i.name)).length,
@@ -110,11 +121,11 @@ function WelcomeContent() {
   )
   const recipes = useMemo(() => allRecipes.filter((r) => !isSubRecipe(r) && !isExampleRecipeName(r.name)).length, [allRecipes])
 
-  const go = (next: Screen) => router.push(next === "hello" ? "/bienvenida" : `/bienvenida?paso=${next === "done" ? "listo" : next === "quick" ? "receta" : next}`)
+  const go = (next: Screen) => router.push(withWelcomeBusiness(next === "hello" ? "/bienvenida" : `/bienvenida?paso=${next === "done" ? "listo" : next === "quick" ? "receta" : next}`, businessId))
   const open = (step: OnboardingStep, href: string) => {
-    setOnboardingActive(step)
-    trackWelcome(href.includes("import=1") ? (`import:${step}` as const) : (`manual:${step}` as const))
-    router.push(href)
+    setOnboardingActive(step, businessId, user?.id)
+    trackWelcome(href.includes("import=1") ? (`import:${step}` as const) : (`manual:${step}` as const), user?.id)
+    router.push(withWelcomeBusiness(href, businessId))
   }
   // La ventana del paso se carga mientras la persona lee: al tocar «Importar» abre al instante
   // (antes tardaba en aparecer, pedido del dueño, docs/412).
@@ -124,8 +135,8 @@ function WelcomeContent() {
   }, [screen])
   const startImport = (step: OnboardingStep) => {
     // Si la receta termina en la Ficha Técnica, la barra de avance trae de vuelta aquí.
-    setOnboardingActive(step)
-    trackWelcome(`import:${step}` as const)
+    setOnboardingActive(step, businessId, user?.id)
+    trackWelcome(`import:${step}` as const, user?.id)
     setImporting(step)
   }
   // Soltar un archivo en el paso 1 o 2 abre ahí mismo la importación con ese archivo (docs/421).
@@ -144,8 +155,7 @@ function WelcomeContent() {
   const leave = async (status: "skipped" | "done", to = "/dashboard") => {
     setLeaving(true)
     setOnboardingActive(null)
-    trackWelcome(status === "done" ? "done" : screen === 1 || screen === 2 ? (`skipped:${screen}` as const) : "skipped:hello")
-    await saveOnboardingState(status)
+    if (user) await saveOnboardingState(status, user.id, screen === 1 || screen === 2 ? screen : "hello")
     // Solo si terminó voluntariamente: explica los módulos sin pedirle crear (docs/427).
     // «Saltar» después de importar conserva los datos, pero no abre otro recorrido.
     const journey = journeyAfterWelcome(readJourney(), ingredients > 0 || recipes > 0, status)
@@ -157,6 +167,7 @@ function WelcomeContent() {
   }
   // Lo que dijo que quería resolver primero (docs/452): al terminar se le ofrece ir directo.
   const goal = goalDestination(user?.user_metadata?.first_goal, hasFeatureAccess)
+  const goalHref = goal && (goal.href === "/recursos" ? goal.href : withWelcomeBusiness(goal.href, businessId))
 
   if (!user || !checked) return <div className="min-h-screen bg-background" aria-hidden="true" />
 
@@ -190,6 +201,7 @@ function WelcomeContent() {
 
         <Card className="border-border bg-card">
           <CardContent className="space-y-6 p-6 sm:p-8">
+            {target.businessName && <p className="text-sm font-medium text-muted-foreground" data-testid="welcome-scope">{target.businessName}</p>}
             {screen === "hello" && (
               <>
                 <div className="space-y-3">
@@ -210,7 +222,7 @@ function WelcomeContent() {
                   <Button variant="outline" onClick={() => void leave("skipped")} disabled={leaving}>
                     {t("welcome_skip")}
                   </Button>
-                  <Button onClick={() => go(1)}>{t("welcome_start")}</Button>
+                  <Button onClick={() => go(target.hasIngredients ? 2 : 1)}>{t("welcome_start")}</Button>
                 </div>
               </>
             )}
@@ -266,11 +278,11 @@ function WelcomeContent() {
                 <div className="flex flex-col gap-2">
                   <Button onClick={() => startImport(2)}>{t("welcome_step2_import")}</Button>
                   {/* Sin nada cargado, el formulario corto (docs/453); si no, la Ficha completa. */}
-                  {ingredients + recipes === 0 ? (
+                  {ingredients + recipes === 0 && !target.hasIngredients ? (
                     <Button
                       variant="outline"
                       onClick={() => {
-                        trackWelcome("manual:2")
+                        trackWelcome("manual:2", user.id)
                         go("quick")
                       }}
                     >
@@ -291,7 +303,7 @@ function WelcomeContent() {
               </>
             )}
 
-            {screen === "quick" && <QuickFirstRecipe onSaved={() => go("done")} onBack={() => go(2)} />}
+            {screen === "quick" && <QuickFirstRecipe businessId={businessId} onSaved={() => go("done")} onBack={() => go(2)} />}
 
             {screen === "done" && (
               <>
@@ -304,7 +316,7 @@ function WelcomeContent() {
                   </p>
                 </div>
                 {goal && (
-                  <Button variant="secondary" className="h-11 w-full" onClick={() => void leave("done", goal.href)} disabled={leaving}>
+                  <Button variant="secondary" className="h-11 w-full" onClick={() => void leave("done", goalHref ?? goal.href)} disabled={leaving}>
                     {t(goal.label)}
                   </Button>
                 )}
@@ -333,7 +345,7 @@ function WelcomeContent() {
             setIngredientFile(null)
           }}
           initialFile={ingredientFile}
-          businessId={null}
+          businessId={businessId}
           onImported={(count, file) => {
             setRecipeFile(file)
             // Pedido del dueño (docs/413): al importar se pasa solo a las recetas; volver al mismo
@@ -355,6 +367,7 @@ function WelcomeContent() {
             setRecipeFile(null)
           }}
           initialFile={recipeFile}
+          businessId={businessId}
         />
       )}
     </div>

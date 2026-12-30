@@ -61,13 +61,46 @@ describe("estado por cuenta de bienvenida", () => {
       ["a","done",true],["b","skipped",true],["c","done",true],["d","skipped",true],["e","pending",true],["f","unrecorded",false],["g","unrecorded",true],
     ])
   })
-  it("prefiere la decisión guardada en Auth; si falta, el último evento terminal", () => {
+  it("completion beats later skip", () => {
     const rows = [event("a","done"), event("b","skipped:1","2026-12-29T08:00:00Z"), event("b","done"), event("c","done"), event("c","skipped:2","2026-12-29T12:00:00Z")]
-    expect(welcomeAccounts([user("a","skipped"),user("b"),user("c")],rows).map(r => r.status)).toEqual(["skipped","done","skipped"])
+    expect(welcomeAccounts([user("a","skipped"),user("b"),user("c")],rows).map(r => r.status)).toEqual(["done","done","done"])
   })
   it("no convierte elegir importar ni tener datos propios en completar bienvenida", () => {
     const rows = [event("a","shown"),event("a","import:1"),event("a","import:2")]
     expect(welcomeAccounts([user("a")], rows)[0].status).toBe("pending")
     expect(summarizeWelcome(rows,new Set(["a"]))).toMatchObject({done:0,pending:1,import1:1,import2:1,withData:1})
   })
+})
+
+// La nueva oportunidad no convierte un skip histórico en una omisión definitiva antes de contestar.
+describe("second-chance event telemetry", () => {
+  const old = "2026-12-01T10:00:00Z"
+  const now = "2026-12-31T10:00:00Z"
+  const user = { id: "legacy", email: "legacy@example.invalid", confirmed: true, state: "skipped" as const }
+  const event = (event_name: string, created_at = now) => ({ event_name, business_id: user.id, created_at })
+  it("old skip + reoffer shown is pending; a renewed skip closes at actual step", () => {
+    const rows = [event("welcome:shown", old), event("welcome:skipped:1", old), event("welcome:v2:shown")]
+    expect(welcomeAccounts([user], rows)[0].status).toBe("pending")
+    expect(summarizeWelcome(rows, new Set())).toMatchObject({ shown: 1, pending: 1, skipped: 0 })
+    const again = [...rows, event("welcome:v2:skipped:2")]
+    expect(welcomeAccounts([user], again)[0].status).toBe("skipped")
+    expect(summarizeWelcome(again, new Set())).toMatchObject({ shown: 1, pending: 0, skipped: 1, skippedAt: {hello: 0, "1": 0, "2": 1} })
+  })
+  it("reoffer completion overrides stale old skip on metadata write failure; never revives done", () => {
+    const rows = [event("welcome:skipped:hello", old), event("welcome:v2:shown"), event("welcome:v2:done")]
+    expect(welcomeAccounts([user], rows)[0].status).toBe("done")
+    expect(summarizeWelcome(rows,new Set())).toMatchObject({done:1,skipped:0})
+    expect(welcomeAccounts([{...user,state:"done"}], [event("welcome:v2:shown")])[0].status).toBe("done")
+  })
+})
+
+it("never downgrades a confirmed completion when simultaneous v2 skip wins in Auth or event order", () => {
+  const account = { ...user("race", "skipped"), stateVersion: "2026-12-30-v2" }
+  const done = event("race","v2:done","2026-12-30T12:00:00Z")
+  const skip = event("race","v2:skipped:2","2026-12-30T12:00:01Z")
+  const shown = event("race","v2:shown","2026-12-30T11:00:00Z")
+  for (const events of [[shown, done, skip], [skip, done, shown]]) {
+    expect(welcomeAccounts([account],events)[0].status).toBe("done")
+    expect(summarizeWelcome(events,new Set())).toMatchObject({done:1,skipped:0})
+  }
 })

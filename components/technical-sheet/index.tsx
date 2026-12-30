@@ -40,7 +40,7 @@ import { ActivityTracker } from "@/lib/activity-tracker"
 import { trackEvent } from "@/lib/analytics/track-event"
 import { getIngredients, ensureIngredientsLoaded } from "@/lib/storage/ingredients"
 import { takePendingImport, buildImportedRows } from "@/lib/recipe-import/pending-import"
-import { finishOnboardingFromRecipe, readOnboardingActive } from "@/lib/onboarding"
+import { finishOnboardingFromRecipe, readOnboardingActive, matchesWelcomeScope } from "@/lib/onboarding"
 import { highlightMissingField } from "@/lib/field-highlight"
 import { stopSyncingCopy, syncMigratedCopies } from "@/lib/subrecipe/migration"
 import { hasActiveMembership } from "@/lib/plan-access"
@@ -1416,7 +1416,7 @@ export function TechnicalSheet({ mode, recipeId, businessId = "main", onScaledPr
       toast({ title: t("ficha_saved_to_recipes_title").replace("{name}", savedRecipe.name), description: t("ficha_saved_to_recipes_desc") })
       // Guardar una receta desde la bienvenida la termina (pedido del dueño, docs/421): sin la
       // barra «Paso … de 2» ni la vuelta a la bienvenida después de guardar.
-      if (isNewRecipe && readOnboardingActive() && userId) finishOnboardingFromRecipe(userId)
+      if (isNewRecipe && userId && readOnboardingActive(userId) && matchesWelcomeScope(businessId)) finishOnboardingFromRecipe(userId)
       router.push(params.size ? `/mis-recetas?${params}` : "/mis-recetas")
     } catch (error) {
       console.error("Error al guardar la receta:", error)

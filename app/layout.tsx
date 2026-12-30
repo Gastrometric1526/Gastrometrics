@@ -146,7 +146,7 @@ export default function RootLayout({
                   {/* Entrar con Google: completar el perfil antes de usar la app (docs/254) */}
                   <CompleteProfileGate />
                   {/* Bienvenida paso a paso: barra de avance en las pantallas que abre (docs/404) */}
-                  <OnboardingBar />
+                  <Suspense fallback={null}><OnboardingBar /></Suspense>
                   <AnalyticsTracker />
                   <EmailClickTracker />
                   <PresenceTracker />

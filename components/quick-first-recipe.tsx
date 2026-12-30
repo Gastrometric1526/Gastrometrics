@@ -19,7 +19,7 @@ type Row = { id: number; name: string; bought: string; buyUnit: QuickBuyUnit; pa
 const emptyRow = (id: number): Row => ({ id, name: "", bought: "1", buyUnit: "kilogramos", paid: "", used: "" })
 const MAX_ROWS = 8
 
-export function QuickFirstRecipe({ onSaved, onBack }: { onSaved: () => void; onBack: () => void }) {
+export function QuickFirstRecipe({ onSaved, onBack, businessId }: { onSaved: () => void; onBack: () => void; businessId?: string | null }) {
   const { t } = useLanguage()
   const [name, setName] = useState("")
   const [portions, setPortions] = useState("")
@@ -43,12 +43,12 @@ export function QuickFirstRecipe({ onSaved, onBack }: { onSaved: () => void; onB
       for (const [i, ingredient] of built.ingredients.entries()) {
         const key = `${ingredient.name}|${ingredient.unit}|${ingredient.pricing.pricePerUnit}`
         if (!done[key]) {
-          await addIngredient(ingredient, "main")
+          await addIngredient(ingredient, businessId ?? "main")
           done[key] = ingredient.id
         }
         built.recipe.ingredients[i].ingredientId = done[key]
       }
-      await saveRecipe(built.recipe, "main")
+      await saveRecipe(built.recipe, businessId ?? "main")
       onSaved()
     } catch {
       setSaved(done)
