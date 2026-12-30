@@ -7,7 +7,7 @@ import { Sparkles } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
 import { planTourPendingKey } from "@/lib/plan-tour"
-import { LATEST_CHANGELOG_VERSION, changelogDate, getChangelogEntry } from "@/lib/changelog"
+import { LATEST_CHANGELOG_VERSION, changelogDate, getChangelogEntry, latestChangelogApplies } from "@/lib/changelog"
 import { parseTourHref, TOUR_KEY_PREFIX } from "@/lib/tour-links"
 import {GUIDANCE_RELEASE_VERSION} from "@/lib/changelog-version"
 import { formatDate } from "@/lib/date-format"
@@ -41,13 +41,13 @@ export function WhatsNewDialog() {
   const tutorialHref = entry.tutorialHref ?? null
 
   useEffect(() => {
-    if (!user) return
+    if (!user || !latestChangelogApplies(user.user_metadata)) return
     // La mejora del asistente se conserva en Notificaciones, sin otro pop-up automático.
     if (LATEST_CHANGELOG_VERSION===GUIDANCE_RELEASE_VERSION) return
     // Si el tour de bienvenida (components/onboarding-tour.tsx) todavía no se vio,
     // no se apila este pop-up encima — a alguien completamente nuevo ya le está
     // explicando la app ese otro flujo. No se marca como "visto" en este caso: en su
-    // próximo ingreso, ya con el tour completado, sí lo verá.
+    // próximo ingreso, ya con el tour completado, sí lo verá si es una novedad posterior a su registro.
     const onboardingDone = localStorage.getItem("onboarding_completed") === "true"
     if (!onboardingDone) return
     // Mismo criterio con el tutorial de plan nuevo (components/plan-tour.tsx, docs/157):

@@ -16,6 +16,8 @@ import { isFirstGoal } from "@/lib/first-goal"
 import { normalizeEmailLang } from "@/lib/i18n/email-labels"
 import { REFERRAL } from "@/lib/referrals"
 import { recordReferralAtSignup } from "@/lib/services/referrals"
+import { authProviders } from "@/lib/google-signin"
+import { CHANGELOG_BASELINE_KEY, currentChangelogBaseline } from "@/lib/changelog-visibility"
 
 export async function POST(request: Request) {
   const supabase = getSupabaseServerClient()
@@ -38,7 +40,7 @@ export async function POST(request: Request) {
   const firstGoal = isFirstGoal(body?.firstGoal) ? body.firstGoal : null
 
   const admin = getSupabaseAdminClient()
-  const { data: beforeRow } = await admin.from("profiles").select("terms_version").eq("id", user.id).maybeSingle()
+  const { data: beforeRow, error: beforeError } = await admin.from("profiles").select("terms_version").eq("id", user.id).maybeSingle()
   const alreadyAccepted = Boolean((beforeRow as { terms_version?: string | null } | null)?.terms_version)
   if (!alreadyAccepted && body?.acceptedTerms !== true) {
     return NextResponse.json({ error: "Debes aceptar los Términos de Uso, la Política de Privacidad y el Aviso de Responsabilidad." }, { status: 400 })
@@ -70,9 +72,17 @@ export async function POST(request: Request) {
     console.error("[api/auth/complete-profile] No se pudo guardar el perfil:", error)
     return NextResponse.json({ error: "No se pudo guardar." }, { status: 500 })
   }
+  // Google crea la identidad fuera de esta app; su primer perfil obligatorio es el alta de
+  // producto (signup_completed abajo). Nunca aplicar a una cuenta enlazada con correo, que
+  // ya aceptó términos, que ya tiene marca, o cuyo estado anterior no pudo leerse.
+  const providers = authProviders(user)
+  const firstGoogleSignup = !beforeError && !!beforeRow && !alreadyAccepted
+    && providers.length === 1 && providers[0] === "google"
+    && user.user_metadata?.[CHANGELOG_BASELINE_KEY] === undefined
   await admin.auth.admin.updateUserById(user.id, {
     user_metadata: {
       ...(user.user_metadata || {}),
+      ...(firstGoogleSignup ? currentChangelogBaseline() : {}),
       full_name: fullName,
       nationality,
       currency,

@@ -16,6 +16,7 @@
 
 import type { LanguageCode } from "@/lib/i18n/translations"
 import { tourHref } from "@/lib/tour-links"
+import { newerChangelogEntries } from "@/lib/changelog-visibility"
 import { GUIDANCE_RELEASE_VERSION, KITCHEN_RELEASE_VERSION, PAX_LAYOUT_RELEASE_VERSION } from "@/lib/changelog-version"
 import { SCANNER_RELEASE_READY, SCANNER_RELEASE_VERSION } from "@/lib/scanner-publication"
 import { SCANNER_RELEASE_COPY } from "@/lib/i18n/scanner-release-copy"
@@ -4659,6 +4660,17 @@ export function changelogDate(version: string): string {
 export function getRecentChangelog(now = new Date(), days = 30, max = 3): ChangelogEntry[] {
   const limit = new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10)
   return CHANGELOG.filter((e) => changelogDate(e.version) >= limit).slice(0, max)
+}
+
+/** Novedades de la cuenta: omite lo que ya existía al registrarse. Las cuentas antiguas
+ * sin marca siguen viendo las novedades habituales; no se adivina la fecha. */
+export function getAccountRecentChangelog(metadata: Record<string, unknown> | null | undefined, now = new Date(), days = 30, max = 3): ChangelogEntry[] {
+  const limit = new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10)
+  return newerChangelogEntries(CHANGELOG, metadata).filter((entry) => changelogDate(entry.version) >= limit).slice(0, max)
+}
+
+export function latestChangelogApplies(metadata: Record<string, unknown> | null | undefined): boolean {
+  return newerChangelogEntries(CHANGELOG, metadata).length > 0
 }
 
 /** Enlace al tutorial de la última novedad (docs/167). */

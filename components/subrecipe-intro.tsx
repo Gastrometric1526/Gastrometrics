@@ -25,6 +25,7 @@ import { useActiveMembership } from "@/lib/plan-access"
 import { JOURNEY_ROUTES, toursSilenced, readJourney } from "@/lib/journey"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { LATEST_CHANGELOG_VERSION } from "@/lib/changelog-version"
+import { baselineIncludesCurrentChangelog } from "@/lib/changelog-visibility"
 import { SUBRECIPE_CLASSIFICATION } from "@/types/recipe"
 
 const DIALOG_OPEN = '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [data-tour-overlay]'
@@ -47,7 +48,7 @@ export function SubrecipeIntro() {
     let key: string
     try {
       if (changelogSeenAtLoad.current === null) {
-        changelogSeenAtLoad.current = window.localStorage.getItem(`changelog_seen_${user.id}`) === LATEST_CHANGELOG_VERSION
+        changelogSeenAtLoad.current = baselineIncludesCurrentChangelog(user.user_metadata) || window.localStorage.getItem(`changelog_seen_${user.id}`) === LATEST_CHANGELOG_VERSION
       }
       key = `${SUBRECIPE_INTRO_KEY}${user.id}`
       if (window.localStorage.getItem(key)) return

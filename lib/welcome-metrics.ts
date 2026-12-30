@@ -86,3 +86,35 @@ export function summarizeWelcome(rows: { event_name: string; business_id: string
   s.withDataPercent = pct(s.withData, s.shown)
   return s
 }
+
+/** Estado por cuenta: marca persistida de Auth primero; eventos como respaldo. Nunca se
+ * deduce que la completó por tener recetas propias ni que la saltó por no tener eventos. */
+export type WelcomeAccountStatus = "done" | "skipped" | "pending" | "unrecorded"
+export interface WelcomeAccountRow {
+  userId: string
+  email: string
+  confirmed: boolean
+  status: WelcomeAccountStatus
+}
+
+export function welcomeAccounts(
+  users: { id: string; email?: string; confirmed: boolean; state?: "done" | "skipped" }[],
+  rows: { event_name: string; business_id: string | null; created_at: string }[],
+): WelcomeAccountRow[] {
+  const latestTerminal = new Map<string, { status: "done" | "skipped"; at: string }>()
+  const seen = new Set<string>()
+  for (const row of rows) {
+    if (!row.business_id || !row.event_name.startsWith(WELCOME_EVENT_PREFIX)) continue
+    const event = row.event_name.slice(WELCOME_EVENT_PREFIX.length)
+    if (!isWelcomeEvent(event)) continue
+    seen.add(row.business_id)
+    const status = event === "done" ? "done" : event.startsWith("skipped:") ? "skipped" : null
+    if (!status) continue
+    const prior = latestTerminal.get(row.business_id)
+    if (!prior || row.created_at > prior.at) latestTerminal.set(row.business_id, { status, at: row.created_at })
+  }
+  return users.map((u) => ({
+    userId: u.id, email: u.email || "", confirmed: u.confirmed,
+    status: u.state ?? latestTerminal.get(u.id)?.status ?? (seen.has(u.id) ? "pending" : "unrecorded"),
+  }))
+}
